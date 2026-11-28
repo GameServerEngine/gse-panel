@@ -916,7 +916,7 @@ function install_default_settings()
         'welcome_title' => '1',
         'welcome_title_message' => '<h0>' . (function_exists('get_lang') ? get_lang('default_welcome_title_message') : 'Welcome') . '</h0>',
         'page_auto_refresh' => '1',
-        'port_block_size' => '10',
+        'port_block_size' => '100',
     );
 }
 
