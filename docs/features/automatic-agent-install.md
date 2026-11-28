@@ -1,6 +1,6 @@
 # Automatic agent installation
 
-Status: active; selected by owner after Resource Intelligence testing releases. Isolated checkout /home/dev/projects/gse-panel-agent-deploy, feature/panel-ssh-agent-install, baseline 357f25ae.
+Status: deployed to production 2026-11-28 (panel 2.34.1); tested on VM131. Was: active; selected by owner after Resource Intelligence testing releases. Isolated checkout /home/dev/projects/gse-panel-agent-deploy, feature/panel-ssh-agent-install, baseline 357f25ae.
 
 ## Scope
 Admin-driven SSH/SFTP deployment using existing installer and enrollment, safe credential handling, verified host keys, background job, retries and resource/port integration. Linux pilot Washington DC VM131. No production changes or public SSH.
@@ -44,3 +44,12 @@ Blocked (needs owner decision):
 - Panel deploy credential: the job uses one credential for jump and target. Proposed: a dedicated deploy key, a restricted `gsejump` account on node3 (`restrict,port-forwarding,permitopen="192.168.100.20:22"`), key removed from VM131 after the job.
 - Scripted login to the dev panel with curl did not authenticate (form likely needs another field); browser check still open.
 - install_run from CLI prints a PHP warning trace (addUser reads $_SESSION) that includes option values (passwords). Fix before documenting CLI installs.
+
+## 2026-11-28 22:28 UTC: real test passed and production deployment (Leroy, Claude Opus 5.5)
+- VM131 joined WireGuard as frank/game-node3 10.255.0.171 (owner approved; no jump account). hosts.yaml updated (node3 is 10.255.0.7).
+- Real panel run on VM131 from the dev panel PanelDeploy: job 1 failed at fetch_installer (picker chose testing-1.9.0), fixed; job 2 passed every step. Verified by hand: service, agent on the VPN address only, generated password, no secrets left, panel to agent status_chk 1, poller samples, port reservations, allocator block 2000-2099 (block size 100).
+- Bugs found by the run and fixed: invalid server navigation.xml; release picker by GitHub order; fresh-install port_block_size 10.
+- Released: Linux agent testing-1.10.0; panel working/testing 2.34.1 (merge 7abb1389, testing identical to working).
+- Production (core, /var/www/html/GSE/Panel): testing-2.34.1 ZIP sha256 verified; every live file to be replaced matched a committed version (no drift); 16 runtime files installed (www-data, 640); config.inc.php unchanged (hash checked); migration 0019 applied, replay applied nothing; all four public sites 200, no new PHP errors. Backup: /var/backups/gse-panel/agentdeploy-live-20261128T222722Z (database.sql, panel-files.tar.gz, SHA256SUMS).
+- Not done on purpose: no cron for agent_deploy_worker.php --resume (no cron jobs on production until the owner says so); version.json on core still says 2.14.1 (left as earlier deploys did).
+- Next: enroll VM131 with production once its public IP/MAC is decided (VM130 untouched); then remove its dev.isaserver.net /etc/hosts line.
