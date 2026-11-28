@@ -197,10 +197,21 @@ foreach ($module_metadata as $module => $metadata) {
     }
 }
 
-// Every numbered migration in sql/migrations runs on top, through the same runner the panel
+// Support is kept in the code but disabled by default (see module list); keep it off for new installs.
+$db->query("UPDATE `{$table_prefix}modules` SET `enabled` = 0 WHERE `folder` = 'support'");
+echo "[6/7] Seeding default settings...\n";
+foreach (install_default_settings() as $setting => $value) {
+    $setting_esc = $db->realEscapeSingle($setting);
+    $value_esc = $db->realEscapeSingle($value);
+    $db->query("INSERT INTO `{$table_prefix}settings` (`setting`,`value`) VALUES ('{$setting_esc}','{$value_esc}') " .
+        "ON DUPLICATE KEY UPDATE `value`=VALUES(`value`)");
+}
+
+// Every numbered migration in sql/migrations runs last (after the default settings, so a
+// migration that changes a setting, like 0015 port_block_size=100, wins), through the same runner the panel
 // update uses, so a fresh install has every migration's tables and columns and the dump's
 // schema_migrations rows tell the first update that they are already applied.
-echo "[5b/7] Applying sql/migrations (numbered files) and recording them...\n";
+echo "[6b/7] Applying sql/migrations (numbered files) and recording them...\n";
 require_once($base_dir . '/modules/update/migration_runner.php');
 // Upgrade-only migrations: they move old databases to a state the module install_queries and
 // module registration above already create, so a fresh schema records them without running them.
@@ -221,16 +232,6 @@ if (!$run['success']) {
 }
 // Fixed timestamp so the dump does not change on every rebuild.
 $db->query("UPDATE `{$table_prefix}schema_migrations` SET `applied_at` = '2000-01-01 00:00:00'");
-
-// Support is kept in the code but disabled by default (see module list); keep it off for new installs.
-$db->query("UPDATE `{$table_prefix}modules` SET `enabled` = 0 WHERE `folder` = 'support'");
-echo "[6/7] Seeding default settings...\n";
-foreach (install_default_settings() as $setting => $value) {
-    $setting_esc = $db->realEscapeSingle($setting);
-    $value_esc = $db->realEscapeSingle($value);
-    $db->query("INSERT INTO `{$table_prefix}settings` (`setting`,`value`) VALUES ('{$setting_esc}','{$value_esc}') " .
-        "ON DUPLICATE KEY UPDATE `value`=VALUES(`value`)");
-}
 
 echo "[7/7] Dumping schema + seed rows to $out_path...\n";
 $dump = run_client_command(array(

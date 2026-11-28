@@ -425,7 +425,7 @@ CREATE TABLE `DB_PREFIXbilling_order_options` (
   PRIMARY KEY (`option_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4;
 /*!40101 SET character_set_client = @saved_cs_client */;
-INSERT INTO `DB_PREFIXbilling_order_options` (`option_id`, `title`, `description`, `price`, `enabled`, `sort_order`, `created_at`) VALUES (1,'Server Setup','Server will be installed immediately but allow up to 24 hours for the configuration to be performed.',5.00,1,10,'2026-11-28 21:59:11');
+INSERT INTO `DB_PREFIXbilling_order_options` (`option_id`, `title`, `description`, `price`, `enabled`, `sort_order`, `created_at`) VALUES (1,'Server Setup','Server will be installed immediately but allow up to 24 hours for the configuration to be performed.',5.00,1,10,'2026-11-28 22:20:24');
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE `DB_PREFIXbilling_orders` (
@@ -841,8 +841,8 @@ CREATE TABLE `DB_PREFIXcontainer_applications` (
   KEY `idx_container_applications_status_sort` (`status`,`sort_order`)
 ) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4;
 /*!40101 SET character_set_client = @saved_cs_client */;
-INSERT INTO `DB_PREFIXcontainer_applications` (`application_id`, `slug`, `name`, `icon`, `short_description`, `version`, `supported_platform`, `recommended_cpu`, `recommended_memory_mb`, `recommended_storage_gb`, `minimum_cpu`, `minimum_memory_mb`, `minimum_storage_gb`, `required_ports_json`, `preferred_ports_json`, `default_port_block_size`, `compatibility_notes`, `container_image`, `install_interpreter`, `install_script`, `status`, `sort_order`, `created_at`, `updated_at`) VALUES (1,'empty-container','None / Empty Container','','Blank managed container. Install applications later.','0.1','linux',1.00,1024,10,1.00,512,5,'[]','[]',0,'No server content is installed. Ports are optional.','alpine:latest','none',NULL,'active',0,'2026-11-28 21:59:14',NULL),
-(2,'minecraft-poc','Minecraft POC','','Java server content proof of concept.','demo','linux',2.00,4096,20,1.00,2048,10,'[{\"label\":\"Game\",\"protocol\":\"tcp\",\"container_port\":25565,\"preferred_host_port\":25565}]','[{\"label\":\"Game\",\"protocol\":\"tcp\",\"container_port\":25565,\"preferred_host_port\":25565}]',1,'Requires TCP 25565 or an allocated replacement.','eclipse-temurin:21-jre','sh','mkdir -p /srv/server-content\nprintf \'Minecraft POC installed\n\' > /srv/server-content/install.txt\n','active',10,'2026-11-28 21:59:14',NULL);
+INSERT INTO `DB_PREFIXcontainer_applications` (`application_id`, `slug`, `name`, `icon`, `short_description`, `version`, `supported_platform`, `recommended_cpu`, `recommended_memory_mb`, `recommended_storage_gb`, `minimum_cpu`, `minimum_memory_mb`, `minimum_storage_gb`, `required_ports_json`, `preferred_ports_json`, `default_port_block_size`, `compatibility_notes`, `container_image`, `install_interpreter`, `install_script`, `status`, `sort_order`, `created_at`, `updated_at`) VALUES (1,'empty-container','None / Empty Container','','Blank managed container. Install applications later.','0.1','linux',1.00,1024,10,1.00,512,5,'[]','[]',0,'No server content is installed. Ports are optional.','alpine:latest','none',NULL,'active',0,'2026-11-28 22:20:27',NULL),
+(2,'minecraft-poc','Minecraft POC','','Java server content proof of concept.','demo','linux',2.00,4096,20,1.00,2048,10,'[{\"label\":\"Game\",\"protocol\":\"tcp\",\"container_port\":25565,\"preferred_host_port\":25565}]','[{\"label\":\"Game\",\"protocol\":\"tcp\",\"container_port\":25565,\"preferred_host_port\":25565}]',1,'Requires TCP 25565 or an allocated replacement.','eclipse-temurin:21-jre','sh','mkdir -p /srv/server-content\nprintf \'Minecraft POC installed\n\' > /srv/server-content/install.txt\n','active',10,'2026-11-28 22:20:27',NULL);
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE `DB_PREFIXcontainer_locations` (
@@ -857,7 +857,7 @@ CREATE TABLE `DB_PREFIXcontainer_locations` (
   KEY `idx_container_locations_enabled` (`enabled`)
 ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4;
 /*!40101 SET character_set_client = @saved_cs_client */;
-INSERT INTO `DB_PREFIXcontainer_locations` (`location_id`, `name`, `region_code`, `enabled`, `created_at`, `updated_at`) VALUES (1,'Kansas City','us-central',1,'2026-11-28 21:59:14',NULL);
+INSERT INTO `DB_PREFIXcontainer_locations` (`location_id`, `name`, `region_code`, `enabled`, `created_at`, `updated_at`) VALUES (1,'Kansas City','us-central',1,'2026-11-28 22:20:27',NULL);
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE `DB_PREFIXcontainer_plans` (
@@ -1590,15 +1590,15 @@ CREATE TABLE `DB_PREFIXport_pools` (
   KEY `idx_port_pools_range` (`range_start`,`range_end`)
 ) ENGINE=MyISAM AUTO_INCREMENT=10 DEFAULT CHARSET=latin1 COMMENT='Global reusable port pool catalog';
 /*!40101 SET character_set_client = @saved_cs_client */;
-INSERT INTO `DB_PREFIXport_pools` (`pool_id`, `pool_key`, `name`, `purpose`, `base_port`, `range_start`, `range_end`, `block_size`, `priority`, `enabled`, `allow_manual`, `notes`, `created_at`, `updated_at`) VALUES (1,'arma-dayz-2302','Arma/DayZ 2302','game',2302,2302,2399,10,10,1,0,'Seeded from docs/plans/global-port-allocation/PORT_POOLS.md','2026-11-28 21:59:11','2026-11-28 21:59:14'),
-(2,'valheim-2456','Valheim 2456','game',2456,2456,2525,10,20,1,0,'Seeded from docs/plans/global-port-allocation/PORT_POOLS.md','2026-11-28 21:59:11','2026-11-28 21:59:14'),
-(3,'unreal-7777','Unreal-style 7777','game',7777,7777,7866,10,30,1,0,'Non-standard large query offsets still require per-game review.','2026-11-28 21:59:11','2026-11-28 21:59:14'),
-(4,'minecraft-25565','Minecraft 25565','game',25565,25565,25654,10,40,1,0,'Seeded from docs/plans/global-port-allocation/PORT_POOLS.md','2026-11-28 21:59:11','2026-11-28 21:59:14'),
-(5,'7dtd-26900','7 Days to Die 26900','game',26900,26900,27009,10,50,1,0,'Capped before the Source/SRCDS 27015 pool.','2026-11-28 21:59:11','2026-11-28 21:59:14'),
-(6,'source-27015','Source/SRCDS 27015','game',27015,27015,27104,10,60,1,0,'Seeded from docs/plans/global-port-allocation/PORT_POOLS.md','2026-11-28 21:59:11','2026-11-28 21:59:14'),
-(7,'rust-28015','Rust 28015','game',28015,28015,28104,10,70,1,0,'Seeded from docs/plans/global-port-allocation/PORT_POOLS.md','2026-11-28 21:59:11','2026-11-28 21:59:14'),
-(8,'quake-cod-28960','Quake/Call of Duty 28960','game',28960,28960,29049,10,80,1,0,'Seeded from docs/plans/global-port-allocation/PORT_POOLS.md','2026-11-28 21:59:11','2026-11-28 21:59:14'),
-(9,'gse-overflow-32000','GSE controlled overflow 32000','overflow',32000,32000,32999,10,1000,1,0,'Controlled overflow only: 100 ten-port blocks per IP.','2026-11-28 21:59:11','2026-11-28 21:59:14');
+INSERT INTO `DB_PREFIXport_pools` (`pool_id`, `pool_key`, `name`, `purpose`, `base_port`, `range_start`, `range_end`, `block_size`, `priority`, `enabled`, `allow_manual`, `notes`, `created_at`, `updated_at`) VALUES (1,'arma-dayz-2302','Arma/DayZ 2302','game',2302,2302,2399,10,10,1,0,'Seeded from docs/plans/global-port-allocation/PORT_POOLS.md','2026-11-28 22:20:24','2026-11-28 22:20:27'),
+(2,'valheim-2456','Valheim 2456','game',2456,2456,2525,10,20,1,0,'Seeded from docs/plans/global-port-allocation/PORT_POOLS.md','2026-11-28 22:20:24','2026-11-28 22:20:27'),
+(3,'unreal-7777','Unreal-style 7777','game',7777,7777,7866,10,30,1,0,'Non-standard large query offsets still require per-game review.','2026-11-28 22:20:24','2026-11-28 22:20:27'),
+(4,'minecraft-25565','Minecraft 25565','game',25565,25565,25654,10,40,1,0,'Seeded from docs/plans/global-port-allocation/PORT_POOLS.md','2026-11-28 22:20:24','2026-11-28 22:20:27'),
+(5,'7dtd-26900','7 Days to Die 26900','game',26900,26900,27009,10,50,1,0,'Capped before the Source/SRCDS 27015 pool.','2026-11-28 22:20:24','2026-11-28 22:20:27'),
+(6,'source-27015','Source/SRCDS 27015','game',27015,27015,27104,10,60,1,0,'Seeded from docs/plans/global-port-allocation/PORT_POOLS.md','2026-11-28 22:20:24','2026-11-28 22:20:27'),
+(7,'rust-28015','Rust 28015','game',28015,28015,28104,10,70,1,0,'Seeded from docs/plans/global-port-allocation/PORT_POOLS.md','2026-11-28 22:20:24','2026-11-28 22:20:27'),
+(8,'quake-cod-28960','Quake/Call of Duty 28960','game',28960,28960,29049,10,80,1,0,'Seeded from docs/plans/global-port-allocation/PORT_POOLS.md','2026-11-28 22:20:24','2026-11-28 22:20:27'),
+(9,'gse-overflow-32000','GSE controlled overflow 32000','overflow',32000,32000,32999,10,1000,1,0,'Controlled overflow only: 100 ten-port blocks per IP.','2026-11-28 22:20:24','2026-11-28 22:20:27');
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE `DB_PREFIXport_ranges` (
@@ -1790,8 +1790,8 @@ CREATE TABLE `DB_PREFIXruntime_images` (
   UNIQUE KEY `uniq_runtime_images_ref` (`reference`,`digest`)
 ) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COMMENT='Approved container runtime images';
 /*!40101 SET character_set_client = @saved_cs_client */;
-INSERT INTO `DB_PREFIXruntime_images` (`image_id`, `name`, `reference`, `digest`, `platform`, `notes`, `enabled`, `created_at`, `updated_at`) VALUES (1,'Java 25 (Minecraft 26.x)','eclipse-temurin:25-jre','sha256:4ed132f6832e9804b123e89a849a7b4502756ae64a4ee08ebab939d9d5d0a9fa','linux','Minecraft 26.x needs Java 25',1,'2026-11-28 21:59:15',NULL),
-(2,'Java 21 (Minecraft 1.20.5-1.21.x)','eclipse-temurin:21-jre','sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d','linux','Minecraft 1.20.5 to 1.21.x',1,'2026-11-28 21:59:15',NULL);
+INSERT INTO `DB_PREFIXruntime_images` (`image_id`, `name`, `reference`, `digest`, `platform`, `notes`, `enabled`, `created_at`, `updated_at`) VALUES (1,'Java 25 (Minecraft 26.x)','eclipse-temurin:25-jre','sha256:4ed132f6832e9804b123e89a849a7b4502756ae64a4ee08ebab939d9d5d0a9fa','linux','Minecraft 26.x needs Java 25',1,'2026-11-28 22:20:28',NULL),
+(2,'Java 21 (Minecraft 1.20.5-1.21.x)','eclipse-temurin:21-jre','sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d','linux','Minecraft 1.20.5 to 1.21.x',1,'2026-11-28 22:20:28',NULL);
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE `DB_PREFIXscheduled_task` (
@@ -2031,15 +2031,15 @@ CREATE TABLE `DB_PREFIXsettings` (
   PRIMARY KEY (`setting`)
 ) ENGINE=MyISAM DEFAULT CHARSET=latin1;
 /*!40101 SET character_set_client = @saved_cs_client */;
-INSERT INTO `DB_PREFIXsettings` (`setting`, `value`) VALUES ('port_block_size','10'),
-('title','GameServer Engine'),
+INSERT INTO `DB_PREFIXsettings` (`setting`, `value`) VALUES ('title','GameServer Engine'),
 ('slogan','The Open-Source one!'),
 ('panel_version','0'),
 ('version_type','GSP'),
 ('theme','SimpleBootstrap'),
 ('welcome_title','1'),
 ('welcome_title_message','<h0>Welcome! <b style=\'font-size:12px; font-weight:normal;\'>You can change this title in \'<a href=\'?m=settings&p=themes\'>Theme Settings</a>\' under the \'<a href=\'?m=administration&p=main\'>Administration</a>\' tab.</b></h0>'),
-('page_auto_refresh','1');
+('page_auto_refresh','1'),
+('port_block_size','100');
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE `DB_PREFIXstatic_port_reservations` (
@@ -2064,15 +2064,15 @@ CREATE TABLE `DB_PREFIXstatic_port_reservations` (
   KEY `idx_static_res_service` (`service_name`)
 ) ENGINE=MyISAM AUTO_INCREMENT=10 DEFAULT CHARSET=latin1 COMMENT='Static host and service port reservations';
 /*!40101 SET character_set_client = @saved_cs_client */;
-INSERT INTO `DB_PREFIXstatic_port_reservations` (`reservation_id`, `scope`, `ip_id`, `remote_server_id`, `service_name`, `reservation_type`, `port_start`, `port_end`, `protocol`, `source`, `status`, `notes`, `created_at`, `updated_at`) VALUES (1,'global',NULL,NULL,'GSE agent','single_port',12679,12679,'tcp','policy','active','Agent XML-RPC port','2026-11-28 21:59:16',NULL),
-(2,'global',NULL,NULL,'Proxmox SPICE proxy','single_port',3128,3128,'tcp','policy','active',NULL,'2026-11-28 21:59:16',NULL),
-(3,'global',NULL,NULL,'MySQL','range',3306,3307,'tcp','policy','active','Per-node MySQL VMs','2026-11-28 21:59:16',NULL),
-(4,'global',NULL,NULL,'Windows RDP','single_port',3389,3389,'tcp_udp','policy','active',NULL,'2026-11-28 21:59:16',NULL),
-(5,'global',NULL,NULL,'Windows WS-Discovery','single_port',3702,3702,'udp','policy','active',NULL,'2026-11-28 21:59:16',NULL),
-(6,'global',NULL,NULL,'IPsec NAT traversal','single_port',4500,4500,'udp','policy','active',NULL,'2026-11-28 21:59:16',NULL),
-(7,'global',NULL,NULL,'mDNS, LLMNR, WSD','range',5353,5357,'tcp_udp','policy','active','Windows name services','2026-11-28 21:59:16',NULL),
-(8,'global',NULL,NULL,'Proxmox VNC consoles','range',5900,5999,'tcp','policy','active',NULL,'2026-11-28 21:59:16',NULL),
-(9,'global',NULL,NULL,'Proxmox web','single_port',8006,8006,'tcp','policy','active',NULL,'2026-11-28 21:59:16',NULL);
+INSERT INTO `DB_PREFIXstatic_port_reservations` (`reservation_id`, `scope`, `ip_id`, `remote_server_id`, `service_name`, `reservation_type`, `port_start`, `port_end`, `protocol`, `source`, `status`, `notes`, `created_at`, `updated_at`) VALUES (1,'global',NULL,NULL,'GSE agent','single_port',12679,12679,'tcp','policy','active','Agent XML-RPC port','2026-11-28 22:20:28',NULL),
+(2,'global',NULL,NULL,'Proxmox SPICE proxy','single_port',3128,3128,'tcp','policy','active',NULL,'2026-11-28 22:20:28',NULL),
+(3,'global',NULL,NULL,'MySQL','range',3306,3307,'tcp','policy','active','Per-node MySQL VMs','2026-11-28 22:20:28',NULL),
+(4,'global',NULL,NULL,'Windows RDP','single_port',3389,3389,'tcp_udp','policy','active',NULL,'2026-11-28 22:20:28',NULL),
+(5,'global',NULL,NULL,'Windows WS-Discovery','single_port',3702,3702,'udp','policy','active',NULL,'2026-11-28 22:20:28',NULL),
+(6,'global',NULL,NULL,'IPsec NAT traversal','single_port',4500,4500,'udp','policy','active',NULL,'2026-11-28 22:20:28',NULL),
+(7,'global',NULL,NULL,'mDNS, LLMNR, WSD','range',5353,5357,'tcp_udp','policy','active','Windows name services','2026-11-28 22:20:28',NULL),
+(8,'global',NULL,NULL,'Proxmox VNC consoles','range',5900,5999,'tcp','policy','active',NULL,'2026-11-28 22:20:28',NULL),
+(9,'global',NULL,NULL,'Proxmox web','single_port',8006,8006,'tcp','policy','active',NULL,'2026-11-28 22:20:28',NULL);
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE `DB_PREFIXstatus_cache` (
