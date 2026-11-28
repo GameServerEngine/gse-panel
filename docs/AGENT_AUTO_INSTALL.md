@@ -19,7 +19,7 @@ CSRF token (`includes/diagnostics/csrf.php`) plus a one-time token for the pendi
 
 ## The job (`includes/agent_deploy_job.php`, `scripts/agent_deploy_worker.php`)
 
-The web request only validates, creates a row in `agent_deploy_job` (migration `0017`) and a credential file, and
+The web request only validates, creates a row in `agent_deploy_job` (migration `0019`) and a credential file, and
 starts the worker. Steps, in order; finished steps are recorded in `steps_done` and skipped on a rerun:
 
 | Step | What it does |
@@ -70,7 +70,7 @@ success or failure.
   The agent key is not given on a command line; if the installer only accepts a key as an argument or prompt, that needs a decision.
 - No SSH jump host (`ProxyJump`) support: the panel host must reach the private address directly (for example over the VPN).
 - A real SSH/SFTP session has not been run. Tests cover the logic with fakes plus real `ssh` against a closed port.
-- `install/gse_panel.sql` does not contain the new table yet (it comes from migration 0017).
+- `install/gse_panel.sql` does not contain the new table yet (it comes from migration 0019).
 - Windows: not supported, not claimed.
 - The installer's own `step=done` call to `agent_enroll.php` is not changed.
 
