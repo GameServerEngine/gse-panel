@@ -500,7 +500,7 @@ function deploy_step_fetch_installer(array &$ctx)
 	chmod($zip, 0600);
 	$error = deploy_extract_installer($zip, deploy_local_installer($ctx));
 	if ($error !== '') {
-		return $error;
+		return $error . ' (release ' . $release['tag'] . '; the agent channel is set in Administration > Update)';
 	}
 	deploy_job_log($ctx['db'], $ctx['job']['job_id'], 'Verified release ' . $release['tag'] . ' (sha256 ' . substr($m[1], 0, 12) . '...).', $ctx['secrets']);
 	return '';

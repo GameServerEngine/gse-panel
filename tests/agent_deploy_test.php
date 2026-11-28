@@ -379,6 +379,14 @@ $pick = release_pick_asset_with_checksum($rows, 'testing', '/^gse-agent-linux-.*
 t_assert($pick && $pick['tag'] === 'testing-2.0.0' && $pick['url'] === 'https://x/t.zip' && $pick['sha256_url'] === 'https://x/t.zip.sha256', 'the ZIP of the newest testing release that has a .sha256 is picked');
 t_assert(release_pick_asset_with_checksum($rows, 'testing', '/^gse-agent-linux-install\.sh$/') === null, 'the installer script alone is never picked: the release has no .sha256 for it');
 
+$rows_unsorted = array(
+	array('tag' => 'testing-1.9.0', 'prerelease' => true, 'assets' => array('gse-agent-linux-testing-1.9.0.zip' => 'https://x/9.zip', 'gse-agent-linux-testing-1.9.0.zip.sha256' => 'https://x/9.sha')),
+	array('tag' => 'testing-1.10.0', 'prerelease' => true, 'assets' => array('gse-agent-linux-testing-1.10.0.zip' => 'https://x/10.zip', 'gse-agent-linux-testing-1.10.0.zip.sha256' => 'https://x/10.sha')),
+	array('tag' => 'testing-1.8.6', 'prerelease' => true, 'assets' => array('gse-agent-linux-testing-1.8.6.zip' => 'https://x/8.zip', 'gse-agent-linux-testing-1.8.6.zip.sha256' => 'https://x/8.sha')),
+);
+$pick = release_pick_asset_with_checksum($rows_unsorted, 'stable', '/^gse-agent-linux-.*\.zip$/i');
+t_assert($pick && $pick['tag'] === 'testing-1.10.0', 'the highest version wins even when GitHub lists 1.9.0 before 1.10.0 (stable falls back to testing)');
+
 /* ---------- jump host: both keys pinned, request rules ---------- */
 $kb = base64_encode("\0\0\0\x0bssh-ed25519\0\0\0 " . str_repeat('k', 32));
 t_assert(ssh_deploy_clean_pasted_key("host ssh-ed25519 $kb root@box\n") === "ssh-ed25519 $kb", 'a pasted public key is cleaned (host name and comment dropped)');
