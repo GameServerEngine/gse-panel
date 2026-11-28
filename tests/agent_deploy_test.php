@@ -125,16 +125,35 @@ class DeployFakeConn
 	public function close() { $this->closed = true; }
 }
 
+/* A release ZIP like the real one: everything under one folder, the installer inside. */
+function deploy_test_zip($installer_text)
+{
+	$file = tempnam(sys_get_temp_dir(), 'gsezip');
+	$zip = new ZipArchive();
+	$zip->open($file, ZipArchive::OVERWRITE);
+	$zip->addFromString('gse-agent-linux-testing-9.9.9/agent_core.pl', "# agent\n");
+	$zip->addFromString('gse-agent-linux-testing-9.9.9/gse-agent-linux-install.sh', $installer_text);
+	$zip->close();
+	$bytes = file_get_contents($file);
+	unlink($file);
+	return $bytes;
+}
+
+const DEPLOY_TEST_INSTALLER = "#!/bin/bash\n# --key-file --password-file --zip\necho installing\n";
+const DEPLOY_TEST_AGENT_PASSWORD = 'AgentUserPw24charsXYZ12';
+
 function deploy_test_context($db, $conn, array $overrides = array())
 {
-	$installer = "#!/bin/bash\necho installing\n";
+	$zip_bytes = deploy_test_zip(DEPLOY_TEST_INSTALLER);
 	$workdir = deploy_cred_dir() . '/work-test';
 	@mkdir($workdir, 0700, true);
 	$ctx = array(
-		'db' => $db, 'job' => $db->job, 'conn' => $conn, 'secrets' => array('s3cretPass'), 'workdir' => $workdir,
-		'release' => function () { return array('tag' => 'v1', 'url' => 'https://example.test/i.sh', 'sha256_url' => 'https://example.test/i.sh.sha256'); },
-		'fetch' => function ($url, $max) use ($installer) {
-			return substr($url, -7) === '.sha256' ? hash('sha256', $installer) . "  gse-agent-linux-install.sh\n" : $installer;
+		'db' => $db, 'job' => $db->job, 'conn' => $conn, 'workdir' => $workdir,
+		'secrets' => array('s3cretPass', DEPLOY_TEST_AGENT_PASSWORD), 'agent_password' => DEPLOY_TEST_AGENT_PASSWORD,
+		'release' => function () { return array('tag' => 'testing-9.9.9', 'url' => 'https://example.test/a.zip', 'sha256_url' => 'https://example.test/a.zip.sha256'); },
+		'fetch' => function ($url, $max, $dest) use ($zip_bytes) {
+			file_put_contents($dest, substr($url, -7) === '.sha256' ? hash('sha256', $zip_bytes) . "\n" : $zip_bytes);
+			return true;
 		},
 		'rpc' => function () { return 1; },
 		'sleep' => function () {},
@@ -178,7 +197,22 @@ $threw = false;
 try { ssh_deploy_remote_steps('run_installer', array('panel_url' => 'https://x.test/$(id)')); } catch (InvalidArgumentException $e) { $threw = true; }
 t_assert($threw, 'panel url with shell characters is refused');
 $cmd = ssh_deploy_remote_command(ssh_deploy_remote_steps('run_installer', array('panel_url' => 'https://panel.example.test')));
-t_assert(strpos($cmd, 'agent.key') !== false && strpos($cmd, "'sudo' '-n' 'bash'") === 0, 'installer command is fixed and quoted');
+t_assert(strpos($cmd, "'sudo' '-n' 'bash'") === 0, 'installer command is fixed and quoted');
+// The real installer's options (gse-agent-linux-install.sh): --panel --key-file --password-file --zip.
+t_assert(strpos($cmd, "'--panel' 'https://panel.example.test' '--key-file' '/tmp/gse-agent-deploy/agent.key' '--password-file' '/tmp/gse-agent-deploy/agent.pass' '--zip' '/tmp/gse-agent-deploy/agent.zip'") !== false
+	&& strpos($cmd, '--panel-url') === false && strpos($cmd, '--agent-key-file') === false, 'installer is called with the options the real installer has');
+t_assert(strpos($cmd, '--key ') === false && strpos($cmd, '--key\'') === false, 'the agent key is never a command line argument');
+
+/* The same contract, read from the real installer in the Linux agent repository when it is checked out. */
+$real_installer = '/home/dev/projects/gse-agent-linux/gse-agent-linux-install.sh';
+if (is_file($real_installer)) {
+	$text = file_get_contents($real_installer);
+	$all = true;
+	foreach (array('--panel)', '--key-file)', '--password-file)', '--zip)') as $option) {
+		$all = $all && strpos($text, $option) !== false;
+	}
+	t_assert($all, 'the real installer accepts every option the job passes');
+}
 t_assert(ssh_deploy_quote("a'b") === "'a'\\''b'", 'single quote is escaped');
 
 /* ---------- ssh options: host key pinned, no first-use trust ---------- */
@@ -230,11 +264,14 @@ t_assert($db->job['state'] === 'succeeded', 'job state is succeeded');
 t_assert(count($db->servers) === 1 && strlen($db->servers[1]['encryption_key']) === 16, 'one server row with a 16-character key');
 t_assert($db->servers[1]['install_enabled'] === 0, 'sales stay off when not requested');
 t_assert($conn->steps === array('probe', 'sudo_check', 'os_info', 'arch', 'mkdir_work', 'run_installer', 'cleanup'), 'remote steps are the fixed list in order');
-t_assert(count($conn->uploads) === 2 && $conn->uploads[0][0] === 'gse-agent-linux-install.sh' && $conn->uploads[1][0] === 'agent.key', 'installer and key file uploaded');
-t_assert($conn->uploads[1][2] === $db->servers[1]['encryption_key'], 'uploaded key file holds the agent key (not on the command line)');
+t_assert(array_column($conn->uploads, 0) === array('gse-agent-linux-install.sh', 'agent.zip', 'agent.key', 'agent.pass'), 'installer, verified ZIP, key file and password file uploaded');
+t_assert($conn->uploads[0][2] === DEPLOY_TEST_INSTALLER, 'the installer is the one inside the verified ZIP');
+t_assert($conn->uploads[2][2] === $db->servers[1]['encryption_key'] . "\n" && $conn->uploads[3][2] === DEPLOY_TEST_AGENT_PASSWORD . "\n", 'key and agent password go in files (not on the command line)');
+t_assert($conn->uploads[2][1] === '0600' && $conn->uploads[3][1] === '0600' && $conn->uploads[0][1] === '0700', 'secret files are uploaded 0600, the installer 0700');
+t_assert(glob(deploy_cred_dir() . '/work-test/*') === array(), 'local work folder is emptied when the job ends (ZIP, installer, key files)');
 t_assert($conn->closed && !is_file(deploy_cred_file($id)), 'connection closed and credential deleted at the end');
 t_assert($db->reservations['GSE agent'] === 12679 && $db->reservations['SSH'] === 22 && $db->reservations['FTP'] === 21, 'agent, SSH and FTP ports reserved so game blocks skip them');
-t_assert(strpos($db->job['log'], 's3cretPass') === false && strpos($db->job['log'], $db->servers[1]['encryption_key']) === false, 'job log holds no password and no agent key');
+t_assert(strpos($db->job['log'], 's3cretPass') === false && strpos($db->job['log'], $db->servers[1]['encryption_key']) === false, 'job log holds no password and no agent key');t_assert(strpos($db->job['log'], DEPLOY_TEST_AGENT_PASSWORD) === false, 'job log holds no agent user password');
 
 /* ---------- the port allocator really skips the reserved agent port ---------- */
 class DeployAllocDb
@@ -258,7 +295,7 @@ $id = deploy_test_new_job($db2);
 $job = deploy_job_claim($db2, $id, time());
 $conn = new DeployFakeConn();
 t_assert(deploy_run_job(deploy_test_context($db2, $conn, array('job' => $job))) && count($db2->servers) === 1, 'a retry reuses the existing server row');
-t_assert($conn->uploads[1][2] === 'Existing12345678', 'the retry uses the key already saved');
+t_assert($conn->uploads[2][2] === "Existing12345678\n", 'the retry uses the key already saved');
 
 /* ---------- sales only when asked, and only after verification ---------- */
 $db3 = new DeployFakeDb();
@@ -294,14 +331,117 @@ $db7 = new DeployFakeDb();
 $id = deploy_test_new_job($db7);
 $job = deploy_job_claim($db7, $id, time());
 $conn = new DeployFakeConn();
-$bad = deploy_test_context($db7, $conn, array('job' => $job, 'fetch' => function ($url) { return substr($url, -7) === '.sha256' ? str_repeat('0', 64) : 'tampered'; }));
-t_assert(deploy_run_job($bad) === false && $conn->uploads === array(), 'a wrong installer checksum stops the job before any upload');
+$bad = deploy_test_context($db7, $conn, array('job' => $job, 'fetch' => function ($url, $max, $dest) {
+	file_put_contents($dest, substr($url, -7) === '.sha256' ? str_repeat('0', 64) : 'tampered');
+	return true;
+}));
+t_assert(deploy_run_job($bad) === false && $conn->uploads === array(), 'a wrong release checksum stops the job before any upload');
+t_assert(strpos($db7->job['log'], 'checksum does not match') !== false && count($db7->servers) === 1, 'the checksum failure is logged');
+
+/* An agent release whose installer cannot read secret files is refused (the panel never falls back to --key on the command line). */
+$db7b = new DeployFakeDb();
+$id = deploy_test_new_job($db7b);
+$job = deploy_job_claim($db7b, $id, time());
+$conn = new DeployFakeConn();
+$old_zip = deploy_test_zip("#!/bin/bash\n# old installer: --panel --key --path --zip\n");
+$old = deploy_test_context($db7b, $conn, array('job' => $job, 'fetch' => function ($url, $max, $dest) use ($old_zip) {
+	file_put_contents($dest, substr($url, -7) === '.sha256' ? hash('sha256', $old_zip) : $old_zip);
+	return true;
+}));
+t_assert(deploy_run_job($old) === false && $conn->uploads === array() && strpos($db7b->job['log'], 'too old') !== false, 'a release with an old installer is refused with a clear message');
+
+/* The release has no installer, or is not a ZIP. */
+$not_zip = 'this is not a zip';
+$db7c = new DeployFakeDb();
+$id = deploy_test_new_job($db7c);
+$job = deploy_job_claim($db7c, $id, time());
+$conn = new DeployFakeConn();
+$junk = deploy_test_context($db7c, $conn, array('job' => $job, 'fetch' => function ($url, $max, $dest) use ($not_zip) {
+	file_put_contents($dest, substr($url, -7) === '.sha256' ? hash('sha256', $not_zip) : $not_zip);
+	return true;
+}));
+t_assert(deploy_run_job($junk) === false && $conn->uploads === array() && strpos($db7c->job['log'], 'not a valid ZIP') !== false, 'a release that is not a ZIP is refused even with a matching checksum');
+t_assert(deploy_run_job(deploy_test_context($db7c, new DeployFakeConn(), array('job' => $db7c->job, 'release' => function () { return null; }))) === false, 'no release found fails the job');
 
 $db8 = new DeployFakeDb();
 $id = deploy_test_new_job($db8);
 $job = deploy_job_claim($db8, $id, time());
 $db8->job['deadline'] = time() - 1;
 t_assert(deploy_run_job(deploy_test_context($db8, new DeployFakeConn(), array('job' => $job))) === false && strpos($db8->job['log'], 'time limit') !== false, 'job stops at its deadline');
+
+/* ---------- which release asset the job downloads ---------- */
+require_once dirname(__DIR__) . '/modules/update/release_source.php';
+$rows = array(
+	array('tag' => 'working-latest', 'prerelease' => true, 'assets' => array('gse-agent-linux-working-1.zip' => 'https://x/w.zip', 'gse-agent-linux-install.sh' => 'https://x/i.sh')),
+	array('tag' => 'testing-2.0.0', 'prerelease' => true, 'assets' => array('gse-agent-linux-testing-2.0.0.zip' => 'https://x/t.zip', 'gse-agent-linux-testing-2.0.0.zip.sha256' => 'https://x/t.zip.sha256', 'gse-agent-linux-install.sh' => 'https://x/i.sh')),
+);
+$pick = release_pick_asset_with_checksum($rows, 'testing', '/^gse-agent-linux-.*\.zip$/i');
+t_assert($pick && $pick['tag'] === 'testing-2.0.0' && $pick['url'] === 'https://x/t.zip' && $pick['sha256_url'] === 'https://x/t.zip.sha256', 'the ZIP of the newest testing release that has a .sha256 is picked');
+t_assert(release_pick_asset_with_checksum($rows, 'testing', '/^gse-agent-linux-install\.sh$/') === null, 'the installer script alone is never picked: the release has no .sha256 for it');
+
+/* ---------- jump host: both keys pinned, request rules ---------- */
+$kb = base64_encode("\0\0\0\x0bssh-ed25519\0\0\0 " . str_repeat('k', 32));
+t_assert(ssh_deploy_clean_pasted_key("host ssh-ed25519 $kb root@box\n") === "ssh-ed25519 $kb", 'a pasted public key is cleaned (host name and comment dropped)');
+t_assert(ssh_deploy_clean_pasted_key("ssh-ed25519 notbase64!!") === '' && ssh_deploy_clean_pasted_key('-oProxyCommand=x') === '' && ssh_deploy_clean_pasted_key('') === '', 'junk is not accepted as a host key');
+$jumpreq = array_merge($good, array('jump_host' => '10.255.0.1', 'jump_port' => 22, 'jump_user' => 'jumper', 'host_key' => "ssh-ed25519 $kb"));
+list($v, $err) = deploy_validate_request($jumpreq);
+t_assert($err === '' && $v['host_key'] === "ssh-ed25519 $kb" && $v['jump_host'] === '10.255.0.1', 'request with a jump host and a pasted target key is accepted');
+list(, $err) = deploy_validate_request(array_merge($jumpreq, array('host_key' => '')));
+t_assert($err !== '', 'a jump host without the target host key is refused');
+list(, $err) = deploy_validate_request(array_merge($jumpreq, array('jump_host' => '-oProxyCommand=x')));
+t_assert($err !== '', 'an option-looking jump host is refused');
+list(, $err) = deploy_validate_request(array_merge($jumpreq, array('jump_user' => 'a;b')));
+t_assert($err !== '', 'a shell-looking jump user is refused');
+$dbj = new DeployFakeDb();
+$jid = deploy_job_create($dbj, $v, "ssh-ed25519 $kb", 1, array('password' => 'pw123456'), 'ssh-ed25519 ' . base64_encode(str_repeat('j', 40)));
+t_assert(strpos(end($dbj->queries), "'10.255.0.1',22,'jumper','ssh-ed25519 ") !== false, 'the jump host and its pinned key are saved with the job');
+deploy_delete_credential($jid);
+$threw = false;
+try { deploy_job_create(new DeployFakeDb(), $v, "ssh-ed25519 $kb", 1, array('password' => 'pw123456'), ''); } catch (InvalidArgumentException $e) { $threw = true; }
+t_assert($threw, 'a jump host job without a pinned jump key cannot be created');
+t_assert(deploy_job_jump(array('jump_host' => '')) === array() && deploy_job_jump(array('jump_host' => 'j', 'jump_port' => '2222', 'jump_user' => 'u', 'jump_host_key' => 'k'))['port'] === 2222, 'job row to jump settings');
+
+/* ---------- the agent user's password is made per job and only lives in the credential file ---------- */
+$dbp = new DeployFakeDb();
+$pid = deploy_test_new_job($dbp);
+$cred = deploy_read_credential($pid);
+t_assert(preg_match('/^[A-Za-z0-9]{24}$/', $cred['agent_password']) === 1, 'a 24-character agent user password is generated for the job');
+t_assert(strpos(implode("\n", $dbp->queries), $cred['agent_password']) === false, 'the agent user password is not written to the database');
+deploy_delete_credential($pid);
+
+/* ---------- durability: expiry of jobs whose worker died, attempts cap, takeover rules ---------- */
+$dbe = new DeployFakeDb();
+$eid = deploy_test_new_job($dbe);
+t_assert(is_file(deploy_cred_file($eid)), 'queued job has its credential');
+class DeployExpireDb extends DeployFakeDb
+{
+	public function resultQuery($sql)
+	{
+		if (strpos($sql, "state IN ('queued','running') AND deadline<=") !== false) {
+			return array(array('job_id' => 1));
+		}
+		return parent::resultQuery($sql);
+	}
+}
+$dbx = new DeployExpireDb();
+$xid = deploy_test_new_job($dbx);
+@mkdir(deploy_workdir($xid), 0700, true);
+file_put_contents(deploy_workdir($xid) . '/agent.zip', 'zip');
+deploy_expire_jobs($dbx, time() + 1);
+t_assert($dbx->job['state'] === 'failed' && !is_file(deploy_cred_file($xid)) && !is_dir(deploy_workdir($xid)), 'an expired job with no worker is failed and its credential and files are deleted');
+t_assert(strpos($dbx->job['log'], 'time limit') !== false, 'expiry is written to the job log');
+deploy_delete_credential($eid);
+
+$dba = new DeployFakeDb();
+$aid = deploy_test_new_job($dba);
+$dba->job['state'] = 'running';
+$dba->job['locked_until'] = time() + 500;
+t_assert(deploy_job_claim($dba, $aid, time()) === null, 'a running job with a live lease is not taken over');
+deploy_job_claim($dba, $aid, time(), true);
+t_assert(strpos(end($dba->queries), "OR (state='running'))") !== false && strpos(end($dba->queries), 'locked_until<') === false, 'with the process lock held the claim does not wait for the lease');
+t_assert(DEPLOY_LOCK_SECONDS > 900, 'the lease is longer than the slowest step (installer, 900 s)');
+t_assert(strpos(end($dba->queries), 'attempts<' . DEPLOY_MAX_ATTEMPTS) !== false, 'the claim refuses jobs that used all their attempts');
+deploy_delete_credential($aid);
 
 /* ---------- real ssh binary: pinned-host-key options are accepted, refused port fails cleanly ---------- */
 $dir = sys_get_temp_dir() . '/gse-deploy-ssh-' . getmypid();
@@ -314,5 +454,19 @@ t_assert($code !== 0 && stripos($out, 'refused') !== false && stripos($out, 'usa
 t_assert(strpos($out, 's3cretPass') === false, 'password never appears in ssh output');
 $real->close();
 t_assert(!is_dir($dir), 'connection files removed on close');
+
+/* Through a jump host that refuses: the inner ssh must accept our options and report the refused jump. */
+$jump = array('host' => '127.0.0.1', 'port' => 1, 'user' => 'jumper', 'host_key' => "ssh-ed25519 $blob");
+$viaj = new SshDeployConnection('10.255.0.77', 22, array('user' => 'deploy', 'password' => 's3cretPass'), "ssh-ed25519 $blob", $dir, $jump);
+$known = file_get_contents($dir . '/known_hosts');
+t_assert(strpos($known, "10.255.0.77 ssh-ed25519") === 0 && strpos($known, '[127.0.0.1]:1 ssh-ed25519') !== false, 'known_hosts pins the target and the jump host');
+list($code, $out) = $viaj->step('probe', array(), 30);
+t_assert($code !== 0 && stripos($out, 'refused') !== false && stripos($out, 'usage:') === false && stripos($out, 'Bad configuration') === false,
+	'through a refused jump host ssh fails cleanly (the ProxyCommand and its options are valid)');
+t_assert(strpos($out, 's3cretPass') === false, 'password never appears in jump host output');
+$viaj->close();
+$threw = false;
+try { new SshDeployConnection('10.255.0.77', 22, array('user' => 'deploy', 'password' => 'x1234'), "ssh-ed25519 $blob", $dir, array('host' => '-oX', 'port' => 22, 'user' => 'u', 'host_key' => 'k')); } catch (InvalidArgumentException $e) { $threw = true; }
+t_assert($threw, 'the connection refuses an option-looking jump host');
 
 echo "All agent deploy tests passed.\n";

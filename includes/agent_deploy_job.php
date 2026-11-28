@@ -13,11 +13,14 @@
 require_once __DIR__ . '/ssh_deploy.php';
 require_once __DIR__ . '/game_ip.php';
 
-const DEPLOY_JOB_LIFETIME = 1200;      // seconds; the whole job stops after this
-const DEPLOY_LOCK_SECONDS = 300;       // a worker that stops renewing for this long is considered dead
+const DEPLOY_JOB_LIFETIME = 1800;      // seconds; the whole job stops after this
+const DEPLOY_LOCK_SECONDS = 1000;      // longer than the slowest step (installer 900 s), so a live worker is never taken over
+const DEPLOY_MAX_ATTEMPTS = 5;         // a job whose worker keeps dying is failed instead of retried for ever
 const DEPLOY_AGENT_PORT = 12679;
 const DEPLOY_FTP_PORT = 21;
 const DEPLOY_STEP_TRIES = 2;
+const DEPLOY_ZIP_MAX_BYTES = 500000000;
+const DEPLOY_INSTALLER_NAME = 'gse-agent-linux-install.sh';
 
 function deploy_steps()
 {
@@ -84,6 +87,10 @@ function deploy_validate_request(array $input)
 	$v['public_ip'] = trim((string)($input['public_ip'] ?? ''));
 	$v['panel_url'] = rtrim(trim((string)($input['panel_url'] ?? '')), '/');
 	$v['enable_sales'] = !empty($input['enable_sales']) ? 1 : 0;
+	$v['jump_host'] = trim((string)($input['jump_host'] ?? ''));
+	$v['jump_port'] = (int)($input['jump_port'] ?? 22);
+	$v['jump_user'] = trim((string)($input['jump_user'] ?? ''));
+	$v['host_key'] = '';
 
 	if ($v['name'] === '' || strlen($v['name']) > 100) {
 		return array($v, 'Enter a server name (up to 100 characters).');
@@ -103,6 +110,17 @@ function deploy_validate_request(array $input)
 	if (!preg_match('#^https://[A-Za-z0-9.-]+(:\d+)?(/[A-Za-z0-9._~/-]*)?$#', $v['panel_url'])) {
 		return array($v, 'The panel address must be an https:// URL.');
 	}
+	if ($v['jump_host'] !== '') {
+		if (!ssh_deploy_valid_host($v['jump_host']) || !ssh_deploy_valid_port($v['jump_port']) || !ssh_deploy_valid_user($v['jump_user'])) {
+			return array($v, 'The jump host address, port or user is not valid.');
+		}
+		// The panel cannot read a private machine's key through the jump host without logging in first,
+		// so the admin pastes it from the machine (/etc/ssh/ssh_host_ed25519_key.pub).
+		$v['host_key'] = ssh_deploy_clean_pasted_key($input['host_key'] ?? '');
+		if ($v['host_key'] === '') {
+			return array($v, 'With a jump host, paste the target machine\'s SSH host public key (ssh-ed25519 AAAA...).');
+		}
+	}
 	return array($v, '');
 }
 
@@ -116,31 +134,109 @@ function deploy_management_address_problem($mgmt_ip, $public_ip)
 	return '';
 }
 
-function deploy_job_create($db, array $v, $host_key_line, $user_id, array $auth)
+/* Keep only "keytype base64" so a host name in a pasted or scanned line cannot change what is pinned. */
+function deploy_key_only($key_line)
+{
+	$parts = preg_split('/\s+/', trim((string)$key_line));
+	return count($parts) < 2 ? '' : $parts[count($parts) - 2] . ' ' . $parts[count($parts) - 1];
+}
+
+/* The password of the agent user that the installer creates. It ends up in the agent's Config.pm as the sudo password. */
+function deploy_generate_agent_password()
+{
+	$alphabet = 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+	$password = '';
+	for ($i = 0; $i < 24; $i++) {
+		$password .= $alphabet[random_int(0, strlen($alphabet) - 1)];
+	}
+	return $password;
+}
+
+/*
+ * $host_key_line pins the target. $jump_key_line pins the jump host (only when $v['jump_host'] is set).
+ * $auth is the SSH login; the agent user's password is made here and kept only in the credential file.
+ */
+function deploy_job_create($db, array $v, $host_key_line, $user_id, array $auth, $jump_key_line = '')
 {
 	$now = time();
-	$fp = ssh_deploy_fingerprint($host_key_line);
-	if ($fp === '' || strlen($host_key_line) > 2048) {
+	$key_only = deploy_key_only($host_key_line);
+	$fp = ssh_deploy_fingerprint($key_only);
+	if ($fp === '' || strlen($key_only) > 2048) {
 		throw new InvalidArgumentException('The pinned host key is not valid.');
 	}
-	// Keep only "keytype base64" so a host name in the pasted line cannot change what is pinned.
-	$parts = preg_split('/\s+/', trim($host_key_line));
-	$key_only = $parts[count($parts) - 2] . ' ' . $parts[count($parts) - 1];
+	$jump_host = (string)($v['jump_host'] ?? '');
+	$jump_key = deploy_key_only($jump_key_line);
+	$jump_fp = ssh_deploy_fingerprint($jump_key);
+	if ($jump_host !== '' && ($jump_fp === '' || strlen($jump_key) > 2048)) {
+		throw new InvalidArgumentException('The pinned jump host key is not valid.');
+	}
 	$e = array($db, 'realEscapeSingle');
 	$sql = sprintf("INSERT INTO `DB_PREFIXagent_deploy_job`
 		(name, os, ssh_host, ssh_port, ssh_user, auth_type, host_key, host_key_fp, mgmt_ip, public_ip, panel_url,
-		 enable_sales, state, deadline, log, created_by, created_at, updated_at)
-		VALUES ('%s','linux','%s',%d,'%s','%s','%s','%s','%s','%s','%s',%d,'queued',%d,'',%d,%d,%d)",
+		 enable_sales, state, deadline, log, created_by, created_at, updated_at,
+		 jump_host, jump_port, jump_user, jump_host_key, jump_host_key_fp)
+		VALUES ('%s','linux','%s',%d,'%s','%s','%s','%s','%s','%s','%s',%d,'queued',%d,'',%d,%d,%d,
+		 '%s',%d,'%s','%s','%s')",
 		$e($v['name']), $e($v['ssh_host']), $v['ssh_port'], $e($v['ssh_user']), $v['auth_type'],
 		$e($key_only), $e($fp), $e($v['mgmt_ip']), $e($v['public_ip']), $e($v['panel_url']),
-		$v['enable_sales'], $now + DEPLOY_JOB_LIFETIME, (int)$user_id, $now, $now);
+		$v['enable_sales'], $now + DEPLOY_JOB_LIFETIME, (int)$user_id, $now, $now,
+		$e($jump_host), $jump_host !== '' ? (int)$v['jump_port'] : 22, $e($v['jump_user'] ?? ''), $e($jump_key), $e($jump_fp));
 	$rows = $db->query($sql) ? $db->resultQuery('SELECT LAST_INSERT_ID() AS id') : false;
 	$job_id = is_array($rows) ? (int)$rows[0]['id'] : 0;
 	if ($job_id < 1) {
 		throw new RuntimeException('Could not create the job.');
 	}
+	$auth['agent_password'] = deploy_generate_agent_password();
 	deploy_write_credential($job_id, $auth);
 	return (int)$job_id;
+}
+
+/* The jump host settings of a job row for SshDeployConnection (empty array = direct connection). */
+function deploy_job_jump(array $job)
+{
+	if ((string)($job['jump_host'] ?? '') === '') {
+		return array();
+	}
+	return array('host' => $job['jump_host'], 'port' => (int)$job['jump_port'], 'user' => $job['jump_user'], 'host_key' => $job['jump_host_key']);
+}
+
+/*
+ * Jobs past their deadline whose worker is gone (killed, host rebooted) never reach deploy_job_finish.
+ * Fail them and delete their credential and work files. Run from the worker's --resume.
+ */
+function deploy_expire_jobs($db, $now)
+{
+	$rows = $db->resultQuery(sprintf("SELECT job_id FROM `DB_PREFIXagent_deploy_job`
+		WHERE state IN ('queued','running') AND deadline<=%d", (int)$now));
+	foreach ((array)$rows as $row) {
+		$id = (int)$row['job_id'];
+		deploy_job_log($db, $id, 'Stopped: the job ran past its time limit and no worker was running it.', array());
+		deploy_delete_credential($id);
+		deploy_delete_workdir($id);
+		deploy_job_set($db, $id, array('state' => 'failed', 'locked_until' => 0));
+	}
+}
+
+function deploy_workdir($job_id)
+{
+	return deploy_cred_dir() . '/work-' . (int)$job_id;
+}
+
+/* The work folder holds the downloaded ZIP, the installer and the key files. Delete every file in it. */
+function deploy_delete_workdir($job_id)
+{
+	deploy_delete_dir(deploy_workdir($job_id));
+}
+
+function deploy_delete_dir($dir)
+{
+	foreach ((array)glob($dir . '/*') as $file) {
+		if (is_file($file)) {
+			@file_put_contents($file, str_repeat("\0", 64));
+			@unlink($file);
+		}
+	}
+	@rmdir($dir);
 }
 
 function deploy_job_get($db, $job_id)
@@ -153,15 +249,28 @@ function deploy_job_get($db, $job_id)
  * Take the job for this worker. Only one worker can win: the UPDATE succeeds only for a queued
  * job, or a running job whose lock ran out. Returns the job row or null.
  */
-function deploy_job_claim($db, $job_id, $now)
+function deploy_job_claim($db, $job_id, $now, $holds_process_lock = false)
 {
 	$token = bin2hex(random_bytes(8));
+	// With the database lock of deploy_worker_lock() held, no other worker is alive for this job, so a
+	// running job is taken over at once. Without it, only after the lease (locked_until) ran out.
+	$running = $holds_process_lock ? "state='running'" : sprintf("state='running' AND locked_until<%d", $now);
 	$db->query(sprintf("UPDATE `DB_PREFIXagent_deploy_job`
 		SET state='running', attempts=attempts+1, locked_until=%d, claim_token='%s', updated_at=%d
-		WHERE job_id=%d AND (state='queued' OR (state='running' AND locked_until<%d))",
-		$now + DEPLOY_LOCK_SECONDS, $token, $now, (int)$job_id, $now));
+		WHERE job_id=%d AND attempts<%d AND (state='queued' OR (%s))",
+		$now + DEPLOY_LOCK_SECONDS, $token, $now, (int)$job_id, DEPLOY_MAX_ATTEMPTS, $running));
 	$job = deploy_job_get($db, $job_id);
 	return ($job && $job['claim_token'] === $token) ? $job : null;
+}
+
+/*
+ * One worker per job, for as long as its database connection lives. MySQL frees the lock when the
+ * process dies, so a killed worker is noticed at once and the cron --resume can take the job over.
+ */
+function deploy_worker_lock($db, $job_id)
+{
+	$rows = $db->resultQuery(sprintf("SELECT GET_LOCK('gse_deploy_job_%d', 0) AS got", (int)$job_id));
+	return is_array($rows) && !empty($rows) && (int)$rows[0]['got'] === 1;
 }
 
 /* Append a redacted line to the job log (kept to 200 KB). */
@@ -194,8 +303,10 @@ function deploy_step_done($job, $step)
 
 /*
  * Run the job. $ctx holds what steps need and what tests replace:
- *   db, job (row), conn (object with step(), upload()), secrets (strings to redact),
- *   fetch (callable url, max_bytes => body or null), rpc (callable ip, port, key => status int),
+ *   db, job (row), conn (object with step(), upload()), secrets (strings to redact), workdir,
+ *   agent_password (for the agent user the installer creates),
+ *   release (callable os => array tag, url, sha256_url or null: the agent release ZIP),
+ *   fetch (callable url, max_bytes, dest_file => true when saved), rpc (callable ip, port, key => status int),
  *   sleep (callable seconds), now (callable).
  * Returns true when every step passed.
  */
@@ -257,6 +368,7 @@ function deploy_job_finish(array $ctx, $ok)
 		$ctx['conn']->step('cleanup', array(), 30);
 		$ctx['conn']->close();
 	}
+	deploy_delete_dir($ctx['workdir']);
 	deploy_delete_credential($job_id);
 	deploy_job_set($ctx['db'], $job_id, array('state' => $ok ? 'succeeded' : 'failed', 'locked_until' => 0));
 }
@@ -357,65 +469,122 @@ function deploy_load_registration(array &$ctx)
 }
 
 /*
- * Download the installer script and its .sha256 over https, and check them. The files stay in the
- * job's private local directory. Nothing is run on the panel.
+ * The verified artifact is the agent release ZIP: the release publishes a .sha256 file for the ZIP only
+ * (not for the installer script). The panel downloads the ZIP and its .sha256 over https, checks the hash,
+ * and takes gse-agent-linux-install.sh out of that same ZIP. The installer then runs with --zip, so the
+ * machine installs exactly the bytes that were checked and needs no internet access to GitHub.
+ * Files stay in the job's private local directory. Nothing is run on the panel.
  */
 function deploy_step_fetch_installer(array &$ctx)
 {
 	$release = call_user_func($ctx['release'], 'linux');
 	if (!$release) {
-		return 'No agent release with gse-agent-linux-install.sh and a .sha256 file was found.';
+		return 'No agent release ZIP with a .sha256 file was found. Check Administration > Update (agent source and channel).';
 	}
 	foreach (array($release['url'], $release['sha256_url']) as $url) {
 		if (strpos($url, 'https://') !== 0) {
 			return 'The release asset is not an https URL.';
 		}
 	}
-	$script = call_user_func($ctx['fetch'], $release['url'], 2000000);
-	$sum = call_user_func($ctx['fetch'], $release['sha256_url'], 4096);
-	if ($script === null || $sum === null) {
-		return 'Could not download the installer.';
+	$zip = deploy_local_zip($ctx);
+	$sum_file = $ctx['workdir'] . '/agent.zip.sha256';
+	if (!call_user_func($ctx['fetch'], $release['sha256_url'], 4096, $sum_file)
+		|| !call_user_func($ctx['fetch'], $release['url'], DEPLOY_ZIP_MAX_BYTES, $zip)) {
+		return 'Could not download the agent release.';
 	}
-	if (!preg_match('/\b([a-f0-9]{64})\b/i', $sum, $m) || !hash_equals(strtolower($m[1]), hash('sha256', $script))) {
-		return 'The installer checksum does not match. Nothing was uploaded.';
+	$sum = (string)file_get_contents($sum_file);
+	if (!preg_match('/\b([a-f0-9]{64})\b/i', $sum, $m) || !hash_equals(strtolower($m[1]), hash_file('sha256', $zip))) {
+		@unlink($zip);
+		return 'The agent release checksum does not match. Nothing was uploaded.';
 	}
-	$path = $ctx['workdir'] . '/gse-agent-linux-install.sh';
-	file_put_contents($path, $script);
-	chmod($path, 0600);
-	$ctx['state']['installer'] = $path;
-	$ctx['state']['release_tag'] = (string)$release['tag'];
+	chmod($zip, 0600);
+	$error = deploy_extract_installer($zip, deploy_local_installer($ctx));
+	if ($error !== '') {
+		return $error;
+	}
+	deploy_job_log($ctx['db'], $ctx['job']['job_id'], 'Verified release ' . $release['tag'] . ' (sha256 ' . substr($m[1], 0, 12) . '...).', $ctx['secrets']);
 	return '';
 }
 
+/* Local files of the job. Derived from the work folder, so a restarted worker finds them again. */
+function deploy_local_zip(array $ctx)
+{
+	return $ctx['workdir'] . '/agent.zip';
+}
+
+function deploy_local_installer(array $ctx)
+{
+	return $ctx['workdir'] . '/' . DEPLOY_INSTALLER_NAME;
+}
+
+/* Copy gse-agent-linux-install.sh out of the (already verified) ZIP. It must know the secure file options. */
+function deploy_extract_installer($zip_file, $dest)
+{
+	$zip = new ZipArchive();
+	if ($zip->open($zip_file) !== true) {
+		return 'The agent release is not a valid ZIP file.';
+	}
+	$script = false;
+	for ($i = 0; $i < $zip->numFiles; $i++) {
+		$name = $zip->getNameIndex($i);
+		if (preg_match('#^([^/]+/)?' . preg_quote(DEPLOY_INSTALLER_NAME, '#') . '$#', $name)) {
+			$script = $zip->getFromIndex($i);
+			break;
+		}
+	}
+	$zip->close();
+	if ($script === false || strlen($script) > 2000000) {
+		return 'The agent release ZIP does not contain ' . DEPLOY_INSTALLER_NAME . '.';
+	}
+	if (strpos($script, '--key-file') === false || strpos($script, '--password-file') === false) {
+		return 'This agent release is too old for the automatic install: its installer cannot read the key and password from files. Publish a newer agent release.';
+	}
+	file_put_contents($dest, $script);
+	chmod($dest, 0600);
+	return '';
+}
+
+/* Uploads: the installer, the verified ZIP, and the two secret files (0600; removed with the work folder). */
 function deploy_step_upload(array &$ctx)
 {
 	if (!deploy_load_registration($ctx)) {
 		return 'The server is not registered.';
 	}
-	if (empty($ctx['state']['installer']) || !is_file($ctx['state']['installer'])) {
-		return 'The installer file is missing; run the job again.';
+	if (!is_file(deploy_local_installer($ctx)) || !is_file(deploy_local_zip($ctx))) {
+		return 'The downloaded installer is missing; run the job again.';
 	}
 	list($code, $out) = $ctx['conn']->step('mkdir_work', array(), 30);
 	if ($code !== 0) {
 		return deploy_remote_error('Could not make the work folder', $code, $out, $ctx['secrets']);
 	}
 	$key_file = $ctx['workdir'] . '/agent.key';
-	file_put_contents($key_file, $ctx['state']['agent_key']);
+	$pass_file = $ctx['workdir'] . '/agent.pass';
+	file_put_contents($key_file, $ctx['state']['agent_key'] . "\n");
+	file_put_contents($pass_file, $ctx['agent_password'] . "\n");
 	chmod($key_file, 0600);
-	foreach (array(array($ctx['state']['installer'], 'gse-agent-linux-install.sh', '0700'), array($key_file, 'agent.key', '0600')) as $f) {
-		list($code, $out) = $ctx['conn']->upload($f[0], $f[1], $f[2], 120);
+	chmod($pass_file, 0600);
+	$uploads = array(
+		array(deploy_local_installer($ctx), DEPLOY_INSTALLER_NAME, '0700', 120),
+		array(deploy_local_zip($ctx), 'agent.zip', '0600', 900),
+		array($key_file, 'agent.key', '0600', 60),
+		array($pass_file, 'agent.pass', '0600', 60),
+	);
+	$error = '';
+	foreach ($uploads as $f) {
+		list($code, $out) = $ctx['conn']->upload($f[0], $f[1], $f[2], $f[3]);
 		if ($code !== 0) {
-			@unlink($key_file);
-			return deploy_remote_error('SFTP upload failed', $code, $out, $ctx['secrets']);
+			$error = deploy_remote_error('SFTP upload of ' . $f[1] . ' failed', $code, $out, $ctx['secrets']);
+			break;
 		}
 	}
 	@unlink($key_file);
-	return '';
+	@unlink($pass_file);
+	return $error;
 }
 
 function deploy_step_run_installer(array &$ctx)
 {
-	list($code, $out) = $ctx['conn']->step('run_installer', array('panel_url' => $ctx['job']['panel_url']), 600);
+	list($code, $out) = $ctx['conn']->step('run_installer', array('panel_url' => $ctx['job']['panel_url']), 900);
 	deploy_job_log($ctx['db'], $ctx['job']['job_id'], 'installer output: ' . substr($out, -1500), $ctx['secrets']);
 	return $code === 0 ? '' : deploy_remote_error('The installer failed', $code, '', $ctx['secrets']);
 }
