@@ -1,12 +1,12 @@
 -- Adds the module enable/disable flag used by Module Manager.
--- Default prefix is gsp_. If an installation uses a custom prefix, replace gsp_ before applying.
+-- The runner replaces DB_PREFIX with the configured table prefix (empty by default).
 -- Safe to re-run: guarded with information_schema check since MySQL/MariaDB do not
 -- all support "ADD COLUMN IF NOT EXISTS" uniformly across supported versions.
 
 SET @column_exists = (
   SELECT COUNT(*) FROM information_schema.COLUMNS
   WHERE TABLE_SCHEMA = DATABASE()
-    AND TABLE_NAME = 'gsp_modules'
+    AND TABLE_NAME = 'DB_PREFIXmodules'
     AND COLUMN_NAME = 'enabled'
 );
 
