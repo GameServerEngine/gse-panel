@@ -219,7 +219,7 @@
 | need | Auto install: jump host support (node3 is behind a private jump). | done 2026-11-28: ProxyCommand with our own strict ssh, both host keys pinned, target key pasted by the admin. Tested to a refused port only; never through a real jump host. | Claude | 2026-11-28 |
 | issue | Auto install worker lease (300 s) was shorter than the installer step (600 s), so cron --resume could start a second installer. | done 2026-11-28: GET_LOCK per job, lease 1000 s, 5-attempt cap, expired jobs are failed and their credentials deleted. | Claude | 2026-11-28 |
 | need | Auto install: first real run on VM131 (192.168.100.20) through the node3 jump on an isolated dev panel; commands are in the 2026-11-28-2115 history record. This session had no network access. | open | Leroy | |
-| done | Auto install: agent_deploy_job is in install/gse_panel.sql (builder now applies every migration). Cron line for agent_deploy_worker.php --resume still to add to the install docs. | done (schema), docs open | Claude | |
+| done | Auto install: agent_deploy_job is in install/gse_panel.sql (builder now applies every migration). Cron line is in docs/AGENT_AUTO_INSTALL.md. | done | Claude | |
 | goal | Windows agent install over SSH. Not supported and not claimed; needs its own tests. | open | Claude | |
 | need | Pilot node3 (VM131 game-node3): the MAC 02:00:00:58:bf:12 was given with VM130 (Fileserver). Verify which VM it belongs to before any public network change. This work changed no network settings. | open: owner decision needed | Claude | |
 | done | Resource placement (2026-11-28): resource model, placement tables and reservations at every checkout path, greyed/Unavailable locations and re-check on configuration change. Reran tests; fixed the Linux agent's process_window() reading sort globals, removed a dead placement gate in BillingLifecycleService::adminUpdateInvoicePayment (undefined $orderId/$homeId), and updated SlotsDisabledTest to the new loader. Rollout steps: docs/GSE-RESOURCE-PLACEMENT-ROLLOUT.md. Uncommitted. | done (code, tests) | Claude | |
@@ -237,4 +237,7 @@
 
 - Resource Intelligence rollout: complete real host calibration, live agent update and per-game workload profiling; remove temporary bootstrap policy after validated rollout. Reconcile pilot holds before enabling additional allocations.
 | need | install_run() from the CLI prints a PHP warning trace (DatabaseMySQL::addUser reads $_SESSION) that includes the option values, passwords included. | open | Claude | |
-| need | Auto install real test on VM131: needs VM131 on WireGuard (game-node3 10.255.0.171) and a restricted jump account on node3; owner approval pending. | open | Leroy | |
+| done | Auto install real test on VM131 (game-node3, WG 10.255.0.171): job 2 passed every step; see docs/AGENT_AUTO_INSTALL.md. | done | Leroy | |
+| need | VM131 (game-node3) is enrolled with the dev panel PanelDeploy; enroll it with production when its public IP/MAC is decided, then remove the dev.isaserver.net line from its /etc/hosts. | open | Leroy | |
+| need | VM131 status samples have no resource_json (Resource Intelligence host telemetry) with Linux agent 1.10.0. | open | Claude | |
+| need | modules/server/port_blocks.php falls back to block size 10 for an invalid value (its test expects 10); the scheme is 100. | open | Claude | |

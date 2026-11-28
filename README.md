@@ -71,11 +71,16 @@ Customers manage hosted game servers with the same practical control they would 
 - Live status uses LGSL (154 game types locally) and GameQ (114 protocol classes locally).
 - Several games use query protocols that are out of date. This is tracked in issue #19.
 
+### Adding agent machines
+- Administration > Remote Agents > automatic install: the panel logs in once over SSH to a private (VPN) address, pins the confirmed host key, checks sudo, downloads the agent release ZIP, checks it against its `.sha256`, uploads it over SFTP and runs the installer with the agent key and agent password in 0600 files. The server is ready only when the agent answers. Linux only. See [docs/AGENT_AUTO_INSTALL.md](docs/AGENT_AUTO_INSTALL.md).
+- The machine must reach the panel's https address and the panel must reach the machine's private address (for our hosts: WireGuard).
+
 ## Installation and reinstalling
 
 - A completed install blocks anonymous access to `install.php`.
 - Reinstalling requires an admin session and the maintenance gate.
 - A fresh server with no completed install lets the first visitor run the installer.
+- A fresh install imports `install/gse_panel.sql`, which already holds every `sql/migrations` file and marks them applied, so the first update has nothing to migrate. Regenerate it with `scripts/build-schema.sh` after changing a migration, a module's install_queries or panel.sql.
 
 ## Repository layout
 

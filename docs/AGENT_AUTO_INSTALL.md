@@ -1,4 +1,4 @@
-# Automatic agent install over SSH/SFTP (Linux pilot)
+# Automatic agent install over SSH/SFTP (Linux)
 
 Administration > Remote Agents > "Add a Linux server automatically over SSH" (`?m=server&p=deploy`).
 The manual form on the Remote Agents page is unchanged and still works.
@@ -102,16 +102,29 @@ credential is deleted when the job ends, success or failure.
 - The installer opens the agent and FTP ports in `ufw` if ufw is active. Other firewall rules are not changed by this job.
   Opening game ports on the public IP is a separate step.
 
-## Open: needs a real machine
+## Real test: Washington DC VM131 (game-node3), 2026-11-28
 
-- No real SSH/SFTP session, no real install, no browser check and no MySQL run of migration 0019 have happened
-  (no MySQL server, no network from the build session). The tests cover the logic with fakes plus the real `ssh`
-  program against closed ports, including the jump-host ProxyCommand.
-- The Linux agent release must be republished from a commit containing the new installer options before the job can pass
-  `fetch_installer` (an older release is refused with "too old for the automatic install").
-- `install/gse_panel.sql` does not contain the new table yet (it comes from migration 0019; regenerate with `scripts/build-schema.sh`, which needs a MySQL server).
-- Windows: not supported, not claimed.
-- The installer's own `step=done` call to `agent_enroll.php` is not changed.
+Run from the isolated dev panel (fresh install of this branch) against VM131, VPN only (WireGuard 10.255.0.171), no jump host.
+Job 2 passed every step in about 5 minutes: ssh_probe, sudo_check, os_check, register, fetch_installer (testing-1.10.0,
+sha256 verified), upload, run_installer, verify_agent, reserve_ports, finish. Checked by hand afterwards:
+
+- agent_core service active and enabled; the agent (1.10.0) listens only on 10.255.0.171:12679; pure-ftpd on 21.
+- The gameserver user has the generated password; no key or password file is left on the machine or in the panel's work folder.
+- Panel to agent: `status_chk` = 1; the status poller records samples for the server. Agent to panel: enrollment and the ready call.
+- Ports: agent 12679, FTP 21 and SSH 22 reserved for the server; the allocator gives the first game block 2000-2099.
+
+Found and fixed by the real run: the Remote Agents navigation.xml was invalid (missing space); the agent release picker took
+GitHub's list order (testing-1.9.0) instead of the highest version (testing-1.10.0); fresh installs had port_block_size 10
+instead of 100.
+
+Before a run:
+- The machine needs a private address the panel reaches and from which it reaches the panel's https address (our hosts: a
+  wg-mesh system peer). Without that the job installs the agent but the panel cannot talk to it.
+- Cron line on the panel host: `* * * * * php /path/to/scripts/agent_deploy_worker.php --resume`.
+- The game IP the installer reports is the machine's own address (here 192.168.100.20, behind node3 NAT). Set the public game IP
+  when it is assigned.
+
+Open: Windows (not supported); jump-host mode was not used on the real run (tested with real ssh against closed ports only).
 
 ## Tests
 
