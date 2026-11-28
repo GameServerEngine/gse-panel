@@ -647,3 +647,28 @@ function release_resolve_channel_live(array $cfg)
 {
 	return release_resolve_channel($cfg, 'release_fetch_source_live', 'release_fetch_testing_branch_head_live');
 }
+
+/*
+ * The newest release from $rows that has an asset matching $asset_regex and a matching ".sha256"
+ * asset: stable first when the channel is stable (then testing-* as a fallback), else testing-*.
+ * Returns array(tag, url, sha256_url) or null. Used by the agent enrollment page (the ZIP) and the
+ * automatic agent install (the installer script).
+ */
+function release_pick_asset_with_checksum(array $rows, $channel, $asset_regex)
+{
+	$want = ($channel === 'stable') ? array('stable', 'testing') : array('testing');
+	foreach ($want as $kind) {
+		foreach ($rows as $row) {
+			$is_testing = (strpos((string)$row['tag'], 'testing-') === 0);
+			if (($kind === 'stable' && !empty($row['prerelease'])) || ($kind === 'testing' && !$is_testing)) {
+				continue;
+			}
+			foreach ((array)($row['assets'] ?? array()) as $name => $url) {
+				if (preg_match($asset_regex, $name) && isset($row['assets'][$name . '.sha256'])) {
+					return array('tag' => $row['tag'], 'url' => $url, 'sha256_url' => $row['assets'][$name . '.sha256']);
+				}
+			}
+		}
+	}
+	return null;
+}

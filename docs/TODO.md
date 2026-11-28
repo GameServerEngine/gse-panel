@@ -213,3 +213,9 @@
 | issue | core's Apache php.ini has display_errors = On, so any PHP notice is printed into panel pages for every user. Production should use display_errors = Off with log_errors = On (live config, needs the owner's OK). | open | Claude | |
 | todo | Map picture upload for server owners: per server, reviewed by admins on Administration > Map images (2026-11-28). | done | Claude | 2026-11-28 |
 | todo | Map images page texts exist in English only; other languages show the English key names until translated. | open | Claude | |
+| todo | Automatic agent install over SSH/SFTP, Linux pilot (docs/AGENT_AUTO_INSTALL.md): code and unit tests done 2026-11-28 on branch feature/panel-ssh-agent-install. Not run against a real machine, migration 0017 not run on a dev DB, pages not seen in a browser. | done (code, tests), live test open | Claude | |
+| need | Check the real gse-agent-linux-install.sh command line. The job assumes --panel-url and --agent-key-file and a release asset named gse-agent-linux-install.sh with a .sha256 file; adjust ssh_deploy_remote_steps(run_installer) if it differs. | open | Claude | |
+| need | Auto install: add ProxyJump support if the panel host cannot reach the private SSH address directly (pilot node3 is behind an SSH jump). | open | Claude | |
+| need | Auto install: add agent_deploy_job to install/gse_panel.sql (regenerate with scripts/build-schema.sh); add the cron line for agent_deploy_worker.php --resume to the install docs. | open | Claude | |
+| goal | Windows agent install over SSH. Not supported and not claimed; needs its own tests. | open | Claude | |
+| need | Pilot node3 (VM131 game-node3): the MAC 02:00:00:58:bf:12 was given with VM130 (Fileserver). Verify which VM it belongs to before any public network change. This work changed no network settings. | open: owner decision needed | Claude | |

@@ -31,6 +31,7 @@ function exec_module() {
 
 	echo "<h2>". get_lang("add_new_remote_host") ."</h2>";
 	echo "<p>". get_lang("note_remote_host") ."</p>";
+	echo "<p><a href='?m=server&amp;p=deploy'>[Add a Linux server automatically over SSH]</a> (or fill in the manual form below)</p>";
 	echo "<p><a href='?m=server&amp;p=port_blocks'>[". get_lang("port_blocks") ."]</a></p>";
 
 	require_once("includes/form_table_class.php");
