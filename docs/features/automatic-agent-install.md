@@ -30,3 +30,17 @@ Not done / blocked:
 - No browser check of the pages. No production panel deployment. Public IP/MAC untouched; VM130 untouched.
 
 Next exact action: Leroy commits the installer change in gse-agent-linux and publishes a testing release; then run the "Commands for Leroy" list for VM131 on an isolated dev panel.
+
+## 2026-11-28 22:05 UTC checkpoint (Leroy session, Claude Opus 5.5)
+Done:
+- Linux agent: installer commit 26715a8 pushed to working, merged into testing (1156f1b), release workflow run: **testing-1.10.0** published (ZIP sha256 verified, installer inside the ZIP has `--key-file`/`--password-file`); working-latest rebuilt.
+- Fresh-install schema (fa85e4ef): install/gse_panel.sql now contains every numbered migration through 0019 and its schema_migrations rows. Builder runs migrations through the update runner; 0010/0011 recorded as upgrade-only; 0005 used hardcoded `gsp_modules` (fixed to DB_PREFIXmodules); MySQL 8 collations stripped. Verified on MySQL 8: import 132 tables, update applies 0, 0019 re-run no-op. All four PHP test suites pass.
+- `working` (2.34.0) already fully contained in this branch; branch pushed to GitHub.
+- Isolated dev panel: /var/www/html/GSE/PanelDeploy (git clone of this branch), database gse_panel_agentdeploy on gse-mysql8, fresh install through install_run (39 modules, admin created). Credentials: /etc/leroy/secrets/gse-agentdeploy-dev.env. URL https://dev.isaserver.net/GSE/PanelDeploy (VPN only: resolve dev.isaserver.net to 10.255.0.3).
+- VM131 facts: Ubuntu 24.04.5, 192.168.100.20 on node3 vmbr1 (node3 is now WG 10.255.0.7, not .170), cloud-init user leroy with Leroy's key and passwordless sudo, no gameserver user, outbound internet via node3 NAT. SSH host key ed25519 AAAAC3NzaC1lZDI1NTE5AAAAII2lTKMIwQz4+KMTxxzSA7eIjkbKCSPT0gNc9kdm8NLK (scanned by node3 over its own bridge; no guest agent for an out-of-band check).
+
+Blocked (needs owner decision):
+- Devops has no route to 192.168.100.0/24 and VM131 has none to 10.255.0.0/24, so after install the panel cannot reach the agent and the agent cannot reach the panel. Proposed: enroll VM131 as WireGuard system peer `game-node3` 10.255.0.171 (`wg-mesh add frank game-node3 --group system --ip 10.255.0.171`). Adding the hub peer was refused by the session's safety check; not attempted another way.
+- Panel deploy credential: the job uses one credential for jump and target. Proposed: a dedicated deploy key, a restricted `gsejump` account on node3 (`restrict,port-forwarding,permitopen="192.168.100.20:22"`), key removed from VM131 after the job.
+- Scripted login to the dev panel with curl did not authenticate (form likely needs another field); browser check still open.
+- install_run from CLI prints a PHP warning trace (addUser reads $_SESSION) that includes option values (passwords). Fix before documenting CLI installs.
