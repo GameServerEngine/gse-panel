@@ -64,7 +64,7 @@ function deploy_worker_run($db, $job_id)
 	$workdir = deploy_workdir($job_id);
 	$auth['user'] = $job['ssh_user'];
 	try {
-		$conn = new SshDeployConnection($job['ssh_host'], $job['ssh_port'], $auth, $job['host_key'], $workdir, deploy_job_jump($job));
+		$conn = new SshDeployConnection($job['ssh_host'], $job['ssh_port'], $auth, $job['host_key'], $workdir);
 	} catch (Throwable $e) {
 		deploy_job_log($db, $job_id, 'FAILED: ' . $e->getMessage(), $secrets);
 		deploy_delete_credential($job_id);
@@ -74,7 +74,7 @@ function deploy_worker_run($db, $job_id)
 	}
 	return deploy_run_job(array(
 		'db' => $db, 'job' => $job, 'conn' => $conn, 'secrets' => $secrets, 'workdir' => $workdir,
-		'agent_password' => $auth['agent_password'],
+		'agent_password' => $auth['agent_password'], 'ssh_password' => (string)($auth['password'] ?? ''),
 		'fetch' => 'deploy_worker_fetch', 'release' => 'deploy_worker_release',
 		'rpc' => 'deploy_worker_rpc', 'sleep' => 'sleep', 'now' => 'time',
 	));

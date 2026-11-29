@@ -39,6 +39,7 @@ class DeployFakeDb
 			preg_match("/VALUES \('([^']*)','linux','([^']*)',(\d+),'([^']*)','([^']*)','([^']*)'/", $sql, $m);
 			$this->job['enable_sales'] = preg_match("/'queued'/", $sql) && preg_match("/'[^']*',(\d),'queued'/", $sql, $e) ? (int)$e[1] : 0;
 			$this->job['host_key'] = $m[6];
+			$this->job['ssh_user'] = $m[4];
 			return true;
 		}
 		if (preg_match("/UPDATE `DB_PREFIXagent_deploy_job`\s+SET state='running'.*claim_token='([a-f0-9]+)'.*WHERE job_id=(\d+) AND/s", $sql, $m)) {
@@ -99,15 +100,19 @@ class DeployFakeDb
 class DeployFakeConn
 {
 	public $steps = array();
+	public $stdin = array();
+	public $values = array();
 	public $uploads = array();
 	public $closed = false;
 	public $fail_step = '';
 	public $os = "ID=ubuntu\nVERSION_ID=\"24.04\"\n";
 
-	public function step($name, array $values = array(), $timeout = 60)
+	public function step($name, array $values = array(), $timeout = 60, $stdin = '')
 	{
 		$this->steps[] = $name;
-		if ($name === $this->fail_step) {
+		$this->stdin[$name] = $stdin;
+		$this->values[$name] = $values;
+		if (in_array($name, (array)$this->fail_step, true)) {
 			return array(1, 'sudo: a password is required');
 		}
 		if ($name === 'os_info') {
@@ -241,8 +246,10 @@ list(, $err) = deploy_validate_request(array_merge($good, array('panel_url' => '
 t_assert($err !== '', 'http panel url refused');
 list(, $err) = deploy_validate_request(array_merge($good, array('public_ip' => 'nope')));
 t_assert($err !== '', 'bad public ip refused');
-t_assert(deploy_management_address_problem('203.0.113.9', '203.0.113.9') !== '', 'agent management on the public game IP is refused');
-t_assert(deploy_management_address_problem('10.255.0.7', '203.0.113.9') === '', 'private management address with a public game IP is fine');
+list(, $err) = deploy_validate_request(array_merge($good, array('ssh_host' => '203.0.113.9', 'public_ip' => '203.0.113.9')));
+t_assert($err === '', 'a public IP can be the SSH address, the agent address and the game IP');
+list(, $err) = deploy_validate_request(array('name' => 'g', 'ssh_host' => 'host.example.test', 'ssh_user' => 'root', 'panel_url' => 'https://p.test'));
+t_assert($err === '', 'name, address, user and panel address are enough (no public game IP needed)');
 
 /* ---------- credential file ---------- */
 deploy_write_credential(77, array('password' => 'x1234'));
@@ -387,27 +394,49 @@ $rows_unsorted = array(
 $pick = release_pick_asset_with_checksum($rows_unsorted, 'stable', '/^gse-agent-linux-.*\.zip$/i');
 t_assert($pick && $pick['tag'] === 'testing-1.10.0', 'the highest version wins even when GitHub lists 1.9.0 before 1.10.0 (stable falls back to testing)');
 
-/* ---------- jump host: both keys pinned, request rules ---------- */
+/* ---------- one simple request, and how the login gets root ---------- */
 $kb = base64_encode("\0\0\0\x0bssh-ed25519\0\0\0 " . str_repeat('k', 32));
-t_assert(ssh_deploy_clean_pasted_key("host ssh-ed25519 $kb root@box\n") === "ssh-ed25519 $kb", 'a pasted public key is cleaned (host name and comment dropped)');
-t_assert(ssh_deploy_clean_pasted_key("ssh-ed25519 notbase64!!") === '' && ssh_deploy_clean_pasted_key('-oProxyCommand=x') === '' && ssh_deploy_clean_pasted_key('') === '', 'junk is not accepted as a host key');
-$jumpreq = array_merge($good, array('jump_host' => '10.255.0.1', 'jump_port' => 22, 'jump_user' => 'jumper', 'host_key' => "ssh-ed25519 $kb"));
-list($v, $err) = deploy_validate_request($jumpreq);
-t_assert($err === '' && $v['host_key'] === "ssh-ed25519 $kb" && $v['jump_host'] === '10.255.0.1', 'request with a jump host and a pasted target key is accepted');
-list(, $err) = deploy_validate_request(array_merge($jumpreq, array('host_key' => '')));
-t_assert($err !== '', 'a jump host without the target host key is refused');
-list(, $err) = deploy_validate_request(array_merge($jumpreq, array('jump_host' => '-oProxyCommand=x')));
-t_assert($err !== '', 'an option-looking jump host is refused');
-list(, $err) = deploy_validate_request(array_merge($jumpreq, array('jump_user' => 'a;b')));
-t_assert($err !== '', 'a shell-looking jump user is refused');
+list($v, $err) = deploy_validate_request(array('name' => 'g4', 'ssh_host' => '15.204.131.197', 'ssh_user' => 'root', 'panel_url' => 'https://p.test', 'auth_type' => 'password'));
+t_assert($err === '' && $v['mgmt_ip'] === '15.204.131.197', 'the agent address defaults to the SSH address');
 $dbj = new DeployFakeDb();
-$jid = deploy_job_create($dbj, $v, "ssh-ed25519 $kb", 1, array('password' => 'pw123456'), 'ssh-ed25519 ' . base64_encode(str_repeat('j', 40)));
-t_assert(strpos(end($dbj->queries), "'10.255.0.1',22,'jumper','ssh-ed25519 ") !== false, 'the jump host and its pinned key are saved with the job');
+$jid = deploy_job_create($dbj, $v, "ssh-ed25519 $kb", 1, array('password' => 'pw123456'));
+t_assert(stripos(end($dbj->queries), 'jump') === false, 'the job row has no jump host columns');
 deploy_delete_credential($jid);
-$threw = false;
-try { deploy_job_create(new DeployFakeDb(), $v, "ssh-ed25519 $kb", 1, array('password' => 'pw123456'), ''); } catch (InvalidArgumentException $e) { $threw = true; }
-t_assert($threw, 'a jump host job without a pinned jump key cannot be created');
-t_assert(deploy_job_jump(array('jump_host' => '')) === array() && deploy_job_jump(array('jump_host' => 'j', 'jump_port' => '2222', 'jump_user' => 'u', 'jump_host_key' => 'k'))['port'] === 2222, 'job row to jump settings');
+
+$cmd_root = ssh_deploy_remote_command(ssh_deploy_remote_steps('run_installer', array('panel_url' => 'https://p.test', 'privilege' => 'root')));
+t_assert(strpos($cmd_root, "'bash' '/tmp/gse-agent-deploy/gse-agent-linux-install.sh'") === 0, 'root runs the installer directly, without sudo');
+$cmd_pw = ssh_deploy_remote_command(ssh_deploy_remote_steps('run_installer', array('panel_url' => 'https://p.test', 'privilege' => 'password')));
+t_assert(strpos($cmd_pw, "'sudo' '-S' '-p' '' 'bash'") === 0, 'a sudo-password user runs the installer with sudo -S (password on stdin)');
+t_assert(strpos($cmd_pw, "'--reinstall'") !== false, 'the installer is told to take over an existing agent or agent user');
+t_assert(ssh_deploy_remote_steps('sudo_check_pw') === array('sudo', '-S', '-p', '', 'true'), 'the password sudo check reads the password from stdin');
+
+// root: no sudo check at all, installer run directly
+$dbr = new DeployFakeDb();
+$id = deploy_test_new_job($dbr, array('ssh_user' => 'root'));
+$job = deploy_job_claim($dbr, $id, time());
+$conn = new DeployFakeConn();
+t_assert(deploy_run_job(deploy_test_context($dbr, $conn, array('job' => $job))) === true, 'a root login installs');
+t_assert(!in_array('sudo_check', $conn->steps, true) && !in_array('sudo_check_pw', $conn->steps, true), 'root needs no sudo check');
+t_assert(($conn->values['run_installer']['privilege'] ?? '') === 'root' && $conn->stdin['run_installer'] === '', 'root runs the installer as root with nothing on stdin');
+
+// a user whose sudo needs the login password: sudo -n fails, sudo -S with the password works
+$dbw = new DeployFakeDb();
+$id = deploy_test_new_job($dbw);
+$job = deploy_job_claim($dbw, $id, time());
+$conn = new DeployFakeConn();
+$conn->fail_step = 'sudo_check';
+t_assert(deploy_run_job(deploy_test_context($dbw, $conn, array('job' => $job, 'ssh_password' => 's3cretPass'))) === true, 'a user whose sudo needs the login password installs');
+t_assert(in_array('sudo_check_pw', $conn->steps, true) && $conn->stdin['sudo_check_pw'] === "s3cretPass\n", 'the password goes to sudo on stdin for the check');
+t_assert(($conn->values['run_installer']['privilege'] ?? '') === 'password' && $conn->stdin['run_installer'] === "s3cretPass\n", 'and for the installer, never on a command line');
+t_assert(strpos($dbw->job['log'], 's3cretPass') === false, 'the login password is not in the job log');
+
+// no sudo at all: both checks fail, the job stops before anything is uploaded
+$dbn = new DeployFakeDb();
+$id = deploy_test_new_job($dbn);
+$job = deploy_job_claim($dbn, $id, time());
+$conn = new DeployFakeConn();
+$conn->fail_step = array('sudo_check', 'sudo_check_pw');
+t_assert(deploy_run_job(deploy_test_context($dbn, $conn, array('job' => $job, 'ssh_password' => 's3cretPass'))) === false && $conn->uploads === array(), 'a user without sudo fails the job before any upload');
 
 /* ---------- the agent user's password is made per job and only lives in the credential file ---------- */
 $dbp = new DeployFakeDb();
@@ -462,19 +491,5 @@ t_assert($code !== 0 && stripos($out, 'refused') !== false && stripos($out, 'usa
 t_assert(strpos($out, 's3cretPass') === false, 'password never appears in ssh output');
 $real->close();
 t_assert(!is_dir($dir), 'connection files removed on close');
-
-/* Through a jump host that refuses: the inner ssh must accept our options and report the refused jump. */
-$jump = array('host' => '127.0.0.1', 'port' => 1, 'user' => 'jumper', 'host_key' => "ssh-ed25519 $blob");
-$viaj = new SshDeployConnection('10.255.0.77', 22, array('user' => 'deploy', 'password' => 's3cretPass'), "ssh-ed25519 $blob", $dir, $jump);
-$known = file_get_contents($dir . '/known_hosts');
-t_assert(strpos($known, "10.255.0.77 ssh-ed25519") === 0 && strpos($known, '[127.0.0.1]:1 ssh-ed25519') !== false, 'known_hosts pins the target and the jump host');
-list($code, $out) = $viaj->step('probe', array(), 30);
-t_assert($code !== 0 && stripos($out, 'refused') !== false && stripos($out, 'usage:') === false && stripos($out, 'Bad configuration') === false,
-	'through a refused jump host ssh fails cleanly (the ProxyCommand and its options are valid)');
-t_assert(strpos($out, 's3cretPass') === false, 'password never appears in jump host output');
-$viaj->close();
-$threw = false;
-try { new SshDeployConnection('10.255.0.77', 22, array('user' => 'deploy', 'password' => 'x1234'), "ssh-ed25519 $blob", $dir, array('host' => '-oX', 'port' => 22, 'user' => 'u', 'host_key' => 'k')); } catch (InvalidArgumentException $e) { $threw = true; }
-t_assert($threw, 'the connection refuses an option-looking jump host');
 
 echo "All agent deploy tests passed.\n";

@@ -119,11 +119,6 @@ CREATE TABLE `DB_PREFIXagent_deploy_job` (
   `claim_token` varchar(32) NOT NULL DEFAULT '',
   `deadline` int unsigned NOT NULL DEFAULT '0',
   `log` mediumtext,
-  `jump_host` varchar(253) NOT NULL DEFAULT '' COMMENT 'optional private jump host; empty = direct',
-  `jump_port` int unsigned NOT NULL DEFAULT '22',
-  `jump_user` varchar(32) NOT NULL DEFAULT '',
-  `jump_host_key` varchar(2048) NOT NULL DEFAULT '' COMMENT 'pinned keytype + base64 of the jump host',
-  `jump_host_key_fp` varchar(100) NOT NULL DEFAULT '',
   `created_by` int NOT NULL,
   `created_at` int unsigned NOT NULL,
   `updated_at` int unsigned NOT NULL,
@@ -1864,7 +1859,8 @@ INSERT INTO `DB_PREFIXschema_migrations` (`migration_id`, `applied_at`) VALUES (
 ('0016_map_image_uploads','2000-01-01 00:00:00'),
 ('0017_hardware_neutral_game_usage','2000-01-01 00:00:00'),
 ('0018_resource_placement','2000-01-01 00:00:00'),
-('0019_agent_deploy_job','2000-01-01 00:00:00');
+('0019_agent_deploy_job','2000-01-01 00:00:00'),
+('0020_agent_deploy_drop_jump','2000-01-01 00:00:00');
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE `DB_PREFIXserver_content_install_history` (

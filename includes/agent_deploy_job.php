@@ -73,7 +73,7 @@ function deploy_delete_credential($job_id)
 
 /*
  * Check the form values and return array(clean_values, error). Nothing here touches the network.
- * $input keys: name, ssh_host, ssh_port, ssh_user, auth_type, mgmt_ip, public_ip, panel_url, host_key.
+ * $input keys: name, ssh_host, ssh_port, ssh_user, auth_type, mgmt_ip (optional, defaults to ssh_host), public_ip, panel_url.
  */
 function deploy_validate_request(array $input)
 {
@@ -87,10 +87,6 @@ function deploy_validate_request(array $input)
 	$v['public_ip'] = trim((string)($input['public_ip'] ?? ''));
 	$v['panel_url'] = rtrim(trim((string)($input['panel_url'] ?? '')), '/');
 	$v['enable_sales'] = !empty($input['enable_sales']) ? 1 : 0;
-	$v['jump_host'] = trim((string)($input['jump_host'] ?? ''));
-	$v['jump_port'] = (int)($input['jump_port'] ?? 22);
-	$v['jump_user'] = trim((string)($input['jump_user'] ?? ''));
-	$v['host_key'] = '';
 
 	if ($v['name'] === '' || strlen($v['name']) > 100) {
 		return array($v, 'Enter a server name (up to 100 characters).');
@@ -110,28 +106,7 @@ function deploy_validate_request(array $input)
 	if (!preg_match('#^https://[A-Za-z0-9.-]+(:\d+)?(/[A-Za-z0-9._~/-]*)?$#', $v['panel_url'])) {
 		return array($v, 'The panel address must be an https:// URL.');
 	}
-	if ($v['jump_host'] !== '') {
-		if (!ssh_deploy_valid_host($v['jump_host']) || !ssh_deploy_valid_port($v['jump_port']) || !ssh_deploy_valid_user($v['jump_user'])) {
-			return array($v, 'The jump host address, port or user is not valid.');
-		}
-		// The panel cannot read a private machine's key through the jump host without logging in first,
-		// so the admin pastes it from the machine (/etc/ssh/ssh_host_ed25519_key.pub).
-		$v['host_key'] = ssh_deploy_clean_pasted_key($input['host_key'] ?? '');
-		if ($v['host_key'] === '') {
-			return array($v, 'With a jump host, paste the target machine\'s SSH host public key (ssh-ed25519 AAAA...).');
-		}
-	}
 	return array($v, '');
-}
-
-/* The agent port must never be a game port and must not be reachable from outside: the panel uses the private address. */
-function deploy_management_address_problem($mgmt_ip, $public_ip)
-{
-	if ($public_ip !== '' && $mgmt_ip === $public_ip) {
-		return 'The management address is the same as the public game IP. The agent port (' . DEPLOY_AGENT_PORT
-			. ') would be open to the internet. Use the private address for management.';
-	}
-	return '';
 }
 
 /* Keep only "keytype base64" so a host name in a pasted or scanned line cannot change what is pinned. */
@@ -153,10 +128,10 @@ function deploy_generate_agent_password()
 }
 
 /*
- * $host_key_line pins the target. $jump_key_line pins the jump host (only when $v['jump_host'] is set).
+ * $host_key_line is the machine's host key as read by the panel; it is pinned for the whole job.
  * $auth is the SSH login; the agent user's password is made here and kept only in the credential file.
  */
-function deploy_job_create($db, array $v, $host_key_line, $user_id, array $auth, $jump_key_line = '')
+function deploy_job_create($db, array $v, $host_key_line, $user_id, array $auth)
 {
 	$now = time();
 	$key_only = deploy_key_only($host_key_line);
@@ -164,23 +139,14 @@ function deploy_job_create($db, array $v, $host_key_line, $user_id, array $auth,
 	if ($fp === '' || strlen($key_only) > 2048) {
 		throw new InvalidArgumentException('The pinned host key is not valid.');
 	}
-	$jump_host = (string)($v['jump_host'] ?? '');
-	$jump_key = deploy_key_only($jump_key_line);
-	$jump_fp = ssh_deploy_fingerprint($jump_key);
-	if ($jump_host !== '' && ($jump_fp === '' || strlen($jump_key) > 2048)) {
-		throw new InvalidArgumentException('The pinned jump host key is not valid.');
-	}
 	$e = array($db, 'realEscapeSingle');
 	$sql = sprintf("INSERT INTO `DB_PREFIXagent_deploy_job`
 		(name, os, ssh_host, ssh_port, ssh_user, auth_type, host_key, host_key_fp, mgmt_ip, public_ip, panel_url,
-		 enable_sales, state, deadline, log, created_by, created_at, updated_at,
-		 jump_host, jump_port, jump_user, jump_host_key, jump_host_key_fp)
-		VALUES ('%s','linux','%s',%d,'%s','%s','%s','%s','%s','%s','%s',%d,'queued',%d,'',%d,%d,%d,
-		 '%s',%d,'%s','%s','%s')",
+		 enable_sales, state, deadline, log, created_by, created_at, updated_at)
+		VALUES ('%s','linux','%s',%d,'%s','%s','%s','%s','%s','%s','%s',%d,'queued',%d,'',%d,%d,%d)",
 		$e($v['name']), $e($v['ssh_host']), $v['ssh_port'], $e($v['ssh_user']), $v['auth_type'],
 		$e($key_only), $e($fp), $e($v['mgmt_ip']), $e($v['public_ip']), $e($v['panel_url']),
-		$v['enable_sales'], $now + DEPLOY_JOB_LIFETIME, (int)$user_id, $now, $now,
-		$e($jump_host), $jump_host !== '' ? (int)$v['jump_port'] : 22, $e($v['jump_user'] ?? ''), $e($jump_key), $e($jump_fp));
+		$v['enable_sales'], $now + DEPLOY_JOB_LIFETIME, (int)$user_id, $now, $now);
 	$rows = $db->query($sql) ? $db->resultQuery('SELECT LAST_INSERT_ID() AS id') : false;
 	$job_id = is_array($rows) ? (int)$rows[0]['id'] : 0;
 	if ($job_id < 1) {
@@ -189,15 +155,6 @@ function deploy_job_create($db, array $v, $host_key_line, $user_id, array $auth,
 	$auth['agent_password'] = deploy_generate_agent_password();
 	deploy_write_credential($job_id, $auth);
 	return (int)$job_id;
-}
-
-/* The jump host settings of a job row for SshDeployConnection (empty array = direct connection). */
-function deploy_job_jump(array $job)
-{
-	if ((string)($job['jump_host'] ?? '') === '') {
-		return array();
-	}
-	return array('host' => $job['jump_host'], 'port' => (int)$job['jump_port'], 'user' => $job['jump_user'], 'host_key' => $job['jump_host_key']);
 }
 
 /*
@@ -386,10 +343,42 @@ function deploy_step_ssh_probe(array &$ctx)
 	return $code === 0 ? '' : deploy_remote_error('SSH login failed', $code, $out, $ctx['secrets']);
 }
 
+/*
+ * How this login gets root: 'root' (the user is root), 'nopasswd' (sudo -n works) or 'password' (sudo works with
+ * the login password, which is given on stdin and never on a command line). '' = it cannot.
+ * Returns array(mode, last exit code, last output). The mode is kept in $ctx['state'] for the later steps.
+ */
+function deploy_privilege_mode(array &$ctx)
+{
+	if (!empty($ctx['state']['privilege'])) {
+		return array($ctx['state']['privilege'], 0, '');
+	}
+	$mode = '';
+	$code = 1;
+	$out = '';
+	if (($ctx['job']['ssh_user'] ?? '') === 'root') {
+		$mode = 'root';
+	} else {
+		list($code, $out) = $ctx['conn']->step('sudo_check', array(), 30);
+		if ($code === 0) {
+			$mode = 'nopasswd';
+		} elseif ((string)($ctx['ssh_password'] ?? '') !== '') {
+			list($code, $out) = $ctx['conn']->step('sudo_check_pw', array(), 30, $ctx['ssh_password'] . "\n");
+			if ($code === 0) {
+				$mode = 'password';
+			}
+		}
+	}
+	if ($mode !== '') {
+		$ctx['state']['privilege'] = $mode;
+	}
+	return array($mode, $code, $out);
+}
+
 function deploy_step_sudo_check(array &$ctx)
 {
-	list($code, $out) = $ctx['conn']->step('sudo_check', array(), 30);
-	return $code === 0 ? '' : deploy_remote_error('This user cannot run sudo without a password. Add a sudoers rule for it or use root', $code, $out, $ctx['secrets']);
+	list($mode, $code, $out) = deploy_privilege_mode($ctx);
+	return $mode !== '' ? '' : deploy_remote_error('This user cannot run sudo. Use root, or a user with sudo rights and give its password', $code, $out, $ctx['secrets']);
 }
 
 function deploy_step_os_check(array &$ctx)
@@ -584,7 +573,12 @@ function deploy_step_upload(array &$ctx)
 
 function deploy_step_run_installer(array &$ctx)
 {
-	list($code, $out) = $ctx['conn']->step('run_installer', array('panel_url' => $ctx['job']['panel_url']), 900);
+	list($mode, $code, $out) = deploy_privilege_mode($ctx);
+	if ($mode === '') {
+		return deploy_remote_error('This user cannot run sudo. Use root, or a user with sudo rights and give its password', $code, $out, $ctx['secrets']);
+	}
+	$stdin = ($mode === 'password') ? (string)$ctx['ssh_password'] . "\n" : '';
+	list($code, $out) = $ctx['conn']->step('run_installer', array('panel_url' => $ctx['job']['panel_url'], 'privilege' => $mode), 900, $stdin);
 	deploy_job_log($ctx['db'], $ctx['job']['job_id'], 'installer output: ' . substr($out, -1500), $ctx['secrets']);
 	return $code === 0 ? '' : deploy_remote_error('The installer failed', $code, '', $ctx['secrets']);
 }

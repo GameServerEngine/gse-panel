@@ -8,10 +8,9 @@
  *     ever sees host names, user names or file names.
  *   - Only the fixed remote steps in ssh_deploy_remote_steps() can run. There is no
  *     "run this command" input anywhere.
- *   - The host key is checked against a known_hosts file that holds only the pinned key
- *     (StrictHostKeyChecking=yes). Nothing is trusted on first use during a job.
- *   - A private jump host is supported (ProxyCommand to our own ssh). Its host key is pinned
- *     in the same known_hosts file, so neither hop trusts anything on first use.
+ *   - The panel reads the machine's host key once when the job is created (trusted on that first
+ *     connection, shown on the job page) and pins it in a known_hosts file that holds only that key
+ *     (StrictHostKeyChecking=yes) for every later connection of the job.
  *   - Passwords are given to ssh through an SSH_ASKPASS script that reads a 0600 file;
  *     they are never on a command line or in the environment.
  *   - Every log line goes through ssh_deploy_redact() first.
@@ -79,24 +78,6 @@ function ssh_deploy_redact($text, array $secrets)
 	return $text;
 }
 
-/*
- * A public host key an admin pasted: "ssh-ed25519 AAAA..." (a trailing comment is allowed) or the same
- * with a host name in front. Returns the clean "keytype base64" or '' when it is not a host key.
- */
-function ssh_deploy_clean_pasted_key($text)
-{
-	$parts = preg_split('/\s+/', trim((string)$text));
-	foreach ($parts as $i => $part) {
-		if (preg_match('/^(ssh-ed25519|ssh-rsa|ecdsa-sha2-nistp(256|384|521))$/', $part) && isset($parts[$i + 1])) {
-			$blob = base64_decode($parts[$i + 1], true);
-			if ($blob !== false && strlen($blob) > 20 && strpos($blob, "\0\0\0") === 0) {
-				return $part . ' ' . $parts[$i + 1];
-			}
-		}
-	}
-	return '';
-}
-
 /* Fingerprint (SHA256:...) of one "host keytype base64" known_hosts style line. */
 function ssh_deploy_fingerprint($known_hosts_line)
 {
@@ -143,6 +124,9 @@ function ssh_deploy_remote_steps($step, array $values = array())
 			return array('true');
 		case 'sudo_check':
 			return array('sudo', '-n', 'true');
+		case 'sudo_check_pw':
+			// sudo reads the login password from stdin (never from a command line).
+			return array('sudo', '-S', '-p', '', 'true');
 		case 'os_info':
 			return array('cat', '/etc/os-release');
 		case 'arch':
@@ -158,9 +142,18 @@ function ssh_deploy_remote_steps($step, array $values = array())
 			// neither is in this command line (a command line is visible in `ps`). --zip is the release ZIP
 			// the panel already checked against its .sha256 file.
 			$dir = ssh_deploy_work_dir();
-			return array('sudo', '-n', 'bash', $dir . '/gse-agent-linux-install.sh',
+			// privilege: root = run directly, nopasswd = sudo -n, password = sudo -S (login password on stdin).
+			// --reinstall lets the installer take over a machine that already has an agent or the agent user.
+			$privilege = $values['privilege'] ?? 'nopasswd';
+			$prefix = array('sudo', '-n');
+			if ($privilege === 'root') {
+				$prefix = array();
+			} elseif ($privilege === 'password') {
+				$prefix = array('sudo', '-S', '-p', '');
+			}
+			return array_merge($prefix, array('bash', $dir . '/gse-agent-linux-install.sh',
 				'--panel', $values['panel_url'], '--key-file', $dir . '/agent.key',
-				'--password-file', $dir . '/agent.pass', '--zip', $dir . '/agent.zip');
+				'--password-file', $dir . '/agent.pass', '--zip', $dir . '/agent.zip', '--reinstall'));
 		case 'cleanup':
 			return array('rm', '-rf', ssh_deploy_work_dir());
 	}
@@ -268,13 +261,8 @@ class SshDeployConnection
 	private $key_file = '';
 	private $askpass = '';
 	private $password_file = '';
-	private $jump = array();
 
-	/*
-	 * $jump is empty, or array('host', 'port', 'user', 'host_key') for a private jump host. The same
-	 * password or key is used on the jump host and on the target. Both host keys are pinned.
-	 */
-	public function __construct($host, $port, array $auth, $pinned_host_key_line, $dir, array $jump = array())
+	public function __construct($host, $port, array $auth, $pinned_host_key_line, $dir)
 	{
 		if (!ssh_deploy_valid_host($host) || !ssh_deploy_valid_port($port) || !ssh_deploy_valid_user($auth['user'] ?? '')) {
 			throw new InvalidArgumentException('Invalid SSH host, port or user.');
@@ -282,24 +270,16 @@ class SshDeployConnection
 		if ($pinned_host_key_line === '') {
 			throw new InvalidArgumentException('No pinned host key. Confirm the host key first.');
 		}
-		if (!empty($jump) && (!ssh_deploy_valid_host($jump['host'] ?? '') || !ssh_deploy_valid_port($jump['port'] ?? 0)
-			|| !ssh_deploy_valid_user($jump['user'] ?? '') || empty($jump['host_key']))) {
-			throw new InvalidArgumentException('Invalid jump host, port, user or no pinned jump host key.');
-		}
 		$this->host = $host;
 		$this->port = (int)$port;
 		$this->auth = $auth;
 		$this->dir = $dir;
-		$this->jump = $jump;
 		if (!is_dir($dir) && !mkdir($dir, 0700, true)) {
 			throw new RuntimeException('Could not create the job directory.');
 		}
 		chmod($dir, 0700);
 		$this->known_hosts = $dir . '/known_hosts';
 		$lines = ssh_deploy_known_hosts_line($host, $port, $pinned_host_key_line) . "\n";
-		if (!empty($jump)) {
-			$lines .= ssh_deploy_known_hosts_line($jump['host'], $jump['port'], $jump['host_key']) . "\n";
-		}
 		$this->write_private($this->known_hosts, $lines);
 		if (!empty($auth['private_key'])) {
 			$this->key_file = $dir . '/id_job';
@@ -339,35 +319,16 @@ class SshDeployConnection
 
 	private function options()
 	{
-		$options = ssh_deploy_base_options($this->known_hosts, $this->key_file, $this->askpass !== '');
-		if (!empty($this->jump)) {
-			$proxy = $this->jump_command($options); // built first: it must not contain the -o that follows
-			$options[] = '-o';
-			$options[] = 'ProxyCommand=' . $proxy;
-		}
-		return $options;
-	}
-
-	/*
-	 * ProxyCommand for the jump host. It is our own ssh with the same strict options (same pinned
-	 * known_hosts file, same login), not ProxyJump: ProxyJump does not pass -o or -i to the jump hop,
-	 * so it could not keep the pinned-key rules. ssh runs this string with the local shell, so every
-	 * part is quoted; %h and %p are filled in by ssh.
-	 */
-	private function jump_command(array $options)
-	{
-		$argv = array_merge(array('/usr/bin/ssh', '-p', (string)(int)$this->jump['port']), $options,
-			array('-l', $this->jump['user'], '-W', '%h:%p', '--', $this->jump['host']));
-		return ssh_deploy_remote_command($argv);
+		return ssh_deploy_base_options($this->known_hosts, $this->key_file, $this->askpass !== '');
 	}
 
 	/* Run one fixed remote step. Returns array(exit_code, output). */
-	public function step($step, array $values = array(), $timeout = 60)
+	public function step($step, array $values = array(), $timeout = 60, $stdin = '')
 	{
 		$remote = ssh_deploy_remote_command(ssh_deploy_remote_steps($step, $values));
 		$argv = array_merge(array('/usr/bin/ssh', '-p', (string)$this->port), $this->options(),
 			array('-l', $this->auth['user'], '--', $this->host, $remote));
-		return ssh_deploy_run($argv, $this->env(), $timeout);
+		return ssh_deploy_run($argv, $this->env(), $timeout, $stdin);
 	}
 
 	/* Upload one local file to a remote path inside the job work directory. */

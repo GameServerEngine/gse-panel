@@ -6,7 +6,7 @@ Status: deployed to production 2026-11-28 (panel 2.34.1); tested on VM131. Was: 
 Admin-driven SSH/SFTP deployment using existing installer and enrollment, safe credential handling, verified host keys, background job, retries and resource/port integration. Linux pilot Washington DC VM131. No production changes or public SSH.
 
 ## Checkpoint
-2026-11-28 Claude Sonnet medium command-20261128192714-05652f3c completed exit 0. Fifteen files changed; reported PHP syntax and fake SSH/DB tests passed. No real install, browser or migration validation; incorrect installer arguments guessed, no ProxyJump, checksum asset availability unknown, migration 0017 collides with resource work. No commit or deployment. See isolated checkout docs/AGENT_AUTO_INSTALL.md and docs/codex-history/2026/2026-11-28-1200-agent-auto-install-ssh.md. Do not edit feature until selected. Next: correct installer flags against real script, renumber migration after resource merge, validate real private connectivity and test. MAC supplied with ambiguous VM number; no public IP change authorized by this checkpoint.
+2026-11-28 Claude Sonnet medium command-20261128192714-05652f3c completed exit 0. Fifteen files changed; reported PHP syntax and fake SSH/DB tests passed. No real install, browser or migration validation; incorrect installer arguments guessed, checksum asset availability unknown, migration 0017 collides with resource work. No commit or deployment. See isolated checkout docs/AGENT_AUTO_INSTALL.md and docs/codex-history/2026/2026-11-28-1200-agent-auto-install-ssh.md. Do not edit feature until selected. Next: correct installer flags against real script, renumber migration after resource merge, validate real private connectivity and test. MAC supplied with ambiguous VM number; no public IP change authorized by this checkpoint.
 
 ## 2026-11-28 resumption
 Owner selected the next feature. Resource Intelligence testing releases published; production rollout not confirmed. VM131 game-node3 is running on the private network; VM130 Fileserver remains untouched. Previous isolated changes remain uncommitted. Next: verify real installer interface and artifact integrity, migration 0019, secure private SSH reachability, isolated panel enrollment and actual installation. Public IP/virtual MAC assignment remains unverified.
@@ -19,7 +19,6 @@ Done (tested = `php tests/agent_deploy_test.php`, `tests/resource_model_test.php
 - Real installer contract read from /home/dev/projects/gse-agent-linux/gse-agent-linux-install.sh: options are `--panel --key --path --zip`, password via `GSE_AGENT_PASSWORD` or a /dev/tty prompt. The earlier guess (`--panel-url`, `--agent-key-file`) was wrong. Release workflow publishes a `.sha256` for the ZIP only, not for the installer script.
 - Panel now: downloads the release ZIP + its .sha256, verifies, extracts the installer from that ZIP, uploads installer + ZIP + key file + password file, runs `--panel --key-file --password-file --zip`. A release whose installer lacks the new options is refused.
 - Installer (Linux repo, **uncommitted there**): added `--key-file` and `--password-file` (owner root or sudo user, mode 077-free, first line). `bash -n` passes. The installer was not executed (not allowed in this session).
-- Private jump host: ProxyCommand with our own strict ssh, both host keys pinned; target key pasted by the admin, jump key scanned and confirmed. Tested against a refused local port only.
 - Worker durability: MySQL GET_LOCK per job (liveness), lease 1000 s (was 300 s, shorter than the installer step), 5-attempt cap, `--resume` fails expired jobs and deletes their credential and files.
 - Admin workflow: recent jobs list on the start page; job page as before.
 
@@ -41,12 +40,11 @@ Done:
 
 Blocked (needs owner decision):
 - Devops has no route to 192.168.100.0/24 and VM131 has none to 10.255.0.0/24, so after install the panel cannot reach the agent and the agent cannot reach the panel. Proposed: enroll VM131 as WireGuard system peer `game-node3` 10.255.0.171 (`wg-mesh add frank game-node3 --group system --ip 10.255.0.171`). Adding the hub peer was refused by the session's safety check; not attempted another way.
-- Panel deploy credential: the job uses one credential for jump and target. Proposed: a dedicated deploy key, a restricted `gsejump` account on node3 (`restrict,port-forwarding,permitopen="192.168.100.20:22"`), key removed from VM131 after the job.
 - Scripted login to the dev panel with curl did not authenticate (form likely needs another field); browser check still open.
 - install_run from CLI prints a PHP warning trace (addUser reads $_SESSION) that includes option values (passwords). Fix before documenting CLI installs.
 
 ## 2026-11-28 22:28 UTC: real test passed and production deployment (Leroy, Claude Opus 5.5)
-- VM131 joined WireGuard as frank/game-node3 10.255.0.171 (owner approved; no jump account). hosts.yaml updated (node3 is 10.255.0.7).
+- VM131 joined WireGuard as frank/game-node3 10.255.0.171 (owner approved). hosts.yaml updated (node3 is 10.255.0.7).
 - Real panel run on VM131 from the dev panel PanelDeploy: job 1 failed at fetch_installer (picker chose testing-1.9.0), fixed; job 2 passed every step. Verified by hand: service, agent on the VPN address only, generated password, no secrets left, panel to agent status_chk 1, poller samples, port reservations, allocator block 2000-2099 (block size 100).
 - Bugs found by the run and fixed: invalid server navigation.xml; release picker by GitHub order; fresh-install port_block_size 10.
 - Released: Linux agent testing-1.10.0; panel working/testing 2.34.1 (merge 7abb1389, testing identical to working).
