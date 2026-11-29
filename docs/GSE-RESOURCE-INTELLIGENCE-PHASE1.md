@@ -31,7 +31,7 @@ Source handoff: GSE Resource Intelligence Development Handoff, revision 2.0.
 ### 1.3 Status history (existing telemetry foundation)
 
 - Module: `modules/status_history/` (default module; admins can turn reporting off).
-- Tables already present: `DB_PREFIXmachine_samples`, `DB_PREFIXprocess_samples`, `DB_PREFIXserver_status`, `DB_PREFIXstatus_cache`, `DB_PREFIXserver_content_install_history`.
+- Tables already present: `DB_PREFIXserver_status`, `DB_PREFIXstatus_cache`, `DB_PREFIXserver_content_install_history`. (`DB_PREFIXmachine_samples`, `DB_PREFIXprocess_samples` and `DB_PREFIXmachines` belonged to an older stats database the Linux agent could write to directly; nothing read them but the unauthenticated `php_aggregator.php`. Both were removed on 2026-11-29; see docs/AGENT_PARITY.md.)
 - Hourly and daily rollups are part of this module.
 - Per-game samples do not exist yet.
 

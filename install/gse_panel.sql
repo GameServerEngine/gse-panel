@@ -1205,46 +1205,6 @@ CREATE TABLE `DB_PREFIXlogger` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE `DB_PREFIXmachine_samples` (
-  `id` bigint NOT NULL AUTO_INCREMENT,
-  `machine_id` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `ts` datetime NOT NULL,
-  `load1` decimal(6,2) DEFAULT NULL,
-  `load5` decimal(6,2) DEFAULT NULL,
-  `load15` decimal(6,2) DEFAULT NULL,
-  `cpu_pct` decimal(6,2) DEFAULT NULL,
-  `mem_used_bytes` bigint DEFAULT NULL,
-  `mem_total_bytes` bigint DEFAULT NULL,
-  `mem_used_pct` decimal(6,2) DEFAULT NULL,
-  `swap_used_bytes` bigint DEFAULT NULL,
-  `swap_total_bytes` bigint DEFAULT NULL,
-  `disk_path` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `disk_total_bytes` bigint DEFAULT NULL,
-  `disk_used_bytes` bigint DEFAULT NULL,
-  `disk_used_pct` decimal(6,2) DEFAULT NULL,
-  `net_iface` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `rx_bytes` bigint DEFAULT NULL,
-  `tx_bytes` bigint DEFAULT NULL,
-  `iface_speed_mbps` int DEFAULT NULL,
-  PRIMARY KEY (`id`),
-  KEY `idx_machine_ts` (`machine_id`,`ts`),
-  KEY `idx_ts` (`ts`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE `DB_PREFIXmachines` (
-  `id` int NOT NULL AUTO_INCREMENT,
-  `machine_id` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `hostname` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `ip` varchar(45) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uniq_machine` (`machine_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE `DB_PREFIXmanaged_containers` (
   `container_id` int NOT NULL AUTO_INCREMENT,
   `job_id` int NOT NULL,
@@ -1606,32 +1566,6 @@ CREATE TABLE `DB_PREFIXport_ranges` (
   PRIMARY KEY (`range_id`),
   KEY `idx_port_ranges_agent` (`remote_server_id`)
 ) ENGINE=MyISAM DEFAULT CHARSET=utf8mb3 COMMENT='Ports game servers may be allocated from, global or per agent';
-/*!40101 SET character_set_client = @saved_cs_client */;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE `DB_PREFIXprocess_samples` (
-  `id` bigint NOT NULL AUTO_INCREMENT,
-  `machine_id` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `ts` datetime NOT NULL,
-  `server_name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `server_path` varchar(512) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
-  `pid` int NOT NULL,
-  `proc_name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `cmd` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
-  `cpu_pct` decimal(7,2) DEFAULT NULL,
-  `rss_bytes` bigint DEFAULT NULL,
-  `vms_bytes` bigint DEFAULT NULL,
-  `mem_pct` decimal(6,2) DEFAULT NULL,
-  `io_read_bytes` bigint DEFAULT NULL,
-  `io_write_bytes` bigint DEFAULT NULL,
-  `open_fds` int DEFAULT NULL,
-  `listening_ports` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `folder_size_bytes` bigint DEFAULT NULL,
-  PRIMARY KEY (`id`),
-  KEY `idx_proc_server` (`machine_id`,`server_name`,`ts`),
-  KEY `idx_proc_pid` (`machine_id`,`pid`,`ts`),
-  KEY `idx_ts` (`ts`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;

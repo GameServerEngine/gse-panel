@@ -69,9 +69,12 @@ always answered success; it now answers 1 when the port is still in use, as Linu
 4. **Updates** (`agent_self_update`, `component_update`, `agent_restart`, `agent_release_update`): differ.
 5. **Linux-only methods**: the six `container_game_*`, `renice_process`, `lock_additional_files`. The Windows agent should offer the same
    methods (working, or the standard "not supported on this host" reply) so the panel can call them on any agent.
-6. **Linux-only resource statistics database** (`submit_resource_stats_to_db`, `ensure_machine_registered`, ...): every Linux agent logs
-   "Resource stats database not configured - skipping" every ten minutes. The panel reads status over RPC, so this looks unused.
-   Candidate to remove from Linux rather than add to Windows. Needs the owner's decision.
+6. **Linux-only resource statistics database**: removed 2026-11-29 (owner's decision). Proof it was unused: its tables (`machines`,
+   `machine_samples`, `process_samples`) were read only by `php_aggregator.php`, a page with no login that nothing linked to; the charts
+   and placement read the status samples. Removed: eleven agent functions, the collection job, six `stats_db_*` settings, the installer
+   lines, `db/`, `resource_usage_test.pl`, the DBI prerequisites, the panel page and the three tables in the install schema (existing
+   panels keep theirs until an admin drops them). Kept: the startup flags `startups/<ip>-<port>`, which the panel reads (delete-home stops
+   a server first only when its flag exists).
 7. **Dead code**: the Windows `server_status_without_decrypt` has about 120 unreachable lines after its `return gm_status_reply(...)`.
 8. **Stale tests**: 7 Windows tests and 4 Linux Perl tests fail on the untouched code (checked: same result with and without the log
    change). Several are about generating the start script, so they probably describe code that moved into the game manager modules.
