@@ -12,8 +12,8 @@
   "rpc_only_windows": [
     "agent_release_update"
   ],
-  "sub_different": 85,
-  "sub_identical": 101,
-  "sub_only_linux": 97,
-  "sub_only_windows": 81
+  "sub_different": 74,
+  "sub_identical": 98,
+  "sub_only_linux": 96,
+  "sub_only_windows": 72
 }

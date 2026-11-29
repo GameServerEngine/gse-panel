@@ -10,7 +10,7 @@ Owner rule: the two agents behave the same toward the panel and differ only wher
 
 By default the agents are the sibling folders ../gse-agent-linux and ../gse-agent-windows (or GSE_AGENT_LINUX and
 GSE_AGENT_WINDOWS). The baseline is tools/agent_parity_baseline.json: the known one-sided RPC methods and the counts.
-It is a ratchet: the numbers may only go down.
+It is a ratchet: the differences may only go down.
 """
 import argparse, difflib, json, os, re, sys
 
@@ -124,8 +124,11 @@ def main():
             new = sorted(set(r[k]) - set(base.get(k, [])))
             if new:
                 problems.append('new %s methods: %s' % (k.replace('rpc_', '').replace('_', ' '), ', '.join(new)))
-        if r['sub_identical'] < base['sub_identical']:
-            problems.append('fewer identical functions than the baseline (%d < %d)' % (r['sub_identical'], base['sub_identical']))
+        # Deleting dead code that was identical in both agents lowers the identical count and is fine, so the measure is the
+        # differences: functions that differ plus functions that exist on one side only.
+        drift, drift0 = r['sub_different'] + r['sub_only_linux'] + r['sub_only_windows'], base['sub_different'] + base['sub_only_linux'] + base['sub_only_windows']
+        if drift > drift0:
+            problems.append('the differences grew (%d > %d)' % (drift, drift0))
         for k in ('sub_different', 'sub_only_linux', 'sub_only_windows'):
             if r[k] > base[k]:
                 problems.append('%s grew (%d > %d)' % (k, r[k], base[k]))
