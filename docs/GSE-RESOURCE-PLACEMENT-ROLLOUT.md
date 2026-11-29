@@ -1,8 +1,18 @@
 # Resource placement: how it works and how to roll it out
 
-Status 2026-11-28: code and tests are in the working tree, uncommitted. Nothing is deployed, no migration
-has run on any real database, and no benchmark has been run. Public sales stay closed until the steps
-under "Rollout" are done, because the gate fails closed.
+## Policy (owner decision, 2026-11-29): allow unless proven otherwise
+
+An order is refused only when the machine is *proven* unable to take it. Missing data is never a reason to refuse:
+
+- no calibration for the machine, or no approved profile for the game: judged by the machine's live readings and an **initial guess** of what the game needs (`modules/billing/includes/placement_estimate.php`, guesses by game family in `placement_guess_families()`, one place to edit);
+- a game with no data and no guess needs **0** and counts as installed;
+- no reading of the machine, or a reading older than 10 minutes: not proof, the order is allowed;
+- refused: a fresh reading says the machine is not answering, or its RAM, disk or CPU use plus the guessed need of the game (plus reserved orders) is over the limits on the Game Catalog page.
+
+A calibration plus an approved profile make the answer exact: such a machine and game use the strict gates below. A host whose purpose is `profiling` (being benchmarked) is not sold from.
+Measured usage replaces the guesses as it arrives; the guesses are not a promise of what a game uses.
+
+Status 2026-11-29: this policy is in the code and tested (PlacementEstimateTest.php, PlacementEstimateMysqlTest.php). All placement tests, including PlacementFlowTest and PlacementConcurrencyTest, were run on a real MySQL 8 server (a scratch database `placement_test_est` on core, dropped afterwards). The earlier text of this document said the gate fails closed until real data exists; that was a design choice made without the owner and is replaced by the policy above.
 
 ## What the storefront does (modules/billing, order.gameserverengine.com)
 
@@ -15,7 +25,7 @@ under "Rollout" are done, because the gate fails closed.
 
 ## What decides "eligible host" (includes/resource_model.php, `resource_decision`)
 
-All gates apply independently. Any unknown, stale or uncalibrated input rejects. Nothing unknown counts as spare capacity.
+These strict gates apply to a machine with an approved calibration **and** a game with an approved profile; everything else uses the estimate rule above. Within the strict gates every gate applies independently and an unknown, stale or uncalibrated input rejects.
 
 | Gate | Rejects when |
 | --- | --- |
@@ -49,7 +59,7 @@ starts. A changed catalog host or game after the quote is refused.
 - `placement_profile`: approved per-offer profile (game build, samples, peak and percentile demand).
 - `placement_hold`: reservations.
 - `status_sample.resource_json` and `game_sample.resource_json`: raw agent telemetry (see the Linux agent's `usage.<id>` line).
-- Empty `placement_host` / `placement_profile` tables keep public placement closed. That is intended.
+- Empty `placement_host` / `placement_profile` tables: placement uses the estimate rule (allow unless proven otherwise).
 
 ## Migrations
 
