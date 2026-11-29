@@ -261,6 +261,9 @@ function home()
 			foreach ((array)$menus as $menu)
 			{
 				$module = $menu['module'];
+				// News is hidden for signed-in users unless the setting show_news_menu is 1.
+				if ( $module === 'news' && ( !isset($settings['show_news_menu']) || $settings['show_news_menu'] != '1' ) )
+					continue;
 				if ( !empty( $menu['subpage'] ) )
 				{
 					$subpage = "&amp;p=".$menu['subpage'];
@@ -360,6 +363,8 @@ function home()
 			else
 				$isSubUser = $db->isSubUser($_SESSION['user_id']);
 				?>
+				<?php // The account menu (profile, API, groups, sub-users) is hidden unless the setting show_account_menu is 1; Logout always stays. ?>
+				<?php if ( isset($settings['show_account_menu']) && $settings['show_account_menu'] == '1' ) { ?>
 				<li>
 					<a href="?m=user_admin&amp;p=edit_user&amp;user_id=<?php echo $_SESSION['user_id'] ?>"
 					<?php if (isset($_GET['p']) AND $_GET['p'] == "edit_user" ) echo 'class="user_menu_link_selected"'; else echo 'class="user_menu_link"';
@@ -384,6 +389,9 @@ function home()
 						<li><a href="?logout"><span class="logout">[<?php print_lang('logout'); ?>]</span></a></li>
 					</ul>
 				</li>
+				<?php } else { ?>
+				<li><a href="?logout"><span class="logout">[<?php print_lang('logout'); ?>]</span></a></li>
+				<?php } ?>
 			<?php
 			// Custom Tabs
 			if( isset($settings['custom_tab']) && $settings['custom_tab'] == "1" && isset($settings['custom_tab_name']) && $settings['custom_tab_name'] != "" )

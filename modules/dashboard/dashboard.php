@@ -26,68 +26,43 @@
 
 require_once('includes/lib_remote.php');
 
-function dash_card($title, $body, $href)
+function dash_card($title, $body, $href, $link_label = 'Open', $title_suffix_html = '')
 {
 	$out = "<div class='bloc rounded' style='flex:1 1 280px;min-width:260px;'>"
-		. "<h4>" . htmlspecialchars($title) . "</h4>"
+		. "<h4>" . htmlspecialchars($title) . $title_suffix_html . "</h4>"
 		. "<div style='padding:10px;'>" . $body . "</div>";
 	if ($href !== '')
-		$out .= "<div style='padding:0 10px 10px;'><a href='" . htmlspecialchars($href) . "'>Open</a></div>";
+		$out .= "<div style='padding:0 10px 10px;'><a href='" . htmlspecialchars($href) . "'>" . htmlspecialchars($link_label) . "</a></div>";
 	return $out . "</div>";
 }
 
-function dash_count($db, $sql)
-{
-	$rows = $db->resultQuery($sql);
-	return (is_array($rows) && isset($rows[0]['c'])) ? (int)$rows[0]['c'] : 0;
-}
-
+// The Notifications card: only what has not been read yet, each with an important icon, and a link to all of
+// them (the page with the current and the expired ones). Nothing else is counted here.
 function dash_notifications_card($db)
 {
+	require_once(__DIR__ . '/../notifications/functions.php');
 	$uid = (int)$_SESSION['user_id'];
-	$body = '';
+	$limit = 5;
+	$unread = get_unread_notifications($db, $uid, $limit);
+	$icon = "<span class='dash-important' style='color:#ffb000;'>&#9888;</span>";
 
-	if ($db->isModuleInstalled('status_history'))
+	$suffix = $unread['count'] > 0 ? " <span class='dash-important' title='Unread notifications' style='color:#ffb000;'>&#9888; " . (int)$unread['count'] . "</span>" : '';
+	if ($unread['count'] > 0)
 	{
-		require_once(__DIR__ . '/../status_history/includes/status_view.php');
-		$cfg = sv_settings($db);
-		if ($cfg['enabled'])
-		{
-			$servers = sv_servers($db);
-			$cycle = count($servers) * $cfg['interval_seconds'];
-			$latest = sv_latest_samples($db);
-			$up = 0;
-			foreach ($servers as $server)
-			{
-				$sid = (int)$server['remote_server_id'];
-				list($status) = sv_effective_status(isset($latest[$sid]) ? $latest[$sid] : null, time(), $cycle);
-				if ($status === 'UP')
-					$up++;
-			}
-			$body .= "<p>Servers: <b>$up of " . count($servers) . "</b> up</p>";
-		}
-	}
-
-	$tickets = dash_count($db, "SELECT COUNT(1) AS c FROM DB_PREFIXtickets WHERE user_id = $uid AND status <> 0");
-	$invoices = dash_count($db, "SELECT COUNT(1) AS c FROM DB_PREFIXbilling_invoices WHERE user_id = $uid AND payment_status <> 'paid'");
-	$body .= "<p>Open tickets: <b>$tickets</b></p>";
-	$body .= "<p>Unpaid invoices: <b>$invoices</b></p>";
-
-	// Only unread notifications are active; read ones leave the dashboard.
-	$notifications = $db->resultQuery("SELECT c.notification_id, c.subject FROM DB_PREFIXnotification_recipients r NATURAL JOIN DB_PREFIXnotification c WHERE r.user_id = $uid AND r.status = 0 ORDER BY c.`timestamp` DESC LIMIT 5");
-	if (is_array($notifications) && count($notifications) > 0)
-	{
-		$body .= "<ul style='margin:0;padding-left:18px;'>";
-		foreach ($notifications as $notification)
-			$body .= "<li><a href='home.php?m=notifications&amp;p=inbox&amp;read_notification=" . (int)$notification['notification_id'] . "'>" . htmlspecialchars($notification['subject']) . "</a></li>";
+		$body = "<ul style='margin:0;padding-left:0;list-style:none;'>";
+		foreach ($unread['rows'] as $notification)
+			$body .= "<li style='margin:0 0 6px;'>" . $icon . " <a href='home.php?m=notifications&amp;p=inbox&amp;read_notification=" . (int)$notification['notification_id'] . "'>" . htmlspecialchars($notification['subject']) . "</a></li>";
 		$body .= "</ul>";
+		if ($unread['count'] > $limit)
+			$body .= "<p style='margin:0;'><small>and " . ($unread['count'] - $limit) . " more</small></p>";
 	}
 	else
-		$body .= "<p>No unread notifications.</p>";
+		$body = "<p style='margin:0;'>No unread notifications.</p>";
 
-	return dash_card('Notifications', $body, 'home.php?m=notifications&p=inbox&list=true');
+	return dash_card('Notifications', $body, 'home.php?m=notifications&p=my_notifications', 'All notifications', $suffix);
 }
 
+// Not on the dashboard for now (hidden on request). Set the setting dashboard_show_news to 1 to bring it back.
 function dash_news_card()
 {
 	$file = __DIR__ . '/../news/data/listings.xml';
@@ -187,10 +162,14 @@ function exec_module()
 	<div style="margin-top:20px;">
 	<?php
 
+	// Only the notifications are shown by default. The account card (the user's servers) and the news card are hidden;
+	// the settings dashboard_show_account / dashboard_show_news set to 1 bring them back.
 	$dashCards = array();
-	$dashCards[] = dash_account_card($db);
+	if (isset($settings['dashboard_show_account']) && $settings['dashboard_show_account'] == '1')
+		$dashCards[] = dash_account_card($db);
 	$dashCards[] = dash_notifications_card($db);
-	$dashCards[] = dash_news_card();
+	if (isset($settings['dashboard_show_news']) && $settings['dashboard_show_news'] == '1')
+		$dashCards[] = dash_news_card();
 	echo "<div class='dash-cards' style='display:flex;flex-wrap:wrap;gap:16px;align-items:stretch;'>" . implode('', $dashCards) . "</div>";
 
 	// Server status: stored history only, no agent is called here. Visible to all users.

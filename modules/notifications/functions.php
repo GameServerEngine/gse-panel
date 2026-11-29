@@ -73,6 +73,24 @@ function set_notification_readed($notification_id)
 			   "AND `user_id` = '$_SESSION[user_id]'");
 }
 
+/** What a user has not read yet: array('count' => how many, 'rows' => the newest $limit as notification_id + subject). */
+function get_unread_notifications($db, $user_id, $limit = 5)
+{
+	$user_id = (int)$user_id;
+	$limit = max(1, (int)$limit);
+	$count_rows = $db->resultQuery("SELECT COUNT(1) AS c FROM `DB_PREFIXnotification_recipients` WHERE `user_id` = $user_id AND `status` = '0'");
+	$count = (is_array($count_rows) && isset($count_rows[0]['c'])) ? (int)$count_rows[0]['c'] : 0;
+	$rows = array();
+	if ($count > 0) {
+		$found = $db->resultQuery("SELECT n.`notification_id`, n.`subject` FROM `DB_PREFIXnotification_recipients` r NATURAL JOIN `DB_PREFIXnotification` n "
+			. "WHERE r.`user_id` = $user_id AND r.`status` = '0' ORDER BY n.`timestamp` DESC, n.`notification_id` DESC LIMIT $limit");
+		if (is_array($found)) {
+			$rows = $found;
+		}
+	}
+	return array('count' => $count, 'rows' => $rows);
+}
+
 function get_notifications($all = false)
 {
 	global $db;
