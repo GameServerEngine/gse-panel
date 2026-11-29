@@ -123,7 +123,9 @@ function sh_poll_server(mysqli $db, $prefix, array $server, $now)
 	$sid = (int)$server['remote_server_id'];
 	$parsed = null;
 	try {
-		$remote = new RemoteLibrary($server['agent_ip'], $server['agent_port'], $server['encryption_key'], 5);
+		// 20 s, not 5: building the sample takes about 9 s on the Windows agent (game3). With 5 s the reply was cut off and a machine
+		// that was up was stored as DOWN. A really dead agent costs the loop up to 20 s per turn, which is fine for round robin.
+		$remote = new RemoteLibrary($server['agent_ip'], $server['agent_port'], $server['encryption_key'], 20);
 		$reply = $remote->status_sample();
 	} catch (Throwable $e) {
 		$reply = null;

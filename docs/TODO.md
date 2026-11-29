@@ -241,3 +241,5 @@
 | need | VM131 (game-node3) is enrolled with the dev panel PanelDeploy; enroll it with production when its public IP/MAC is decided, then remove the dev.isaserver.net line from its /etc/hosts. | open | Leroy | |
 | need | VM131 status samples have no resource_json (Resource Intelligence host telemetry) with Linux agent 1.10.0. | open | Claude | |
 | need | modules/server/port_blocks.php falls back to block size 10 for an invalid value (its test expects 10); the scheme is 100. | open | Claude | |
+| done | Status poller timeout 5 s -> 20 s: game3's status_sample takes ~8.7 s (Dallas 1.4 s), so game3 was stored DOWN for hours while up. Found 2026-11-29 by timing the real RPC from core. | done | Claude | 2026-11-29 |
+| need | Windows agent status_sample takes ~8.7 s on game3 (Linux ~1.4 s). Find what is slow (process scan under Cygwin?) and speed it up so the poll is quick again. | open | Claude | 2026-11-29 |
