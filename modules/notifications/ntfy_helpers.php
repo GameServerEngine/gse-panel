@@ -24,6 +24,14 @@ if (!defined('NTFY_HELPERS_LOADED')) {
 		return 'gse-u' . $user_id . '-' . substr(hash_hmac('sha256', 'ntfy-user-' . $user_id, (string)$secret), 0, 20);
 	}
 
+	/** The notification table stores Latin-1: characters it cannot keep become '?' instead of making the insert fail. */
+	function ntfy_latin1_safe($text)
+	{
+		$text = (string)$text;
+		$clean = @preg_replace('/[^\x{0000}-\x{00FF}]/u', '?', $text);
+		return $clean === null ? preg_replace('/[^\x20-\x7E\r\n\t]/', '?', $text) : $clean;
+	}
+
 	/** The panel's topic secret: made once and kept in the settings table. */
 	function ntfy_topic_secret($db)
 	{
@@ -127,8 +135,8 @@ if (!defined('NTFY_HELPERS_LOADED')) {
 		if (empty($user_ids)) {
 			return 0;
 		}
-		$html = nl2br(htmlspecialchars((string)$message, ENT_QUOTES, 'UTF-8'));
-		$id = (int)$db->resultInsertId('notification', array('subject' => (string)$subject, 'message' => $html));
+		$html = ntfy_latin1_safe(nl2br(htmlspecialchars((string)$message, ENT_QUOTES, 'UTF-8')));
+		$id = (int)$db->resultInsertId('notification', array('subject' => ntfy_latin1_safe((string)$subject), 'message' => $html));
 		if ($id < 1) {
 			return 0;
 		}
