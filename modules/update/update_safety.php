@@ -17,6 +17,7 @@
 
 require_once(dirname(__DIR__, 2) . '/includes/panel_permissions.php');
 require_once(dirname(__FILE__) . '/update_manifest.php');
+require_once(dirname(__FILE__) . '/update_user_content.php');
 
 // Directories that are never part of a panel release (same list used by the copy and the preflight).
 function update_protected_prefixes()
@@ -33,8 +34,15 @@ function update_protected_prefixes()
 	];
 }
 
-// True when the update must leave this release-relative path alone.
+// True when the update must leave this release-relative path alone: the protected folders and files, and user content
+// (news posts, ticket attachments; see update_user_content.php).
 function update_should_skip($rel)
+{
+	return update_is_protected_path($rel) || update_is_user_content($rel);
+}
+
+// The protected folders and files only. The permission repair uses this one, so user-content folders still get repaired.
+function update_is_protected_path($rel)
 {
 	$base_name = basename($rel);
 	if (preg_match('/\.log$/i', $base_name) || preg_match('/\.sql\.(gz|bz2|xz)$/i', $base_name)) {
@@ -68,7 +76,7 @@ function update_expected_group()
 function update_repair_skip($rel)
 {
 	$repaired = array_merge(perm_secret_files(), um_own_files());
-	return update_should_skip($rel) && !in_array($rel, $repaired, true);
+	return update_is_protected_path($rel) && !in_array($rel, $repaired, true);
 }
 
 /**

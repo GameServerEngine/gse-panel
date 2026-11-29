@@ -1,0 +1,79 @@
+{
+  "schema": "gse-benchmark-v1",
+  "started_at": "2026-11-29T08:59:41Z",
+  "seconds_per_test": 10,
+  "host": {
+    "hostname": "game4",
+    "os": "Ubuntu 24.04.5 LTS",
+    "kernel": "6.8.0-147-generic",
+    "virtualization": "kvm",
+    "cpu_model": "Intel(R) Xeon(R) E-2236 CPU @ 3.40GHz",
+    "threads": 8,
+    "memory_bytes": 33654874112,
+    "game_path": "/home/gameserver",
+    "tested_path": "/home/gameserver",
+    "filesystem": {
+      "device": "/dev/sda1",
+      "type": "ext4",
+      "total_bytes": 518933680128,
+      "free_bytes": 515731124224,
+      "reports_rotational": true
+    }
+  },
+  "cpu": {
+    "test": "sysbench cpu, prime limit 20000",
+    "single_thread_events_per_s": 625.05,
+    "all_threads_events_per_s": 4129.8,
+    "threads": 8
+  },
+  "memory": {
+    "test": "sysbench memory, 1 MiB blocks, 1 thread",
+    "mib_per_s": 27561.92
+  },
+  "storage": {
+    "test": "fio, direct I/O, libaio, 2 GiB file",
+    "rand_4k_mixed_70r30w_qd16x4": {
+      "read": {
+        "iops": 47815.5,
+        "mib_s": 186.8,
+        "lat_mean_us": 755.7,
+        "lat_p99_us": 626.7
+      },
+      "write": {
+        "iops": 20566.2,
+        "mib_s": 80.3,
+        "lat_mean_us": 1338.0,
+        "lat_p99_us": 667.6
+      }
+    },
+    "rand_4k_read_qd1": {
+      "read": {
+        "iops": 17830.3,
+        "mib_s": 69.6,
+        "lat_mean_us": 47.9,
+        "lat_p99_us": 102.9
+      }
+    },
+    "seq_1m_read": {
+      "read": {
+        "iops": 4722.9,
+        "mib_s": 4722.9,
+        "lat_mean_us": 1645.3,
+        "lat_p99_us": 2441.2
+      }
+    },
+    "seq_1m_write": {
+      "write": {
+        "iops": 2408.1,
+        "mib_s": 2408.1,
+        "lat_mean_us": 3230.4,
+        "lat_p99_us": 2703.4
+      }
+    }
+  },
+  "tools": {
+    "sysbench": "sysbench 1.0.20",
+    "fio": "fio-3.36"
+  },
+  "note": "Measured on a machine that was idle when the run started. A benchmark, not an approved calibration."
+}

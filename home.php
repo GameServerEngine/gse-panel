@@ -261,8 +261,9 @@ function home()
 			foreach ((array)$menus as $menu)
 			{
 				$module = $menu['module'];
-				// News is hidden for signed-in users unless the setting show_news_menu is 1.
-				if ( $module === 'news' && ( !isset($settings['show_news_menu']) || $settings['show_news_menu'] != '1' ) )
+				// Some pages are opened from links (the dashboard's Open links) and are not listed in the menu: setting hidden_menu_items.
+				require_once('includes/menu_hidden.php');
+				if ( menu_item_hidden($module, isset($menu['subpage']) ? $menu['subpage'] : '', $settings) )
 					continue;
 				if ( !empty( $menu['subpage'] ) )
 				{

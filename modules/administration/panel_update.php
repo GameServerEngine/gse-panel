@@ -1244,6 +1244,11 @@ function update_edited_review_passed(array $update_cfg, $csrf_token, array $chec
 		print_failure('Update not started: ' . htmlspecialchars($plan['error']));
 		return false;
 	}
+	if (!empty($plan['customised'])) {
+		$shown = array_slice($plan['customised'], 0, 5);
+		echo "<p>Kept as you changed them, nothing to decide: <strong>" . count($plan['customised']) . "</strong> customised game configuration file(s), for example <code>"
+			. implode('</code>, <code>', array_map('htmlspecialchars', $shown)) . "</code>. The update does not overwrite them.</p>\n";
+	}
 	if (empty($plan['edited'])) {
 		return true;
 	}
@@ -1313,16 +1318,17 @@ function update_install_plan($panel_dir)
 {
 	$loaded = um_manifest_load($panel_dir);
 	if ($loaded['error'] !== '') {
-		return ['error' => $loaded['error'], 'skip' => null, 'exclusions' => [], 'edited' => []];
+		return ['error' => $loaded['error'], 'skip' => null, 'exclusions' => [], 'edited' => [], 'customised' => []];
 	}
 	$manifest = um_sync_exclusions($panel_dir, $loaded['manifest']);
 	$exclusions = $manifest['exclusions'];
 	$edited = um_find_edited($panel_dir, $manifest, $exclusions);
+	$customised = um_find_customised($panel_dir, $manifest, $exclusions);
 	$decisions = $manifest['edited_decisions'];
-	$skip = function ($rel) use ($exclusions, $edited, $decisions) {
-		return um_skip_reason($rel, $exclusions, $edited, $decisions);
+	$skip = function ($rel) use ($exclusions, $edited, $decisions, $customised) {
+		return um_skip_reason($rel, $exclusions, $edited, $decisions, $customised);
 	};
-	return ['error' => '', 'skip' => $skip, 'exclusions' => $exclusions, 'edited' => $edited];
+	return ['error' => '', 'skip' => $skip, 'exclusions' => $exclusions, 'edited' => $edited, 'customised' => $customised];
 }
 
 // The steps of one update, as callables for update_run_transaction().

@@ -11,6 +11,8 @@
  * Every function takes the panel root as an argument so the tests can use a temp directory.
  */
 
+require_once(dirname(__FILE__) . '/update_user_content.php');
+
 function um_manifest_file($root)
 {
 	return rtrim($root, '/') . '/update_manifest.json';
@@ -202,6 +204,10 @@ function um_find_edited($root, array $manifest, array $exclusions = array())
 		if (um_is_excluded($rel, $exclusions)) {
 			continue;
 		}
+		// User content is never the update's business, and customisable files are kept without asking (see um_find_customised).
+		if (update_is_user_content($rel) || update_is_customisable($rel)) {
+			continue;
+		}
 		$path = $root . '/' . $rel;
 		if (!is_file($path)) {
 			continue;
@@ -213,6 +219,29 @@ function um_find_edited($root, array $manifest, array $exclusions = array())
 	}
 	sort($edited);
 	return $edited;
+}
+
+// Customisable files (the game XML definitions) that have been changed on this server since the update installed them.
+// The update keeps these and does not ask.
+function um_find_customised($root, array $manifest, array $exclusions = array())
+{
+	$root = rtrim($root, '/');
+	$customised = array();
+	foreach ($manifest['files'] as $rel => $info) {
+		if (!update_is_customisable($rel) || um_is_excluded($rel, $exclusions)) {
+			continue;
+		}
+		$path = $root . '/' . $rel;
+		if (!is_file($path)) {
+			continue;
+		}
+		$recorded = is_array($info) && isset($info['sha256']) ? $info['sha256'] : '';
+		if (um_sha256($path) !== $recorded) {
+			$customised[] = $rel;
+		}
+	}
+	sort($customised);
+	return $customised;
 }
 
 // Folder key of a file for the review page: "modules/foo/" or "./" for a file in the panel root.
@@ -284,12 +313,15 @@ function um_store_decisions(array $manifest, array $edited, array $keep_files, a
 
 /**
  * Why the update must leave this path alone, or '' when it may be written.
- * $edited is the list found before the update started.
+ * $edited is the list found before the update started, $customised the customised files found at the same time.
  */
-function um_skip_reason($rel, array $exclusions, array $edited, array $decisions)
+function um_skip_reason($rel, array $exclusions, array $edited, array $decisions, array $customised = array())
 {
 	if (um_is_excluded($rel, $exclusions)) {
 		return 'excluded';
+	}
+	if (in_array($rel, $customised, true)) {
+		return 'kept your customised version';
 	}
 	if (in_array($rel, $edited, true) && um_keep_decision($rel, $decisions)) {
 		return 'kept your edited version';
