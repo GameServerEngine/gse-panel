@@ -407,10 +407,13 @@ function agent_status_label($status)
 }
 
 // The files an agent writes its log to, in the order to try. The Linux agent writes agent_core.log (the panel used to look for
-// agent.log, which the agent does not write) and agent_core_update.log for its updates.
+// agent.log, which the agent does not write) and agent_core_update.log for its updates. The Windows agent keeps the old names:
+// gsp_agent.log and gsp_agent_update.log (its agent_core.log and agent.log exist but stay empty). An empty file is skipped.
 function agent_log_files($which)
 {
-	return $which === 'update' ? array('./agent_core_update.log') : array('./agent_core.log', './agent.log');
+	return $which === 'update'
+		? array('./agent_core_update.log', './gsp_agent_update.log')
+		: array('./agent_core.log', './gsp_agent.log', './agent.log');
 }
 
 // The last $max_lines lines of a log: array(text, total lines, lines shown).
