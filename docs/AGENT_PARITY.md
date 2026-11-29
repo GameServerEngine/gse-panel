@@ -40,14 +40,21 @@ Contract and Error Responses. Startup methods may use a Windows batch file or a 
 - **A crashed server showed as OFFLINE on Windows.** Windows kept an inline copy of the state-to-status mapping with no CRASHED and no HUNG; the
   shared `GameManager.pm` has both. `gm_status_reply` now uses `GameManager::panel_status_for` and is identical in both agents.
 
-## Found, not fixed yet: agent events for status changes are silent on BOTH agents
+## Fixed 2026-11-29 (second session): agent events for status changes
 
-`record_server_state_transition` (it reports `server_crash_detected`, `server_start_confirmed`, `server_port_restored`, `server_unresponsive`,
-`automatic_restart_started/succeeded/failed` to the panel) is never called. On Windows its only caller sat inside the unreachable block that was
-removed; on Linux nothing ever called it. The shared game manager replaced the old status code and event reporting was left behind. What still
-emits: `server_process_started`, `server_stop_confirmed`, `server_unresponsive` (stop path), `server_force_stop_*`, `automatic_restart_*` (restart
-path). Fix: report from the game manager's state changes (one hook, in the shared `GameManager.pm`), so both agents do it the same way.
-Both agents keep the old function and its hint helpers until that is done.
+`record_server_state_transition` was never called on either agent. Now every state change goes through `GameManager::_set`, which calls
+`state_change_event` (which event a change means, in the shared file) and the agent's `report_event` callback (both agents pass their own
+`queue_agent_event`). The table is in `docs/AGENT_ACTIVITY_EVENTS.md` of both agents (the same file). The old function, its state files and
+the status-hint helpers are removed from both. Start and Stop no longer send their own start/stop events (they would arrive twice). There is
+no `server_port_restored` any more: a port closed for three checks is a crash, its return is `automatic_restart_succeeded`.
+Panel: `includes/agent_event_log.php` accepts the new types (`server_start_failed`, `server_stop_failed`) and the Force Stop types (refused
+before, so the agents re-sent them for ever; the agents now drop an event the panel refuses with HTTP 400), stores the event, then tells the
+server's owners through `gse_notify_user` (crash and failures high, start and stop low). How ntfy is reached is unchanged.
+
+Also found and fixed: Windows `universal_start_without_decrypt` returned from a bare block at its top, so about 300 lines (the old watchdog
+batch generator and its helpers) never ran; `tools/agent_dead_code.py` did not see it because the `return` was inside a `{ }` block. Removed with
+the twelve helpers only it used; Windows no longer replays old startup flags at agent start (Linux already did not). Windows `stop_server`
+always answered success; it now answers 1 when the port is still in use, as Linux does.
 
 ## What is still different (the work queue, in the order to take it)
 

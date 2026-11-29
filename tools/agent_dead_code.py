@@ -59,8 +59,9 @@ def analyse(root, core):
             j += 1
     return dict(unref=unref, tests_only=tests_only, unused_consts=unused_consts, unreachable=unreachable, subs=len(defs))
 
-# Kept on purpose: the code that reports status changes to the panel as agent events. Nothing calls it today and it has to be reconnected, not deleted.
-KNOWN = {'record_server_state_transition', 'write_status_hint', 'read_status_hint'}
+# Functions kept on purpose although nothing calls them. Empty since 2026-11-29: the old status-change event code was replaced by the
+# game manager's report_event hook and removed.
+KNOWN = set()
 
 
 def main():
