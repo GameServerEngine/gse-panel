@@ -64,7 +64,7 @@ function exec_module() {
 	}
 	if ($found === '')
 	{
-		echo "<p>This agent has not written a log file the panel can read (looked for " . htmlspecialchars(implode(', ', agent_log_files($which))) . "). The Windows agent does not keep one.</p>";
+		echo "<p>This agent has no log text yet: " . htmlspecialchars(implode(', ', agent_log_files($which))) . " is missing or empty.</p>";
 	}
 	else
 	{

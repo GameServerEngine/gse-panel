@@ -3,8 +3,8 @@
 require_once dirname(__DIR__) . '/agent_helpers.php';
 function al_assert($ok, $m) { if (!$ok) { fwrite(STDERR, "FAIL: $m\n"); exit(1); } echo "PASS: $m\n"; }
 
-al_assert(agent_log_files('agent') === array('./agent_core.log', './gsp_agent.log', './agent.log'), 'the agent log is looked for as agent_core.log (Linux), then gsp_agent.log (Windows), then the old agent.log');
-al_assert(agent_log_files('update') === array('./agent_core_update.log', './gsp_agent_update.log') && agent_log_files('anything') === agent_log_files('agent'), 'the update log is its own pair of files; anything else means the agent log');
+al_assert(agent_log_files('agent') === array('./agent_core.log'), 'every agent has one log name: agent_core.log, the same on Linux and Windows');
+al_assert(agent_log_files('update') === array('./agent_core_update.log') && agent_log_files('anything') === agent_log_files('agent'), 'the update log is agent_core_update.log; anything else means the agent log');
 $text = '';
 for ($i = 1; $i <= 500; $i++) { $text .= "line $i\n"; }
 $t = agent_log_tail($text, 300);
