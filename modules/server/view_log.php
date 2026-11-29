@@ -23,49 +23,55 @@
  */
 
 require_once('includes/lib_remote.php');
+require_once(__DIR__ . '/agent_helpers.php');
 function exec_module() {
 
     global $view;
     global $db;
 	echo "<h2>". get_lang("view_log") ."</h2>";
-	$rhost_id = @$_REQUEST['rhost_id'];
+	$rhost_id = (int)@$_REQUEST['rhost_id'];
+	$which = (isset($_GET['which']) && $_GET['which'] === 'update') ? 'update' : 'agent';
     $remote_server = $db->getRemoteServer($rhost_id);
-	$remote = new RemoteLibrary($remote_server['agent_ip'], $remote_server['agent_port'], $remote_server['encryption_key'], $remote_server['timeout'] );
-	if(isset($_POST['save_file']))
+	if (!$remote_server)
 	{
-		$file_info = $remote->remote_writefile('./agent.log', strip_real_escape_string($_REQUEST['file_content']));
-		if ( $file_info === 1 )
+		print_failure( get_lang("not_found") );
+		return;
+	}
+	$remote = new RemoteLibrary($remote_server['agent_ip'], $remote_server['agent_port'], $remote_server['encryption_key'], $remote_server['timeout'] );
+	$base = "?m=server&amp;p=log&amp;rhost_id=" . $rhost_id;
+	echo "<p><a href='$base'>Agent log</a> | <a href='$base&amp;which=update'>Update log</a> | <a href='$base&amp;which=$which'>Refresh</a></p>";
+
+	// The log is shown read-only: it used to be an editable box, and saving a shortened view would have cut the log down.
+	$found = '';
+	$data = '';
+	foreach (agent_log_files($which) as $path)
+	{
+		$text = '';
+		$rc = $remote->remote_readfile($path, $text);
+		if ($rc === -1)
 		{
-            print_success( get_lang("wrote_changes") );
+			print_failure( get_lang("agent_offline") );
+			return;
 		}
-        else if ( $file_info === 0 )
-            print_failure( get_lang("failed_write") );
-        else
+		if ($rc === 0 || $rc === -2)
+			continue;
+		if (trim((string)$text) !== '')
 		{
-            print_failure( get_lang("agent_offline") );
+			$found = $path;
+			$data = $text;
+			break;
 		}
 	}
-    $data = "";
-    $file_info =  $remote->remote_readfile('./agent.log',$data);
-    if ( $file_info === 0 )
-    {
-        print_failure( get_lang("not_found") );
-        return;
-    }
-    else if ( $file_info === -1 )
-    {
-        print_failure( get_lang("agent_offline") );
-        return;
-    }
-    else if ( $file_info === -2 )
-    {
-        print_failure( get_lang("failed_read") );
-        return;
-    }
-    echo "<form action='?m=server&amp;p=log&amp;rhost_id=".$rhost_id."' method='post'>";
-    echo "<textarea name='file_content' style='width:98%;' rows='40'>$data</textarea>";
-    echo "<p><input type='submit' name='save_file' value='Save' /></p>";
-    echo "</form>";
+	if ($found === '')
+	{
+		echo "<p>This agent has not written a log file the panel can read (looked for " . htmlspecialchars(implode(', ', agent_log_files($which))) . "). The Windows agent does not keep one.</p>";
+	}
+	else
+	{
+		$tail = agent_log_tail($data, 300);
+		echo "<p>" . htmlspecialchars(ltrim($found, './')) . ": the last " . (int)$tail['shown'] . " of " . (int)$tail['total'] . " lines.</p>";
+		echo "<pre class='log' style='white-space:pre-wrap;overflow-x:auto;'>" . htmlspecialchars($tail['text']) . "</pre>";
+	}
 	echo create_back_button($_GET['m']);
 }
 ?>

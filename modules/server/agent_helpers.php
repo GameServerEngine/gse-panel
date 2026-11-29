@@ -406,4 +406,22 @@ function agent_status_label($status)
 	return agent_badge('unknown', 'warning', 16);
 }
 
-?>
+// The files an agent writes its log to, in the order to try. The Linux agent writes agent_core.log (the panel used to look for
+// agent.log, which the agent does not write) and agent_core_update.log for its updates.
+function agent_log_files($which)
+{
+	return $which === 'update' ? array('./agent_core_update.log') : array('./agent_core.log', './agent.log');
+}
+
+// The last $max_lines lines of a log: array(text, total lines, lines shown).
+function agent_log_tail($text, $max_lines = 300)
+{
+	$text = str_replace("\r\n", "\n", (string)$text);
+	if (trim($text) === '') {
+		return array('text' => '', 'total' => 0, 'shown' => 0);
+	}
+	$lines = explode("\n", rtrim($text, "\n"));
+	$shown = array_slice($lines, -max(1, (int)$max_lines));
+	return array('text' => implode("\n", $shown), 'total' => count($lines), 'shown' => count($shown));
+}
+
