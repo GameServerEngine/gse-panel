@@ -11,37 +11,97 @@
  *
  */
 
-// Customer-facing page: shows the panel's ntfy subscribe link (always first) and one link per owned
-// server, plus the ntfy app download links. Read-only; does not send anything itself.
+// The owner's page: the notifications that are current (not read yet) at the top, a link to the
+// expired ones (already read), and one personal ntfy subscribe link for the phone. The same page
+// for every user, admins included: there is no admin-wide notification.
 
 require_once('modules/notifications/ntfy_helpers.php');
+require_once('modules/notifications/functions.php');
+
+function notifications_newest_first($a, $b)
+{
+	$by_time = strcmp((string)$b['timestamp'], (string)$a['timestamp']);
+	return $by_time !== 0 ? $by_time : ((int)$b['notification_id'] - (int)$a['notification_id']);
+}
+
+function notifications_page_url($extra = '')
+{
+	return '?m=notifications&amp;p=my_notifications' . $extra;
+}
+
+function notifications_print_rows(array $rows, $with_actions)
+{
+	echo '<table class="center"><thead><tr><th>' . get_lang('date') . '</th><th>' . get_lang('subject') . '</th><th></th></tr></thead><tbody>';
+	foreach ($rows as $row) {
+		$id = (int)$row['notification_id'];
+		$preview = trim(html_entity_decode(strip_tags((string)$row['message']), ENT_QUOTES, 'UTF-8'));
+		$preview = function_exists('mb_substr') ? mb_substr($preview, 0, 140) : substr($preview, 0, 140);
+		echo '<tr><td>' . htmlspecialchars((string)$row['timestamp']) . '</td>'
+			. '<td><a href="?m=notifications&amp;p=inbox&amp;read_notification=' . $id . '">' . htmlspecialchars((string)$row['subject']) . '</a>'
+			. ($preview !== '' ? '<br><small>' . htmlspecialchars($preview) . '</small>' : '') . '</td>'
+			. '<td>' . ($with_actions ? '<a href="' . notifications_page_url('&amp;mark_read=' . $id) . '">' . get_lang('mark_as_read') . '</a>' : '') . '</td></tr>';
+	}
+	echo '</tbody></table>';
+}
 
 function exec_module()
 {
 	global $db, $settings;
+	$user_id = (int)$_SESSION['user_id'];
 
-	$homes = $db->getIpPortsForUser($_SESSION['user_id']);
-
-	$baseUrl = isset($settings['ntfy_base_url']) ? $settings['ntfy_base_url'] : '';
-	if (empty($baseUrl)) {
-		echo '<p>' . get_lang('notifications_not_configured') . '</p>';
-		return 0;
+	if (isset($_GET['mark_read']) && ctype_digit((string)$_GET['mark_read'])) {
+		set_notification_readed($_GET['mark_read']);
 	}
-	$baseUrl = rtrim($baseUrl, '/');
+	if (isset($_GET['mark_all_read'])) {
+		$db->query("UPDATE `DB_PREFIXnotification_recipients` SET `status` = '1' WHERE `user_id` = '" . $user_id . "' AND `status` = '0'");
+	}
+	$show_expired = isset($_GET['show']) && $_GET['show'] === 'expired';
+
+	$current = array();
+	$expired = array();
+	foreach (get_notifications() as $row) {
+		if ((string)$row['status'] === '0') {
+			$current[] = $row;
+		} else {
+			$expired[] = $row;
+		}
+	}
+	usort($current, 'notifications_newest_first');
+	usort($expired, 'notifications_newest_first');
 
 	echo '<h2>' . get_lang('notifications_title') . '</h2>';
-	echo '<p>' . get_lang('notifications_intro') . '</p>';
 
-	echo '<table class="center">';
-	echo '<tr><th>Server</th><th>Subscribe link</th></tr>';
-	foreach (ntfy_customer_topics($homes) as $row) {
-		$subscribeUrl = $baseUrl . '/' . rawurlencode($row['topic']);
-		echo '<tr>';
-		echo '<td>' . htmlspecialchars($row['label']) . '</td>';
-		echo '<td><a href="' . htmlspecialchars($subscribeUrl) . '" target="_blank" rel="noopener">' . htmlspecialchars($subscribeUrl) . '</a></td>';
-		echo '</tr>';
+	echo '<h3>' . get_lang('notifications_current') . '</h3>';
+	if (empty($current)) {
+		echo '<p>' . get_lang('notifications_none') . '</p>';
+	} else {
+		notifications_print_rows($current, true);
+		echo '<p><a href="' . notifications_page_url('&amp;mark_all_read=1') . '">' . get_lang('notifications_mark_all_read') . '</a></p>';
 	}
-	echo '</table>';
+
+	if ($show_expired) {
+		echo '<h3>' . get_lang('notifications_expired') . '</h3>';
+		if (empty($expired)) {
+			echo '<p>' . get_lang('notifications_none_expired') . '</p>';
+		} else {
+			notifications_print_rows(array_slice($expired, 0, 100), false);
+		}
+		echo '<p><a href="' . notifications_page_url() . '">' . get_lang('notifications_hide_expired') . '</a></p>';
+	} else {
+		echo '<p><a href="' . notifications_page_url('&amp;show=expired') . '">' . get_lang('notifications_show_expired') . ' (' . count($expired) . ')</a></p>';
+	}
+
+	$baseUrl = isset($settings['ntfy_base_url']) ? rtrim((string)$settings['ntfy_base_url'], '/') : '';
+	echo '<h3>' . get_lang('notifications_phone') . '</h3>';
+	if ($baseUrl === '') {
+		echo '<p>' . get_lang('notifications_not_configured') . '</p>';
+		return 1;
+	}
+	echo '<p>' . get_lang('notifications_intro') . '</p>';
+	$subscribeUrl = $baseUrl . '/' . rawurlencode(ntfy_topic_for_user($db, $user_id));
+	echo '<table class="center"><tr><th>' . get_lang('notifications_your_link') . '</th><td><a href="' . htmlspecialchars($subscribeUrl)
+		. '" target="_blank" rel="noopener">' . htmlspecialchars($subscribeUrl) . '</a></td></tr></table>';
+	echo '<p><small>' . get_lang('notifications_link_private') . '</small></p>';
 
 	echo '<h3>' . get_lang('notifications_get_the_app') . '</h3>';
 	echo '<ul>';

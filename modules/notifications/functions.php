@@ -137,8 +137,8 @@ function send_notification($data)
 {
 	global $db;
 	$notification_id = $db->resultInsertId('notification', array('subject' => $data['subject'], 'message' => $data['message']));
-	require_once __DIR__ . '/ntfy_admin.php';
-	ntfy_admin_publish_notice($db, $data['subject'], $data['message']);
+	$subject = $data['subject'];
+	$message = $data['message'];
 	$user_ids = array();
 	unset($data['subject'], $data['message']);
 	foreach ((array)$data as $type => $ids)
@@ -152,6 +152,9 @@ function send_notification($data)
 		if(!send_to_user($user_id, $notification_id))
 			$failed_recipients[] = $user_id;
 	}
+	// Each recipient's own ntfy topic gets the push: no shared topic.
+	require_once __DIR__ . '/ntfy_admin.php';
+	ntfy_admin_publish_notice($db, $subject, $message, array_diff($user_ids, $failed_recipients));
 	if(empty($failed_recipients))
 	{
 		echo "Notification sent to all recipients.";

@@ -79,28 +79,16 @@ function ntfy_admin_install($port)
     return array($code === 0, implode("\n", $out));
 }
 
-// Topics customers can subscribe to: the admin topic, the notices topic and one topic per game server.
+// Topics on the admin page: only the signed-in admin's own topic, to test it. There is no admin-wide topic
+// and no shared topic; every user has one personal topic (see ntfy_helpers.php).
 function ntfy_admin_topics($db, $baseUrl)
 {
-    $list = array(
-        array('label' => 'Admin: every event', 'topic' => NTFY_ADMIN_TOPIC),
-        array('label' => 'Notices sent from Notifications', 'topic' => NTFY_NOTICE_TOPIC),
-    );
-    $homes = $db->resultQuery("SELECT home_id, home_name FROM `DB_PREFIXserver_homes` ORDER BY home_id");
-    if (!is_array($homes)) {
-        $homes = array();
-    }
-    foreach ($homes as $home) {
-        $list[] = array(
-            'label' => 'Server ' . $home['home_name'] . ' (ID ' . (int)$home['home_id'] . ')',
-            'topic' => ntfy_topic_for_home((int)$home['home_id']),
-        );
-    }
-    foreach ($list as &$row) {
-        $row['url'] = $baseUrl === '' ? '' : $baseUrl . '/' . rawurlencode($row['topic']);
-    }
-    unset($row);
-    return $list;
+    $topic = ntfy_topic_for_user($db, (int)($_SESSION['user_id'] ?? 0));
+    return array(array(
+        'label' => 'Your own topic (every user has one of their own)',
+        'topic' => $topic,
+        'url' => $baseUrl === '' ? '' : $baseUrl . '/' . rawurlencode($topic),
+    ));
 }
 
 // Publishes one message as JSON to a topic. Returns true when ntfy accepted it.
@@ -122,10 +110,11 @@ function ntfy_admin_post($baseUrl, $topic, $title, $text, $priority = 3)
     return $code >= 200 && $code < 300;
 }
 
-// Called when an admin sends a notification. Does nothing unless push is enabled and an address is set.
-function ntfy_admin_publish_notice($db, $subject, $message)
+// Called when an admin sends a notification: pushes it to each recipient's own topic. Does nothing unless
+// push is enabled and an address is set.
+function ntfy_admin_publish_notice($db, $subject, $message, array $user_ids = array())
 {
-    if (ntfy_admin_setting($db, 'ntfy_enabled') !== '1') {
+    if (ntfy_admin_setting($db, 'ntfy_enabled') !== '1' || empty($user_ids)) {
         return false;
     }
     $baseUrl = ntfy_admin_base_url(ntfy_admin_setting($db, 'ntfy_base_url'));
@@ -137,7 +126,8 @@ function ntfy_admin_publish_notice($db, $subject, $message)
     if ($title === '') {
         $title = 'Notice';
     }
-    return ntfy_admin_post($baseUrl, NTFY_NOTICE_TOPIC, $title, $text);
+    $results = ntfy_push_to_users($db, $baseUrl, $user_ids, $title, $text, 'default');
+    return !empty($results) && count(array_filter($results)) === count($results);
 }
 
 // Sends one test message to one of the listed topics. Returns array(bool ok, text).

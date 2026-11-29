@@ -117,13 +117,16 @@ function assistant_tool_propose_action($db, $user_id, $home_id, $action)
 
 // Sends one push notification to an ntfy topic. $prefix is put in front of the message (the server's name).
 // Returns array('data' => ...). Never throws: a failed notification is reported to the model, not raised.
-function assistant_send_ntfy($db, $panel_root, $topic, $input, $prefix)
+function assistant_send_ntfy($db, $panel_root, array $user_ids, $input, $prefix)
 {
 	require_once($panel_root . '/modules/notifications/ntfy_helpers.php');
 	$settings = $db->getSettings();
 	$base = isset($settings['ntfy_base_url']) ? trim((string)$settings['ntfy_base_url']) : '';
 	if ($base === '') {
 		return array('data' => array('error' => 'The ntfy server is not set up on this panel (Notifications settings).'));
+	}
+	if (empty($user_ids)) {
+		return array('data' => array('error' => 'Nobody is assigned to receive this notification.'));
 	}
 	// Header values must be one plain line.
 	$title = preg_replace('/[^\x20-\x7E]/', ' ', isset($input['title']) ? (string)$input['title'] : '');
@@ -133,14 +136,12 @@ function assistant_send_ntfy($db, $panel_root, $topic, $input, $prefix)
 		return array('data' => array('error' => 'The message is empty.'));
 	}
 	$priority = isset($input['priority']) && in_array($input['priority'], array('low', 'default', 'high'), true) ? $input['priority'] : 'default';
-	$request = ntfy_build_request($base, $topic, $title === '' ? 'Ask Dave' : $title, $prefix . $message, $priority, array('speech_balloon'));
-	if (!ntfy_send_request($request)) {
-		return array('data' => array('error' => 'The ntfy server did not accept the notification.'));
-	}
-	return array('data' => array('ok' => true, 'sent_to_topic' => $topic));
+	// Kept in each person's Notifications page and pushed to their own ntfy topic.
+	$result = ntfy_notify_users($db, $base, $user_ids, $title === '' ? 'Ask Dave' : $title, $prefix . $message, $priority, array('speech_balloon'));
+	return array('data' => array('ok' => true, 'sent_to_users' => $result['users'], 'pushed_to_phones' => $result['pushed']));
 }
 
-// The topic is made from the server's id, so the model cannot pick another one.
+// The people are the server's owners, made from the server's id, so the model cannot pick anyone else.
 function assistant_tool_notify_server($db, $user_id, $home_id, $input, $panel_root)
 {
 	list($home, $why) = assistant_open_home($db, $user_id, $home_id);
@@ -148,13 +149,19 @@ function assistant_tool_notify_server($db, $user_id, $home_id, $input, $panel_ro
 		return array('data' => array('error' => $why));
 	}
 	require_once($panel_root . '/modules/notifications/ntfy_helpers.php');
-	return assistant_send_ntfy($db, $panel_root, ntfy_topic_for_home((int)$home['home_id']), $input, '[' . $home['home_name'] . '] ');
+	return assistant_send_ntfy($db, $panel_root, ntfy_home_owner_ids($db, (int)$home['home_id']), $input, '[' . $home['home_name'] . '] ');
 }
 
+// Each administrator gets it on their own topic (there is no admin-wide topic).
 function assistant_tool_notify_admins($db, $input, $panel_root)
 {
-	require_once($panel_root . '/modules/notifications/ntfy_helpers.php');
-	return assistant_send_ntfy($db, $panel_root, NTFY_ADMIN_TOPIC, $input, '');
+	$ids = array();
+	foreach ((array)$db->getAdmins() as $admin) {
+		if (isset($admin['user_id'])) {
+			$ids[] = (int)$admin['user_id'];
+		}
+	}
+	return assistant_send_ntfy($db, $panel_root, $ids, $input, '');
 }
 
 // $scope is array('type' => 'server', 'home_id' => n) or array('type' => 'admin').

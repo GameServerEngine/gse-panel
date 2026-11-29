@@ -1,7 +1,17 @@
 <?php
 define('LANG_notifications_not_configured', "Push notifications are not set up yet. An administrator can add the ntfy server address under Administration > Panel Settings.");
 define('LANG_notifications_title', "Push Notifications");
-define('LANG_notifications_intro', "Subscribe to a server's topic in the ntfy app to get alerts for that server.");
+define('LANG_notifications_intro', "Subscribe to your personal link in the ntfy app to get alerts for all of your servers on your phone.");
+define('LANG_notifications_current', "Current notifications");
+define('LANG_notifications_none', "You have no new notifications.");
+define('LANG_notifications_show_expired', "Show expired notifications (already read)");
+define('LANG_notifications_hide_expired', "Hide expired notifications");
+define('LANG_notifications_expired', "Expired notifications");
+define('LANG_notifications_none_expired', "No expired notifications yet.");
+define('LANG_notifications_mark_all_read', "Mark all as read");
+define('LANG_notifications_phone', "Alerts on your phone");
+define('LANG_notifications_your_link', "Your subscribe link");
+define('LANG_notifications_link_private', "This link is yours. Do not share it: anyone who has it can read your alerts.");
 define('LANG_notifications_get_the_app', "Get the ntfy app");
 /*
  *

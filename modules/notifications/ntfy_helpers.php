@@ -2,52 +2,53 @@
 /*
  * ntfy notification helpers.
  *
- * One ntfy topic per game server ID (gse-<home_id>), plus a single admin topic
- * that receives every event for every server. See
- * docs/plans/scheduler-v2/PLAN.md "Notifications: ntfy (decided)".
+ * One ntfy topic per USER (the server owner), with a secret part so nobody can guess another user's
+ * topic. A server's events go to the users assigned to that server (directly or through a group);
+ * announcements go to the users they were sent to. There is no admin-wide topic and no shared topic.
+ * Every push is also kept as an in-panel notification (the notification and notification_recipients
+ * tables), so the Notifications page can list what is current (not read yet) and, behind a link, what
+ * has expired (already read).
  *
- * This file only knows how to publish. It does not decide when to notify;
- * callers (scheduler v2 run events, and later agent events) pick the event
- * type and priority. Kept dependency-free (curl only) so it can be unit
- * tested with a fake transport.
+ * This file knows how to publish. It does not decide when to notify; callers (the assistant, the
+ * announcement form, later the scheduler and agent events) pick the event type and priority. The HTTP
+ * transport is a parameter so it can be unit tested with a fake.
  */
 
 if (!defined('NTFY_HELPERS_LOADED')) {
 	define('NTFY_HELPERS_LOADED', true);
 
-	define('NTFY_ADMIN_TOPIC', 'gse-admin');
-	// The panel's own topic: announcements sent from Notifications. Every customer is offered it first.
-	define('NTFY_NOTICE_TOPIC', 'gse-notices');
-
-	/** Per-server topic name. Stable and predictable so customers can subscribe once. */
-	function ntfy_topic_for_home($home_id)
+	/** The topic name for one user: stable for that user, impossible to guess without the panel's secret. */
+	function ntfy_topic_name($user_id, $secret)
 	{
-		return 'gse-' . (int)$home_id;
+		$user_id = (int)$user_id;
+		return 'gse-u' . $user_id . '-' . substr(hash_hmac('sha256', 'ntfy-user-' . $user_id, (string)$secret), 0, 20);
 	}
 
-	/**
-	 * What a customer can subscribe to: the panel first (always), then one topic per game server.
-	 * $homes are server rows with home_id, ip and port. The same home is listed once.
-	 */
-	function ntfy_customer_topics($homes)
+	/** The panel's topic secret: made once and kept in the settings table. */
+	function ntfy_topic_secret($db)
 	{
-		$rows = array(array('label' => 'GameServer Engine panel (announcements)', 'topic' => NTFY_NOTICE_TOPIC));
-		$seen = array();
-		foreach ((array)$homes as $home) {
-			$id = (int)$home['home_id'];
-			if (isset($seen[$id])) {
-				continue;
-			}
-			$seen[$id] = true;
-			$rows[] = array('label' => $home['ip'] . ':' . $home['port'], 'topic' => ntfy_topic_for_home($id));
+		static $secret = null;
+		if ($secret !== null) {
+			return $secret;
 		}
-		return $rows;
+		$settings = $db->getSettings();
+		$secret = isset($settings['ntfy_topic_secret']) ? (string)$settings['ntfy_topic_secret'] : '';
+		if (strlen($secret) < 32) {
+			$secret = bin2hex(random_bytes(16));
+			$e = $db->real_escape_string($secret);
+			$db->query("INSERT INTO `DB_PREFIXsettings` (setting, value) VALUES ('ntfy_topic_secret', '" . $e . "') ON DUPLICATE KEY UPDATE value = '" . $e . "'");
+		}
+		return $secret;
+	}
+
+	function ntfy_topic_for_user($db, $user_id)
+	{
+		return ntfy_topic_name($user_id, ntfy_topic_secret($db));
 	}
 
 	/**
-	 * Priority per the plan: expected events are low priority; crashes,
-	 * give-ups, and failed tasks are high priority. Unknown event types
-	 * default to low so an unrecognized event never pages someone by mistake.
+	 * Priority: expected events are low priority; crashes, give-ups and failed tasks are high priority.
+	 * Unknown event types default to low so an unrecognized event never pages someone by mistake.
 	 */
 	function ntfy_priority_for_event($event_type)
 	{
@@ -56,9 +57,8 @@ if (!defined('NTFY_HELPERS_LOADED')) {
 	}
 
 	/**
-	 * Builds the ntfy publish request (method, url, headers, body) without
-	 * sending it, so the HTTP transport can be swapped/mocked in tests.
-	 * $baseUrl is the self-hosted ntfy server's base URL (no trailing slash).
+	 * Builds the ntfy publish request (method, url, headers, body) without sending it, so the HTTP
+	 * transport can be swapped/mocked in tests. $baseUrl is the self-hosted ntfy server's base URL.
 	 */
 	function ntfy_build_request($baseUrl, $topic, $title, $message, $priority = 'low', $tags = array())
 	{
@@ -75,9 +75,9 @@ if (!defined('NTFY_HELPERS_LOADED')) {
 	}
 
 	/**
-	 * Sends a request built by ntfy_build_request() using curl. Returns true on
-	 * HTTP 2xx, false otherwise (including when curl is unavailable). Never
-	 * throws: a notification failure must not break the caller's own flow.
+	 * Sends a request built by ntfy_build_request() using curl. Returns true on HTTP 2xx, false otherwise
+	 * (including when curl is unavailable). Never throws: a notification failure must not break the
+	 * caller's own flow.
 	 */
 	function ntfy_send_request($request)
 	{
@@ -101,41 +101,93 @@ if (!defined('NTFY_HELPERS_LOADED')) {
 		return $status >= 200 && $status < 300;
 	}
 
-	/**
-	 * Publishes one event to a server's own topic, and the same event to the
-	 * admin topic. $baseUrl comes from $settings['ntfy_base_url'] (set by an
-	 * admin after installing the ntfy container; see scripts/install-ntfy.sh).
-	 * Returns array('server' => bool, 'admin' => bool) so callers can log
-	 * partial failures without crashing.
-	 */
-	function ntfy_publish_event($baseUrl, $home_id, $event_type, $title, $message, $tags = array())
+	/** The users a server's notifications go to: everyone assigned to it, directly or through a group. */
+	function ntfy_home_owner_ids($db, $home_id)
 	{
-		if (empty($baseUrl)) {
-			return array('server' => false, 'admin' => false);
+		$ids = array();
+		foreach (array($db->getUsersByHomeId($home_id), $db->getGroupUsersByHomeId($home_id)) as $rows) {
+			if (!is_array($rows)) {
+				continue;
+			}
+			foreach ($rows as $row) {
+				if (isset($row['user_id'])) {
+					$ids[(int)$row['user_id']] = (int)$row['user_id'];
+				}
+			}
 		}
-		$priority = ntfy_priority_for_event($event_type);
-
-		$serverRequest = ntfy_build_request($baseUrl, ntfy_topic_for_home($home_id), $title, $message, $priority, $tags);
-		$adminRequest = ntfy_build_request($baseUrl, NTFY_ADMIN_TOPIC, $title, "[server {$home_id}] " . $message, $priority, $tags);
-
-		return array(
-			'server' => ntfy_send_request($serverRequest),
-			'admin' => ntfy_send_request($adminRequest),
-		);
+		return array_values($ids);
 	}
 
 	/**
-	 * Scheduler v2 run-event hook point. Call this when a scheduled task run
-	 * finishes. NOT WIRED to any execution path yet: scheduler v2 phase P1 has
-	 * no execution path (see docs/plans/scheduler-v2/PLAN.md "Phases"). P2 should
-	 * call this from wherever a scheduled_task_run row transitions to
-	 * success/failed/skipped. $status is one of success|failed|skipped.
+	 * Keeps one unread in-panel notification for each user, so the Notifications page shows it until it is
+	 * read. The message is escaped: it is shown as HTML. Returns the notification id, or 0.
 	 */
-	function ntfy_notify_scheduled_task_run($baseUrl, $home_id, $action_key, $status)
+	function ntfy_record_notification($db, array $user_ids, $subject, $message)
+	{
+		if (empty($user_ids)) {
+			return 0;
+		}
+		$html = nl2br(htmlspecialchars((string)$message, ENT_QUOTES, 'UTF-8'));
+		$id = (int)$db->resultInsertId('notification', array('subject' => (string)$subject, 'message' => $html));
+		if ($id < 1) {
+			return 0;
+		}
+		foreach ($user_ids as $user_id) {
+			$db->query(sprintf("INSERT IGNORE INTO `DB_PREFIXnotification_recipients` VALUES('%d','%d','0')", (int)$user_id, $id));
+		}
+		return $id;
+	}
+
+	/**
+	 * Pushes one message to each user's own topic. Returns array(user_id => bool). The title goes into an
+	 * HTTP header, so it is reduced to one plain line.
+	 */
+	function ntfy_push_to_users($db, $baseUrl, array $user_ids, $title, $message, $priority = 'low', $tags = array(), $send = 'ntfy_send_request')
+	{
+		$results = array();
+		if (empty($baseUrl)) {
+			return $results;
+		}
+		$title = trim(preg_replace('/[^\x20-\x7E]/', ' ', (string)$title));
+		foreach (array_values(array_unique(array_map('intval', $user_ids))) as $user_id) {
+			$request = ntfy_build_request($baseUrl, ntfy_topic_for_user($db, $user_id), $title, (string)$message, $priority, $tags);
+			$results[$user_id] = (bool)call_user_func($send, $request);
+		}
+		return $results;
+	}
+
+	/**
+	 * Tells users something: keeps it as an in-panel notification and pushes it to their own topics.
+	 * Returns array('users' => how many, 'pushed' => how many pushes ntfy accepted).
+	 */
+	function ntfy_notify_users($db, $baseUrl, array $user_ids, $title, $message, $priority = 'low', $tags = array(), $send = 'ntfy_send_request')
+	{
+		$user_ids = array_values(array_unique(array_map('intval', $user_ids)));
+		ntfy_record_notification($db, $user_ids, $title, $message);
+		$results = ntfy_push_to_users($db, $baseUrl, $user_ids, $title, $message, $priority, $tags, $send);
+		return array('users' => count($user_ids), 'pushed' => count(array_filter($results)));
+	}
+
+	/**
+	 * An event on a server goes to the users assigned to that server, nobody else. $baseUrl comes from
+	 * $settings['ntfy_base_url'] (set by an admin; see scripts/install-ntfy.sh).
+	 */
+	function ntfy_publish_event($db, $baseUrl, $home_id, $event_type, $title, $message, $tags = array(), $send = 'ntfy_send_request')
+	{
+		$owners = ntfy_home_owner_ids($db, $home_id);
+		if (empty($owners)) {
+			return array('users' => 0, 'pushed' => 0);
+		}
+		return ntfy_notify_users($db, $baseUrl, $owners, $title, $message, ntfy_priority_for_event($event_type), $tags, $send);
+	}
+
+	/**
+	 * Scheduler v2 run-event hook point. NOT WIRED to any execution path yet (scheduler v2 phase P1 has none;
+	 * see docs/plans/scheduler-v2/PLAN.md). $status is one of success|failed|skipped.
+	 */
+	function ntfy_notify_scheduled_task_run($db, $baseUrl, $home_id, $action_key, $status)
 	{
 		$eventType = $status === 'failed' ? 'task_failed' : 'task_' . $status;
-		$title = "Scheduled task: {$action_key}";
-		$message = "Server {$home_id}: {$action_key} {$status}.";
-		return ntfy_publish_event($baseUrl, $home_id, $eventType, $title, $message, array('scheduler'));
+		return ntfy_publish_event($db, $baseUrl, $home_id, $eventType, "Scheduled task: {$action_key}", "Server {$home_id}: {$action_key} {$status}.", array('scheduler'));
 	}
 }
