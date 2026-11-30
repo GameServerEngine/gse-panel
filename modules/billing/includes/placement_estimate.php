@@ -351,9 +351,9 @@ if (!function_exists('placement_load_sample')) {
     }
 }
 
-if (!function_exists('placement_load_limits')) {
-    /** The allowances for one game on one agent: global, game, agent and game-on-agent rows combined. */
-    function placement_load_limits(mysqli $db, string $prefix, int $agentId, int $homeCfgId): array
+if (!function_exists('placement_load_limit_rows')) {
+    /** The saved allowance overrides for one game on one agent: array(game, agent, game_on_agent), each null or array(cpu, ram, disk). */
+    function placement_load_limit_rows(mysqli $db, string $prefix, int $agentId, int $homeCfgId): array
     {
         $rows = array('game' => null, 'agent' => null, 'game_on_agent' => null);
         try {
@@ -371,13 +371,22 @@ if (!function_exists('placement_load_limits')) {
         } catch (Throwable $e) {
             // no overrides table yet: only the global allowances apply
         }
+        return $rows;
+    }
+}
+
+if (!function_exists('placement_load_limits')) {
+    /** The allowances for one game on one agent: global, game, agent and game-on-agent rows combined. */
+    function placement_load_limits(mysqli $db, string $prefix, int $agentId, int $homeCfgId): array
+    {
+        $rows = placement_load_limit_rows($db, $prefix, $agentId, $homeCfgId);
         return placement_resolve_limits(storefront_load_headroom($db, $prefix), $rows['game'], $rows['agent'], $rows['game_on_agent']);
     }
 }
 
-if (!function_exists('placement_load_demand')) {
-    /** What the game needs: its requirement row, the general fallback row and (phase 5) approved measured numbers. */
-    function placement_load_demand(mysqli $db, string $prefix, int $homeCfgId, string $gameKey, int $slots): array
+if (!function_exists('placement_load_requirement_rows')) {
+    /** The saved requirement rows: array(game => the game's row or null, general => the fallback row (home_cfg_id 0) or null). */
+    function placement_load_requirement_rows(mysqli $db, string $prefix, int $homeCfgId): array
     {
         $rows = array();
         try {
@@ -389,8 +398,17 @@ if (!function_exists('placement_load_demand')) {
         } catch (Throwable $e) {
             // no requirements table yet: family guesses and the general fallback apply
         }
+        return array('game' => $rows[$homeCfgId] ?? null, 'general' => $rows[0] ?? null);
+    }
+}
+
+if (!function_exists('placement_load_demand')) {
+    /** What the game needs: its requirement row, the general fallback row and (phase 5) approved measured numbers. */
+    function placement_load_demand(mysqli $db, string $prefix, int $homeCfgId, string $gameKey, int $slots): array
+    {
+        $rows = placement_load_requirement_rows($db, $prefix, $homeCfgId);
         $measured = null; // phase 5: the approved measured requirement for this game goes here
-        return placement_effective_demand($gameKey, $slots, $rows[$homeCfgId] ?? null, $rows[0] ?? null, $measured);
+        return placement_effective_demand($gameKey, $slots, $rows['game'], $rows['general'], $measured);
     }
 }
 

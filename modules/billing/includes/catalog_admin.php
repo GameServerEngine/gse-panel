@@ -93,7 +93,7 @@ function catalog_admin_game(mysqli $db, string $prefix, int $homeCfgId): ?array
 {
     $rows = catalog_admin_rows(
         $db,
-        "SELECT ch.home_cfg_id, ch.game_name, ch.home_cfg_file,
+        "SELECT ch.home_cfg_id, ch.game_name, ch.game_key, ch.home_cfg_file,
                 COALESCE(cg.display_name, '') AS display_name,
                 COALESCE(cg.description, '') AS description,
                 COALESCE(cg.img_url, '') AS img_url
@@ -381,7 +381,7 @@ function catalog_admin_missing_tables(mysqli $db, string $prefix): array
 {
     $needed = array(
         'config_homes', 'remote_servers', 'billing_locations', 'billing_service_requirements',
-        'catalog_offer', 'catalog_tier', 'catalog_game',
+        'catalog_offer', 'catalog_tier', 'catalog_game', 'placement_limits', 'placement_requirements',
     );
     $missing = array();
     foreach ($needed as $table) {

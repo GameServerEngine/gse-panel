@@ -8,10 +8,12 @@
  *
  * panel_admin.php includes this file and calls billing_admin_catalog_render().
  * The older page key game_catalog still works through exec_module() at the bottom.
- * The placement headroom form (how full an agent may get before it is skipped) is on the list view.
+ * Resource allocation is managed only here: the dashboard, global defaults and agent allowances on the list,
+ * and each game's requirements and per-agent rules on the game page (includes/allocation_view.php).
  */
 require_once __DIR__ . '/bootstrap.php';
 require_once __DIR__ . '/includes/action_security.php';
+require_once __DIR__ . '/includes/allocation_view.php';
 require_once __DIR__ . '/includes/catalog_admin.php';
 require_once __DIR__ . '/includes/competitor_prices.php';
 require_once __DIR__ . '/includes/storefront_locations.php';
@@ -160,21 +162,49 @@ function cat_import(mysqli $db, string $prefix): array
     return array('redirect' => cat_url(), 'preview' => null);
 }
 
-/** Saves the placement headroom form. Returns the address to go to, or null to show the page again. */
-function cat_save_headroom(mysqli $db, string $prefix): ?string
+/** Ids of all remote agents. */
+function cat_agent_ids(mysqli $db, string $prefix): array
 {
-    $values = catalog_read_headroom($_POST);
-    if ($values === null) {
-        cat_set_flash('err', array('Placement headroom percentages must be whole numbers between 1 and 100.'));
-        return null;
-    }
-    $error = catalog_admin_save_headroom($db, $prefix, $values['cpu'], $values['ram'], $values['disk']);
+    return array_map(function ($agent) {
+        return (int)$agent['remote_server_id'];
+    }, catalog_admin_agents($db, $prefix));
+}
+
+/** Saves the global defaults and the agent allowances (list page). Returns the address to go to, or null to show the page again. */
+function cat_save_global(mysqli $db, string $prefix): ?string
+{
+    list($changes, $error) = allocation_global_changes($_POST, cat_agent_ids($db, $prefix));
+    $error = $error !== '' ? $error : allocation_save_changes($db, $prefix, $changes);
     if ($error !== '') {
         cat_set_flash('err', array($error));
         return null;
     }
-    cat_set_flash('ok', array('Placement headroom saved.'));
+    cat_set_flash('ok', array('Global defaults and agent allowances saved. Availability is recalculated.'));
     return cat_url();
+}
+
+/** Saves one game's requirements and allowances, or resets its requirements (game page). */
+function cat_save_allocation(mysqli $db, string $prefix, string $action): ?string
+{
+    $homeCfgId = (int)($_POST['home_cfg_id'] ?? 0);
+    if (catalog_admin_game($db, $prefix, $homeCfgId) === null) {
+        cat_set_flash('err', array('That game was not found.'));
+        return cat_url();
+    }
+    $back = cat_url(array('home_cfg_id' => $homeCfgId));
+    if ($action === 'reset_requirements') {
+        $error = allocation_save_changes($db, $prefix, array('requirements' => array($homeCfgId => null)));
+        cat_set_flash($error === '' ? 'ok' : 'err', array($error === '' ? 'Requirements are back on the defaults.' : $error));
+        return $back;
+    }
+    list($changes, $error) = allocation_game_changes($_POST, $homeCfgId, cat_agent_ids($db, $prefix));
+    $error = $error !== '' ? $error : allocation_save_changes($db, $prefix, $changes);
+    if ($error !== '') {
+        cat_set_flash('err', array($error));
+        return null;
+    }
+    cat_set_flash('ok', array('Requirements and allowances saved. Availability is recalculated on every agent.'));
+    return $back;
 }
 
 /** Saves the grid on the list page (prices, locations and which cities are on). Returns the address to go to next. */
@@ -219,8 +249,11 @@ function cat_handle_post(mysqli $db, string $prefix): array
     if ($action === 'save_grid') {
         return array('redirect' => cat_save_grid($db, $prefix), 'preview' => null);
     }
-    if ($action === 'save_headroom') {
-        return array('redirect' => cat_save_headroom($db, $prefix), 'preview' => null);
+    if ($action === 'save_global') {
+        return array('redirect' => cat_save_global($db, $prefix), 'preview' => null);
+    }
+    if ($action === 'save_allocation' || $action === 'reset_requirements') {
+        return array('redirect' => cat_save_allocation($db, $prefix, $action), 'preview' => null);
     }
     return $none;
 }
@@ -303,29 +336,6 @@ function cat_render_import_preview(array $plan): void
         echo '<p class="cat-muted">Includes: ' . cat_h(implode(', ', $names)) . (count($plan['games']) > 12 ? ', and more.' : '.') . '</p>';
     }
     echo '</div>';
-}
-
-/** The placement headroom form. */
-function cat_render_headroom(mysqli $db, string $prefix, string $csrf): void
-{
-    $headroom = catalog_admin_headroom($db, $prefix);
-    ?>
-    <details class="cat-box">
-      <summary><strong>Resource allowance — placement headroom</strong></summary>
-      <p>Set the maximum projected resource usage for new orders across all locations. Raising CPU or RAM allows tighter packing; it does not change measured game demand. Disk installation, staging and growth requirements must fit within physical space, even at 100%. Missing or stale measurements still block orders.</p>
-      <form method="post" action="<?php echo cat_url(); ?>">
-        <input type="hidden" name="csrf" value="<?php echo cat_h($csrf); ?>">
-        <input type="hidden" name="action" value="save_headroom">
-        <?php foreach (array('cpu' => 'CPU %', 'ram' => 'RAM %', 'disk' => 'Disk %') as $key => $label) : ?>
-          <p><label for="headroom_<?php echo $key; ?>"><?php echo cat_h($label); ?> maximum projected use:
-            <output id="headroom_<?php echo $key; ?>_value"><?php echo (int)$headroom[$key]; ?>%</output></label><br>
-            <input type="range" min="1" max="100" step="1" id="headroom_<?php echo $key; ?>" name="headroom_<?php echo $key; ?>_pct"
-                   value="<?php echo (int)$headroom[$key]; ?>" oninput="document.getElementById(this.id + '_value').textContent = this.value + '%'" style="width: min(100%, 340px)"></p>
-        <?php endforeach; ?>
-        <p><button type="submit" class="cat-button">Save headroom</button></p>
-      </form>
-    </details>
-    <?php
 }
 
 /** The import tool: copies the old services list into the catalog on the agents you tick. */
@@ -777,7 +787,9 @@ function cat_render_list(mysqli $db, string $prefix, string $csrf, ?array $previ
        To size an agent, use the <a href="?m=administration&amp;p=resource_planner">bandwidth and storage calculators</a>.</p>
     <?php
     cat_render_import($db, $prefix, $csrf, catalog_admin_agents($db, $prefix), $preview);
-    cat_render_headroom($db, $prefix, $csrf);
+    $agents = catalog_admin_agents($db, $prefix);
+    alloc_render_dashboard($db, $prefix, $agents);
+    alloc_render_global_and_agents($db, $prefix, $csrf, $agents);
     cat_render_filter($search, $status);
     cat_render_grid($db, $prefix, $csrf, $search, $status);
 }
@@ -896,8 +908,8 @@ function cat_render_agent_table(array $agents, array $offers): void
 function cat_render_requirement_fields(array $need): void
 {
     ?>
-    <h3>Minimum machine size</h3>
-    <p class="cat-muted">An agent must have this much free before the game is placed on it. Leave at 0 for no limit.</p>
+    <h3>Machine size note for the resource planner</h3>
+    <p class="cat-muted">Used only by the <a href="?m=administration&amp;p=resource_planner">resource planner</a>. It does not decide availability: set requirements and allowances in the resource allocation section below.</p>
     <table class="cat-form">
       <tr><th>CPU cores</th><td><input type="number" step="0.1" min="0" class="cat-number" name="min_cpu_cores" value="<?php echo cat_h($need['cpu']); ?>"></td></tr>
       <tr><th>RAM (MB)</th><td><input type="number" step="1" min="0" class="cat-number" name="min_ram_mb" value="<?php echo (int)$need['ram']; ?>"></td></tr>
@@ -955,6 +967,7 @@ function cat_render_edit(mysqli $db, string $prefix, string $csrf, array $game):
       <p style="margin-top:16px;"><button type="submit" class="cat-button">Save game</button></p>
     </form>
     <?php
+    alloc_render_game($db, $prefix, $csrf, $game);
     cat_render_script();
 }
 

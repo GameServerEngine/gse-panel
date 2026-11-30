@@ -88,7 +88,7 @@ function exec_module()
 	echo $pressure
 		? "<p class='ch-bad'><strong>Under pressure:</strong> " . implode('; ', $pressure) . ".</p>\n"
 		: "<p class='ch-ok'>Nothing went over its limit in this range.</p>\n";
-	echo "<p class='ch-note'>Limits are the placement headroom on the Game Catalog page. " . ($cfgRange['source'] === 'sample' ? 'Live readings, about every two minutes.' : 'Each point is an hour or a day: the blue line is its average, the orange line its peak.') . "</p>\n";
+	echo "<p class='ch-note'>Limits are the global allowances set in the Game Catalog (Billing, Game Catalog). " . ($cfgRange['source'] === 'sample' ? 'Live readings, about every two minutes.' : 'Each point is an hour or a day: the blue line is its average, the orange line its peak.') . "</p>\n";
 
 	foreach (array('cpu' => array('cpu', 'CPU', '%', 100), 'ram' => array('ram', 'RAM', '%', 100), 'disk' => array('disk', 'Disk', '%', 100)) as $id => $c) {
 		echo ch_block($id, $c[1], ch_series_for($pts[$c[0]], $cfgRange['source']), $common + array('unit' => '%', 'ymax' => 100), $pts[$c[0]], $limits[$c[0]]);

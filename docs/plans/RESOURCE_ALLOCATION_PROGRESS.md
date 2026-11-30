@@ -32,3 +32,12 @@ All of these now end in ONE decision, `placement_allocation_decide()` (pure, pla
 - placement_alert, notifications, measured approval (phase 4/5) not started. `placement_refusal()` can append more codes to a decision.
 - Real-MySQL tests (PlacementEstimateMysqlTest, PlacementConcurrencyTest) were updated for the new reason texts but NOT run (no MySQL; no live servers).
 - tests/check_schema_drift.php already fails before this job (86 module tables not in the dump); not touched.
+
+## Phase 3 (2026-11-30): Game Catalog allocation screens
+
+- Files: includes/allocation_admin.php (form readers, save, preview via allocation_pairs with proposed changes, dashboard summary/filters), includes/allocation_view.php (alloc_render_dashboard, alloc_render_global_and_agents, alloc_render_game), tests/AllocationAdminTest.php. admin_catalog.php: actions save_global, save_allocation, reset_requirements, preview_allocation; old headroom form removed.
+- List page = A dashboard + B global + C agents. Game edit page = D requirements + game allowance + E per-agent rules with current vs proposed (Preview re-renders server side, nothing saved).
+- placement_estimate.php gained placement_load_limit_rows / placement_load_requirement_rows (loaders reused by the UI).
+- Times in US Central (allocation_central_time). Min-size fields (billing_service_requirements) kept but labelled resource planner only.
+- Left: MEASURED mode is a placeholder (phase 5); review status is derived (restricted = pending) until phase 4 stores accepted restrictions; notification links should target ?agent=ID#allocation on the game page.
+- Run tests with php directly: php modules/billing/tests/AllocationAdminTest.php (phpunit is not used).
