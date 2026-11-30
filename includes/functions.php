@@ -97,7 +97,45 @@ function genRandomString($length) {
 	return $string;
 }
 
-function get_map_path($query_name,$mod,$map) {
+/**
+ * The game's picture on the ordering page: catalog_game.img_url, else the images/games picture named
+ * like the game's XML (7daystodie.xml and 7daystodie.jpg), else plain black.
+ * $server_home needs home_cfg_id and home_cfg_file (any server_homes row joined with config_homes).
+ */
+function game_picture_path($server_home) {
+	global $db;
+	static $cache = array();
+	$cfg_id = isset($server_home['home_cfg_id']) ? (int)$server_home['home_cfg_id'] : 0;
+	$cfg_file = isset($server_home['home_cfg_file']) ? (string)$server_home['home_cfg_file'] : '';
+	$key = $cfg_id . '|' . $cfg_file;
+	if (isset($cache[$key]))
+		return $cache[$key];
+
+	require_once __DIR__ . '/game_images.php';
+	$dir = game_image_directory();
+	$picture = '';
+	if ($cfg_id > 0 && is_object($db) && method_exists($db, 'resultQuery')) {
+		$rows = @$db->resultQuery("SELECT img_url FROM DB_PREFIXcatalog_game WHERE home_cfg_id = $cfg_id LIMIT 1");
+		if (is_array($rows) && !empty($rows[0]['img_url']))
+			$picture = basename((string)$rows[0]['img_url']);
+	}
+	if (($picture === '' || !is_file("$dir/$picture")) && $cfg_file !== '') {
+		require_once __DIR__ . '/../modules/billing/includes/catalog_games.php';
+		$picture = catalog_guess_image($cfg_file, catalog_list_images($dir));
+	}
+	return $cache[$key] = ($picture !== '' && is_file("$dir/$picture")) ? game_image_url($picture) : "images/map_none.png";
+}
+
+/**
+ * A picture of the map: an uploaded one, gametracker's, or LGSL's. When there is none, or the game
+ * reports no map ("-" for Arma and others), the game's ordering-page picture ($server_home given)
+ * or plain black. Never another game's logo.
+ */
+function get_map_path($query_name,$mod,$map,$server_home = null) {
+
+	$fallback = $server_home ? game_picture_path($server_home) : "images/map_none.png";
+	if (trim((string)$map) === '' || preg_match('/^[-_]+$/', (string)$map))
+		return $fallback;
 
 	$mod_gt = $mod;
 
@@ -129,7 +167,14 @@ function get_map_path($query_name,$mod,$map) {
 	$mod_gt = $query_name == "callofdutymw3" ? "mw3" : $mod_gt;
 	$mod_gt = $query_name == "conanexiles" ? "conan" : $mod_gt;
 
-	$map_paths= array(
+	$map_paths = array();
+	if (!empty($server_home['home_id'])) {
+		// A picture the server's owner uploaded for this server (modules/gamemanager/map_images_lib.php).
+		$own = preg_replace("/[^a-z0-9_]/", "_", strtolower((string)$map));
+		foreach (array('jpg', 'png', 'gif') as $ext)
+			$map_paths[] = "uploads/map_images/" . (int)$server_home['home_id'] . "/$own.$ext";
+	}
+	$map_paths = array_merge($map_paths, array(
 		"https://image.gametracker.com/images/maps/160x120/$mod_gt/$map.jpg",
 		"https://image.gametracker.com/images/maps/160x120/$query_name/$map.jpg",
 		"protocol/lgsl/maps/$query_name/$mod/$map.jpg",
@@ -138,10 +183,8 @@ function get_map_path($query_name,$mod,$map) {
 		"protocol/lgsl/maps/$query_name/$map.jpg",
 		"protocol/lgsl/maps/$query_name/$map.gif",
 		"protocol/lgsl/maps/$query_name/$map.png",
-		"images/games/$query_name.png",
-		"images/games/$query_name.jpg",
-		"images/online_big.png"
-	);
+		$fallback
+	));
 
 	return get_first_existing_file($map_paths, 'http://gametracker.com', 'Mozilla/5.0 (Windows NT 10.0; WOW64; rv:51.0) Gecko/20100101 Firefox/51.0');
 }
@@ -336,7 +379,7 @@ function get_mail_sender($panel_settings, $billing = false){
 	);
 }
 
-function mymail($email_address, $subject, $message, $panel_settings, $user_to_panel = FALSE, $sender = null){
+function mymail($email_address, $subject, $message, $panel_settings, $user_to_panel = FALSE, $sender = null, $timeout_seconds = null){
 	global $view, $db;
 	if( empty( $panel_settings['panel_name'] ) )
 		$panel_name = "Gameserver Engine";
@@ -351,6 +394,7 @@ function mymail($email_address, $subject, $message, $panel_settings, $user_to_pa
 	$mail = new PHPMailer(true); // the true param means it will throw exceptions on errors, which we need to catch
 
 	$mail->IsSMTP(); // telling the class to use SMTP
+	if ($timeout_seconds !== null) $mail->Timeout = max(1, (int)$timeout_seconds);
 
 	$mymail = TRUE;
 
@@ -427,7 +471,7 @@ function mymail($email_address, $subject, $message, $panel_settings, $user_to_pa
 			$mail->AddReplyTo($sender['from_address'], $sender['from_name']);
 		}
 
-		$mail->CharSet = $view->charset;
+		$mail->CharSet = isset($view->charset) ? $view->charset : 'UTF-8';
 		$mail->Subject = $subject;
 		$mail->MsgHTML($message);
 		$mail->SMTPOptions = array(

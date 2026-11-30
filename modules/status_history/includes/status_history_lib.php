@@ -8,6 +8,8 @@
  * for admins only; the status pages show percentages.
  */
 
+require_once __DIR__ . '/game_usage_lib.php';
+
 /** Settings with their defaults. Keys in the panel settings table are status_history_<key>. */
 function sh_default_settings()
 {
@@ -90,6 +92,8 @@ function sh_rate_bytes_s($prev_total, $cur_total, $seconds)
  * Reads the agent's status_sample reply.
  * Returns the fields as an array, or null when the reply is not a good sample.
  * Top processes come back as top_cpu and top_ram lists of array(pid, name, value).
+ * Game servers (home.<id>) and other containers (container.<n>) come back as homes and containers
+ * lists, read by game_usage_lib.php.
  */
 function sh_parse_agent_reply($reply)
 {
@@ -100,7 +104,7 @@ function sh_parse_agent_reply($reply)
 	if ($semi === false || substr($reply, 0, $semi) !== '1') {
 		return null;
 	}
-	$fields = array('top_cpu' => array(), 'top_ram' => array());
+	$fields = array('top_cpu' => array(), 'top_ram' => array(), 'homes' => array(), 'containers' => array());
 	$lines = preg_split('/\r?\n/', substr($reply, $semi + 1));
 	foreach ($lines as $line) {
 		$eq = strpos($line, '=');
@@ -118,6 +122,20 @@ function sh_parse_agent_reply($reply)
 					'name' => substr($name, 0, 60),
 					'value' => (float)$parts[2],
 				);
+			}
+			continue;
+		}
+		if (preg_match('/^home\.(\d+)$/', $key, $m)) {
+			$home = gu_parse_home($m[1], $value);
+			if ($home !== null) {
+				$fields['homes'][] = $home;
+			}
+			continue;
+		}
+		if (preg_match('/^container\.\d+$/', $key)) {
+			$container = gu_parse_container($value);
+			if ($container !== null) {
+				$fields['containers'][] = $container;
 			}
 			continue;
 		}
@@ -191,6 +209,37 @@ function sh_build_sample(array $reply, $now, $prev)
 		'ram' => isset($reply['top_ram']) ? $reply['top_ram'] : array(),
 	));
 	return $row;
+}
+
+/**
+ * Updates the agent's row in agent_resource_snapshots from a status report that just arrived,
+ * so free RAM, CPU and disk stay fresh without anyone opening an admin page.
+ * $server needs remote_server_id, agent_ip, agent_port. $sample is the row from sh_build_sample().
+ */
+function sh_store_snapshot(mysqli $db, $prefix, array $server, array $sample)
+{
+	$sql = 'INSERT INTO `' . $prefix . 'agent_resource_snapshots`'
+		. ' (`remote_server_id`, `agent_ip`, `agent_port`, `cpu_percent`, `ram_percent`, `disk_percent`, `load_average`, `collected_at`, `status`, `last_error`)'
+		. ' VALUES (?, ?, ?, ?, ?, ?, ?, ?, \'ok\', \'\')'
+		. ' ON DUPLICATE KEY UPDATE `agent_ip` = VALUES(`agent_ip`), `agent_port` = VALUES(`agent_port`),'
+		. ' `cpu_percent` = VALUES(`cpu_percent`), `ram_percent` = VALUES(`ram_percent`), `disk_percent` = VALUES(`disk_percent`),'
+		. ' `load_average` = VALUES(`load_average`), `collected_at` = VALUES(`collected_at`), `status` = \'ok\', `last_error` = \'\'';
+	$stmt = $db->prepare($sql);
+	if (!$stmt) {
+		return false;
+	}
+	$id = (int)$server['remote_server_id'];
+	$ip = (string)$server['agent_ip'];
+	$port = (int)$server['agent_port'];
+	$cpu = $sample['cpu_pct'];
+	$ram = $sample['ram_pct'];
+	$disk = $sample['disk_pct'];
+	$load = $sample['load1'] === null ? '' : (string)$sample['load1'];
+	$time = (int)$sample['sampled_at'];
+	$stmt->bind_param('isidddsi', $id, $ip, $port, $cpu, $ram, $disk, $load, $time);
+	$ok = $stmt->execute();
+	$stmt->close();
+	return $ok;
 }
 
 /** Columns of an hour or day rollup row, in table order. */

@@ -1,7 +1,7 @@
 <?php require_once __DIR__ . '/includes/brand.php'; ?>
 <?php
 require_once(__DIR__ . '/bootstrap.php');
-require_once(__DIR__ . '/includes/catalog_storefront.php');
+require_once(__DIR__ . '/includes/configuration_quote.php');
 
 function billing_service_price_is_free($value): bool
 {
@@ -43,7 +43,7 @@ function billing_serverlist_excerpt(string $value): string
     $value = trim(strip_tags(str_replace('<br>', ' ', $value)));
     $value = preg_replace('/\s+/', ' ', $value);
     if ($value === '') {
-        return 'Configured through the ' . billing_brand('name') . ' billing catalog.';
+        return ''; // no comment unless the catalog has something to say
     }
     return strlen($value) > 170 ? rtrim(substr($value, 0, 167)) . '...' : $value;
 }
@@ -98,6 +98,7 @@ if ($db instanceof mysqli) {
     <section class="gsw-catalog-grid" aria-label="Available game servers">
       <?php foreach ($gameRows as $row): ?>
         <?php
+          $availableCfg = storefront_available_variant($db, $table_prefix, $row['variant_ids']);
           $serviceDisplayName = (string)($row['display_name'] ?? $row['game_name'] ?? 'Game Server');
           $startingPrice = $row['starting_price_monthly'] ?? null;
           $priceLabel = ($startingPrice === null)
@@ -110,16 +111,18 @@ if ($db instanceof mysqli) {
         ?>
         <article class="gsw-catalog-card">
           <?php if (!empty($row['img_url'])): ?>
-            <img class="gsw-catalog-card-image" src="<?php echo billing_serverlist_e(panel_asset_url('images/games/' . rawurlencode((string)$row['img_url']))); ?>" alt="" loading="lazy">
+            <img class="gsw-catalog-card-image" src="<?php echo billing_serverlist_e(game_image_url((string)$row['img_url'])); ?>" alt="" loading="lazy">
           <?php endif; ?>
           <h2 class="gsw-catalog-name <?php echo billing_serverlist_name_size($serviceDisplayName); ?>"><?php echo billing_serverlist_e($serviceDisplayName); ?></h2>
-          <p><?php echo billing_serverlist_e(billing_serverlist_excerpt((string)($row['description'] ?? ''))); ?></p>
+          <?php $excerpt = billing_serverlist_excerpt((string)($row['description'] ?? '')); ?>
+          <?php if ($excerpt !== ''): ?><p><?php echo billing_serverlist_e($excerpt); ?></p><?php endif; ?>
           <div class="gsw-catalog-meta" aria-label="Server details">
             <?php if ($slots !== ''): ?><span><?php echo billing_serverlist_e($slots); ?></span><?php endif; ?>
             <span><?php echo billing_serverlist_e($priceLabel); ?></span>
           </div>
+          <?php if ($availableCfg === null): ?><span class="muted">Unavailable</span><?php endif; ?>
           <div class="gsw-card-actions">
-            <a href="<?php echo billing_serverlist_e(billing_url('order.php?home_cfg_id=' . urlencode((string)$row['home_cfg_id']))); ?>" class="gsw-catalog-action">Configure Server</a>
+            <a href="<?php echo billing_serverlist_e(billing_url('order.php?home_cfg_id=' . urlencode((string)($availableCfg ?? $row['home_cfg_id'])))); ?>" class="gsw-catalog-action">Configure Server</a>
           </div>
         </article>
       <?php endforeach; ?>

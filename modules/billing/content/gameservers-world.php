@@ -10,11 +10,11 @@ return array(
     ),
     'home' => array(
         'games' => array(
-            array('name' => 'DayZ', 'image' => 'images/games/day_z.jpg'),
-            array('name' => 'Rust', 'image' => 'images/games/rust_header.jpg'),
-            array('name' => 'Counter-Strike Source', 'image' => 'images/games/cstrikesource.jpg'),
-            array('name' => 'Minecraft', 'image' => 'images/games/minecraft.jpg'),
-            array('name' => 'Arma 2', 'image' => 'images/games/arma2.jpg'),
+            array('name' => 'DayZ', 'image' => '/images/games/day_z.jpg'),
+            array('name' => 'Rust', 'image' => '/images/games/rust_header.jpg'),
+            array('name' => 'Counter-Strike Source', 'image' => '/images/games/cstrikesource.jpg'),
+            array('name' => 'Minecraft', 'image' => '/images/games/minecraft.jpg'),
+            array('name' => 'Arma 2', 'image' => '/images/games/arma2.jpg'),
         ),
         'title_suffix' => 'Classic Game Servers, Managed by Developers',
         'meta_description' => 'Affordable game servers for Counter-Strike, Rust, DayZ and every other game we can host. {name} is managed by developers who have run game servers for 20 years, and we also do setup, mods and custom scripting.',

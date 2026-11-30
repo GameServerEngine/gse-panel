@@ -28,6 +28,7 @@
 
     # Shared panel files (images, themes) are served from the panel folder, at the same
     # /panel/... paths the storefront uses when it runs inside the panel.
+    Alias /images/games {{PANEL_ROOT}}/images/games
     Alias /panel/images {{PANEL_ROOT}}/images
     Alias /panel/themes {{PANEL_ROOT}}/themes
     <Directory {{PANEL_ROOT}}/images>
@@ -61,6 +62,7 @@
 
     # Shared panel files (images, themes) are served from the panel folder, at the same
     # /panel/... paths the storefront uses when it runs inside the panel.
+    Alias /images/games {{PANEL_ROOT}}/images/games
     Alias /panel/images {{PANEL_ROOT}}/images
     Alias /panel/themes {{PANEL_ROOT}}/themes
     <Directory {{PANEL_ROOT}}/images>

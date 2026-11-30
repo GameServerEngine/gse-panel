@@ -128,19 +128,5 @@ function enroll_release($os)
 	if (!is_array($rows)) {
 		return null;
 	}
-	$want = ($cfg['channel'] === 'stable') ? array('stable', 'testing') : array('testing');
-	foreach ($want as $kind) {
-		foreach ($rows as $row) {
-			$is_testing = (strpos((string)$row['tag'], 'testing-') === 0);
-			if (($kind === 'stable' && !empty($row['prerelease'])) || ($kind === 'testing' && !$is_testing)) {
-				continue;
-			}
-			foreach ((array)($row['assets'] ?? array()) as $name => $url) {
-				if (preg_match('/\.zip$/i', $name) && isset($row['assets'][$name . '.sha256'])) {
-					return array('tag' => $row['tag'], 'url' => $url, 'sha256_url' => $row['assets'][$name . '.sha256']);
-				}
-			}
-		}
-	}
-	return null;
+	return release_pick_asset_with_checksum($rows, $cfg['channel'], '/\.zip$/i');
 }

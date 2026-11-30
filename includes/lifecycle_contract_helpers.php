@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/game_ip.php';
+require_once __DIR__ . '/game_query_port.php';
 
 /**
  * Returns the protocol/port context the agent needs to validate runtime state.
@@ -7,21 +9,13 @@ function lifecycle_port_context($server_xml, $server_ip, $server_port)
 {
 	$query_port = '';
 	$rcon_port = '';
-	if (isset($server_xml->protocol) && (string)$server_xml->protocol === 'gameq') {
-		if ($server_xml->query_port) {
-			if ($server_xml->query_port['type'] == 'add') {
-				$query_port = $server_port + $server_xml->query_port;
-			} elseif ($server_xml->query_port['type'] == 'subtract') {
-				$query_port = $server_port - $server_xml->query_port;
-			}
-		}
-		if ($query_port === '') {
-			$query_port = $server_port;
-		}
+	// The query port set in the game XML (the one on the start command) wins over protocol defaults.
+	if (xml_query_port_offset($server_xml) !== null || (isset($server_xml->protocol) && (string)$server_xml->protocol === 'gameq')) {
+		$query_port = get_query_port($server_xml, $server_port);
 	} elseif (isset($server_xml->protocol) && (string)$server_xml->protocol === 'lgsl' && isset($server_xml->lgsl_query_name)) {
 		require_once('protocol/lgsl/lgsl_protocol.php');
 		$ports = lgsl_port_conversion((string)$server_xml->lgsl_query_name, $server_port, '', '');
-		$query_port = isset($ports['1']) ? $ports['1'] : '';
+		$query_port = isset($ports['1']) ? $ports['1'] : '';  // only reached when the XML sets no query port
 	} elseif (isset($server_xml->protocol) && (string)$server_xml->protocol === 'teamspeak3') {
 		$query_port = '10011';
 	}
@@ -163,6 +157,10 @@ function lifecycle_sync_bot_definition($remote, array $home_info, $bot_definitio
  */
 function lifecycle_start_payload($db, $remote, array $home_info, $server_xml, $mod_id, $server_ip, $server_port, $startup_cmd, $preStart, $envVars, $replace_text_results = array(), $restart_reason = '')
 {
+	// Every start and restart comes through here, so this is where a game is kept off a VPN or LAN address.
+	if (!game_ip_allowed($server_ip, isset($home_info['use_nat']) ? $home_info['use_nat'] : 0)) {
+		return array('error' => game_ip_refusal($server_ip));
+	}
 	$run_dir = clean_path(isset($server_xml->exe_location) ? (string)$server_xml->exe_location : "");
 	$absolute_run_dir = clean_path(rtrim($home_info['game_root'], '/') . '/' . (isset($server_xml->exe_location) ? (string)$server_xml->exe_location : ''));
 	$last_param = json_decode(isset($home_info['last_param']) ? (string)$home_info['last_param'] : '', true);

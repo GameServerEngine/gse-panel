@@ -45,7 +45,7 @@ if (!function_exists('catalog_load_enabled_games')) {
         while ($res && ($row = $res->fetch_assoc())) {
             $rows[] = $row;
         }
-        return catalog_group_storefront_games($rows, catalog_list_images(__DIR__ . '/../../../images/games'));
+        return catalog_group_storefront_games($rows, catalog_list_images(game_image_directory()));
     }
 }
 
@@ -78,9 +78,10 @@ if (!function_exists('catalog_load_offers_for_game')) {
     function catalog_load_offers_for_game(mysqli $db, string $prefix, int $homeCfgId): array
     {
         $homeCfgId = (int)$homeCfgId;
-        $sql = "SELECT co.*, rs.remote_server_name, rs.location_id AS city_location_id
+        $sql = "SELECT co.*, rs.remote_server_name, rs.server_os, rs.location_id AS city_location_id, ch.home_cfg_file
                 FROM `{$prefix}catalog_offer` co
                 INNER JOIN `{$prefix}remote_servers` rs ON rs.remote_server_id = co.remote_server_id
+                INNER JOIN `{$prefix}config_homes` ch ON ch.home_cfg_id = co.home_cfg_id
                 WHERE co.enabled = 1 AND NOT (co.slot_min_qty = 0 AND co.slot_max_qty = 0) AND co.home_cfg_id = {$homeCfgId}
                 ORDER BY rs.remote_server_name";
         $res = $db->query($sql);
@@ -132,7 +133,11 @@ if (!function_exists('catalog_load_offer_by_id')) {
     function catalog_load_offer_by_id(mysqli $db, string $prefix, int $offerId): ?array
     {
         $offerId = (int)$offerId;
-        $res = $db->query("SELECT * FROM `{$prefix}catalog_offer` WHERE offer_id = {$offerId} AND enabled = 1 AND NOT (slot_min_qty = 0 AND slot_max_qty = 0) LIMIT 1");
+        $res = $db->query("SELECT co.*, rs.server_os, ch.home_cfg_file
+            FROM `{$prefix}catalog_offer` co
+            LEFT JOIN `{$prefix}remote_servers` rs ON rs.remote_server_id = co.remote_server_id
+            LEFT JOIN `{$prefix}config_homes` ch ON ch.home_cfg_id = co.home_cfg_id
+            WHERE co.offer_id = {$offerId} AND co.enabled = 1 AND NOT (co.slot_min_qty = 0 AND co.slot_max_qty = 0) LIMIT 1");
         $row = $res ? $res->fetch_assoc() : null;
         return $row ?: null;
     }

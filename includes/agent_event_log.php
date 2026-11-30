@@ -14,6 +14,10 @@ function agent_event_allowed_types() {
 		'scheduled_restart_failed',
 		'server_stop_confirmed',
 		'server_start_confirmed',
+		'server_start_failed',
+		'server_stop_failed',
+		'server_force_stop_confirmed',
+		'server_force_stop_failed',
 		'server_port_missing',
 		'server_port_restored',
 		'server_process_found_without_port',
@@ -130,6 +134,14 @@ function agent_event_format_message($event) {
 			return "$base: server start confirmed" . ($pid !== '' ? " with PID $pid" : "") . ($port !== '' ? " and port $port listening" : "") . ".";
 		case 'server_stop_confirmed':
 			return "$base: server stop confirmed. Process/session and required port are no longer active.";
+		case 'server_start_failed':
+			return "$base: the server could not be started. " . agent_event_text($event['reason'] ?? '', 200);
+		case 'server_stop_failed':
+			return "$base: the server did not stop. " . agent_event_text($event['reason'] ?? '', 200);
+		case 'server_force_stop_confirmed':
+			return "$base: force stop completed. The server was not restarted.";
+		case 'server_force_stop_failed':
+			return "$base: force stop could not fully stop the server.";
 		case 'server_unresponsive':
 			return "$base: process/session exists but required game port did not become ready.";
 		case 'automatic_restart_started':
@@ -161,6 +173,66 @@ function agent_event_format_message($event) {
 	return $base . ': ' . agent_event_text($event['message'] ?? $event['event_type'], 250);
 }
 
+/**
+ * The level of an agent event: blue, yellow or red (the table is ntfy_event_levels() in the notifications module),
+ * or '' for events that tell nobody (agent-level events, odd states).
+ */
+function agent_event_notice_level($event_type) {
+	require_once __DIR__ . '/../modules/notifications/ntfy_helpers.php';
+	$levels = ntfy_event_levels();
+	return isset($levels[$event_type]) ? $levels[$event_type] : '';
+}
+
+/** The short title of the notice, for example "Game server My Arma: crashed". */
+function agent_event_notice_subject($event) {
+	$titles = array(
+		'server_crash_detected' => 'crashed',
+		'server_unresponsive' => 'not answering, restarting',
+		'automatic_restart_started' => 'restarting after a crash',
+		'automatic_restart_succeeded' => 'running again after a crash',
+		'automatic_restart_failed' => 'could not be restarted',
+		'restart_attempt_limit_reached' => 'could not be restarted',
+		'server_start_confirmed' => 'started',
+		'server_start_failed' => 'could not be started',
+		'server_stop_confirmed' => 'stopped',
+		'server_stop_failed' => 'did not stop',
+		'server_force_stop_confirmed' => 'force stopped',
+		'server_force_stop_failed' => 'force stop failed',
+		'scheduled_restart_started' => 'scheduled restart started',
+		'scheduled_restart_succeeded' => 'scheduled restart done',
+		'scheduled_restart_failed' => 'scheduled restart failed',
+	);
+	$name = agent_event_text($event['server_name'] ?? 'server', 120);
+	$title = $titles[$event['event_type']] ?? $event['event_type'];
+	return "Game server $name: $title";
+}
+
+/**
+ * Tells the users assigned to the server (directly or through a group) about the event, through the notifications
+ * module: an unread notice in the panel, and a push when ntfy is on. Returns how many users were told.
+ * A failed notice never fails the event delivery (gse_notify_user does not throw).
+ */
+function agent_event_notify_owners($db, $event, $home_id) {
+	$level = agent_event_notice_level($event['event_type']);
+	if ($level === '' || empty($home_id)) {
+		return 0;
+	}
+	require_once __DIR__ . '/../modules/notifications/user_notify.php';
+	$home = $db->getGameHome((int)$home_id);
+	if ($home && !empty($home['home_name'])) {
+		$event['server_name'] = $home['home_name'];
+	}
+	$subject = agent_event_notice_subject($event);
+	$message = agent_event_format_message($event);
+	try {
+		$result = ntfy_publish_event($db, (int)$home_id, $event['event_type'], $subject, $message);
+	} catch (Throwable $e) {
+		error_log('agent_event_notify_owners: ' . $e->getMessage());
+		return 0;
+	}
+	return $result['users'];
+}
+
 function agent_event_insert($db, $event, $remote) {
 	$remote_server_id = (int)$remote['remote_server_id'];
 	$home_id = isset($event['home_id']) && is_numeric($event['home_id']) ? (int)$event['home_id'] : null;
@@ -188,5 +260,7 @@ function agent_event_insert($db, $event, $remote) {
 		'actor' => $actor,
 		'metadata_json' => json_encode($metadata)
 	));
-	return array('ok' => true, 'duplicate' => false);
+	// After the event is stored, so a notice can never stop the event from being kept.
+	$notified = agent_event_notify_owners($db, $event, $home_id);
+	return array('ok' => true, 'duplicate' => false, 'notified' => $notified);
 }

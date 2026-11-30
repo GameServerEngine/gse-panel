@@ -10,7 +10,7 @@ $module_title = "Subdomains";
 $module_version = "0.1";
 $db_version = 0;
 $module_required = FALSE;
-$module_menus = array( array( 'subpage' => 'admin', 'name'=>'Subdomains', 'group'=>'admin' ) );
+$module_menus = array( array( 'subpage' => 'subdomains_admin', 'name'=>'Subdomains', 'group'=>'admin' ) );
 
 $install_queries[0] = array(
     "DROP TABLE IF EXISTS `".DB_PREFIX."subdomains`;",

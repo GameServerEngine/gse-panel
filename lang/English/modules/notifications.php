@@ -1,7 +1,17 @@
 <?php
-define('LANG_notifications_not_configured', "Push notifications are not set up yet. An administrator can add the ntfy server address under Administration > Panel Settings.");
+define('LANG_notifications_not_configured', "Push notifications are not set up yet. An administrator can switch it on under Administration > Notifications. Your notices still show on this page.");
 define('LANG_notifications_title', "Push Notifications");
-define('LANG_notifications_intro', "Subscribe to a server's topic in the ntfy app to get alerts for that server.");
+define('LANG_notifications_intro', "Subscribe to your personal link in the ntfy app to get alerts for all of your servers on your phone.");
+define('LANG_notifications_current', "Current notifications");
+define('LANG_notifications_none', "You have no new notifications.");
+define('LANG_notifications_show_expired', "Show expired notifications (already read)");
+define('LANG_notifications_hide_expired', "Hide expired notifications");
+define('LANG_notifications_expired', "Expired notifications");
+define('LANG_notifications_none_expired', "No expired notifications yet.");
+define('LANG_notifications_mark_all_read', "Mark all as read");
+define('LANG_notifications_phone', "Alerts on your phone");
+define('LANG_notifications_your_link', "Your subscribe link");
+define('LANG_notifications_link_private', "These details are yours and can only read your own alerts. Do not share them: anyone who has them can read your alerts.");
 define('LANG_notifications_get_the_app', "Get the ntfy app");
 /*
  *
@@ -41,4 +51,14 @@ define('LANG_subusers_of_user', "Subusers");
 define('LANG_message', "Message");
 define('LANG_send_notification', "Send Notification");
 define('LANG_mark_as_read', "Mark as read");
-?>
+define('LANG_notifications_web_link', "Web link (browser, scripts)");
+define('LANG_notifications_app_server', "App: server address");
+define('LANG_notifications_app_topic', "App: topic");
+define('LANG_notifications_app_user', "App: user name");
+define('LANG_notifications_app_password', "App: password");
+define('LANG_notifications_how_it_works', "In the ntfy app: add a subscription, choose \"Use another server\", enter the server address, the topic, then sign in with the user name and password. The web link has your token built in (it is the token written as ?auth=): open it in a browser to watch your alerts live, or use it in a script. Only your own topic can be read; nobody can create notifications with these details.");
+define('LANG_notifications_make_token', "Create my access");
+define('LANG_notifications_new_token', "Make a new token");
+define('LANG_notifications_new_token_confirm', "Make a new token? The old token and password stop working and you must sign in again in the app.");
+define('LANG_notifications_token_made', "Your access is ready.");
+define('LANG_notifications_page_expired', "The page expired. Reload it and try again.");

@@ -17,7 +17,7 @@ $module_version = "1.1";
 $db_version = 2;
 $module_required = FALSE;
 // Customers do not get a menu entry: the chat is opened from a server in Game Monitor.
-$module_menus = array( array( 'subpage' => 'admin', 'name'=>'AI Assist', 'group'=>'admin' ) );
+$module_menus = array( array( 'subpage' => 'assistant_admin', 'name'=>'AI Assist', 'group'=>'admin' ) );
 
 // Existing installs get these when the module upgrades from db_version 0.
 // Fresh installs also get them from install/gse_panel.sql. Both use IF NOT EXISTS, so running them again is safe.

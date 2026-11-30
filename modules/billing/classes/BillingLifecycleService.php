@@ -155,6 +155,11 @@ class BillingLifecycleService
             $home = $homeId > 0 ? $this->repo->getServerHomeBilling($homeId) : null;
             $paidThrough = self::resolvePaidThroughDate(array_merge($invoice, $context), $order, $home, $paidAt);
 
+                if ($orderId <= 0 && $homeId === 0 && ($invoice['invoice_kind'] ?? 'game') === 'game' && $this->repo instanceof BillingRepository) {
+                    require_once dirname(__DIR__) . '/includes/placement_store.php';
+                    $why = placement_invoice($this->repo->getDb(), $this->repo->getPrefix(), $invoice, PHP_INT_MAX);
+                    if ($why !== '') throw new RuntimeException('placement: ' . $why);
+                }
             $invoiceUpdate = [
                 'payment_status' => 'paid',
                 'status' => 'paid',
@@ -376,6 +381,20 @@ class BillingLifecycleService
         }
     }
 
+    /** Tells the customer something: a notification in the panel and on their phone. Never throws and never changes a result. */
+    private function notifyCustomer(int $userId, string $subject, string $message): void
+    {
+        if ($userId <= 0 || !($this->repo instanceof BillingRepository)) {
+            return;
+        }
+        try {
+            require_once dirname(__DIR__, 2) . '/notifications/user_notify.php';
+            gse_notify_user_mysqli($this->repo->getDb(), $this->repo->getPrefix(), $userId, $subject, $message);
+        } catch (Throwable $e) {
+            error_log('Billing notification failed: ' . $e->getMessage());
+        }
+    }
+
     public function createRenewalInvoice(array $server, array $context): array
     {
         $homeId = (int)($server['home_id'] ?? 0);
@@ -434,6 +453,9 @@ class BillingLifecycleService
                 throw new RuntimeException('home_invoice_state_update_failed');
             }
             $this->commit();
+            $this->notifyCustomer((int)($server['user_id'] ?? $server['user_id_main'] ?? 0), 'Renewal invoice due: ' . (string)($server['home_name'] ?? 'your server'),
+                'Invoice #' . $invoiceId . ' for ' . (string)($server['home_name'] ?? 'your server') . ': ' . number_format($totalDue, 2) . ' ' . (string)($context['currency'] ?? 'USD')
+                . ', due ' . substr($periodStart, 0, 10) . '. Pay it to keep the server running.');
             return ['success' => true, 'invoice_id' => $invoiceId, 'period_end' => $periodEnd, 'idempotent' => false];
         } catch (Throwable $e) {
             $this->rollback();
@@ -494,6 +516,10 @@ class BillingLifecycleService
             }
 
             $this->commit();
+            if (!$alreadyPaid) {
+                $this->notifyCustomer((int)($invoice['user_id'] ?? 0), 'Payment received',
+                    'Invoice #' . $invoiceId . ' (' . number_format($amount, 2) . ' ' . $currency . ') was paid. Thank you.');
+            }
             return ['success' => true, 'order_id' => $orderId, 'home_id' => $homeId, 'end_date' => $endDate];
         } catch (Throwable $e) {
             $this->rollback();
@@ -764,6 +790,11 @@ class BillingLifecycleService
                 }
             }
             $this->commit();
+            $expired = $this->repo->getServerHomeBilling($homeId);
+            if ($expired) {
+                $this->notifyCustomer((int)($expired['user_id_main'] ?? 0), 'Server expired: ' . (string)($expired['home_name'] ?? 'your server'),
+                    'The server ' . (string)($expired['home_name'] ?? '') . ' was not renewed and has expired. Pay its open invoice to renew it.');
+            }
             return ['success' => true, 'home_id' => $homeId, 'invoice_id' => $invoiceId];
         } catch (Throwable $e) {
             $this->rollback();

@@ -94,16 +94,25 @@ require_once __DIR__ . '/../assistant_tools.php';
 class NotifyStubDb
 {
 	public $settings;
+	public $notifications = array();
+	public $recipients = 0;
 	function __construct($settings) { $this->settings = $settings; }
 	function getSettings() { return $this->settings; }
+	function real_escape_string($v) { return addslashes((string)$v); }
+	function query($sql) { if (strpos($sql, 'notification_recipients') !== false) { $this->recipients++; } return true; }
+	function resultInsertId($table, $fields) { $this->notifications[] = $fields; return count($this->notifications); }
 }
 $panel_root = realpath(__DIR__ . '/../../..');
-$r = assistant_send_ntfy(new NotifyStubDb(array()), $panel_root, 'gse-1', array('title' => 't', 'message' => 'm'), '');
+$r = assistant_send_ntfy(new NotifyStubDb(array()), $panel_root, array(1), array('title' => 't', 'message' => 'm'), '');
 check('notify says when ntfy is not set up', strpos($r['data']['error'], 'not set up') !== false);
-$r = assistant_send_ntfy(new NotifyStubDb(array('ntfy_base_url' => 'http://127.0.0.1:9')), $panel_root, 'gse-1', array('title' => 't', 'message' => '   '), '');
+$r = assistant_send_ntfy(new NotifyStubDb(array('ntfy_base_url' => 'http://127.0.0.1:9')), $panel_root, array(1), array('title' => 't', 'message' => '   '), '');
 check('notify refuses an empty message', strpos($r['data']['error'], 'empty') !== false);
-$r = assistant_send_ntfy(new NotifyStubDb(array('ntfy_base_url' => 'http://127.0.0.1:9')), $panel_root, 'gse-1', array('title' => "a\r\nb", 'message' => 'm'), '');
-check('notify reports a server that does not answer', strpos($r['data']['error'], 'did not accept') !== false);
+$r = assistant_send_ntfy(new NotifyStubDb(array('ntfy_base_url' => 'http://127.0.0.1:9')), $panel_root, array(), array('title' => 't', 'message' => 'm'), '');
+check('notify refuses when nobody is assigned to receive it', strpos($r['data']['error'], 'Nobody') !== false);
+$stub = new NotifyStubDb(array('ntfy_base_url' => 'http://127.0.0.1:9'));
+$r = assistant_send_ntfy($stub, $panel_root, array(1, 2), array('title' => "a\r\nb", 'message' => 'm'), '');
+check('a notice is kept in the panel for each person even when the ntfy server does not answer',
+	isset($r['data']['ok']) && $r['data']['ok'] === true && $r['data']['sent_to_users'] === 2 && $r['data']['pushed_to_phones'] === 0 && count($stub->notifications) === 1 && $stub->recipients === 2);
 check('customers cannot notify the administrators', !in_array('notify_admins', assistant_allowed_tools('server'), true) && in_array('notify_admins', assistant_allowed_tools('admin'), true));
 check('both chats can notify a server', in_array('notify_server', assistant_allowed_tools('server'), true) && in_array('notify_server', assistant_allowed_tools('admin'), true));
 

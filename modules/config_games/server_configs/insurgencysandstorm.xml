@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>insurgencysandstorm</game_key>
+  <protocol>lgsl</protocol>
+  <lgsl_query_name>sandstorm</lgsl_query_name>
   <installer>steamcmd</installer>
   <game_name>Insurgency: Sandstorm</game_name>
   <os>
@@ -17,7 +19,7 @@
     <cli_param id="CONTROL_PASSWORD" cli_string="-RconPassword="/>
   </cli_params>
   <reserve_ports>
-    <port type="add" id="QUERY_PORT" cli_string="-QueryPort=">19238</port>
+    <port type="add" id="QUERY_PORT" cli_string="-QueryPort=">15</port>
     <port type="add" id="RCON_PORT" cli_string="-RconListenPort=">10</port>
   </reserve_ports>
   <cli_allow_chars>[]</cli_allow_chars>

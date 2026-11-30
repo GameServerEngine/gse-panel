@@ -1,5 +1,7 @@
 <navigation>
   <page key="add" file="add_server.php" access="admin" />
+  <page key="deploy" file="deploy_server.php" access="admin" />
+  <page key="deploy_job" file="deploy_job.php" access="admin" />
   <page key="edit" file="edit_server.php" access="admin" />
   <page key="reboot" file="reboot.php" access="admin" />
   <page key="restart" file="restart.php" access="admin" />

@@ -24,6 +24,7 @@
 
 require_once("server_config_parser.php");
 require_once(__DIR__ . "/xml_tag_descriptions.php");
+require_once __DIR__ . "/configuration_admin.php";
 
 /**
  * Safely convert any config value (string, NULL, or array from SimpleXML) to a
@@ -153,11 +154,16 @@ function config_games_validate_xml_file(string $config_file): array
     $prev = libxml_use_internal_errors(true);
     libxml_clear_errors();
     $dom = new DOMDocument();
-    if ($dom->load($config_file) === false) {
+    if ($dom->load($config_file, LIBXML_NONET) === false) {
         $errors = array_map(function ($e) { return trim($e->message) . ' (line ' . $e->line . ')'; }, libxml_get_errors());
         libxml_clear_errors();
         libxml_use_internal_errors($prev);
         return $errors ?: ['XML is not well-formed.'];
+    }
+    if ($dom->doctype !== null) {
+        libxml_clear_errors();
+        libxml_use_internal_errors($prev);
+        return ['DOCTYPE declarations are not allowed in game configurations.'];
     }
     if ($dom->schemaValidate(XML_SCHEMA) !== true) {
         $errors = array_map(function ($e) { return trim($e->message) . ' (line ' . $e->line . ')'; }, libxml_get_errors());
@@ -460,7 +466,7 @@ function config_games_parse_section_payload($sectionName, $sectionXml)
     $wrapped = '<wrapper>' . $sectionXml . '</wrapper>';
     $prev = libxml_use_internal_errors(true);
     libxml_clear_errors();
-    $ok = $tmpDom->loadXML($wrapped);
+    $ok = $tmpDom->loadXML($wrapped, LIBXML_NONET);
     $errors = libxml_get_errors();
     libxml_clear_errors();
     libxml_use_internal_errors($prev);
@@ -496,7 +502,7 @@ function config_games_get_top_level_sections($configFile)
     $dom = new DOMDocument();
     $dom->preserveWhiteSpace = true;
     $dom->formatOutput = false;
-    if (!$dom->load($configFile)) {
+    if (!$dom->load($configFile, LIBXML_NONET)) {
         return $sections;
     }
     $schema = config_games_schema_order();
@@ -544,7 +550,7 @@ function config_games_validate_section_update($db, $home_cfg_id, $sectionName, $
     $dom = new DOMDocument();
     $dom->preserveWhiteSpace = true;
     $dom->formatOutput = false;
-    if ($dom->load($configFile) === false) {
+    if ($dom->load($configFile, LIBXML_NONET) === false) {
         return array(false, array('Could not parse configuration XML.'));
     }
     $root = $dom->documentElement;
@@ -573,11 +579,8 @@ function config_games_save_dom_and_refresh_cfg($db, $configFile, DOMDocument $do
     if ($dom->save($configFile) === false) {
         return array(false, array('Failed to write configuration file.'));
     }
-    $config = read_server_config($configFile);
-    if ($config !== false) {
-        $db->addGameCfg($config);
-    }
-    return array(true, array());
+    $error = configuration_import_saved_file($db, $configFile);
+    return $error === '' ? array(true, array()) : array(false, array($error));
 }
 
 function config_games_upsert_top_level_section($db, $home_cfg_id, $sectionName, $sectionXml)
@@ -595,7 +598,7 @@ function config_games_upsert_top_level_section($db, $home_cfg_id, $sectionName, 
     $dom = new DOMDocument();
     $dom->preserveWhiteSpace = true;
     $dom->formatOutput = true;
-    if ($dom->load($configFile) === false) {
+    if ($dom->load($configFile, LIBXML_NONET) === false) {
         return array(false, array('Could not parse configuration XML.'));
     }
     $import = $dom->importNode($sectionNode, true);
@@ -653,7 +656,7 @@ function config_games_remove_optional_section($db, $home_cfg_id, $sectionName)
     $dom = new DOMDocument();
     $dom->preserveWhiteSpace = true;
     $dom->formatOutput = true;
-    if ($dom->load($configFile) === false) {
+    if ($dom->load($configFile, LIBXML_NONET) === false) {
         return array(false, array('Could not parse configuration XML.'));
     }
     $root = $dom->documentElement;
@@ -696,6 +699,7 @@ function config_games_render_top_level_editor($home_cfg_id, $configFile)
 
     if (!empty($optionalMissing)) {
         echo "<form class='xml-add-section' action='?m=config_games&amp;home_cfg_id=" . (int)$home_cfg_id . "' method='post'>";
+        echo configuration_csrf_field();
         echo "<input type='hidden' name='home_cfg_id' value='" . (int)$home_cfg_id . "'>";
         echo "<label for='new_optional_section'>Add optional section:</label> ";
         echo "<select id='new_optional_section' name='section_name'>";
@@ -715,6 +719,7 @@ function config_games_render_top_level_editor($home_cfg_id, $configFile)
         $requiredText = $section['required'] ? 'Required' : 'Optional/Custom';
 
         echo "<form class='xml-section-block' action='?m=config_games&amp;home_cfg_id=" . (int)$home_cfg_id . "' method='post'>";
+        echo configuration_csrf_field();
         echo "<input type='hidden' name='home_cfg_id' value='" . (int)$home_cfg_id . "'>";
         echo "<input type='hidden' name='section_name' value='{$safeName}'>";
         echo "<div class='xml-section-block__head'><div><div class='xml-section-block__title'>{$safeName}</div><div class='xml-section-block__meta'>{$requiredText}</div></div></div>";
@@ -741,6 +746,7 @@ function config_games_render_top_level_editor($home_cfg_id, $configFile)
         echo "<p class='xml-section-block__desc' style='font-style:italic;color:#9aba9a'>This section is not currently in this XML file. You can add it if needed.</p>";
         echo "<p class='xml-section-block__desc'>{$missingDesc}</p>";
         echo "<form action='?m=config_games&amp;home_cfg_id=" . (int)$home_cfg_id . "' method='post'>";
+        echo configuration_csrf_field();
         echo "<input type='hidden' name='home_cfg_id' value='" . (int)$home_cfg_id . "'>";
         echo "<input type='hidden' name='section_name' value='{$safeMissing}'>";
         echo "<div class='xml-section-actions'><button class='xml-btn xml-btn--primary' type='submit' name='add_optional_section' value='1'>Add Section</button></div>";
@@ -781,7 +787,7 @@ function config_games_save_xml($db, $home_cfg_id, array $nodesPayload)
     $dom = new DOMDocument();
     $dom->preserveWhiteSpace = false;
     $dom->formatOutput = true;
-    if (@$dom->load($config_file) === false) {
+    if (@$dom->load($config_file, LIBXML_NONET) === false) {
         return ['The configuration file could not be parsed as XML. It may be malformed.'];
     }
     // Keep a backup of the original content so we can restore on validation failure.
@@ -869,81 +875,52 @@ function config_games_save_xml($db, $home_cfg_id, array $nodesPayload)
             file_put_contents($config_file, $normalizedContents);
         }
     }
-    $config = read_server_config($config_file);
-    if ($config !== FALSE) {
-        $db->addGameCfg($config);
-    }
-    return true;
+    $error = configuration_import_saved_file($db, $config_file);
+    return $error === '' ? true : array($error);
 }
 
 function exec_module() {
 
     global $db,$view;
-    $game_cfgs = $db->getGameCfgs();
-    echo "<h2>".get_lang('game_config_setup')."</h2>\n
-          <p>".get_lang_f("modify_configs_info",SERVER_CONFIG_LOCATION)."</p>\n
-          <p><a href='https://gameservers.world/docs/xml_notes.php' target='_blank' rel='noopener noreferrer' class='xml-jump-link'>&#x1F4D6; XML Config Reference Guide</a></p>\n
-		  <form action='?m=config_games' method='post'>\n
-          <p><input id='reset_old_configs' type='checkbox' name='clear_old' value='yes' /><label for='reset_old_configs'>".get_lang('reset_old_configs')."</label></p>\n
-          <p class='note'>".get_lang('note').": ".get_lang('config_reset_warning')."</p>\n
-		  <p><input type='submit' name='reconfig' value='".get_lang('update_configs')."' /></p>\n
-          </form>\n";
-
-    if ( isset($_REQUEST['reconfig']) )
-    {
-		// Remove any old config files that may have been renamed or removed by developers
-		// Function is defined in helpers.php (add entries to array there)
-		removeOldGameConfigs();
-
-        $files = glob(SERVER_CONFIG_LOCATION."*.xml");
-
-        if ( empty($files) )
-        {
-            print_failure(get_lang_f("no_configs_found",SERVER_CONFIG_LOCATION));
-            return;
-        }
-
-        /// \todo remove the clear_old hack when the update on duplicate is completed to database.
-        $clear_old = FALSE;
-
-        if ( isset( $_REQUEST['clear_old']) && $_REQUEST['clear_old'] === 'yes' )
-        {
-            echo "<p class='info'>".get_lang('resetting_configs').":</p>";
-            $clear_old = TRUE;
-        }
-        else
-        {
-            echo "<p class='info'>".get_lang('updating_configs').":</p>";
-        }
-
-        $oldStructure = $db->getCurrentHomeConfigMods();
-
-        $db->clearGameCfgs($clear_old);
-
-        foreach ((array)$files as $config_file)
-        {
-            $config = read_server_config($config_file);
-
-            if ( empty($config) )
-            {
-                print_failure(get_lang_f("error_when_handling_file",$config_file));
-                continue;
-            }
-            echo "<p class='info'>".get_lang_f("updating_config_from_file",$config_file)."</p>";
-            if ( !$db->addGameCfg($config) )
-            {
-                print_failure(get_lang_f("error_while_adding_cfg_to_db",$config_file));
-                continue;
-            }
-        }
-
-        // Update and remove invalid old game mod ids
-        if($clear_old){
-			$db->updateGameModsWithNewIDs($oldStructure);
-		}
-
-        print_success(get_lang('configs_updated_ok'));
+    if (empty($_SESSION['configuration_csrf'])) {
+        $_SESSION['configuration_csrf'] = bin2hex(random_bytes(24));
     }
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && !hash_equals($_SESSION['configuration_csrf'], (string)($_POST['configuration_csrf'] ?? ''))) {
+        print_failure('Invalid security token. Reload this page before saving.');
+        return;
+    }
+    // Handle writes before rendering the status so the same response shows the new comparison.
+    ob_start();
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['reconfig'])) {
+        try {
+            $result = configuration_import_all($db, $db->getTablePrefix(), rtrim(SERVER_CONFIG_LOCATION, '/'));
+            echo '<p>Imported: ' . count($result['imported']) . '; updated: ' . count($result['updated']) . '; failed: ' . count($result['failed']) . '.</p>';
+            foreach (array('imported', 'updated') as $kind) {
+                if ($result[$kind]) echo '<p>' . ucfirst($kind) . ': ' . configuration_escape(implode(', ', $result[$kind])) . '</p>';
+            }
+            foreach ($result['failed'] as $file => $error) {
+                print_failure(configuration_escape($file . ': ' . $error));
+            }
+            if ($result['report'] && $result['report']['synchronized']) {
+                print_success('Game configurations are synchronized. Commercial offers were preserved.');
+            } else {
+                print_failure('Some configurations still require attention. Review the status below.');
+            }
+        } catch (Throwable $e) {
+            print_failure(configuration_escape('Configuration update failed: ' . $e->getMessage()));
+        }
+    }
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['reconcile_removed'])) {
+        $error = configuration_reconcile_removed($db, (string)($_POST['removed_xml'] ?? ''), $_POST['reconcile_removed'] === 'remove');
+        if ($error !== '') print_failure(configuration_escape($error));
+        else print_success('Removed configuration safely reconciled. Existing commercial and customer records were retained.');
+    }
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['activate_retired'])) {
+        $error = configuration_activate_retired($db, (string)$_POST['activate_retired']);
+        if ($error !== '') print_failure(configuration_escape($error));
+        else print_success('Configuration is active again. Existing commercial and resource rules still apply.');
+    }
+
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['home_cfg_id']) &&
         (isset($_POST['validate_section']) || isset($_POST['save_section']) || isset($_POST['remove_section']) || isset($_POST['add_optional_section']) || isset($_POST['reset_section']))) {
@@ -1031,11 +1008,9 @@ function exec_module() {
                     echo "</ul></div>";
                 } else {
                     if (file_put_contents($config_file, $sanitized_content) !== false) {
-                        print_success(get_lang('configs_updated_ok'));
-                        $config = read_server_config($config_file);
-                        if ($config !== FALSE) {
-                            $db->addGameCfg($config);
-                        }
+                        $error = configuration_import_saved_file($db, $config_file);
+                        if ($error === '') print_success(get_lang('configs_updated_ok'));
+                        else print_failure(configuration_escape($error));
                     } else {
                         print_failure('Failed to write configuration file. Check permissions.');
                     }
@@ -1050,7 +1025,7 @@ function exec_module() {
                 print_success(get_lang('configs_updated_ok'));
             } else {
                 $errors = is_array($result) ? $result : ['Failed to save XML configuration.'];
-                echo "<div class='xml-validation-errors'><strong>&#x26A0; XML validation failed &mdash; file was NOT saved:</strong><ul>";
+                echo "<div class='xml-validation-errors'><strong>&#x26A0; Configuration update needs attention:</strong><ul>";
                 foreach ($errors as $err) {
                     echo "<li>" . htmlspecialchars($err, ENT_QUOTES, 'UTF-8') . "</li>";
                 }
@@ -1059,6 +1034,13 @@ function exec_module() {
         }
         $_GET['home_cfg_id'] = $edit_id;
     }
+
+    $configurationFeedback = ob_get_clean();
+    echo '<h2>' . get_lang('game_config_setup') . '</h2>';
+    configuration_render_status($db);
+    echo "<form action='?m=config_games' method='post'>" . configuration_csrf_field()
+        . "<p><input type='submit' name='reconfig' value='" . get_lang('update_configs') . "'></p></form>";
+    echo $configurationFeedback;
 
 	$game_cfgs = $db->getGameCfgs();
 	echo "<table class='center'>\n
@@ -1112,27 +1094,8 @@ function exec_module() {
 			else
 				$arch = "";
 
-			if( isset($_GET['delete']) )
-			{
-				if( $db->delGameCfgAndMods($home_cfg_id) === FALSE )
-				{
-					print_failure(get_lang_f('failed_to_delete_config_from_db',$cfg_info['game_name']));
-					$view->refresh('?m=config_games&home_cfg_id='.$home_cfg_id,3);
-				}
-				elseif( unlink($config_file) === FALSE )
-				{
-					print_failure(get_lang_f('failed_removing_file',$config_file));
-					$view->refresh('?m=config_games&home_cfg_id='.$home_cfg_id,3);
-				}
-				else
-				{
-					print_success(get_lang_f('removed_game_cfg_from_disk_and_datbase',$cfg_info['game_name']." $os $arch"));
-					$view->refresh('?m=config_games',3);
-				}
-			}
-			else
-			{
-				echo "<a href='?m=config_games&home_cfg_id=".$home_cfg_id."&delete'>".get_lang_f('delete_game_config_for',$cfg_info['game_name']." $os $arch")."</a><br>";
+            {
+                echo '<p>To retire this configuration, remove its XML from the active configuration directory and use the review action above. Customer records and pricing are protected.</p>';
 
 				$xml = @simplexml_load_file($config_file);
 				// Also show any schema validation errors on the current file (informational, before editing)
@@ -1159,6 +1122,7 @@ function exec_module() {
 					echo "<button type='button' id='raw_xml_toggle_btn' class='xml-raw-toggle' onclick='toggleRawXml()'>Show Raw XML Editor</button>";
 					echo "<div id='raw_xml_section' class='xml-raw-section'>";
 					echo "<form action='?m=config_games&amp;home_cfg_id=".$home_cfg_id."' method='post'>";
+     echo configuration_csrf_field();
 					echo "<input type='hidden' name='home_cfg_id' value='".(int)$home_cfg_id."'>";
 					echo "<textarea name='raw_xml_content'>{$raw_xml_content}</textarea>";
 					echo "<div class='xml-actions' style='margin-top:8px'><button type='submit' name='save_xml' value='1' class='xml-global-save'>Save Raw XML</button></div>";

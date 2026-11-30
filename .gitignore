@@ -46,3 +46,18 @@ scripts/__pycache__/
 .devplus/leroy-runs/
 .devplus/operations/
 .devplus/inspections/
+
+# Pictures users upload (map pictures per server); never deployed over
+uploads/
+
+# Content people make on a running panel: never committed, never in a release, never touched by an update
+# (modules/update/update_user_content.php lists the same folders for the updater).
+modules/tickets/uploads/*
+!modules/tickets/uploads/.htaccess
+!modules/tickets/uploads/readme.txt
+modules/news/uploads/*
+!modules/news/uploads/index.php
+modules/news/data/listings_*.xml
+# The news module makes these from the shipped .orig copies on first use, and its pages change them
+modules/news/config.php
+modules/news/data/listings.xml

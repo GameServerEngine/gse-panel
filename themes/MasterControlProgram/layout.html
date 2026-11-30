@@ -10,6 +10,11 @@
 
 	%header_code%
 
+	<script>
+	// Pace is the page-loading ring. Its timer-smoothness check never finishes on a phone in low power mode, so the ring
+	// kept spinning for ever. Only the real page load counts: no timer check, no restart for later requests, no sockets.
+	window.paceOptions = { eventLag: false, restartOnRequestAfter: false, restartOnPushState: false, ajax: { trackWebSockets: false } };
+	</script>
 	<script src="themes/MasterControlProgram/js/pace.min.js"></script>
 	<link href="themes/MasterControlProgram/css/pace.css" rel="stylesheet" />
 

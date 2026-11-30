@@ -31,6 +31,7 @@ function exec_module() {
 
 	echo "<h2>". get_lang("add_new_remote_host") ."</h2>";
 	echo "<p>". get_lang("note_remote_host") ."</p>";
+	echo "<p><a href='?m=server&amp;p=deploy'>[Add a Linux server automatically over SSH]</a> (or fill in the manual form below)</p>";
 	echo "<p><a href='?m=server&amp;p=port_blocks'>[". get_lang("port_blocks") ."]</a></p>";
 
 	require_once("includes/form_table_class.php");
@@ -98,14 +99,17 @@ function exec_module() {
 		$buttons = "<div class='agent-actions'>\n<button type='button' onclick=\"location.href='?m=server&amp;p=agent_interface&amp;rhost_id=".$server_row['remote_server_id']."'\">Manage Agent</button>\n".
 					"<a href='?m=server&amp;p=edit&amp;rhost_id=".$server_row['remote_server_id']."&amp;edit'>". get_lang("edit") ."</a>\n".
 					"<a href='?m=server&amp;p=edit&amp;rhost_id=".$server_row['remote_server_id']."&amp;delete'>". get_lang("delete") ."</a>\n".
+					"<a href='?m=status_history&amp;p=chart&amp;rhost_id=".(int)$server_row['remote_server_id']."&amp;range=24h'>Charts</a>\n".
 					"<a href='?m=server&amp;p=log&amp;rhost_id=".$server_row['remote_server_id']."'>". get_lang("view_log") ."</a>\n".
 					"<a href='?m=server&amp;p=restart&amp;rhost_id=".$server_row['remote_server_id']."'>". get_lang("restart") ."</a>\n".
 					"<a href='?m=server&amp;p=reboot&amp;rhost_id=".$server_row['remote_server_id']."'>". get_lang("reboot") ."</a>\n</div>";
 
-		$resource_text = "CPU: " . (is_numeric($cpu_percent) ? round($cpu_percent, 1) . '%' : 'n/a') . "<br />" .
-			"RAM: " . (is_numeric($ram_percent) ? round($ram_percent, 1) . '%' : 'n/a') . "<br />" .
-			"Disk: " . (is_numeric($disk_percent) ? round($disk_percent, 1) . '%' : 'n/a') . "<br />" .
-			"Load: " . ($load_average !== '' ? agent_html($load_average) : 'n/a') . "<br />" .
+		// Each figure opens its chart (the history of that resource, with the placement limit drawn on it).
+		$chart_url = "?m=status_history&amp;p=chart&amp;rhost_id=" . (int)$server_row['remote_server_id'] . "&amp;range=24h";
+		$resource_text = "<a href='$chart_url#cpu'>CPU: " . (is_numeric($cpu_percent) ? round($cpu_percent, 1) . '%' : 'n/a') . "</a><br />" .
+			"<a href='$chart_url#ram'>RAM: " . (is_numeric($ram_percent) ? round($ram_percent, 1) . '%' : 'n/a') . "</a><br />" .
+			"<a href='$chart_url#disk'>Disk: " . (is_numeric($disk_percent) ? round($disk_percent, 1) . '%' : 'n/a') . "</a><br />" .
+			"<a href='$chart_url#load'>Load: " . ($load_average !== '' ? agent_html($load_average) : 'n/a') . "</a><br />" .
 			"Snapshot: " . agent_format_age($snapshot) . "<br />" .
 			agent_resource_badges($snapshot);
 

@@ -143,7 +143,7 @@ if (!function_exists('gamemanager_trigger_update_install')) {
 			$betaname = isset($mod_xml->betaname) ? (string)$mod_xml->betaname : '';
 			$betapwd = isset($mod_xml->betapwd) ? (string)$mod_xml->betapwd : '';
 			$arch = isset($mod_xml->steam_bitness) ? (string)$mod_xml->steam_bitness : '';
-			$lockFiles = (isset($server_xml->lock_files) && !empty($server_xml->lock_files)) ? trim((string)$server_xml->lock_files) : "";
+			$lockFiles = $remote->lock_files_text($home_id, $server_xml);
 			$steam_out = $remote->steam_cmd($home_id, $home_info['game_root'], $installer_name, $modname,
 											 $betaname, $betapwd, $login, $pass, $settings['steam_guard'] ?? '',
 											 $exec_folder_path, $exec_path, $precmd, $postcmd, $cfg_os, $lockFiles, $arch, "", (string)($options['steam_mode'] ?? ''));

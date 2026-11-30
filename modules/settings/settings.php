@@ -72,7 +72,7 @@ function exec_module()
 		function settings_port_block_size($value)
 		{
 			$value = intval($value);
-			return ($value >= 1 && $value <= 1000) ? $value : 10;
+			return ($value >= 1 && $value <= 1000) ? $value : 100;
 		}
 	}
 
@@ -119,7 +119,7 @@ function exec_module()
 			"custom_github_update_username" => $_REQUEST['custom_github_update_username'],
 			"show_server_id_game_monitor" => $_REQUEST['show_server_id_game_monitor'],
 			"default_game_server_home_path_prefix" => $_REQUEST['default_game_server_home_path_prefix'],
-			"port_block_size" => settings_port_block_size($_REQUEST['port_block_size'] ?? 10),
+			"port_block_size" => settings_port_block_size($_REQUEST['port_block_size'] ?? 100),
 			"panel_logo_size" => settings_logo_size($_REQUEST['panel_logo_size'] ?? 100),
 			"ntfy_base_url" => rtrim(trim((string)($_REQUEST['ntfy_base_url'] ?? '')), '/'),
 			"panel_show_site_name" => (int)!empty($_REQUEST['panel_show_site_name']),
@@ -250,7 +250,7 @@ function exec_module()
 	$ft->add_field('on_off','show_server_id_game_monitor',@$row['show_server_id_game_monitor']);
 
 	$ft->add_field('string','default_game_server_home_path_prefix',@$row['default_game_server_home_path_prefix']);
-	$ft->add_field('string','port_block_size',settings_port_block_size($row['port_block_size'] ?? 10), 8, "inputmode='numeric'");
+	$ft->add_field('string','port_block_size',settings_port_block_size($row['port_block_size'] ?? 100), 8, "inputmode='numeric'");
 
 	// Use authorized hosts for API - this should be disabled by default since using the KEY alone should be secure enough
 	$ft->add_field('on_off','use_authorized_hosts',@$row['use_authorized_hosts']);

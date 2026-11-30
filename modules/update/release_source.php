@@ -647,3 +647,47 @@ function release_resolve_channel_live(array $cfg)
 {
 	return release_resolve_channel($cfg, 'release_fetch_source_live', 'release_fetch_testing_branch_head_live');
 }
+
+/*
+ * The newest release from $rows that has an asset matching $asset_regex and a matching ".sha256"
+ * asset: stable first when the channel is stable (then testing-* as a fallback), else testing-*.
+ * "Newest" is the highest version in the tag (testing-1.10.0 beats testing-1.9.0). The order of
+ * $rows is not used for that, because GitHub does not list releases in version order.
+ * Returns array(tag, url, sha256_url) or null. Used by the agent enrollment page (the ZIP) and the
+ * automatic agent install.
+ */
+function release_pick_asset_with_checksum(array $rows, $channel, $asset_regex)
+{
+	$want = ($channel === 'stable') ? array('stable', 'testing') : array('testing');
+	foreach ($want as $kind) {
+		$best = null;
+		$best_version = '';
+		foreach ($rows as $row) {
+			$is_testing = (strpos((string)$row['tag'], 'testing-') === 0);
+			if (($kind === 'stable' && !empty($row['prerelease'])) || ($kind === 'testing' && !$is_testing)) {
+				continue;
+			}
+			foreach ((array)($row['assets'] ?? array()) as $name => $url) {
+				if (!preg_match($asset_regex, $name) || !isset($row['assets'][$name . '.sha256'])) {
+					continue;
+				}
+				$version = release_tag_version((string)$row['tag']);
+				if ($best === null || version_compare($version, $best_version, '>')) {
+					$best = array('tag' => $row['tag'], 'url' => $url, 'sha256_url' => $row['assets'][$name . '.sha256']);
+					$best_version = $version;
+				}
+				break;
+			}
+		}
+		if ($best !== null) {
+			return $best;
+		}
+	}
+	return null;
+}
+
+/* The version part of a release tag: "testing-1.10.0" -> "1.10.0", "v2.3" -> "2.3". "0" if there is none. */
+function release_tag_version($tag)
+{
+	return preg_match('/(\d+(?:\.\d+)*)/', $tag, $m) ? $m[1] : '0';
+}

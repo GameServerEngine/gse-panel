@@ -11,6 +11,7 @@
  */
 
 require_once __DIR__ . '/catalog_games.php';
+require_once __DIR__ . '/catalog_os.php';
 
 /** Runs a SELECT and returns every row. */
 function catalog_admin_rows(mysqli $db, string $sql): array
@@ -73,14 +74,14 @@ function catalog_admin_game_list(mysqli $db, string $prefix, string $search, str
                 ELSE (SELECT MIN(t.price_monthly) FROM `{$prefix}catalog_tier` t WHERE t.offer_id = co.offer_id)
               END";
     $having = $status === 'published' ? 'HAVING published_agents > 0' : ($status === 'draft' ? 'HAVING published_agents = 0' : '');
-    $sql = "SELECT ch.home_cfg_id, ch.game_name, ch.home_cfg_file, cg.display_name,
+    $sql = "SELECT ch.home_cfg_id, ch.game_name, ch.home_cfg_file, cg.display_name, COALESCE(cg.img_url, '') AS img_url,
                    COUNT(CASE WHEN co.enabled = 1 THEN 1 END) AS published_agents,
                    MIN(CASE WHEN co.enabled = 1 THEN {$price} END) AS from_price
             FROM `{$prefix}config_homes` ch
             LEFT JOIN `{$prefix}catalog_game` cg ON cg.home_cfg_id = ch.home_cfg_id
             LEFT JOIN `{$prefix}catalog_offer` co ON co.home_cfg_id = ch.home_cfg_id
             WHERE ch.game_name LIKE '{$like}' OR cg.display_name LIKE '{$like}'
-            GROUP BY ch.home_cfg_id, ch.game_name, ch.home_cfg_file, cg.display_name
+            GROUP BY ch.home_cfg_id, ch.game_name, ch.home_cfg_file, cg.display_name, cg.img_url
             {$having}
             ORDER BY ch.game_name";
 
@@ -92,7 +93,7 @@ function catalog_admin_game(mysqli $db, string $prefix, int $homeCfgId): ?array
 {
     $rows = catalog_admin_rows(
         $db,
-        "SELECT ch.home_cfg_id, ch.game_name, ch.home_cfg_file,
+        "SELECT ch.home_cfg_id, ch.game_name, ch.game_key, ch.home_cfg_file,
                 COALESCE(cg.display_name, '') AS display_name,
                 COALESCE(cg.description, '') AS description,
                 COALESCE(cg.img_url, '') AS img_url
@@ -100,7 +101,11 @@ function catalog_admin_game(mysqli $db, string $prefix, int $homeCfgId): ?array
          LEFT JOIN `{$prefix}catalog_game` cg ON cg.home_cfg_id = ch.home_cfg_id
          WHERE ch.home_cfg_id = {$homeCfgId} LIMIT 1"
     );
-    return $rows[0] ?? null;
+    $game = $rows[0] ?? null;
+    if ($game !== null && $game['img_url'] === '') {
+        $game['img_url'] = catalog_guess_image($game['home_cfg_file'], catalog_list_images(game_image_directory()));
+    }
+    return $game;
 }
 
 /** The game's offers keyed by agent id. */
@@ -266,8 +271,13 @@ function catalog_admin_save_game(
     $db->begin_transaction();
     try {
         catalog_admin_save_details($db, $prefix, $homeCfgId, $details);
+        $gameOs = catalog_game_os_list((string)(catalog_admin_game($db, $prefix, $homeCfgId)['home_cfg_file'] ?? ''));
+        $agentOs = array_column(catalog_admin_agents($db, $prefix), 'server_os', 'remote_server_id');
         foreach ($allAgentIds as $agentId) {
             if (in_array($agentId, $tickedAgentIds, true)) {
+                if (!catalog_os_matches($gameOs, (string)($agentOs[$agentId] ?? ''))) {
+                    throw new RuntimeException('Agent #' . $agentId . ' is ' . ($agentOs[$agentId] ?? '?') . ' but the game needs ' . implode(' or ', $gameOs) . '. Untick it.');
+                }
                 catalog_admin_publish_offer($db, $prefix, $homeCfgId, $agentId, $settings);
                 if ($settings['mode'] === 'tiers') {
                     catalog_admin_save_tiers($db, $prefix, $homeCfgId, $agentId, $settings['tiers']);
@@ -375,7 +385,7 @@ function catalog_admin_missing_tables(mysqli $db, string $prefix): array
 {
     $needed = array(
         'config_homes', 'remote_servers', 'billing_locations', 'billing_service_requirements',
-        'catalog_offer', 'catalog_tier', 'catalog_game',
+        'catalog_offer', 'catalog_tier', 'catalog_game', 'placement_limits', 'placement_requirements',
     );
     $missing = array();
     foreach ($needed as $table) {
@@ -396,7 +406,7 @@ function catalog_admin_headroom(mysqli $db, string $prefix): array
     $rows = catalog_admin_rows(
         $db,
         "SELECT headroom_cpu_pct, headroom_ram_pct, headroom_disk_pct
-         FROM `{$prefix}billing_config` ORDER BY config_id ASC LIMIT 1"
+         FROM `{$prefix}billing_config` WHERE game_key = '__global__' ORDER BY config_id ASC LIMIT 1"
     );
     if (!empty($rows)) {
         $out = array(
@@ -408,11 +418,11 @@ function catalog_admin_headroom(mysqli $db, string $prefix): array
     return $out;
 }
 
-/** Saves the placement headroom on the first billing_config row, creating it when there is none. Returns an error text or ''. */
+/** Saves the global placement headroom on the '__global__' billing_config row, creating it when there is none. Returns an error text or ''. */
 function catalog_admin_save_headroom(mysqli $db, string $prefix, int $cpu, int $ram, int $disk): string
 {
     try {
-        $rows = catalog_admin_rows($db, "SELECT config_id FROM `{$prefix}billing_config` ORDER BY config_id ASC LIMIT 1");
+        $rows = catalog_admin_rows($db, "SELECT config_id FROM `{$prefix}billing_config` WHERE game_key = '__global__' ORDER BY config_id ASC LIMIT 1");
         if (!empty($rows)) {
             catalog_admin_run(
                 $db,
@@ -456,7 +466,8 @@ function catalog_admin_cities(mysqli $db, string $prefix): array
 /**
  * The location columns of the grid. Agents in the same city share one column; an agent
  * with no city gets a column of its own, named after the agent.
- * Each column: key (c<city id> or a<agent id>), label, region (empty for a server with no city), city_id, agent_ids.
+ * Each column: key (c<city id> or a<agent id>), label, region (empty for a server with no city), city_id, agent_ids,
+ * agent_os (agent id => server_os).
  */
 function catalog_admin_grid_columns(array $agents): array
 {
@@ -472,9 +483,11 @@ function catalog_admin_grid_columns(array $agents): array
                 'region' => $hasCity ? trim((string)($agent['region_name'] ?? '')) : '',
                 'city_id' => $hasCity ? $cityId : 0,
                 'agent_ids' => array(),
+                'agent_os' => array(),
             );
         }
         $columns[$key]['agent_ids'][] = (int)$agent['remote_server_id'];
+        $columns[$key]['agent_os'][(int)$agent['remote_server_id']] = (string)($agent['server_os'] ?? '');
     }
     $columns = array_values($columns);
     // Grouped by region (servers without a city last), then by name.
@@ -491,6 +504,18 @@ function catalog_admin_grid_columns(array $agents): array
         return strcasecmp($a['label'], $b['label']);
     });
     return $columns;
+}
+
+/** The agent ids of one grid column whose OS the game supports. */
+function catalog_admin_column_agents(array $column, array $gameOs): array
+{
+    $agents = array();
+    foreach ($column['agent_ids'] as $agentId) {
+        if (catalog_os_matches($gameOs, (string)($column['agent_os'][$agentId] ?? ''))) {
+            $agents[] = $agentId;
+        }
+    }
+    return $agents;
 }
 
 /** Offers for several games as home_cfg_id => agent id => row. */
@@ -519,6 +544,7 @@ function catalog_admin_grid_data(mysqli $db, string $prefix, string $search, str
     $offersByGame = catalog_admin_offers_for_games($db, $prefix, array_column($games, 'home_cfg_id'));
 
     $rows = array();
+    $images = catalog_list_images(game_image_directory());
     foreach ($games as $game) {
         $home = (int)$game['home_cfg_id'];
         $offers = $offersByGame[$home] ?? array();
@@ -544,9 +570,20 @@ function catalog_admin_grid_data(mysqli $db, string $prefix, string $search, str
         $prices = array_values(array_unique($prices));
         $on = array();
         $canAdd = array();
+        $osReason = array();
+        $osMismatch = array();
+        $gameOs = catalog_game_os_list((string)$game['home_cfg_file']);
         foreach ($columns as $col) {
             $on[$col['key']] = false;
             $hasRow = false;
+            if (!catalog_admin_column_agents($col, $gameOs)) {
+                $osReason[$col['key']] = catalog_os_missing_reason($gameOs);
+            }
+            foreach ($col['agent_ids'] as $agentId) {
+                if (isset($offers[$agentId]) && !catalog_os_matches($gameOs, (string)$col['agent_os'][$agentId])) {
+                    $osMismatch[$col['key']] = true;
+                }
+            }
             foreach ($col['agent_ids'] as $agentId) {
                 if (isset($offers[$agentId])) {
                     $hasRow = true;
@@ -561,11 +598,14 @@ function catalog_admin_grid_data(mysqli $db, string $prefix, string $search, str
             'home_cfg_id' => $home,
             'name' => ($game['display_name'] !== null && $game['display_name'] !== '') ? (string)$game['display_name'] : (string)$game['game_name'],
             'config' => (string)$game['home_cfg_file'],
+            'image_missing' => catalog_pick_image($game['img_url'] ?: catalog_guess_image($game['home_cfg_file'], $images), $images) === '',
             'price_editable' => $perSlot,
             'price' => count($prices) === 1 ? $prices[0] : null,
             'price_mixed' => count($prices) > 1,
             'on' => $on,
             'can_add' => $canAdd,
+            'os_reason' => $osReason,
+            'os_mismatch' => $osMismatch,
         );
     }
     return array('games' => $rows, 'columns' => $columns);
@@ -589,15 +629,17 @@ function catalog_admin_apply_grid(mysqli $db, string $prefix, array $post): arra
     }
     $columns = catalog_admin_grid_columns(catalog_admin_agents($db, $prefix));
     $names = array();
+    $configFiles = array();
     if ($games) {
         foreach (catalog_admin_rows(
             $db,
-            "SELECT ch.home_cfg_id, COALESCE(NULLIF(cg.display_name, ''), ch.game_name) AS shown
+            "SELECT ch.home_cfg_id, ch.home_cfg_file, COALESCE(NULLIF(cg.display_name, ''), ch.game_name) AS shown
              FROM `{$prefix}config_homes` ch
              LEFT JOIN `{$prefix}catalog_game` cg ON cg.home_cfg_id = ch.home_cfg_id
              WHERE ch.home_cfg_id IN (" . implode(',', $games) . ')'
         ) as $row) {
             $names[(int)$row['home_cfg_id']] = (string)$row['shown'];
+            $configFiles[(int)$row['home_cfg_id']] = (string)$row['home_cfg_file'];
         }
     }
     $offersByGame = catalog_admin_offers_for_games($db, $prefix, array_keys($names));
@@ -682,7 +724,11 @@ function catalog_admin_apply_grid(mysqli $db, string $prefix, array $post): arra
                 }
                 if ($want && !$have) {
                     $done = 0;
-                    foreach ($col['agent_ids'] as $agentId) {
+                    $usable = catalog_admin_column_agents($col, catalog_game_os_list($configFiles[$home] ?? ''));
+                    if (!$usable) {
+                        $errors[] = $name . ': ' . catalog_os_missing_reason(catalog_game_os_list($configFiles[$home] ?? '')) . ' (' . $col['label'] . '). No offer was created.';
+                    }
+                    foreach ($usable as $agentId) {
                         if (isset($offers[$agentId])) {
                             catalog_admin_run(
                                 $db,

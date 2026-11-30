@@ -192,7 +192,10 @@ function exec_module(){
 
 			case "sky":
 				if($status != "offline"){
-					$mapFile = get_map_path($query_name, $mod, $map);
+					$mapFile = get_map_path($query_name, $mod, $map, $server_home);
+					require_once dirname(__DIR__, 2) . '/includes/game_images.php';
+					$localImage = game_image_local_path($mapFile);
+					if ($localImage !== '') $mapFile = $localImage;
 					if(cURLEnabled()){
 						$img_map = curlCacheImage(DSI_BASEPATH, $mapFile);
 					}else{
@@ -213,6 +216,7 @@ function exec_module(){
 				if ($im_map_info[2] == 1) { $im_map = imagecreatefromgif($img_map);  }
 				if ($im_map_info[2] == 2) { $im_map = imagecreatefromjpeg($img_map); }
 				if ($im_map_info[2] == 3) { $im_map = imagecreatefrompng($img_map);  }
+				if ($im_map_info[2] == IMAGETYPE_WEBP) { $im_map = imagecreatefromwebp($img_map); }
 
 				$im_map_width  = 130;
 				$im_map_height = 120;

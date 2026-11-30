@@ -10,6 +10,7 @@
  */
 
 require_once __DIR__ . '/catalog_pricing.php';
+require_once dirname(__DIR__, 3) . '/includes/game_images.php';
 
 if (!function_exists('catalog_clean_text')) {
     /** Plain text for a name or description: no tags, trimmed, cut to $maxLength characters. */
@@ -61,7 +62,7 @@ if (!function_exists('catalog_list_images')) {
         }
         foreach (scandir($dir) as $name) {
             $extension = strtolower(pathinfo($name, PATHINFO_EXTENSION));
-            if (in_array($extension, array('jpg', 'jpeg', 'png', 'webp', 'gif'), true)) {
+            if (game_image_filename($name) && game_image_valid($dir . '/' . $name)) {
                 $files[] = $name;
             }
         }
@@ -267,6 +268,17 @@ if (!function_exists('catalog_guess_image')) {
         $key = catalog_image_key(pathinfo($configFile, PATHINFO_FILENAME));
         if ($key === '') {
             return '';
+        }
+        $base = pathinfo($configFile, PATHINFO_FILENAME);
+        // Prefer an exact canonical basename, then an explicit reviewed alias, then punctuation normalization.
+        foreach ($available as $name) {
+            if (pathinfo($name, PATHINFO_FILENAME) === $base) {
+                return $name;
+            }
+        }
+        $alias = game_image_aliases()[$base] ?? '';
+        if (in_array($alias, $available, true)) {
+            return $alias;
         }
         foreach ($available as $name) {
             if (catalog_image_key(pathinfo((string)$name, PATHINFO_FILENAME)) === $key) {

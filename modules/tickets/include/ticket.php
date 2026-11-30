@@ -189,9 +189,34 @@ class Ticket
         if ($insertId !== false) {
             $this->updateStatus($tid, $uid, ($is_admin ? 2 : 3));
             $this->updateTimestamp($tid, $uid);
+            if ($is_admin || $is_automatic) {
+                $this->notifyOwner((int)$tid, (int)$user_id, (bool)$is_automatic);
+            }
         }
 
         return $insertId;
+    }
+
+    // Support (or the system) wrote on this ticket: its owner gets a notification in the panel and on their phone.
+    // The text only says that something arrived; the message itself is read in the ticket.
+    private function notifyOwner($tid, $author_id, $automatic)
+    {
+        try {
+            $rows = $this->db->resultQuery("SELECT user_id, subject FROM DB_PREFIXtickets WHERE tid = " . (int)$tid . " LIMIT 1");
+            if (!is_array($rows) || empty($rows[0]['user_id'])) {
+                return;
+            }
+            $owner = (int)$rows[0]['user_id'];
+            if ($owner === (int)$author_id && !$automatic) {
+                return; // the owner wrote it themselves
+            }
+            require_once __DIR__ . '/../../notifications/user_notify.php';
+            $subject = (string)$rows[0]['subject'];
+            gse_notify_user($this->db, $owner, 'Ticket update: ' . $subject,
+                ($automatic ? 'The system added a message to your support ticket "' : 'Support replied to your support ticket "') . $subject . '". Open the ticket to read it.');
+        } catch (Throwable $e) {
+            error_log('Ticket notification failed: ' . $e->getMessage());
+        }
     }
 
     // 0 = closed

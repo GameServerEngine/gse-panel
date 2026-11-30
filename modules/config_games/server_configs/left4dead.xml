@@ -1,13 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>left4dead</game_key>
+  <protocol>lgsl</protocol>
+  <lgsl_query_name>source</lgsl_query_name>
   <installer>steamcmd</installer>
   <game_name>Left 4 Dead</game_name>
   <os>
     <linux arch="x86">
       <exe>srcds_run</exe>
       <reserve_ports>
-        <port type="subtract" id="CLIENTPORT" cli_string="+clientport" options="s">10</port>
+        <port type="add" id="CLIENTPORT" cli_string="+clientport" options="s">10</port>
       </reserve_ports>
       <cli_template>%GAME_TYPE% %PID_FILE% %MAP% %IP% %PORT% %PLAYERS% -strictportbind -norestart %CLIENTPORT%</cli_template>
     </linux>

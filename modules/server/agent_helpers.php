@@ -6,6 +6,7 @@ if (!defined('AGENT_PROTOCOL_VERSION')) {
 
 
 require_once('includes/lib_remote.php');
+require_once(__DIR__ . '/../../includes/agent_inventory.php');
 
 function agent_html($value)
 {
@@ -219,14 +220,16 @@ function agent_row_server_id($server_row)
 	return (int)$server_row['remote_server_id'];
 }
 
-function agent_refresh_snapshot($db, $server_row)
+function agent_refresh_snapshot($db, $server_row, $remote = null)
 {
 	// The id is required to store the snapshot. Do not guess one.
 	if (agent_row_server_id($server_row) <= 0) {
 		return array('success' => false, 'error' => 'Cannot refresh agent snapshot: server row has no remote_server_id.');
 	}
 	agent_ensure_snapshot_table($db);
-	$remote = agent_build_remote($server_row);
+	if ($remote === null) {
+		$remote = agent_build_remote($server_row);
+	}
 	$snapshot = $remote->agent_resource_snapshot();
 	if (empty($snapshot['success'])) {
 		$snapshot['agent_ip'] = $server_row['agent_ip'];
@@ -244,7 +247,29 @@ function agent_refresh_snapshot($db, $server_row)
 		$snapshot['ram_percent'] = $snapshot['memory_percent'];
 	}
 	$db->upsertAgentResourceSnapshot($server_row['remote_server_id'], $snapshot);
+	agent_collect_inventory_if_due($db, $server_row, $remote);
 	return $snapshot;
+}
+
+// Hardware inventory (GSE Resource Intelligence). Runs only after a successful snapshot, so the agent is
+// known to be up, and only when a check is due (see agent_inventory_refresh_if_due). A problem here is
+// swallowed: it must never change what the snapshot refresh returns.
+function agent_collect_inventory_if_due($db, $server_row, $remote)
+{
+	try {
+		// The raw connection does not replace the DB_PREFIX placeholder, so it needs the real table prefix.
+		$mysqli = (is_object($db) && method_exists($db, 'getMysqli')) ? $db->getMysqli() : null;
+		$prefix = (is_object($db) && method_exists($db, 'getTablePrefix')) ? (string)$db->getTablePrefix() : null;
+		$id = agent_row_server_id($server_row);
+		if (!($mysqli instanceof mysqli) || $prefix === null || $id <= 0 || !is_object($remote) || !method_exists($remote, 'agent_hardware_inventory')) {
+			return;
+		}
+		agent_inventory_refresh_if_due($mysqli, $prefix, $id, function () use ($remote) {
+			return $remote->agent_hardware_inventory();
+		}, time());
+	} catch (\Throwable $e) {
+		error_log('agent inventory: ' . $e->getMessage());
+	}
 }
 
 function agent_get_snapshot($db, $remote_server_id)
@@ -381,4 +406,23 @@ function agent_status_label($status)
 	return agent_badge('unknown', 'warning', 16);
 }
 
-?>
+// The agent's log files. Every agent, Linux and Windows alike, writes ./agent_core.log (its log) and ./agent_core_update.log (its
+// updates) in its own folder, and the panel does not know or care which kind of agent it is talking to. If a machine's log is
+// elsewhere, fix that machine's Cfg/Config.pm (logfile) instead of teaching the panel another name.
+function agent_log_files($which)
+{
+	return $which === 'update' ? array('./agent_core_update.log') : array('./agent_core.log');
+}
+
+// The last $max_lines lines of a log: array(text, total lines, lines shown).
+function agent_log_tail($text, $max_lines = 300)
+{
+	$text = str_replace("\r\n", "\n", (string)$text);
+	if (trim($text) === '') {
+		return array('text' => '', 'total' => 0, 'shown' => 0);
+	}
+	$lines = explode("\n", rtrim($text, "\n"));
+	$shown = array_slice($lines, -max(1, (int)$max_lines));
+	return array('text' => implode("\n", $shown), 'total' => count($lines), 'shown' => count($shown));
+}
+

@@ -47,6 +47,10 @@ function remove_notification($notification_id, $admin = false)
 {
 	global $db;
 	$notification_id = $db->real_escape_string($notification_id);
+	$notice = $db->resultQuery("SELECT * FROM `DB_PREFIXnotification` WHERE notification_id = '" . $notification_id . "'");
+	if (($notice[0]['issue_key'] ?? '') === 'game_configurations') {
+		return false; // Keep synchronization issues and their resolution history.
+	}
 
 	if($admin)
 	{
@@ -71,6 +75,24 @@ function set_notification_readed($notification_id)
 			   "SET `status` = '1' ".
 			   "WHERE `notification_id` = '$notification_id' ".
 			   "AND `user_id` = '$_SESSION[user_id]'");
+}
+
+/** What a user has not read yet: array('count' => how many, 'rows' => the newest $limit as notification_id + subject). */
+function get_unread_notifications($db, $user_id, $limit = 5)
+{
+	$user_id = (int)$user_id;
+	$limit = max(1, (int)$limit);
+	$count_rows = $db->resultQuery("SELECT COUNT(1) AS c FROM `DB_PREFIXnotification_recipients` WHERE `user_id` = $user_id AND `status` = '0'");
+	$count = (is_array($count_rows) && isset($count_rows[0]['c'])) ? (int)$count_rows[0]['c'] : 0;
+	$rows = array();
+	if ($count > 0) {
+		$found = $db->resultQuery("SELECT n.`notification_id`, n.`subject` FROM `DB_PREFIXnotification_recipients` r NATURAL JOIN `DB_PREFIXnotification` n "
+			. "WHERE r.`user_id` = $user_id AND r.`status` = '0' ORDER BY n.`timestamp` DESC, n.`notification_id` DESC LIMIT $limit");
+		if (is_array($found)) {
+			$rows = $found;
+		}
+	}
+	return array('count' => $count, 'rows' => $rows);
 }
 
 function get_notifications($all = false)
@@ -137,8 +159,8 @@ function send_notification($data)
 {
 	global $db;
 	$notification_id = $db->resultInsertId('notification', array('subject' => $data['subject'], 'message' => $data['message']));
-	require_once __DIR__ . '/ntfy_admin.php';
-	ntfy_admin_publish_notice($db, $data['subject'], $data['message']);
+	$subject = $data['subject'];
+	$message = $data['message'];
 	$user_ids = array();
 	unset($data['subject'], $data['message']);
 	foreach ((array)$data as $type => $ids)
@@ -152,6 +174,9 @@ function send_notification($data)
 		if(!send_to_user($user_id, $notification_id))
 			$failed_recipients[] = $user_id;
 	}
+	// Each recipient's own ntfy topic gets the push: no shared topic.
+	require_once __DIR__ . '/ntfy_admin.php';
+	ntfy_admin_publish_notice($db, $subject, $message, array_diff($user_ids, $failed_recipients));
 	if(empty($failed_recipients))
 	{
 		echo "Notification sent to all recipients.";

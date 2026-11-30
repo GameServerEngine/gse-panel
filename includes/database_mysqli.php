@@ -79,6 +79,12 @@ class DatabaseMySQL extends Database
 		return TRUE;
 	}
 
+	/// \brief The underlying mysqli connection, or NULL when not connected. For code that needs prepared statements.
+	public function getMysqli()
+	{
+		return ($this->link instanceof mysqli) ? $this->link : NULL;
+	}
+
 	public function realEscapeSingle($string){
 		if ($string === null) return '';
 		return mysqli_real_escape_string($this->link, (string)$string);
@@ -735,6 +741,13 @@ class DatabaseMySQL extends Database
 		++$this->queries_;
 		mysqli_query($this->link,$query) or die("Failed to delete user:".mysqli_error($this->link));
 
+		// The user's read-only ntfy account goes too (does nothing when they never had one).
+		$ntfy_accounts = __DIR__ . '/../modules/notifications/ntfy_accounts.php';
+		if (is_file($ntfy_accounts)) {
+			require_once $ntfy_accounts;
+			ntfy_forget_user($this, $user_id);
+		}
+
 		return true;
 	}
 
@@ -1100,43 +1113,58 @@ class DatabaseMySQL extends Database
 
 	public function addGameCfg($config)
 	{
-		/// \todo Escape the required values and add on duplicate key update.
-		$query = "INSERT INTO `".$this->table_prefix."config_homes` (`home_cfg_id`,
-			`game_key`, `game_name`, `home_cfg_file` ) VALUES ".
-			"(NULL, '".$config->game_key."', '".
-			$config->game_name."', '".$config->home_cfg_file."' )
-			ON DUPLICATE KEY UPDATE game_name=VALUES(game_name),
-				home_cfg_file=VALUES(home_cfg_file);";
-		++$this->queries_;
-
-		$result = mysqli_query($this->link,$query);
-
-		if ( !$result )
-			return FALSE;
-
-		$query = sprintf('SELECT `home_cfg_id` FROM `%1$sconfig_homes` WHERE `game_key` = \'%2$s\';',
-			$this->table_prefix,
-			$config->game_key);
-
-		++$this->queries_;
-		$id_result = mysqli_query($this->link,$query);
-		$id_result = mysqli_fetch_assoc($id_result);
-		$config_id = $id_result['home_cfg_id'];
-
-		// Adding mods.
-		$validMods = array();
-		foreach ( $config->mods->mod as $mod )
-		{
-			$this->addGameModCfg($config_id,$mod['key'],$mod->name);
-			$validMods[] = (string)$mod['key'];  // https://stackoverflow.com/questions/2867575/get-value-from-simplexmlelement-object [strange]
+		// Keep IDs and all commercial settings. The administrative importer owns the transaction.
+		$stmt = $this->link->prepare("INSERT INTO `{$this->table_prefix}config_homes`
+			(game_key, game_name, home_cfg_file) VALUES (?, ?, ?)
+			ON DUPLICATE KEY UPDATE game_name=VALUES(game_name), home_cfg_file=VALUES(home_cfg_file)");
+		if (!$stmt) return false;
+		$key = (string)$config->game_key;
+		$name = (string)$config->game_name;
+		$file = (string)$config->home_cfg_file;
+		$stmt->bind_param('sss', $key, $name, $file);
+		$ok = $stmt->execute();
+		$stmt->close();
+		if (!$ok) return false;
+		$stmt = $this->link->prepare("SELECT home_cfg_id FROM `{$this->table_prefix}config_homes` WHERE game_key = ?");
+		if (!$stmt) return false;
+		$stmt->bind_param('s', $key);
+		if (!$stmt->execute()) { $stmt->close(); return false; }
+		$row = $stmt->get_result()->fetch_assoc();
+		$stmt->close();
+		if (!$row) return false;
+		$id = (int)$row['home_cfg_id'];
+		$valid = array();
+		foreach ($config->mods->mod as $mod) {
+			$modKey = (string)$mod['key'];
+			$modName = (string)$mod->name;
+			$stmt = $this->link->prepare("INSERT INTO `{$this->table_prefix}config_mods` (home_cfg_id, mod_key, mod_name)
+				VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE mod_name=VALUES(mod_name)");
+			if (!$stmt) return false;
+			$stmt->bind_param('iss', $id, $modKey, $modName);
+			$ok = $stmt->execute();
+			$stmt->close();
+			if (!$ok) return false;
+			$valid[] = $modKey;
 		}
-
-		// Remove mods that have been renamed or deleted.
-		if(count((array)$validMods) > 0){
-			$this->removeInvalidModCfgIDs($config_id, $validMods);
+		// A removed mod used by an existing server is retained. Never delete customer assignments.
+		$stmt = $this->link->prepare("SELECT mod_cfg_id, mod_key FROM `{$this->table_prefix}config_mods` WHERE home_cfg_id = ?");
+		if (!$stmt) return false;
+		$stmt->bind_param('i', $id);
+		if (!$stmt->execute()) { $stmt->close(); return false; }
+		$mods = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+		$stmt->close();
+		foreach ($mods as $mod) {
+			if (in_array($mod['mod_key'], $valid, true)) continue;
+			$modId = (int)$mod['mod_cfg_id'];
+			$stmt = $this->link->prepare("DELETE FROM `{$this->table_prefix}config_mods` WHERE mod_cfg_id = ?
+				AND NOT EXISTS (SELECT 1 FROM `{$this->table_prefix}game_mods` WHERE mod_cfg_id = ?)");
+			if (!$stmt) return false;
+			$stmt->bind_param('ii', $modId, $modId);
+			$ok = $stmt->execute();
+			$stmt->close();
+			if (!$ok) return false;
 		}
-
-		return TRUE;
+		return true;
 	}
 
 	public function getGameCfgs()
@@ -2963,6 +2991,8 @@ class DatabaseMySQL extends Database
 
 	/// \brief Adds game mod to home.
 	public function addModToGameHome($home_id, $mod_cfg_id){
+		$allowed = array_column($this->getAvailableModsForGameHome($home_id), 'mod_cfg_id');
+		if (!in_array((string)$mod_cfg_id, array_map('strval', $allowed), true)) return false;
 		$query = sprintf("INSERT INTO `%sgame_mods` (`mod_id`,`home_id`, `mod_cfg_id`)
 			VALUES(NULL,'%d','%d')",
 				$this->table_prefix,
@@ -3107,15 +3137,21 @@ class DatabaseMySQL extends Database
 
 	/// \brief get available mods for game home.
 	public function getAvailableModsForGameHome($home_id){
-		$query = sprintf('SELECT `mod_cfg_id`, `mod_key`,`mod_name`
-			FROM `%1$sserver_homes` NATURAL JOIN `%1$sconfig_homes` NATURAL JOIN `%1$sconfig_mods`
-			WHERE `home_id` = %2$d
-			ORDER BY `mod_name` ASC',
-			$this->table_prefix,
-			$this->realEscapeSingle($home_id));
-		$retval = $this->listQuery($query);
-		print_r($this->getError());
-		return $retval;
+		require_once __DIR__ . '/../modules/config_games/server_config_parser.php';
+		$query = sprintf('SELECT cm.mod_cfg_id, cm.mod_key, cm.mod_name, ch.home_cfg_file, rs.server_os
+			FROM `%1$sserver_homes` sh
+			JOIN `%1$sconfig_homes` ch ON ch.home_cfg_id = sh.home_cfg_id
+			JOIN `%1$sconfig_mods` cm ON cm.home_cfg_id = ch.home_cfg_id
+			JOIN `%1$sremote_servers` rs ON rs.remote_server_id = sh.remote_server_id
+			WHERE sh.home_id = %2$d ORDER BY cm.mod_name ASC', $this->table_prefix, (int)$home_id);
+		$rows = $this->listQuery($query);
+		if (!$rows) return array();
+		$first = $rows[0];
+		$config = read_server_config(dirname(__DIR__) . '/modules/config_games/server_configs/' . $first['home_cfg_file'], os_for_install_row($first));
+		$rows = config_mod_rows_for_runtime($rows, $config);
+		foreach ($rows as &$row) unset($row['home_cfg_file'], $row['server_os']);
+		unset($row);
+		return $rows;
 	}
 
 	public function updateGameModParams($max_players,$extra_params,$cpu_affinity,$nice,$home_id,$mod_cfg_id) {

@@ -1,4 +1,5 @@
 <?php
+require_once(__DIR__ . '/../../includes/game_query_port.php');
 if (!function_exists('agent_start_failure_text')) {
 function agent_start_failure_text($code)
 {
@@ -394,7 +395,8 @@ elseif($server_home['home_id'] == $_POST['home_id'])
 	{
 		require('protocol/lgsl/lgsl_protocol.php');
 		$get_ports = lgsl_port_conversion((string)$server_xml->lgsl_query_name, $port, "", "");
-		$query_port = $get_ports['1'];
+		// The query port the game XML sets (the one on the start command) wins over the LGSL default.
+		$query_port = xml_query_port_offset($server_xml) !== null ? get_query_port($server_xml, $port) : $get_ports['1'];
 	}
 	elseif ($server_xml->protocol == "teamspeak3")
 	{
@@ -641,17 +643,9 @@ elseif($server_home['home_id'] == $_POST['home_id'])
 	}
 
 	// Additional files to lock
-	if(isset($server_xml->lock_files) && !empty($server_xml->lock_files)){
-		$lockFiles = trim($server_xml->lock_files);
-	}else{
-		$lockFiles = "";
-	}
-
+	$lockFiles = $remote->lock_files_text($server_home['home_id'], $server_xml);
 	if(!empty($lockFiles)){
-		// Linux only call
-			if(preg_match("/Linux/", $os)){
-			$lockedFilesStatus = $remote->lock_additional_home_files($server_home['game_root'], $lockFiles, "lock");
-		}
+		$lockedFilesStatus = $remote->lock_additional_home_files($server_home['game_root'], $lockFiles, "lock");
 	}
 
 	$lifecycle_payload = lifecycle_start_payload($db, $remote, $server_home, $server_xml, $server_home['mod_id'], $ip, $port, $start_cmd, $preStart, $envVars, $replace_text_results);
@@ -718,7 +712,8 @@ elseif($server_home['home_id'] == $_POST['home_id'])
 			{
 				require('protocol/lgsl/lgsl_protocol.php');
 				$get_ports = lgsl_port_conversion((string)$server_xml->lgsl_query_name, $ip_port['port'], "", "");
-				$query_port = $get_ports['1'];
+				// The query port the game XML sets (the one on the start command) wins over the LGSL default.
+				$query_port = xml_query_port_offset($server_xml) !== null ? get_query_port($server_xml, $ip_port['port']) : $get_ports['1'];
 			}
 			elseif ($server_xml->protocol == "teamspeak3")
 			{
@@ -743,7 +738,7 @@ elseif($server_home['home_id'] == $_POST['home_id'])
 	{
 		$map_lc = preg_replace("/[^a-z0-9_]/", "_", strtolower($cli_param_data['MAP']));
 	//----------+ getting the maps image location.
-		$maplocation = get_map_path($query_name,$server_xml->mods->mod['key'],$map_lc);
+		$maplocation = get_map_path($query_name,$server_xml->mods->mod['key'],$map_lc,$server_home);
 		echo "<tr><td rowspan='6' style='width:160px;'><img src='".$maplocation."' /></td><td class='right'>". get_lang("map") .
 			":</td><td class='left'>".$cli_param_data['MAP']."</td></tr>";
 	}

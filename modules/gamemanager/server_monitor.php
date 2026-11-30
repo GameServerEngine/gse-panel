@@ -1,5 +1,6 @@
 <script type="text/javascript" src="js/modules/gamemanager.js"></script>
 <?php
+require_once(dirname(__DIR__, 2) . '/includes/game_param_options.php');
 /*
  *
  * GSP - GameServer Panel
@@ -34,6 +35,26 @@ if (!defined('WEBSITE_DOCS_BASE_URL')) {
 	define('WEBSITE_DOCS_BASE_URL', 'https://gameservers.world/docs/');
 }
 
+// Dropdown values for a combo parameter of one game server: the XML presets plus the values learned
+// for that game (game_param_options).
+function combo_options_for_home($home_id, $param)
+{
+	global $db;
+	$presets = array();
+	foreach ($param->option as $option)
+	{
+		$presets[] = isset($option['value']) ? (string)$option['value'] : (string)$option;
+	}
+	$learned = array();
+	$rows = $db->resultQuery("SELECT o.value FROM `DB_PREFIXgame_param_options` o JOIN `DB_PREFIXserver_homes` h ON h.home_cfg_id = o.home_cfg_id " .
+		"WHERE h.home_id = " . (int)$home_id . " AND o.param_key = '" . $db->realEscapeSingle((string)$param['key']) . "' ORDER BY o.learned_at");
+	foreach ((array)$rows as $row)
+	{
+		$learned[] = $row['value'];
+	}
+	return gpo_merge_options($presets, $learned);
+}
+
 function renderParam($param, $last_param, $param_access_enabled, $home_id)
 {
 	global $db;
@@ -55,7 +76,20 @@ function renderParam($param, $last_param, $param_access_enabled, $home_id)
 	$idString = "id='".clean_id_string($param['key'])."'";
 	$nameString = "name='params[".$param['key']."]'";
 	$paramType = $param['type'];
-	if ($paramType == "select")
+	if ($paramType == "combo")
+	{
+		// A text box with a dropdown of known values (see includes/game_param_options.php).
+		$listId = "options_" . clean_id_string($param['key']);
+		$inputElementString = "<input $idString $nameString type='text' list='$listId' autocomplete='off' " .
+			"value=\"" . str_replace('"', "&quot;", strip_real_escape_string($paramValue)) . "\" $disabledString $attributesString/>";
+		$inputElementString .= "<datalist id='$listId'>";
+		foreach (combo_options_for_home($home_id, $param) as $optionValue)
+		{
+			$inputElementString .= "<option value=\"" . htmlspecialchars($optionValue, ENT_QUOTES) . "\"></option>";
+		}
+		$inputElementString .= "</datalist>";
+	}
+	else if ($paramType == "select")
 	{
 		$inputElementString = "<select $idString $nameString $disabledString>";
 		foreach ($param->option as $option)
@@ -341,11 +375,9 @@ echo "<table id='servermonitor' class='tablesorter' data-sortlist='[[0,0],[3,1]]
 		{
 			//Unset variables.
 			unset($map,
-				  $trclass,
 				  $first,
 				  $second,
 				  $onlineT,
-				  $ts3opt,
 				  $offlineT,
 				  $halfT,
 				  $ministart,
@@ -358,6 +390,8 @@ echo "<table id='servermonitor' class='tablesorter' data-sortlist='[[0,0],[3,1]]
 				  $pos,
 				  $ctrlChkBoxes,
 				  $expiration_dates);
+			$trclass = "";  // " expandme" when the row has details to expand
+			$ts3opt = "";  // only TeamSpeak 3 servers set the management buttons (protocol/TeamSpeak3/functions.php)
 			$address = "";
 			$offlineT = "";
 			$pos = "";
@@ -486,11 +520,8 @@ echo "<table id='servermonitor' class='tablesorter' data-sortlist='[[0,0],[3,1]]
 				$desired_state_note = "";  // simple row: no Desired note
 				$reason = trim((string)($agent_status['reason'] ?? ($agent_status['last_error'] ?? '')));
 				$screen_running = ((int)($agent_status['process_running'] ?? 0) === 1);
-				if (method_exists($db, 'saveServerStatusCache') && !empty($server_home['ip_id'])) {
-					$db->saveServerStatusCache($server_home['ip_id'], $server_home['port'], $agent_status);
-				}
 				$update_in_progress = $remote->is_screen_running(SCREEN_TYPE_UPDATE,$server_home['home_id']) === 1;
-				if($agent_state === "RUNNING" && ((int)($agent_status['process_running'] ?? 0) === 1) && ((int)($agent_status['port_listening'] ?? ($agent_status['game_port_listening'] ?? 0)) === 1))
+				if(agent_status_ready($agent_status))
 				{
 					$status = "online";
 					$order = 1 + $j;
@@ -500,8 +531,8 @@ echo "<table id='servermonitor' class='tablesorter' data-sortlist='[[0,0],[3,1]]
 						$get_q_and_s = lgsl_port_conversion($query_name, $server_home['port'], "", "");
 						//Connection port
 						$c_port = $get_q_and_s['0'];
-						//query port
-						$q_port = $get_q_and_s['1'];
+						//query port: the one in the game XML when it sets one, else the protocol default
+						$q_port = xml_query_port_offset($server_xml) !== null ? get_query_port($server_xml, $server_home['port']) : $get_q_and_s['1'];
 						//software port
 						$s_port = $get_q_and_s['2'];
 							if($status === "online")
@@ -539,11 +570,12 @@ echo "<table id='servermonitor' class='tablesorter' data-sortlist='[[0,0],[3,1]]
 					}
 					$stats_servers_online++;
 				}
-				elseif(in_array($agent_state, array("STARTING", "STOPPING"), true))
+				elseif(in_array($agent_state, array("STARTING", "STOPPING"), true) || (in_array($agent_state, array("RUNNING", "ONLINE"), true) && $screen_running))
 				{
+					// Also a server whose process runs but whose game port is not listening yet: it is still starting.
 					$status = "starting";
 					$order = 2 + $j;
-					$address = "<span class='note'>".htmlentities($agent_state)."</span>";
+					$address = "<span class='note'>".htmlentities($agent_state === "STOPPING" ? "STOPPING" : "STARTING")."</span>";
 				}
 				else
 				{
@@ -586,18 +618,12 @@ echo "<table id='servermonitor' class='tablesorter' data-sortlist='[[0,0],[3,1]]
 				$order = 3;
 				$address = "<span style='color:darkred;font-weight:bold;'>Agent Offline</span>";
 				$offlineT = "<span class='note'>Agent is offline. Server state is unknown.</span>";
-				if (method_exists($db, 'saveServerStatusCache') && !empty($server_home['ip_id'])) {
-					$db->saveServerStatusCache($server_home['ip_id'], $server_home['port'], array(
-						'status' => 'UNKNOWN', 'desired' => '', 'process_running' => 0,
-						'port_listening' => 0, 'reason' => 'agent unreachable', 'updated_at' => time()
-					));
-				}
 				$db->logger('Game monitor skipped live status for home '.$server_home['home_id'].': agent host check failed');
 			}
 				$user = $db->getUserById($server_home['user_id_main']);
 
 				// Template
-                              @$first = "<tr class='maintr$trclass'>";
+				$first = "<tr class='maintr$trclass'>";
 				$status_color = ($status === 'starting' || $update_in_progress) ? '#d29922' : ($status === 'online' ? '#2da44e' : ($status === 'unknown' ? '#8b949e' : '#d1242f'));
 				$status_title = $update_in_progress ? 'Updating' : ($status === 'starting' ? 'Starting' : ($status === 'unknown' ? 'Unknown' : ($status === 'offline' ? 'Stopped' : ucfirst($status))));
 				$status_icon = "<span title='" . htmlentities($status_title) . "' style='display:inline-block;width:14px;height:14px;border-radius:50%;background:" . $status_color . ";border:1px solid rgba(255,255,255,.35);vertical-align:middle;'></span>";
@@ -676,13 +702,12 @@ echo "<table id='servermonitor' class='tablesorter' data-sortlist='[[0,0],[3,1]]
 
 	if(!isset($_GET['home_id-mod_id-ip-port']) && !isset($_GET['home_id']))
 	{echo paginationPages($homes_count[0]['total'], $home_page, $home_limit, $uri, 3, 'serverMonitor');}
-/*
-	echo "<div id=translation data-title='". get_lang("upload_map_image") .
-		 "' data-upload_button='". get_lang("upload_image") .
-		 "' data-bad_file='". get_lang("jpg_gif_png_less_than_1mb") .
-		 "' data-upload_failure='". get_lang("check_dev_console") .
-		 "' >put the log file here</div>\n";
-*/
+	require_once 'includes/diagnostics/csrf.php';
+	echo "<div id='translation' style='display:none;' data-title='". htmlspecialchars(get_lang("upload_map_image"), ENT_QUOTES) .
+		 "' data-upload_button='". htmlspecialchars(get_lang("upload_image"), ENT_QUOTES) .
+		 "' data-bad_file='". htmlspecialchars(get_lang("jpg_gif_png_less_than_1mb"), ENT_QUOTES) .
+		 "' data-upload_failure='". htmlspecialchars(get_lang("check_dev_console"), ENT_QUOTES) .
+		 "' data-csrf='". diag_csrf_token() . "'></div>\n";
 //include("log.php");
 ?>
 

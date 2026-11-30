@@ -20,6 +20,9 @@ require_once $panelRoot . '/includes/functions.php';
 require_once $panelRoot . '/includes/helpers.php';
 require_once $panelRoot . '/includes/lib_remote.php';
 require_once __DIR__ . '/includes/status_history_lib.php';
+require_once $panelRoot . '/includes/game_param_options.php';
+require_once $panelRoot . '/modules/billing/includes/allocation_measured.php';
+require_once $panelRoot . '/modules/config_games/configuration_sync.php';
 
 $prefix = isset($table_prefix) ? (string)$table_prefix : '';
 $db = new mysqli($db_host, $db_user, $db_pass, $db_name, isset($db_port) ? (int)$db_port : 3306);
@@ -120,8 +123,11 @@ function sh_last_sample(mysqli $db, $prefix, $sid)
 function sh_poll_server(mysqli $db, $prefix, array $server, $now)
 {
 	$sid = (int)$server['remote_server_id'];
+	$parsed = null;
 	try {
-		$remote = new RemoteLibrary($server['agent_ip'], $server['agent_port'], $server['encryption_key'], 5);
+		// 20 s, not 5: building the sample takes about 9 s on the Windows agent (game3). With 5 s the reply was cut off and a machine
+		// that was up was stored as DOWN. A really dead agent costs the loop up to 20 s per turn, which is fine for round robin.
+		$remote = new RemoteLibrary($server['agent_ip'], $server['agent_port'], $server['encryption_key'], 20);
 		$reply = $remote->status_sample();
 	} catch (Throwable $e) {
 		$reply = null;
@@ -142,6 +148,192 @@ function sh_poll_server(mysqli $db, $prefix, array $server, $now)
 	}
 	$row['remote_server_id'] = $sid;
 	sh_insert_row($db, $prefix . 'status_sample', $row);
+	if ($parsed !== null) {
+		sh_store_snapshot($db, $prefix, $server, $row);
+		gu_store_samples($db, $prefix, $sid, $parsed, $now);
+		gpo_learn_running($db, $prefix, $parsed, $now);
+		sh_check_restrictions($db, $prefix, $sid);
+	}
+}
+
+/**
+ * Looks for resource restrictions on this agent now that its report is stored (see billing/includes/allocation_alerts.php).
+ * A failure here is logged and ignored: the poller must keep polling.
+ */
+function sh_check_restrictions(mysqli $db, $prefix, $sid)
+{
+	try {
+		require_once dirname(__DIR__) . '/billing/includes/allocation_alerts.php';
+		allocation_recheck($db, $prefix, $sid);
+	} catch (Throwable $e) {
+		sh_log('restriction check failed: ' . $e->getMessage());
+	}
+}
+
+/**
+ * Remembers the combo values (map, gamemode, ...) that RUNNING servers on this agent were started
+ * with when their game XML does not list them, so the dropdown offers them from now on.
+ * A server that is RUNNING started with its saved values, which is the proof that a value works.
+ */
+function gpo_learn_running(mysqli $db, $prefix, array $parsed, $now)
+{
+	$running = array();
+	foreach ($parsed['homes'] as $home) {
+		if ($home['state'] === 'RUNNING') {
+			$running[] = (int)$home['home_id'];
+		}
+	}
+	if (count($running) === 0) {
+		return;
+	}
+	$res = $db->query('SELECT h.`home_id`, h.`home_cfg_id`, h.`last_param`, c.`home_cfg_file` FROM `' . $prefix . 'server_homes` h '
+		. 'JOIN `' . $prefix . 'config_homes` c ON c.`home_cfg_id` = h.`home_cfg_id` WHERE h.`home_id` IN (' . implode(',', $running) . ')');
+	while ($res && ($row = $res->fetch_assoc())) {
+		$combo = gpo_combo_params($row['home_cfg_file']);
+		$lastParam = json_decode((string)$row['last_param'], true);
+		if (count($combo) === 0 || !is_array($lastParam)) {
+			continue;
+		}
+		foreach (gpo_new_values($combo, $lastParam) as $pair) {
+			$stmt = $db->prepare('INSERT IGNORE INTO `' . $prefix . 'game_param_options` (`home_cfg_id`, `param_key`, `value`, `learned_at`, `home_id`) VALUES (?, ?, ?, ?, ?)');
+			if (!$stmt) {
+				continue;
+			}
+			$cfg = (int)$row['home_cfg_id'];
+			$homeId = (int)$row['home_id'];
+			$stmt->bind_param('issii', $cfg, $pair[0], $pair[1], $now, $homeId);
+			$stmt->execute();
+			$stmt->close();
+		}
+	}
+}
+
+/** game_key of every game server on one agent, by home id. */
+function gu_game_keys(mysqli $db, $prefix, $sid)
+{
+	$out = array();
+	$stmt = $db->prepare('SELECT h.`home_id`, c.`game_key` FROM `' . $prefix . 'server_homes` h JOIN `' . $prefix . 'config_homes` c ON c.`home_cfg_id` = h.`home_cfg_id` WHERE h.`remote_server_id` = ?');
+	if (!$stmt) {
+		return $out;
+	}
+	$stmt->bind_param('i', $sid);
+	$stmt->execute();
+	$res = $stmt->get_result();
+	while ($res && ($row = $res->fetch_assoc())) {
+		$out[(int)$row['home_id']] = $row['game_key'];
+	}
+	$stmt->close();
+	return $out;
+}
+
+/** The agent's single-core score (agent_cpu_score.cpu_s), or null when it has not been measured. */
+function gu_cpu_score(mysqli $db, $prefix, $sid)
+{
+	$stmt = $db->prepare('SELECT `cpu_s` FROM `' . $prefix . 'agent_cpu_score` WHERE `remote_server_id` = ?');
+	if (!$stmt) {
+		return null;
+	}
+	$stmt->bind_param('i', $sid);
+	$stmt->execute();
+	$stmt->bind_result($cpu_s);
+	$found = $stmt->fetch();
+	$stmt->close();
+	return $found && $cpu_s !== null ? (float)$cpu_s : null;
+}
+
+/** Players online now, per home id, from the last game query. A home with no fresh answer is left out (unknown, not zero). */
+function gu_players_by_home(mysqli $db, $prefix, $sid, $now)
+{
+	require_once dirname(__DIR__, 2) . '/includes/resource_model.php';
+	$out = array();
+	$stmt = $db->prepare('SELECT p.`home_id`, c.`date_timestamp`, c.`server_status_cache` FROM `' . $prefix . 'server_homes` h'
+		. ' JOIN `' . $prefix . 'home_ip_ports` p ON p.`home_id` = h.`home_id`'
+		. ' JOIN `' . $prefix . 'status_cache` c ON c.`ip_id` = p.`ip_id` AND c.`port` = p.`port`'
+		. ' WHERE h.`remote_server_id` = ?');
+	if (!$stmt) {
+		return $out;
+	}
+	$stmt->bind_param('i', $sid);
+	$stmt->execute();
+	$res = $stmt->get_result();
+	while ($res && ($row = $res->fetch_assoc())) {
+		$count = resource_players($row, (int)$now);
+		if ($count !== null) {
+			$out[(int)$row['home_id']] = $count;
+		}
+	}
+	$stmt->close();
+	return $out;
+}
+
+/** Stores one game_sample row per game server and container in the agent's reply. */
+function gu_store_samples(mysqli $db, $prefix, $sid, array $parsed, $now)
+{
+	$players = gu_players_by_home($db, $prefix, $sid, $now);
+	foreach (gu_build_rows($parsed, $sid, $now, gu_game_keys($db, $prefix, $sid), gu_cpu_score($db, $prefix, $sid)) as $row) {
+		$row['players'] = isset($players[$row['home_id']]) ? $players[$row['home_id']] : null;
+		sh_insert_row($db, $prefix . 'game_sample', $row);
+	}
+}
+
+/** Rows in [from, to) grouped by series (one game server or container on one agent). */
+function gu_series_between(mysqli $db, $table, $timeColumn, $from, $to)
+{
+	$out = array();
+	$stmt = $db->prepare('SELECT * FROM `' . $table . '` WHERE `' . $timeColumn . '` >= ? AND `' . $timeColumn . '` < ?');
+	$stmt->bind_param('ii', $from, $to);
+	$stmt->execute();
+	$res = $stmt->get_result();
+	while ($res && ($row = $res->fetch_assoc())) {
+		$out[gu_series_key($row)][] = $row;
+	}
+	$stmt->close();
+	return $out;
+}
+
+/** Rolls every finished clock hour of game samples since the last game hour row (at most 24 per loop). */
+function gu_rollup_hours_pending(mysqli $db, $prefix, $now)
+{
+	$last = sh_scalar($db, 'SELECT MAX(`bucket_start`) FROM `' . $prefix . 'game_hour`');
+	if ($last !== null) {
+		$from = (int)$last + 3600;
+	} else {
+		$first = sh_scalar($db, 'SELECT MIN(`sampled_at`) FROM `' . $prefix . 'game_sample`');
+		if ($first === null) {
+			return;
+		}
+		$from = sh_hour_start($first);
+	}
+	$lastComplete = sh_hour_start($now) - 3600;
+	$count = 0;
+	for ($h = $from; $h <= $lastComplete && $count < 24; $h += 3600, $count++) {
+		foreach (gu_series_between($db, $prefix . 'game_sample', 'sampled_at', $h, $h + 3600) as $samples) {
+			sh_insert_row($db, $prefix . 'game_hour', gu_rollup_samples($samples, $h), true);
+		}
+		measured_roll_up_hour($db, $prefix, $h);
+	}
+}
+
+/** Rolls every finished local day of game hours since the last game day row (at most 3 per loop). */
+function gu_rollup_days_pending(mysqli $db, $prefix, $timezone, $now)
+{
+	$last = sh_scalar($db, 'SELECT MAX(`bucket_start`) FROM `' . $prefix . 'game_day`');
+	if ($last !== null) {
+		$from = sh_next_day_start((int)$last, $timezone);
+	} else {
+		$first = sh_scalar($db, 'SELECT MIN(`bucket_start`) FROM `' . $prefix . 'game_hour`');
+		if ($first === null) {
+			return;
+		}
+		$from = sh_day_start($first, $timezone);
+	}
+	$today = sh_day_start($now, $timezone);
+	$count = 0;
+	for ($d = $from; $d < $today && $count < 3; $d = sh_next_day_start($d, $timezone), $count++) {
+		foreach (gu_series_between($db, $prefix . 'game_hour', 'bucket_start', $d, sh_next_day_start($d, $timezone)) as $hours) {
+			sh_insert_row($db, $prefix . 'game_day', gu_rollup_hours($hours, $d), true);
+		}
+	}
 }
 
 /** Samples in [from, to) grouped by server id. */
@@ -225,6 +417,9 @@ function sh_prune(mysqli $db, $prefix, array $settings, $now)
 	$db->query('DELETE FROM `' . $prefix . 'status_sample` WHERE `sampled_at` < ' . ((int)$now - $settings['raw_hours'] * 3600));
 	$db->query('DELETE FROM `' . $prefix . 'status_hour` WHERE `bucket_start` < ' . ((int)$now - $settings['hourly_days'] * 86400));
 	$db->query('DELETE FROM `' . $prefix . 'status_day` WHERE `bucket_start` < ' . ((int)$now - $settings['daily_days'] * 86400));
+	$db->query('DELETE FROM `' . $prefix . 'game_sample` WHERE `sampled_at` < ' . ((int)$now - $settings['raw_hours'] * 3600));
+	$db->query('DELETE FROM `' . $prefix . 'game_hour` WHERE `bucket_start` < ' . ((int)$now - $settings['hourly_days'] * 86400));
+	$db->query('DELETE FROM `' . $prefix . 'game_day` WHERE `bucket_start` < ' . ((int)$now - $settings['daily_days'] * 86400));
 }
 
 sh_log('status poller started');
@@ -232,6 +427,7 @@ $next = 0;
 $lastPrune = 0;
 while (true) {
 	$now = time();
+	configuration_recheck($db, $prefix); // Panel-level, five-minute cache; failures never stop polling.
 	$raw = sh_read_settings($db, $prefix);
 	$settings = sh_settings_from_rows($raw);
 	if ((int)$settings['enabled'] !== 1) {
@@ -249,6 +445,8 @@ while (true) {
 	$timezone = sh_panel_timezone(isset($raw['time_zone']) ? $raw['time_zone'] : '');
 	sh_rollup_hours_pending($db, $prefix, $now);
 	sh_rollup_days_pending($db, $prefix, $timezone, $now);
+	gu_rollup_hours_pending($db, $prefix, $now);
+	gu_rollup_days_pending($db, $prefix, $timezone, $now);
 	if ($now - $lastPrune >= 600) {
 		sh_prune($db, $prefix, $settings, $now);
 		$lastPrune = $now;
