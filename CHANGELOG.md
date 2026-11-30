@@ -2,7 +2,7 @@
 
 Each fixed issue gets an entry under the version that shipped it: a one-line title, then the cause and the fix in plain language, written so a customer can follow it.
 
-## Unreleased
+## 2.37.0 (2026-11-30, includes 2.36.0)
 - **Game images used different folders:** the catalog selector/previews read billing-module images while storefront cards read root images. Both now use `/images/games/`, including orders, documentation and panel fallbacks. Existing filenames are preserved; bundled duplicates are removed safely during updates, custom files/conflicts are retained, and standalone storefront vhost templates include the required alias. A decoding/coverage audit and source records identify remaining artwork gaps.
 - **Configuration drift was invisible until somebody noticed missing games:** XML files were not tracked against successful database imports. Deterministic content/identity checks now run through the existing poller every five minutes and after supported changes. One Yellow warning lists discrepancies, survives being read and moves to history only after successful import/reconciliation. Configurations still require separate administrator-approved commercial offers.
 - **Configuration updates could lose IDs or miss import failures:** reset truncated configuration tables, unescaped names could break SQL, and mod failures were ignored. Imports now use checked prepared writes and per-file transactions, preserve commercial/customer references, repair missing recorded IDs safely and retain failed-import details. Removed files require dependency review or explicit safe retirement; reactivation remains separate from importing.
