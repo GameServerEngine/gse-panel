@@ -72,16 +72,17 @@ storefrontExpect($groups[0]['cities'][0]['reason'] === 'full', 'the first reason
 // --- the machine rule ---
 $now = 1000000;
 $headroom = array('cpu' => 70, 'ram' => 70, 'disk' => 85);
-$fresh = array('install_enabled' => 1, 'snapshot_status' => 'ok', 'last_error' => '', 'collected_at' => $now - 60,
-    'cpu_percent' => '10.00', 'ram_percent' => '50.00', 'disk_percent' => '40.00');
+$fresh = array('install_enabled' => 1, 'sampled_at' => $now - 60, 'is_up' => 1,
+    'cpu_pct' => '10.00', 'ram_pct' => '50.00', 'disk_pct' => '40.00');
 storefrontExpect(storefront_agent_unavailable_reason($fresh, $headroom, $now) === '', 'a healthy machine is available');
 storefrontExpect(storefront_agent_unavailable_reason(array('install_enabled' => 0) + $fresh, $headroom, $now) !== '', 'installs off blocks');
-storefrontExpect(storefront_agent_unavailable_reason(array('ram_percent' => '71.00') + $fresh, $headroom, $now) !== '', 'ram over headroom blocks');
-storefrontExpect(storefront_agent_unavailable_reason(array('ram_percent' => '70.00') + $fresh, $headroom, $now) === '', 'exactly at headroom is allowed');
-storefrontExpect(storefront_agent_unavailable_reason(array('disk_percent' => '90.00') + $fresh, $headroom, $now) !== '', 'disk over headroom blocks');
-storefrontExpect(storefront_agent_unavailable_reason(array('snapshot_status' => 'agent_unreachable', 'last_error' => 'No response from agent.') + $fresh, $headroom, $now) !== '', 'a fresh unreachable snapshot blocks');
-storefrontExpect(storefront_agent_unavailable_reason(array('collected_at' => $now - 999999, 'snapshot_status' => 'agent_unreachable', 'last_error' => 'x', 'ram_percent' => '99') + $fresh, $headroom, $now) !== '', 'old snapshot blocks');
-storefrontExpect(storefront_agent_unavailable_reason(array('collected_at' => 0, 'ram_percent' => '99') + $fresh, $headroom, $now) !== '', 'no snapshot blocks');
-storefrontExpect(storefront_agent_unavailable_reason(array('ram_percent' => null, 'cpu_percent' => '') + $fresh, $headroom, $now) !== '', 'missing percentages block');
+storefrontExpect(storefront_agent_unavailable_reason(array('ram_pct' => '71.00') + $fresh, $headroom, $now) !== '', 'ram over headroom blocks');
+storefrontExpect(storefront_agent_unavailable_reason(array('ram_pct' => '70.00') + $fresh, $headroom, $now) === '', 'exactly at headroom is allowed');
+storefrontExpect(storefront_agent_unavailable_reason(array('disk_pct' => '90.00') + $fresh, $headroom, $now) !== '', 'disk over headroom blocks');
+storefrontExpect(storefront_agent_unavailable_reason(array('is_up' => 0) + $fresh, $headroom, $now) === 'Not answering', 'a fresh sample with is_up=0 is Not answering');
+storefrontExpect(storefront_agent_unavailable_reason(array('sampled_at' => $now - 1801) + $fresh, $headroom, $now) === 'Not reporting', 'a sample older than 30 minutes is Not reporting');
+storefrontExpect(storefront_agent_unavailable_reason(array('sampled_at' => $now - 1700) + $fresh, $headroom, $now) === '', 'a sample under 30 minutes old counts');
+storefrontExpect(storefront_agent_unavailable_reason(array('sampled_at' => 0, 'ram_pct' => '99') + $fresh, $headroom, $now) === 'Not reporting', 'no sample is Not reporting');
+storefrontExpect(storefront_agent_unavailable_reason(array('ram_pct' => null, 'cpu_pct' => '') + $fresh, $headroom, $now) !== '', 'missing percentages block');
 
 echo 'StorefrontLocationTest passed' . PHP_EOL;

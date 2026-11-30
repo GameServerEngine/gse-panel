@@ -9,11 +9,15 @@
  *                (shown red, "Unavailable")
  *   not_sold     the game has no enabled offer in the city (not shown at all)
  *
- * Capacity uses the agents' latest resource snapshot (percent used) against the placement
- * headroom on the Game Catalog page. This machine summary is diagnostic. Public offers also require a current game-specific placement decision.
+ * Capacity uses the newest status_sample of each agent (the status poller writes one every
+ * 10 minutes; placement_estimate.php reads the same table) against the placement headroom on the
+ * Game Catalog page. A machine whose OS the game does not support is blocked as well
+ * (see catalog_os.php). This machine summary is diagnostic. Public offers also require a current
+ * game-specific placement decision.
  */
-if (!defined('STOREFRONT_SNAPSHOT_FRESH_SECONDS')) {
-    define('STOREFRONT_SNAPSHOT_FRESH_SECONDS', 21600);
+// An agent whose newest sample is older than this (30 minutes, three poll rounds) is "Not reporting".
+if (!defined('STOREFRONT_SAMPLE_FRESH_SECONDS')) {
+    define('STOREFRONT_SAMPLE_FRESH_SECONDS', 1800);
 }
 
 if (!function_exists('storefront_place_offer')) {
@@ -26,7 +30,7 @@ if (!function_exists('storefront_place_offer')) {
 if (!function_exists('storefront_agent_unavailable_reason')) {
     /**
      * Why one machine cannot take an order right now, or '' when it can.
-     * $agent keys: install_enabled, snapshot_status, last_error, collected_at, cpu_percent, ram_percent, disk_percent.
+     * $agent keys: install_enabled, sampled_at, is_up, cpu_pct, ram_pct, disk_pct (newest status_sample).
      * $headroom keys: cpu, ram, disk (the most percent that may be in use).
      */
     function storefront_agent_unavailable_reason(array $agent, array $headroom, int $now): string
@@ -34,19 +38,17 @@ if (!function_exists('storefront_agent_unavailable_reason')) {
         if ((int)($agent['install_enabled'] ?? 1) !== 1) {
             return 'Installs are turned off on this machine';
         }
-        $collected = (int)($agent['collected_at'] ?? 0);
-        if ($collected <= 0 || ($now - $collected) > STOREFRONT_SNAPSHOT_FRESH_SECONDS || $collected > $now) {
-            return 'Missing or stale snapshot';
+        $sampled = (int)($agent['sampled_at'] ?? 0);
+        if ($sampled <= 0 || ($now - $sampled) > STOREFRONT_SAMPLE_FRESH_SECONDS) {
+            return 'Not reporting';
         }
-        $status = (string)($agent['snapshot_status'] ?? '');
-        $error = trim((string)($agent['last_error'] ?? ''));
-        if ($error !== '' || ($status !== '' && $status !== 'ok')) {
-            return 'The machine is not responding';
+        if ((int)($agent['is_up'] ?? 0) !== 1) {
+            return 'Not answering';
         }
-        foreach (array('cpu_percent' => 'cpu', 'ram_percent' => 'ram', 'disk_percent' => 'disk') as $field => $key) {
+        foreach (array('cpu_pct' => 'cpu', 'ram_pct' => 'ram', 'disk_pct' => 'disk') as $field => $key) {
             $used = $agent[$field] ?? null;
             if ($used === null || $used === '' || !is_numeric($used)) {
-                return 'Incomplete machine snapshot';
+                return 'Incomplete machine reading';
             }
             $limit = (float)($headroom[$key] ?? 100);
             if ((float)$used > $limit) {
@@ -94,13 +96,14 @@ if (!function_exists('storefront_agent_unavailable_reasons')) {
         }
         $now = $now === null ? time() : $now;
         $headroom = storefront_load_headroom($db, $prefix);
-        $reasons = array_fill_keys($ids, 'Missing machine snapshot');
+        $reasons = array_fill_keys($ids, 'Not reporting');
         try {
             $res = $db->query(
-                "SELECT rs.remote_server_id, rs.install_enabled, s.status AS snapshot_status, s.last_error, s.collected_at,
-                        s.cpu_percent, s.ram_percent, s.disk_percent
+                "SELECT rs.remote_server_id, rs.install_enabled, s.sampled_at, s.is_up, s.cpu_pct, s.ram_pct, s.disk_pct
                  FROM `{$prefix}remote_servers` rs
-                 LEFT JOIN `{$prefix}agent_resource_snapshots` s ON s.remote_server_id = rs.remote_server_id
+                 LEFT JOIN `{$prefix}status_sample` s ON s.remote_server_id = rs.remote_server_id
+                      AND s.sampled_at = (SELECT MAX(n.sampled_at) FROM `{$prefix}status_sample` n
+                                          WHERE n.remote_server_id = rs.remote_server_id)
                  WHERE rs.remote_server_id IN (" . implode(',', $ids) . ')'
             );
             while ($res && ($row = $res->fetch_assoc())) {
@@ -111,7 +114,7 @@ if (!function_exists('storefront_agent_unavailable_reasons')) {
                 }
             }
         } catch (Throwable $e) {
-            return array_fill_keys($ids, 'Snapshot lookup unavailable');
+            return array_fill_keys($ids, 'Status lookup unavailable');
         }
         return $reasons;
     }
