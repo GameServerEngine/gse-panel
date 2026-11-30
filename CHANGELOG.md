@@ -3,6 +3,7 @@
 Each fixed issue gets an entry under the version that shipped it: a one-line title, then the cause and the fix in plain language, written so a customer can follow it.
 
 ## Unreleased
+- **Storefront game cards and order page looked plain:** cards were flat white on a near-white page. The page now has a soft gradient, cards have rounded corners and a shadow, serverlist cards lift on hover, the price is a highlighted chip, "Configure Server" uses the primary button, and the order page picture and form are two separate cards with a fixed picture shape (css/header.css, serverlist.php, order.php; unused .gsw-catalog-action rules removed).
 - **Order page slots and months looked different, and long orders had no discount:** slots was a bare number box and months a slider. Slots is now a dropdown (minimum, common steps, maximum) kept in step with a number box, months is a 1, 3, 6, 12 toggle, and a percent discount per 3, 6 and 12 months (Order Options admin page, new billing_config columns, migration 0025) shows on the toggle, in the estimate and in the invoice price the server works out itself.
 - **Notifications page was awkward and subjects began with a colour word:** rows had a pointless dot column, text-link actions and subjects like "Yellow: ...". Rows now have checkboxes with a check-all box, "Mark read" and "Delete marked" buttons (POST with the page's session token, only the user's own ids), real per-row buttons, a small level badge, and allocation notices no longer put the level word in the subject (old ones are stripped when shown).
 

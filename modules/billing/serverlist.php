@@ -118,11 +118,11 @@ if ($db instanceof mysqli) {
           <?php if ($excerpt !== ''): ?><p><?php echo billing_serverlist_e($excerpt); ?></p><?php endif; ?>
           <div class="gsw-catalog-meta" aria-label="Server details">
             <?php if ($slots !== ''): ?><span><?php echo billing_serverlist_e($slots); ?></span><?php endif; ?>
-            <span><?php echo billing_serverlist_e($priceLabel); ?></span>
+            <span class="gsw-chip-price"><?php echo billing_serverlist_e($priceLabel); ?></span>
           </div>
           <?php if ($availableCfg === null): ?><span class="muted">Unavailable</span><?php endif; ?>
           <div class="gsw-card-actions">
-            <a href="<?php echo billing_serverlist_e(billing_url('order.php?home_cfg_id=' . urlencode((string)($availableCfg ?? $row['home_cfg_id'])))); ?>" class="gsw-catalog-action">Configure Server</a>
+            <a href="<?php echo billing_serverlist_e(billing_url('order.php?home_cfg_id=' . urlencode((string)($availableCfg ?? $row['home_cfg_id'])))); ?>" class="gsw-btn">Configure Server</a>
           </div>
         </article>
       <?php endforeach; ?>

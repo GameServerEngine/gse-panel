@@ -10,12 +10,12 @@
         /* Order-only rules. Page, button, form and panel styles come from css/header.css. */
         .order-layout { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
         .order-media { flex: 0 1 310px; max-width: 100%; }
-        .order-media img { width: 100%; max-width: 280px; height: auto; border-radius: var(--radius); display: block; }
+        .order-media img { width: 100%; height: auto; aspect-ratio: 460 / 215; object-fit: contain; background: #0b0f14; border-radius: var(--radius); display: block; }
         .order-media-title { margin: 10px 0 6px; text-align: center; }
         .order-media-desc { color: var(--muted); max-width: 100%; word-break: break-word; }
-        .order-form-card { flex: 1 1 500px; max-width: 100%; background: var(--page); }
+        .order-form-card { flex: 1 1 500px; max-width: 100%; }
         .order-form-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-        .order-form-table td { padding: 8px 6px; vertical-align: top; }
+        .order-form-table td { padding: 8px 6px; vertical-align: middle; }
         .order-form-table td:first-child { width: 34%; font-weight: 650; }
         .order-form-table input[type="text"],
         .order-form-table input[type="number"],
@@ -40,8 +40,7 @@
         .offer-pricing-fields.offer-pricing-active { display: block; }
         @media (max-width: 768px) {
             .order-layout { gap: 12px; }
-            .order-media { flex: 1 1 100%; display: flex; flex-direction: column; align-items: center; }
-            .order-media img { max-width: min(100%, 260px); }
+            .order-media { flex: 1 1 100%; }
             .order-form-card { flex: 1 1 100%; padding: 10px; }
             .order-form-table,
             .order-form-table tbody,
