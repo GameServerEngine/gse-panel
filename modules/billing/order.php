@@ -27,8 +27,11 @@
         .content-picker summary { cursor: pointer; font-weight: 600; }
         .content-list { margin: 8px 0 0; padding-left: 18px; }
         .content-list li { margin-bottom: 6px; }
-        .slidecontainer { max-width: 100%; }
-        .slidecontainer .slider { width: 100%; }
+        .order-pick { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+        .order-pick select, .order-form-table .order-pick input[type="number"] { width: auto; min-width: 90px; }
+        .order-toggle { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+        .order-toggle button { min-height: 40px; padding: 0 14px; border: 1px solid var(--line, #444); border-radius: var(--radius); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+        .order-toggle button.active { background: var(--orange-strong); border-color: var(--orange-strong); color: #101215; font-weight: 850; }
         .order-pricing { line-height: 1.5; word-break: break-word; }
         .order-actions { display: flex; gap: 10px; flex-wrap: wrap; }
         .order-back-form { margin: 0; }
@@ -143,6 +146,18 @@ $cities = storefront_load_cities($db, $table_prefix);
 $minimums = array_filter(array_map(fn($o) => storefront_min_slots($db, $table_prefix, $o), $offers));
 $minSlots = $minimums ? min($minimums) : 1;
 $maxSlots = max(array_column($offers, 'slot_max_qty'));
+require_once __DIR__ . '/includes/order_options.php';
+$periodDiscounts = order_period_discounts($db, $table_prefix);
+// Slot dropdown: the smallest slot count, common steps inside the range, and the largest. Any value can still be typed.
+$slotChoices = array($minSlots);
+foreach (array(8, 10, 12, 16, 20, 24, 32, 40, 50, 64, 100) as $step) {
+    if ($step > $minSlots && $step < $maxSlots) {
+        $slotChoices[] = $step;
+    }
+}
+if ($maxSlots > $minSlots) {
+    $slotChoices[] = $maxSlots;
+}
 $quote = storefront_quote($db, $table_prefix, $offers, $minSlots, $cities);
 ?>
 <div class="order-shell">
@@ -238,9 +253,24 @@ foreach (storefront_build_location_groups($offers, $cities) as $group): ?>
 <tr>
   <td align="right"><b>Configure</b></td>
   <td align="left">
-     <label>Player slots <input type="number" name="slots" min="<?php echo $minSlots; ?>" max="<?php echo $maxSlots; ?>" value="<?php echo $minSlots; ?>" required></label>
-     <center><b>Months</b></center>
-     <input type="range" name="qty" min="1" max="24" value="1" class="slider" id="invoiceRange">
+     <div class="order-pick">
+       <b>Player slots</b>
+       <select id="slotChoice" aria-label="Player slots">
+<?php foreach ($slotChoices as $choice): ?>
+         <option value="<?php echo $choice; ?>"><?php echo $choice; ?></option>
+<?php endforeach; ?>
+       </select>
+       <input type="number" name="slots" min="<?php echo $minSlots; ?>" max="<?php echo $maxSlots; ?>" value="<?php echo $minSlots; ?>" required aria-label="Type a number of slots">
+     </div>
+     <div class="order-pick">
+       <b>Months</b>
+       <input type="hidden" name="qty" value="1">
+       <div class="order-toggle" id="monthToggle">
+<?php foreach (array(1, 3, 6, 12) as $m): ?>
+         <button type="button" data-months="<?php echo $m; ?>"<?php echo $m === 1 ? ' class="active"' : ''; ?>><?php echo $m; ?> <?php echo $m === 1 ? 'month' : 'months'; ?><?php echo !empty($periodDiscounts[$m]) ? ' -' . (int)$periodDiscounts[$m] . '%' : ''; ?></button>
+<?php endforeach; ?>
+       </div>
+     </div>
 
 <p class="order-pricing" id="orderPricingSummary">Duration: <span id="invoiceDuration">1 month</span><br>
 <span id="totalPrice">Calculating price…</span></p>
@@ -283,7 +313,7 @@ if ($orderOptions):
 </div>
 </div>
 <script src="configuration.js"></script>
-<script>initConfiguration(document.getElementById('configuration'), <?php echo json_encode($quote, JSON_HEX_TAG); ?>);</script>
+<script>initConfiguration(document.getElementById('configuration'), <?php echo json_encode($quote, JSON_HEX_TAG); ?>, <?php echo json_encode($periodDiscounts); ?>);</script>
 <?php
 billing_maybe_close_db($db);
 ?>

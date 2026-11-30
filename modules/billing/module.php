@@ -25,7 +25,7 @@
 // Module general information
 $module_title = "billing";
 $module_version = "3.9";
-$db_version = 18;
+$db_version = 19;
 $module_required = TRUE;
 // Module description
 $module_description = "Billing storefront / provisioning integration.";
@@ -806,5 +806,12 @@ $install_queries[17] = array(
 // The statements live in includes/order_options.php because the Order Options page runs the same ones.
 require_once __DIR__ . '/includes/order_options.php';
 $install_queries[18] = order_options_install_sql(DB_PREFIX);
+
+// db_version 19 - percent discount for ordering 3, 6 or 12 months at once (Order Options page).
+$install_queries[19] = array(
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXbilling_config', 'discount_3m_pct', 'TINYINT NOT NULL DEFAULT 0'); },
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXbilling_config', 'discount_6m_pct', 'TINYINT NOT NULL DEFAULT 0'); },
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXbilling_config', 'discount_12m_pct', 'TINYINT NOT NULL DEFAULT 0'); }
+);
 
 ?>

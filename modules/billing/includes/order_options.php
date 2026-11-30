@@ -125,3 +125,34 @@ function order_options_save_invoice(mysqli $db, string $prefix, int $invoiceId, 
     }
     $stmt->close();
 }
+
+// Discount percent for ordering 3, 6 or 12 months at once. Stored on the global billing_config row
+// (game_key '__global__'), edited on the Order Options admin page. 0 means no discount.
+const ORDER_DISCOUNT_MONTHS = array(3, 6, 12);
+
+function order_period_discounts(mysqli $db, string $prefix): array
+{
+    $discounts = array(3 => 0, 6 => 0, 12 => 0);
+    try {
+        $res = $db->query("SELECT * FROM `{$prefix}billing_config` WHERE game_key = '__global__' ORDER BY config_id ASC LIMIT 1");
+        $row = $res ? $res->fetch_assoc() : null;
+    } catch (Throwable $e) {
+        $row = null;
+    }
+    foreach (ORDER_DISCOUNT_MONTHS as $months) {
+        $discounts[$months] = max(0, min(90, (int)($row['discount_' . $months . 'm_pct'] ?? 0)));
+    }
+    return $discounts;
+}
+
+// The discount for a number of months: the biggest tier that the months reach (4 months gets the 3 month discount).
+function order_period_discount_pct(array $discounts, int $months): int
+{
+    $pct = 0;
+    foreach (ORDER_DISCOUNT_MONTHS as $tier) {
+        if ($months >= $tier) {
+            $pct = (int)($discounts[$tier] ?? 0);
+        }
+    }
+    return $pct;
+}
