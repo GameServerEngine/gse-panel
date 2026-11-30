@@ -1908,7 +1908,8 @@ INSERT INTO `DB_PREFIXschema_migrations` (`migration_id`, `applied_at`) VALUES (
 ('0019_agent_deploy_job','2000-01-01 00:00:00'),
 ('0020_agent_deploy_drop_jump','2000-01-01 00:00:00'),
 ('0021_allocation_limits_requirements','2000-01-01 00:00:00'),
-('0022_allocation_alerts','2000-01-01 00:00:00');
+('0022_allocation_alerts','2000-01-01 00:00:00'),
+('0023_measured_requirements','2000-01-01 00:00:00');
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE `DB_PREFIXserver_content_install_history` (
