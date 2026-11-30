@@ -7,6 +7,7 @@ function storefront_quote(mysqli $db, string $prefix, array $offers, int $slots,
 {
     $prices = [];
     $blocked = [];
+    $pressure = [];
     foreach ($offers as $o) {
         $id = (int)$o['offer_id'];
         $osReason = catalog_offer_os_reason($o);
@@ -25,11 +26,12 @@ function storefront_quote(mysqli $db, string $prefix, array $offers, int $slots,
             continue;
         }
         $prices[$id] = ['monthly'=>$price['unit_price'], 'tier'=>$tierKey, 'host'=>(int)$o['remote_server_id']];
-        $reason = placement_evaluate($db, $prefix, $id, $slots);
-        if ($reason !== '') $blocked[$id] = $reason;
+        $decision = placement_decision($db, $prefix, $id, $slots);
+        if ($decision['reason'] !== '') $blocked[$id] = $decision['reason'];
+        else $pressure[$id] = (float)($decision['pressure'] ?? 0);
     }
     $locations = [];
-    foreach (storefront_build_location_groups($offers, $cities, $blocked) as $group) {
+    foreach (storefront_build_location_groups($offers, $cities, $blocked, $pressure) as $group) {
         foreach ($group['cities'] as $city) {
             $locations[$city['location_id']] = (int)($city['offer']['offer_id'] ?? 0);
         }

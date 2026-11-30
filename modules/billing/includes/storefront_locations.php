@@ -19,9 +19,23 @@
 require_once __DIR__ . '/placement_estimate.php';
 
 if (!function_exists('storefront_place_offer')) {
-    function storefront_place_offer(array $cityOffers)
+    /**
+     * Picks the machine for a customer inside one city: the offer with the lowest pressure ($pressure is offer id => number,
+     * see placement_allocation_decide()). Equal pressure, or no pressure known, goes to the lowest offer id.
+     */
+    function storefront_place_offer(array $cityOffers, array $pressure = array())
     {
-        return $cityOffers ? array_values($cityOffers)[0] : null;
+        $best = null;
+        foreach ($cityOffers as $offer) {
+            $id = (int)$offer['offer_id'];
+            $score = (float)($pressure[$id] ?? 0);
+            $bestId = $best === null ? 0 : (int)$best['offer_id'];
+            $bestScore = (float)($pressure[$bestId] ?? 0);
+            if ($best === null || $score < $bestScore || ($score == $bestScore && $id < $bestId)) {
+                $best = $offer;
+            }
+        }
+        return $best;
     }
 }
 
@@ -123,7 +137,7 @@ if (!function_exists('storefront_blocked_offers')) {
 
 if (!function_exists('storefront_location_state')) {
     /** State of one city for one game. Returns array(state, offer, reason). */
-    function storefront_location_state(array $cityOffers, bool $cityEnabled, array $blocked): array
+    function storefront_location_state(array $cityOffers, bool $cityEnabled, array $blocked, array $pressure = array()): array
     {
         if (!$cityOffers) {
             return array('state' => 'not_sold', 'offer' => null, 'reason' => '');
@@ -143,7 +157,7 @@ if (!function_exists('storefront_location_state')) {
                 $open[] = $offer;
             }
         }
-        $placed = storefront_place_offer($open);
+        $placed = storefront_place_offer($open, $pressure);
         if ($placed === null) {
             return array('state' => 'no_capacity', 'offer' => null, 'reason' => $reason);
         }
@@ -154,10 +168,10 @@ if (!function_exists('storefront_location_state')) {
 if (!function_exists('storefront_build_location_groups')) {
     /**
      * $cities rows: location_id, name, region_name and optionally enabled and region_enabled.
-     * $blocked is offer id => reason (see storefront_blocked_offers()).
+     * $blocked is offer id => reason (see storefront_blocked_offers()); $pressure is offer id => pressure and picks the machine.
      * Each entry: location_id, name, offer (or null), state, reason.
      */
-    function storefront_build_location_groups(array $offers, array $cities, array $blocked = array())
+    function storefront_build_location_groups(array $offers, array $cities, array $blocked = array(), array $pressure = array())
     {
         $cityIds = array();
         foreach ($cities as $city) {
@@ -181,7 +195,7 @@ if (!function_exists('storefront_build_location_groups')) {
             $region = trim((string)($city['region_name'] ?? '')) !== '' ? (string)$city['region_name'] : 'Other';
             $cityOn = !isset($city['enabled']) || (int)$city['enabled'] === 1;
             $regionOn = !isset($city['region_enabled']) || $city['region_enabled'] === null || (int)$city['region_enabled'] === 1;
-            $state = storefront_location_state($offersByCity[$cid] ?? array(), $cityOn && $regionOn, $blocked);
+            $state = storefront_location_state($offersByCity[$cid] ?? array(), $cityOn && $regionOn, $blocked, $pressure);
             $groups[$region]['region'] = $region;
             $groups[$region]['cities'][] = array(
                 'location_id' => $cid,
@@ -192,7 +206,7 @@ if (!function_exists('storefront_build_location_groups')) {
             );
         }
         if (!empty($unassigned)) {
-            $state = storefront_location_state($unassigned, true, $blocked);
+            $state = storefront_location_state($unassigned, true, $blocked, $pressure);
             $groups['Other servers']['region'] = 'Other servers';
             $groups['Other servers']['cities'][] = array(
                 'location_id' => 0,

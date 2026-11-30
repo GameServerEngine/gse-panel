@@ -215,14 +215,15 @@ if (!function_exists('placement_allocation_decide')) {
      * THE decision. $sample is the machine's latest status sample (sampled_at, is_up, cores, cpu_pct, mem_total_b,
      * mem_used_b, disk_total_b, disk_used_b) or null. $demand comes from placement_effective_demand(), $held is what other
      * reserved orders on the machine need (ram_bytes, disk_bytes, cpu_cores), $limits is cpu/ram/disk percent
-     * (plus 'sources', see placement_resolve_limits()).
+     * (plus 'sources', see placement_resolve_limits()). $committed is the extra
+     * commitment of existing customer servers (placement_customer_commitments()), or null for none.
      *
      * Returns: allowed, reason_codes, reasons (human text), reason (the first one, '' when allowed), failures
-     * (one per failed resource: resource, code, text), totals, current, reserved, committed, requested, projected_pct,
+     * (one per failed resource: resource, code, text), totals, current, reserved, committed, requested, projected_pct, pressure,
      * limits, limit_sources, requirement_source, requirement_sources, sampled_at, confidence
      * (fresh, stale, none or incomplete).
      */
-    function placement_allocation_decide(?array $sample, array $demand, array $held, array $limits, int $now): array
+    function placement_allocation_decide(?array $sample, array $demand, array $held, array $limits, int $now, ?array $committed = null): array
     {
         $num = function ($v) { return ($v !== null && $v !== '' && is_numeric($v)) ? (float)$v : null; };
         $decision = array(
@@ -231,7 +232,9 @@ if (!function_exists('placement_allocation_decide')) {
             'current' => array('cpu_pct' => null, 'ram_bytes' => null, 'disk_bytes' => null),
             'reserved' => array('ram_bytes' => (float)($held['ram_bytes'] ?? 0), 'disk_bytes' => (float)($held['disk_bytes'] ?? 0),
                 'cpu_cores' => (float)($held['cpu_cores'] ?? 0)),
-            'committed' => array('ram_bytes' => 0, 'disk_bytes' => 0, 'cpu_cores' => 0), // existing customers: phase 6
+            'committed' => array('ram_bytes' => (float)($committed['ram_bytes'] ?? 0), 'disk_bytes' => (float)($committed['disk_bytes'] ?? 0),
+                'cpu_cores' => (float)($committed['cpu_cores'] ?? 0)), // existing customers, see placement_customer_commitments()
+            'pressure' => null,
             'requested' => array('ram_bytes' => (float)($demand['ram_bytes'] ?? 0), 'disk_bytes' => (float)($demand['disk_bytes'] ?? 0),
                 'staging_bytes' => (float)($demand['staging_bytes'] ?? 0), 'cpu_cores' => (float)($demand['cpu_cores'] ?? 0)),
             'projected_pct' => array('cpu' => null, 'ram' => null, 'disk' => null),
@@ -248,6 +251,13 @@ if (!function_exists('placement_allocation_decide')) {
             $decision['reasons'][] = $text;
         };
         $finish = function () use (&$decision) {
+            // Pressure: how close the busiest resource gets to its allowance (1.0 = exactly at the allowance).
+            foreach (array('cpu', 'ram', 'disk') as $name) {
+                $projected = $decision['projected_pct'][$name];
+                if ($projected !== null && $decision['limits'][$name] > 0) {
+                    $decision['pressure'] = max((float)$decision['pressure'], round($projected / $decision['limits'][$name], 4));
+                }
+            }
             $decision['allowed'] = !$decision['failures'];
             $decision['reason'] = $decision['reasons'][0] ?? '';
             return $decision;
@@ -277,7 +287,7 @@ if (!function_exists('placement_allocation_decide')) {
             $decision['confidence'] = 'incomplete';
             $fail('ram', 'ram_unknown', 'the machine did not report its RAM');
         } else {
-            $after = $used + $decision['reserved']['ram_bytes'] + $decision['requested']['ram_bytes'];
+            $after = $used + $decision['reserved']['ram_bytes'] + $decision['committed']['ram_bytes'] + $decision['requested']['ram_bytes'];
             $decision['totals']['ram_bytes'] = $total;
             $decision['current']['ram_bytes'] = $used;
             $decision['projected_pct']['ram'] = round(100 * $after / $total, 1);
@@ -292,7 +302,7 @@ if (!function_exists('placement_allocation_decide')) {
             $decision['confidence'] = 'incomplete';
             $fail('disk', 'disk_unknown', 'the machine did not report its disk size');
         } else {
-            $installed = $used + $decision['reserved']['disk_bytes'] + $decision['requested']['disk_bytes'];
+            $installed = $used + $decision['reserved']['disk_bytes'] + $decision['committed']['disk_bytes'] + $decision['requested']['disk_bytes'];
             $decision['totals']['disk_bytes'] = $total;
             $decision['current']['disk_bytes'] = $used;
             $decision['projected_pct']['disk'] = round(100 * $installed / $total, 1);
@@ -311,12 +321,40 @@ if (!function_exists('placement_allocation_decide')) {
         } else {
             $decision['totals']['cpu_cores'] = $cores;
             $decision['current']['cpu_pct'] = $cpu;
-            $decision['projected_pct']['cpu'] = round($cpu + 100 * ($decision['reserved']['cpu_cores'] + $decision['requested']['cpu_cores']) / $cores, 1);
+            $decision['projected_pct']['cpu'] = round($cpu + 100 * ($decision['reserved']['cpu_cores'] + $decision['committed']['cpu_cores'] + $decision['requested']['cpu_cores']) / $cores, 1);
             if ($decision['projected_pct']['cpu'] > $decision['limits']['cpu']) {
                 $fail('cpu', 'cpu_limit', 'not enough CPU left');
             }
         }
         return $finish();
+    }
+}
+
+if (!function_exists('placement_customer_commitments')) {
+    /**
+     * ACCOUNTING METHOD (see docs/plans/RESOURCE_ALLOCATION_ACCOUNTING.md).
+     * The agent's report already holds everything physically in use now. Customers add two more things, counted once:
+     *  1. A stopped customer server needs its full RAM and CPU when it starts again. Its disk is already in the report.
+     *  2. A running customer server may grow to its slot count: only the part its full need exceeds what it uses now.
+     * Reserved orders that are not installed yet (placement_hold) are counted separately as 'reserved', never here.
+     * $homes: one entry per customer server on the machine: running (bool), ram_bytes and cpu_cores it uses now (reported),
+     * demand (placement_effective_demand() for its game and slots). Returns ram_bytes, cpu_cores and disk_bytes (always 0).
+     */
+    function placement_customer_commitments(array $homes): array
+    {
+        $extra = array('ram_bytes' => 0.0, 'disk_bytes' => 0.0, 'cpu_cores' => 0.0);
+        foreach ($homes as $home) {
+            $needRam = (float)($home['demand']['ram_bytes'] ?? 0);
+            $needCpu = (float)($home['demand']['cpu_cores'] ?? 0);
+            if (empty($home['running'])) {
+                $extra['ram_bytes'] += $needRam;
+                $extra['cpu_cores'] += $needCpu;
+                continue;
+            }
+            $extra['ram_bytes'] += max(0.0, $needRam - (float)($home['ram_bytes'] ?? 0));
+            $extra['cpu_cores'] += max(0.0, $needCpu - (float)($home['cpu_cores'] ?? 0));
+        }
+        return $extra;
     }
 }
 
@@ -454,6 +492,37 @@ if (!function_exists('placement_load_held')) {
     }
 }
 
+if (!function_exists('placement_load_commitments')) {
+    /**
+     * The extra commitment of the customer servers already on the machine (placement_customer_commitments()).
+     * A server whose order still has a live reservation is skipped: the reservation already counts it.
+     */
+    function placement_load_commitments(mysqli $db, string $prefix, int $agentId): array
+    {
+        $fresh = time() - PLACEMENT_SAMPLE_FRESH_SECONDS;
+        $res = $db->query("SELECT h.home_id, h.home_cfg_id, ch.game_key,
+                COALESCE(NULLIF((SELECT MAX(gm.max_players) FROM `{$prefix}game_mods` gm WHERE gm.home_id=h.home_id), 0), NULLIF(h.billing_players, 0), 1) AS slots,
+                gs.state, gs.ram_b, gs.cpu_cores
+            FROM `{$prefix}server_homes` h
+            JOIN `{$prefix}config_homes` ch ON ch.home_cfg_id=h.home_cfg_id
+            LEFT JOIN `{$prefix}game_sample` gs ON gs.id=(SELECT MAX(g2.id) FROM `{$prefix}game_sample` g2
+                WHERE g2.remote_server_id=h.remote_server_id AND g2.home_id=h.home_id AND g2.label='' AND g2.sampled_at >= $fresh)
+            WHERE h.remote_server_id=$agentId AND h.billing_enabled=1 AND h.billing_suspended=0
+              AND h.home_id NOT IN (SELECT bi.home_id FROM `{$prefix}billing_invoices` bi
+                  JOIN `{$prefix}placement_hold` ph ON ph.invoice_id=bi.invoice_id
+                  WHERE bi.home_id > 0 AND ph.expires_at >= UNIX_TIMESTAMP())");
+        $homes = array();
+        while ($res && ($row = $res->fetch_assoc())) {
+            $homes[] = array(
+                'running' => strtoupper((string)$row['state']) === 'RUNNING',
+                'ram_bytes' => $row['ram_b'], 'cpu_cores' => $row['cpu_cores'],
+                'demand' => placement_load_demand($db, $prefix, (int)$row['home_cfg_id'], (string)$row['game_key'], (int)$row['slots']),
+            );
+        }
+        return placement_customer_commitments($homes);
+    }
+}
+
 if (!function_exists('placement_estimate')) {
     /**
      * The database part: gathers the machine's reading, reservations, requirement and allowances, decides, and keeps the
@@ -467,7 +536,8 @@ if (!function_exists('placement_estimate')) {
         list($held, $heldError) = placement_load_held($db, $prefix, $sid, $id, $slots, $invoiceId, $expires > 0);
         $demand = placement_load_demand($db, $prefix, (int)$o['home_cfg_id'], (string)($o['game_key'] ?? ''), $slots);
         $limits = placement_load_limits($db, $prefix, $sid, (int)$o['home_cfg_id']);
-        $decision = placement_allocation_decide($sample, $demand, $held, $limits, time());
+        $committed = placement_load_commitments($db, $prefix, $sid);
+        $decision = placement_allocation_decide($sample, $demand, $held, $limits, time(), $committed);
         if ($heldError !== '') {
             return placement_refusal($decision, 'reservation_mismatch', $heldError);
         }

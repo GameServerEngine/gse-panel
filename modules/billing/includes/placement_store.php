@@ -151,3 +151,18 @@ function placement_reserve_invoices(mysqli $db, string $prefix, array $invoices,
         return false;
     }
 }
+
+/**
+ * Ends the open-ended reservation made at provisioning. The reservation stays for one more report window so the next
+ * agent report can show the new server, then it expires by itself. Without this a provisioned (or failed) order would
+ * keep its reservation forever and be counted twice once the server is in the report.
+ */
+function placement_hold_finish(mysqli $db, string $prefix, int $invoiceId): void
+{
+    if ($invoiceId <= 0) return;
+    $stmt = $db->prepare("UPDATE `{$prefix}placement_hold` SET expires_at = ? WHERE invoice_id = ? AND expires_at > ?");
+    if (!$stmt) return;
+    $until = time() + PLACEMENT_SAMPLE_FRESH_SECONDS;
+    $stmt->bind_param('iii', $until, $invoiceId, $until);
+    $stmt->execute();
+}

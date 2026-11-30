@@ -854,6 +854,7 @@ function billing_run_provision_body()
 				. ($order_failed ? ' error=' . (string)$order_failure_reason : '')
 			);
 
+			placement_hold_finish($db->getMysqli(), $db_prefix, intval($provision_invoice_id ?? 0));
 			if ($order_failed) {
 				$failed_count++;
 				$failed_messages[] = "Order #{$order_id}: {$order_failure_reason}";
@@ -883,6 +884,7 @@ function billing_run_provision_body()
 			);
 			} catch (Throwable $e) {
 				$failed_count++;
+				placement_hold_finish($db->getMysqli(), $db_prefix, intval($provision_invoice_id ?? 0));
 				$order_id = intval($order['order_id'] ?? 0);
 				$message = "Order #{$order_id} threw an exception during provisioning: " . $e->getMessage();
 				$failed_messages[] = $message;

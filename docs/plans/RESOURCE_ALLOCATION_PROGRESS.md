@@ -65,3 +65,11 @@ All of these now end in ONE decision, `placement_allocation_decide()` (pure, pla
 - Approve: cat_save_measured (admin_catalog.php) re-reviews on the server, stores placement_measured numbers, sets placement_requirements.mode = measured (manual numbers kept); cat_handle_post then calls allocation_recheck. Demand loaders: placement_load_measured_row (orders), allocation_all_measured_rows (dashboard/preview).
 - Left / gotchas: measurements from windows and linux are merged (larger wins), the approval applies to every agent; storage per OS is not separated. Nothing fills billing_service_requirements. Real MySQL paths (roll-up SQL, approve SQL, migration, dump block) are untested: no MySQL here. Data only starts to collect after a build is set and the poller has the migration.
 
+
+## Phase 6 (2026-11-30): customer commitments and host choice
+
+- Method documented in docs/plans/RESOURCE_ALLOCATION_ACCOUNTING.md. Code in placement_estimate.php: `placement_customer_commitments` (pure), `placement_load_commitments` (SQL: server_homes + game_mods slots + newest game_sample), decision gets optional 6th arg `$committed` and returns `committed` and `pressure`.
+- `placement_hold_finish` (placement_store.php) is called at the end of every provisioning loop pass and in its catch (provision_body.php): holds made with PHP_INT_MAX now end one report window later. Before this they never expired.
+- Host choice: `storefront_place_offer($offers, $pressure)` (lowest pressure, then lowest offer id); `storefront_quote` passes pressure from `placement_decision`.
+- Test: tests/AllocationCommitmentsTest.php (php directly, no DB).
+- Left / gotchas: SQL in placement_load_commitments is untested on MySQL. A stopped server is "no RUNNING sample in 30 min", so a host that reports homes late looks stopped (cautious). add_to_cart posts a fixed offer id; if that machine fills before checkout the customer is refused and the next page load picks another (no silent switch because prices can differ per offer). Only billing-enabled, unsuspended homes count as customer servers.
