@@ -3,6 +3,7 @@
 Each fixed issue gets an entry under the version that shipped it: a one-line title, then the cause and the fix in plain language, written so a customer can follow it.
 
 ## Unreleased
+- **Order page slots and months looked different, and long orders had no discount:** slots was a bare number box and months a slider. Slots is now a dropdown (minimum, common steps, maximum) kept in step with a number box, months is a 1, 3, 6, 12 toggle, and a percent discount per 3, 6 and 12 months (Order Options admin page, new billing_config columns, migration 0025) shows on the toggle, in the estimate and in the invoice price the server works out itself.
 - **Notifications page was awkward and subjects began with a colour word:** rows had a pointless dot column, text-link actions and subjects like "Yellow: ...". Rows now have checkboxes with a check-all box, "Mark read" and "Delete marked" buttons (POST with the page's session token, only the user's own ids), real per-row buttons, a small level badge, and allocation notices no longer put the level word in the subject (old ones are stripped when shown).
 
 ## 2.37.1 (2026-11-30)
