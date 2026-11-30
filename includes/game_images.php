@@ -15,18 +15,25 @@ function game_image_filename(string $name): bool
         && !preg_match('/\.(?:php[0-9]*|phtml|phar)(?:\.|$)/i', $name);
 }
 
+/** Billing/storefront pages build the URL with panel_asset_url(); panel pages use a relative path, like images/map_none.png. */
 function game_image_url(string $name): string
 {
-    return game_image_filename($name) ? '/images/games/' . rawurlencode($name) : '';
+    if (!game_image_filename($name)) return '';
+    $path = 'images/games/' . rawurlencode($name);
+    return function_exists('panel_asset_url') ? panel_asset_url($path) : $path;
 }
 
 /** Filesystem consumers (for example server signature rendering) must not open a public URL as a path. */
 function game_image_local_path(string $url): string
 {
-    $prefix = '/images/games/';
-    if (strpos($url, $prefix) !== 0) return '';
-    $name = rawurldecode(substr($url, strlen($prefix)));
-    return game_image_filename($name) ? game_image_directory() . '/' . $name : '';
+    $prefixes = array('images/games/');
+    if (function_exists('panel_asset_url')) $prefixes[] = panel_asset_url('images/games/');
+    foreach ($prefixes as $prefix) {
+        if (strpos($url, $prefix) !== 0) continue;
+        $name = rawurldecode(substr($url, strlen($prefix)));
+        return game_image_filename($name) ? game_image_directory() . '/' . $name : '';
+    }
+    return '';
 }
 
 /** Header validation for selection; the developer audit also decodes the complete image. */
