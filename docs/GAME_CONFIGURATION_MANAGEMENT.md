@@ -39,7 +39,7 @@ Restoring a deliberately retired XML and running a bulk import does not reactiva
 
 ## One game artwork directory
 
-Canonical files are `images/games/`; public URLs are `/images/games/<filename>`. The shared path/URL helpers serve catalog selection/previews, storefront cards, orders, game documentation and panel game-picture fallbacks. Server-signature rendering converts those public URLs to local filesystem paths and supports WebP as well as legacy formats. Catalog and order CSS preserve aspect ratios.
+Canonical files are `images/games/`; panel pages use the relative URL `images/games/<filename>` and billing/storefront pages build it with `panel_asset_url()`. The shared path/URL helpers serve catalog selection/previews, storefront cards, orders, game documentation and panel game-picture fallbacks. Server-signature rendering converts those public URLs to local filesystem paths and supports WebP as well as legacy formats. Catalog and order CSS preserve aspect ratios.
 
 Use the XML basename for new artwork: `luanti.xml` → `luanti.jpg`, `cs2.xml` → `cs2.png`, or another supported JPEG/PNG/WebP extension. GIF remains supported for legacy references. Keep useful transparency. Existing filenames and administrator selections are retained. `images/game_image_aliases.json` supplies reviewed aliases in addition to the existing punctuation-normalized matching; there is no title-similarity guessing across editions. CS2 must not receive CS:GO artwork, nor ARK Ascended receive ARK Evolved artwork.
 
@@ -51,7 +51,7 @@ Six existing 120×45 default images gained separate canonical `.jpeg` files usin
 
 ## Routing and release handling
 
-The panel domain serves the canonical directory beneath its document root. A standalone storefront has a different document root (`modules/billing`), so it needs an explicit server alias. Both HTTP and HTTPS installer/example storefront vhosts now include `/images/games` → `<panel root>/images/games`; existing `/panel/images` aliases remain available. Sites hosted below a URL subdirectory also need an appropriate host-root alias to honor the absolute canonical URL.
+The panel domain serves the canonical directory beneath its document root. A standalone storefront builds the picture URL with `panel_asset_url()`, so the existing `/panel/images` alias is enough and no separate `/images/games` alias is needed.
 
 Existing production vhosts are not rewritten automatically. Before an authorized rollout, verify the actual deployed vhost configuration and HTTP image responses on **both** panel and storefront hosts. These live checks were blocked by DNS restrictions in this session; a correct filesystem path or rendered template is not production verification.
 

@@ -8,12 +8,20 @@ function image_check($ok, $message) {
     if (!$ok) throw new RuntimeException('FAIL: ' . $message);
     $checks++;
 }
-image_check(game_image_url('day_z.jpg') === '/images/games/day_z.jpg', 'legacy URL preserved');
-image_check(game_image_url('My Custom Game.jpg') === '/images/games/My%20Custom%20Game.jpg', 'administrator-selected legacy filenames with spaces remain valid');
+image_check(game_image_url('day_z.jpg') === 'images/games/day_z.jpg', 'panel pages get the relative URL');
+image_check(game_image_url('My Custom Game.jpg') === 'images/games/My%20Custom%20Game.jpg', 'administrator-selected legacy filenames with spaces remain valid');
 image_check(game_image_url('..\\config.jpg') === '', 'Windows-style traversal rejected');
 image_check(game_image_url('image.php.jpg') === '', 'executable multi-extension filename rejected');
-image_check(is_file(game_image_local_path('/images/games/day_z.jpg')), 'server signature rendering resolves canonical URL to local file');
-image_check(game_image_local_path('/images/games/%2e%2e%2fconfig.php') === '', 'encoded traversal cannot become a local image path');
+image_check(is_file(game_image_local_path('images/games/day_z.jpg')), 'server signature rendering resolves relative URL to local file');
+image_check(game_image_local_path('images/games/%2e%2e%2fconfig.php') === '', 'encoded traversal cannot become a local image path');
+// Billing/storefront context: panel_asset_url() exists (stand-in for the real one in billing_bootstrap.php).
+if (!function_exists('panel_asset_url')) {
+    function panel_asset_url(string $path): string { return '/panel/' . ltrim($path, '/'); }
+}
+image_check(game_image_url('day_z.jpg') === '/panel/images/games/day_z.jpg', 'storefront URL is built by panel_asset_url');
+image_check(is_file(game_image_local_path('/panel/images/games/day_z.jpg')), 'storefront URL resolves to local file');
+image_check(game_image_local_path('/panel/images/games/%2e%2e%2fconfig.php') === '', 'encoded traversal rejected for storefront URL');
+image_check(game_image_local_path('/images/games/day_z.jpg') === '', 'URL outside the panel asset prefix is not a local path');
 image_check(game_image_url('../dayz.jpg') === '' && game_image_url('https://bad.test/a.jpg') === '', 'unsafe paths and hotlinks rejected');
 image_check(catalog_guess_image('dayz.xml', array('day_z.jpg')) === 'day_z.jpg', 'punctuation matching retained');
 image_check(catalog_guess_image('rust.xml', array('rust_header.jpg')) === 'rust_header.jpg', 'reviewed legacy alias matches');
