@@ -76,8 +76,18 @@ always answered success; it now answers 1 when the port is still in use, as Linu
    panels keep theirs until an admin drops them). Kept: the startup flags `startups/<ip>-<port>`, which the panel reads (delete-home stops
    a server first only when its flag exists).
 7. **Dead code**: the Windows `server_status_without_decrypt` has about 120 unreachable lines after its `return gm_status_reply(...)`.
-8. **Stale tests**: 7 Windows tests and 4 Linux Perl tests fail on the untouched code (checked: same result with and without the log
-   change). Several are about generating the start script, so they probably describe code that moved into the game manager modules.
+8. **Stale tests** (checked 2026-11-29). Fixed: Linux `validate_get_log_wildcard.pl` and `validate_restic_argv_allowlist.pl` (usage error without
+   the agent_core.pl argument; now default to it); Windows `gamemanager_bot_test.pl` scenario 5 (expected a 30 s crash backoff; rewritten to the
+   current miss_limit rule). All Linux Perl tests now pass; `prove` also flags `inventory_linux_test.pl` and `status_main_thread_test.pl`
+   for printing no TAP plan (they exit 0). Still failing, not fixed (not small, need a decision on the intended code):
+   - Windows `tests/validate_agent_scripts_layout.sh`: a doc (`docs/AGENT_HOW_IT_WORKS.md:125`) names the old application folder.
+   - Windows `tests/validate_offline_installer_contract.sh`: looks for `is_managed_script_path()` in `AgentScripts/agent_launch.sh`; the string is gone.
+   - Windows `tests/validate_release_update_contract.sh`: looks for the message "Release archive URL must be an http(s) .zip URL." in
+     `agent_core.pl`; the string is gone. Check whether the archive URL check moved or was removed.
+   - Windows `tests/validate_default_archive_payload.sh`: needs the network (SKIPs when the download fails); not run in this session.
+   - Windows `tests/watchdog/test_watchdog_linux.sh`: 1 pass, 8 fail (`/tmp/.../watchdog.pid` missing); needs a look at the script setup.
+   - Windows `tests/watchdog/test_watchdog_windows.sh`: 1 pass, 7 fail ("game still running"), yet it exits 0, so a failing run looks like a pass.
+   - Windows `AgentScripts/tests/port_validation_smoke.sh`: not run (the tool needed approval).
 9. **Settings drift**: Dallas and NYC call the panel at `panel.gameservers.world` (a parked domain), Kansas City at `panel.iaregamer.com`;
    see docs/TODO.md.
 

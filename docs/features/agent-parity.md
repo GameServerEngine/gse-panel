@@ -20,3 +20,11 @@ Baseline commits: panel 58699cc3, Windows and Linux: see the codex-history note 
 - 2026-11-29 (Claude): read AGENTS.md, TODO.md, AGENT_PARITY.md, the 1600 history note and the Windows lifecycle contract. Found: Windows
   `universal_start_without_decrypt` returns from a bare block at the top, about 300 lines after it never run; the panel rejects
   `server_force_stop_*` events (not in its allowed list) and the agent re-queues rejected events forever.
+
+## 2026-11-29 (UTC, Claude): stale tests (AGENT_PARITY.md item 8)
+
+- Linux: `validate_get_log_wildcard.pl` and `validate_restic_argv_allowlist.pl` now default to agent_core.pl when no argument is given. Both pass.
+- Windows: `gamemanager_bot_test.pl` scenario 5 rewritten to the current crash rule (no backoff, CRASHED after miss_limit 3). 12 of 12 pass.
+- Still failing, recorded as remaining work in AGENT_PARITY.md item 8: four Windows shell validators (layout doc text, `is_managed_script_path()`, archive URL message, watchdog_linux script). Not fixed: each needs a decision on the intended code.
+- Agent repo records: gse-agent-linux and gse-agent-windows docs/features/stale-tests.md.
+- Not committed yet at the time of this entry.
