@@ -42,7 +42,7 @@ $off = assistant_config(array('assistant_allow_files' => '0', 'assistant_allow_e
 $server_tools = assistant_allowed_tools('server', $off);
 check('switches remove file, edit, db and reset tools', $server_tools === array('server_status', 'server_log', 'database_info', 'ftp_info', 'propose_action', 'notify_server'));
 $on = assistant_config(array('assistant_allow_files' => '1', 'assistant_allow_edits' => '1', 'assistant_allow_db' => '1', 'assistant_allow_resets' => '1'));
-check('agent tools need agent folders', !in_array('agent_read', assistant_allowed_tools('admin', $on), true));
+check('admin scope has agent tools without folders (admin tools are not gated)', in_array('agent_read', assistant_allowed_tools('admin', $on), true));
 $on = assistant_config(array('assistant_agent_paths' => '/home/gameserver/GSP'));
 check('agent tools appear when folders are listed', in_array('agent_read', assistant_allowed_tools('admin', $on), true));
 
@@ -119,26 +119,36 @@ symlink('/etc', $root . '/modules/link');
 $cfg = assistant_config(array());
 list($full, $label, $why) = assistant_panel_resolve($root, $cfg, 'modules/x/a.php');
 check('panel file resolves', $full === realpath($root) . '/modules/x/a.php' && $label === 'modules/x/a.php');
-foreach (array('includes/config.inc.php', '.git/config', '../etc/passwd', 'modules/../../etc/passwd', '/etc/hostname', 'modules/link/hostname', "modules/x/a.php\0.txt", 'modules/missing.php') as $path) {
+// Admin reads are not gated by name or folder (commit 9cbbf7ab), so these resolve.
+foreach (array('includes/config.inc.php', '.git/config', 'modules/link/hostname') as $path) {
+	list($full, $label, $why) = assistant_panel_resolve($root, $cfg, $path);
+	check('panel path allowed for admin: ' . $path, $full !== null);
+}
+// Still refused: dot parts, a NUL byte and a file that does not exist.
+foreach (array('../etc/passwd', 'modules/../../etc/passwd', "modules/x/a.php\0.txt", 'modules/missing.php') as $path) {
 	list($full, $label, $why) = assistant_panel_resolve($root, $cfg, $path);
 	check('panel path refused: ' . str_replace("\0", '\0', $path), $full === null);
 }
 list($full, $label, $why) = assistant_panel_resolve($root, $cfg, 'modules/newmod/new.php', true);
 check('a new file in a new folder inside the panel is allowed for patches', $full !== null && $label === 'modules/newmod/new.php');
 list($full, $label, $why) = assistant_panel_resolve($root, $cfg, 'modules/link/newfile', true);
-check('a new file through a symlink out of the panel is refused', $full === null);
+check('a new file through a symlink is allowed for admin', $full !== null);
 list($full, $label, $why) = assistant_panel_resolve($root, assistant_config(array('assistant_admin_paths' => '/etc')), '/etc/hostname');
 check('an allowed extra folder can be read', $full === '/etc/hostname' || !file_exists('/etc/hostname'));
 list($full, $label, $why) = assistant_panel_resolve($root, assistant_config(array('assistant_admin_paths' => '/etc')), '/etc/shadow');
-check('shadow is refused even in an allowed folder', $full === null);
+check('shadow is readable for admin when it exists', $full === '/etc/shadow' || !file_exists('/etc/shadow'));
 
 // ---- agent path rules ----------------------------------------------------------------------
 list($p, $why) = assistant_agent_path(assistant_config(array()), '/home/x/y');
-check('agent access is off without folders', $p === null);
+check('agent path works without folders for admin', $p === '/home/x/y');
 $cfg = assistant_config(array('assistant_agent_paths' => '/home/gameserver/GSP'));
 list($p, $why) = assistant_agent_path($cfg, '/home/gameserver/GSP/Cfg/Config.pm');
 check('agent path inside an allowed folder', $p === '/home/gameserver/GSP/Cfg/Config.pm');
-foreach (array('/home/gameserver/GSPx/a', '/etc/passwd', '/home/gameserver/GSP/../../etc/passwd', 'relative/path', '/home/gameserver/GSP/.ssh/id_rsa') as $path) {
+foreach (array('/home/gameserver/GSPx/a', '/etc/passwd', '/home/gameserver/GSP/.ssh/id_rsa') as $path) {
+	list($p, $why) = assistant_agent_path($cfg, $path);
+	check('agent path allowed for admin: ' . $path, $p === $path);
+}
+foreach (array('/home/gameserver/GSP/../../etc/passwd', 'relative/path') as $path) {
 	list($p, $why) = assistant_agent_path($cfg, $path);
 	check('agent path refused: ' . $path, $p === null);
 }
