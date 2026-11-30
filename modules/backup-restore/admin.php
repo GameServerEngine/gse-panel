@@ -106,7 +106,7 @@ function exec_module()
     echo '<center><p>Customer backups: <strong>'.($enabled ? 'enabled' : 'not enabled').'</strong></p>';
     if (!$enabled)
     {
-        echo '<form method="POST" action="?m=backup-restore&amp;p=admin">';
+        echo '<form method="POST" action="?m=backup-restore&amp;p=backup_admin">';
         echo '<button type="submit" name="restic_enable_backups" value="1">Enable customer backups</button>';
         echo '</form>';
     }
@@ -115,7 +115,7 @@ function exec_module()
     $modes = array('manual' => 'Manual only', 'daily' => 'Daily', 'every_x_days' => 'Every X days');
     $initial = ($current['restic_initial_backup'] === '1') ? ' checked' : '';
 
-    echo '<center><form method="POST" action="?m=backup-restore&amp;p=admin">';
+    echo '<center><form method="POST" action="?m=backup-restore&amp;p=backup_admin">';
     echo '<table>';
     echo '<tr><td>Backup server address</td><td><input type="text" name="restic_rest_url" placeholder="http://address:port" value="'.htmlspecialchars($current['restic_rest_url']).'"></td></tr>';
     echo '<tr><td>Target host</td><td><input type="text" name="restic_target_host" value="'.htmlspecialchars($current['restic_target_host']).'"></td></tr>';

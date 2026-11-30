@@ -27,7 +27,7 @@ function assistant_central($stamp)
 function assistant_admin_settings_form($cfg, $csrf)
 {
 	echo '<h3>Settings</h3>';
-	echo '<form method="post" action="?m=assistant&amp;p=admin">';
+	echo '<form method="post" action="?m=assistant&amp;p=assistant_admin">';
 	echo '<input type="hidden" name="assistant_csrf" value="' . assistant_h($csrf) . '">';
 	echo '<table class="center" style="max-width:900px">';
 	foreach (assistant_setting_defs() as $key => $def) {
@@ -102,7 +102,7 @@ function assistant_admin_key_form($db, $cfg, $csrf)
 	} else {
 		echo '<p>No key yet.</p>';
 	}
-	echo '<form method="post" action="?m=assistant&amp;p=admin" autocomplete="off">';
+	echo '<form method="post" action="?m=assistant&amp;p=assistant_admin" autocomplete="off">';
 	echo '<input type="hidden" name="assistant_csrf" value="' . assistant_h($csrf) . '">';
 	echo '<input type="password" name="assistant_new_key" size="50" maxlength="400" placeholder="sk-ant-..." autocomplete="new-password"> ';
 	echo '<button type="submit" name="assistant_action" value="save_key">Save key</button>';
@@ -128,7 +128,7 @@ function assistant_admin_patches($db, $csrf)
 		echo '<a href="modules/assistant/patch.php?id=' . (int)$row['id'] . '">Download</a>';
 		if ($row['status'] === 'pending') {
 			foreach (array('applied' => 'Mark applied', 'discarded' => 'Discard') as $status => $text) {
-				echo ' <form method="post" action="?m=assistant&amp;p=admin" style="display:inline"><input type="hidden" name="assistant_csrf" value="' . assistant_h($csrf) . '">'
+				echo ' <form method="post" action="?m=assistant&amp;p=assistant_admin" style="display:inline"><input type="hidden" name="assistant_csrf" value="' . assistant_h($csrf) . '">'
 					. '<input type="hidden" name="patch_id" value="' . (int)$row['id'] . '"><input type="hidden" name="patch_status" value="' . $status . '">'
 					. '<button type="submit" name="assistant_action" value="patch_status">' . $text . '</button></form>';
 			}

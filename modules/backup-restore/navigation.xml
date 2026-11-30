@@ -1,4 +1,4 @@
 <navigation>
   <page key="default" file="backup-restore.php" access="user,admin" />
-  <page key="admin" file="admin.php" access="admin" />
+  <page key="backup_admin" file="admin.php" access="admin" />
 </navigation>

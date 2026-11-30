@@ -12,7 +12,7 @@ $module_version = "1.2";
 $db_version = 1;
 $module_required = false;
 $module_menus = array(
-    array( 'subpage' => 'admin', 'name' => 'Backup/Restore Admin', 'group' => 'admin' )
+    array( 'subpage' => 'backup_admin', 'name' => 'Backup/Restore Admin', 'group' => 'admin' )
 );
 
 $install_queries = array();

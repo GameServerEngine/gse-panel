@@ -21,12 +21,30 @@ function loc_render_tree(array $children, int $parentId, int $depth, string $csr
 }
 
 /* Parent picker: every node, indented to show where it sits. */
-function loc_parent_options(array $children, int $parentId, int $depth)
+function loc_parent_options(array $children, int $parentId, int $depth, int $skipId = 0, int $selectedId = 0)
 {
     foreach (($children[$parentId] ?? array()) as $r) {
-        echo '<option value="' . (int)$r['location_id'] . '">' . str_repeat('&nbsp;&nbsp;', $depth) . loc_h($r['name']) . ' (' . loc_h($r['kind']) . ')</option>';
-        loc_parent_options($children, (int)$r['location_id'], $depth + 1);
+        // The location being edited (and everything below it) cannot be its own parent.
+        if ((int)$r['location_id'] === $skipId) { continue; }
+        $sel = (int)$r['location_id'] === $selectedId ? ' selected' : '';
+        echo '<option value="' . (int)$r['location_id'] . '"' . $sel . '>' . str_repeat('&nbsp;&nbsp;', $depth) . loc_h($r['name']) . ' (' . loc_h($r['kind']) . ')</option>';
+        loc_parent_options($children, (int)$r['location_id'], $depth + 1, $skipId, $selectedId);
     }
+}
+
+/* True when $parentId is the location itself or sits anywhere below it. */
+function loc_parent_is_self_or_child($db, string $p, int $id, int $parentId)
+{
+    $steps = 0;
+    while ($parentId > 0 && $steps < 50) {
+        if ($parentId === $id) { return true; }
+        $next = 0;
+        $s = $db->prepare('SELECT COALESCE(parent_id, 0) FROM ' . $p . 'billing_locations WHERE location_id = ?');
+        $s->bind_param('i', $parentId); $s->execute(); $s->bind_result($next); $s->fetch(); $s->close();
+        $parentId = (int)$next;
+        $steps++;
+    }
+    return false;
 }
 
 $db = isset($db_host, $db_user, $db_pass, $db_name)
@@ -38,6 +56,7 @@ $p = isset($table_prefix) ? $table_prefix : '';
 $csrfKey = 'billing_admin_locations_csrf';
 $csrf = billing_action_csrf_token($csrfKey);
 $msg = '';
+$editRow = null;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!billing_action_validate_csrf($_POST['csrf'] ?? '', $csrfKey)) {
@@ -59,6 +78,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $s->execute();
                 $s->close();
                 $msg = 'Location added.';
+            }
+        } elseif ($act === 'edit' && $id > 0) {
+            $s = $db->prepare('SELECT location_id, parent_id, kind, name FROM ' . $p . 'billing_locations WHERE location_id = ?');
+            $s->bind_param('i', $id); $s->execute();
+            $res = $s->get_result();
+            $editRow = $res ? $res->fetch_assoc() : null;
+            $s->close();
+        } elseif ($act === 'save' && $id > 0) {
+            // Update in place so the id stays the same: agents and offers keep pointing at it.
+            $name = trim((string)($_POST['name'] ?? ''));
+            $level = trim((string)($_POST['level'] ?? ''));
+            $parent = (int)($_POST['parent_id'] ?? 0);
+            if ($name === '') {
+                $msg = 'Name is required.';
+            } elseif (loc_parent_is_self_or_child($db, $p, $id, $parent)) {
+                $msg = 'Save refused: the parent cannot be the location itself or one of its sub-locations.';
+            } else {
+                $level = $level === '' ? 'area' : substr($level, 0, 32);
+                $pv = $parent > 0 ? $parent : null;
+                $s = $db->prepare('UPDATE ' . $p . 'billing_locations SET parent_id = ?, kind = ?, name = ? WHERE location_id = ?');
+                $s->bind_param('issi', $pv, $level, $name, $id);
+                $s->execute();
+                $s->close();
+                $msg = 'Location saved.';
             }
         } elseif ($act === 'rename' && $id > 0) {
             $name = trim((string)($_POST['name'] ?? ''));
@@ -116,6 +159,20 @@ mysqli_close($db);
 <tr><th>Location</th><th>Level</th><th>Enabled</th><th>Actions</th></tr>
 <?php loc_render_tree($children, 0, 0, $csrf); ?>
 </table>
+<?php if ($editRow) { ?>
+<h3>Edit location</h3>
+<form method="post">
+<input type="hidden" name="csrf" value="<?php echo loc_h($csrf); ?>">
+<input type="hidden" name="action" value="save">
+<input type="hidden" name="location_id" value="<?php echo (int)$editRow['location_id']; ?>">
+<input type="text" name="name" value="<?php echo loc_h($editRow['name']); ?>" required>
+<input type="text" name="level" list="loc-levels" value="<?php echo loc_h($editRow['kind']); ?>">
+<select name="parent_id"><option value="0">(top level)</option>
+<?php loc_parent_options($children, 0, 0, (int)$editRow['location_id'], (int)$editRow['parent_id']); ?>
+</select>
+<button type="submit">Save</button>
+</form>
+<?php } ?>
 <h3>Add location</h3>
 <form method="post">
 <input type="hidden" name="csrf" value="<?php echo loc_h($csrf); ?>">
