@@ -73,3 +73,18 @@ All of these now end in ONE decision, `placement_allocation_decide()` (pure, pla
 - Host choice: `storefront_place_offer($offers, $pressure)` (lowest pressure, then lowest offer id); `storefront_quote` passes pressure from `placement_decision`.
 - Test: tests/AllocationCommitmentsTest.php (php directly, no DB).
 - Left / gotchas: SQL in placement_load_commitments is untested on MySQL. A stopped server is "no RUNNING sample in 30 min", so a host that reports homes late looks stopped (cautious). add_to_cart posts a fixed offer id; if that machine fills before checkout the customer is refused and the next page load picks another (no silent switch because prices can differ per offer). Only billing-enabled, unsuspended homes count as customer servers.
+
+## Phase 7 (2026-11-30): final check and documentation
+
+All billing, status_history, notifications and assistant tests run once: all pass (PlacementConcurrencyTest and PlacementEstimateMysqlTest skip: no MySQL). Docs: docs/RESOURCE_ALLOCATION.md.
+
+### Acceptance tests -> proof
+1-8 PlacementEstimateTest (T1..T8); 9-12 AllocationAlertTest; 13-15 AllocationAdminTest (lower requirement passes; game-on-agent preview; "previewing changes nothing saved"); 16 AllocationAdminTest preview plus admin_catalog calls allocation_recheck after save (recheck covered by AllocationAlertTest; the save handler itself not run); 17-23 AllocationAlertTest; 24,25 PlacementEstimateTest; 26 AllocationMeasuredTest (prints only OK); 27 AllocationCommitmentsTest; 28 AllocationCommitmentsTest (logic) + PlacementFlowTest (SQLite); the real lock test PlacementConcurrencyTest SKIPPED, so UNTESTED on MySQL; 29,30,39 PlacementEstimateTest, CatalogOsTest; 31 AllocationCommitmentsTest + StorefrontLocationTest (one decision function, by code); 32-35,37 AllocationAlertTest; 36 UNTESTED (migrations are additive, existing __global__ row kept; no MySQL); 38 PlacementEstimateTest + AllocationAdminTest; 40 by code check: the only writer of billing_config headroom is the Game Catalog (allocation_admin.php -> catalog_admin_save_headroom); old form removed, min-size fields labelled planner only.
+
+### Report
+- Changes: phases 1-6 above and CHANGELOG Unreleased. Files: placement_estimate.php, placement_store.php, storefront_locations.php, catalog_os.php, catalog_admin.php, allocation_admin.php, allocation_view.php, allocation_alerts.php, allocation_measured.php, poller.php, admin_catalog.php, provision_body.php; agents (windows, linux) status telemetry; docs.
+- Database: new tables placement_limits, placement_requirements (0021), placement_alerts + history (0022), game_measurement_day, placement_measured, game_sample.players (0023). Existing billing_config rows unchanged.
+- Remaining issues: "Remaining limitations" in docs/RESOURCE_ALLOCATION.md. check_schema_drift was already failing before this work.
+- Agent dependencies: Windows disk fix needed for game3 (else disk_unknown refuses it); home_id/game_key from both agents not yet read by the panel.
+- Deviations: per-game allowance in placement_limits not billing_config; missing host data now refuses (supersedes the 2026-11-29 rule); measured approval applies to all agents; build typed by hand.
+- Deployment readiness: code complete, unit tests pass; NOT ready to deploy until migrations 0021-0023, roll-up/approve/commitment SQL and the concurrency test run on a disposable MySQL, and the Windows agent is updated and tried on game3.
