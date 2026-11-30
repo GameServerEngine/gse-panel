@@ -31,9 +31,11 @@ expect_resource(placement_evaluate($db, $p, 108, 16) === 'not enough disk left (
 $db->query("UPDATE {$p}status_sample SET $reading, is_up=0 WHERE remote_server_id=8");
 expect_resource(placement_evaluate($db, $p, 108, 16) === 'the machine is not answering', 'a fresh reading saying the machine is not answering refuses it');
 $db->query("UPDATE {$p}status_sample SET $reading, sampled_at=1, is_up=0 WHERE remote_server_id=8");
-expect_resource(placement_evaluate($db, $p, 108, 16) === '', 'an old reading is not proof: allowed');
+// Spec 17/23 (test 25): missing or unknown host capacity must refuse.
+expect_resource(placement_evaluate($db, $p, 108, 16) === 'the machine has not reported recently', 'an old reading refuses (host_stale_data)');
 $db->query("DELETE FROM {$p}status_sample WHERE remote_server_id=8");
-expect_resource(placement_evaluate($db, $p, 108, 16) === '', 'no reading at all is not proof: allowed');
+// Spec 17/23 (test 25): missing or unknown host capacity must refuse.
+expect_resource(placement_evaluate($db, $p, 108, 16) === 'no reading of the machine yet', 'no reading at all refuses (host_no_data)');
 $db->query("INSERT INTO {$p}status_sample (remote_server_id,sampled_at,is_up,cores,cpu_pct,mem_total_b,mem_used_b,disk_total_b,disk_used_b)
     VALUES (8,$now,1,6,3,8326742016,800000000,154205491200,8200000000)");
 
