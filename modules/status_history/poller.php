@@ -147,6 +147,7 @@ function sh_poll_server(mysqli $db, $prefix, array $server, $now)
 	$row['remote_server_id'] = $sid;
 	sh_insert_row($db, $prefix . 'status_sample', $row);
 	if ($parsed !== null) {
+		sh_store_snapshot($db, $prefix, $server, $row);
 		gu_store_samples($db, $prefix, $sid, $parsed, $now);
 		gpo_learn_running($db, $prefix, $parsed, $now);
 	}

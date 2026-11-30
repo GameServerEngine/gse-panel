@@ -211,6 +211,37 @@ function sh_build_sample(array $reply, $now, $prev)
 	return $row;
 }
 
+/**
+ * Updates the agent's row in agent_resource_snapshots from a status report that just arrived,
+ * so free RAM, CPU and disk stay fresh without anyone opening an admin page.
+ * $server needs remote_server_id, agent_ip, agent_port. $sample is the row from sh_build_sample().
+ */
+function sh_store_snapshot(mysqli $db, $prefix, array $server, array $sample)
+{
+	$sql = 'INSERT INTO `' . $prefix . 'agent_resource_snapshots`'
+		. ' (`remote_server_id`, `agent_ip`, `agent_port`, `cpu_percent`, `ram_percent`, `disk_percent`, `load_average`, `collected_at`, `status`, `last_error`)'
+		. ' VALUES (?, ?, ?, ?, ?, ?, ?, ?, \'ok\', \'\')'
+		. ' ON DUPLICATE KEY UPDATE `agent_ip` = VALUES(`agent_ip`), `agent_port` = VALUES(`agent_port`),'
+		. ' `cpu_percent` = VALUES(`cpu_percent`), `ram_percent` = VALUES(`ram_percent`), `disk_percent` = VALUES(`disk_percent`),'
+		. ' `load_average` = VALUES(`load_average`), `collected_at` = VALUES(`collected_at`), `status` = \'ok\', `last_error` = \'\'';
+	$stmt = $db->prepare($sql);
+	if (!$stmt) {
+		return false;
+	}
+	$id = (int)$server['remote_server_id'];
+	$ip = (string)$server['agent_ip'];
+	$port = (int)$server['agent_port'];
+	$cpu = $sample['cpu_pct'];
+	$ram = $sample['ram_pct'];
+	$disk = $sample['disk_pct'];
+	$load = $sample['load1'] === null ? '' : (string)$sample['load1'];
+	$time = (int)$sample['sampled_at'];
+	$stmt->bind_param('isidddsi', $id, $ip, $port, $cpu, $ram, $disk, $load, $time);
+	$ok = $stmt->execute();
+	$stmt->close();
+	return $ok;
+}
+
 /** Columns of an hour or day rollup row, in table order. */
 function sh_bucket_columns()
 {
