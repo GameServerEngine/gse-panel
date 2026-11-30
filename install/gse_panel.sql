@@ -1474,6 +1474,33 @@ CREATE TABLE `DB_PREFIXplacement_hold` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `DB_PREFIXplacement_limits` (
+  `remote_server_id` int NOT NULL DEFAULT '0',
+  `home_cfg_id` int NOT NULL DEFAULT '0',
+  `cpu_pct` tinyint DEFAULT NULL,
+  `ram_pct` tinyint DEFAULT NULL,
+  `disk_pct` tinyint DEFAULT NULL,
+  `updated_at` bigint NOT NULL DEFAULT '0',
+  PRIMARY KEY (`remote_server_id`,`home_cfg_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `DB_PREFIXplacement_requirements` (
+  `home_cfg_id` int NOT NULL,
+  `mode` varchar(8) NOT NULL DEFAULT 'default',
+  `ram_base_mb` decimal(10,1) DEFAULT NULL,
+  `ram_slot_mb` decimal(10,2) DEFAULT NULL,
+  `cpu_base` decimal(6,3) DEFAULT NULL,
+  `cpu_slot` decimal(6,3) DEFAULT NULL,
+  `disk_gb` decimal(8,1) DEFAULT NULL,
+  `staging_gb` decimal(8,1) DEFAULT NULL,
+  `updated_at` bigint NOT NULL DEFAULT '0',
+  PRIMARY KEY (`home_cfg_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE `DB_PREFIXplacement_host` (
   `remote_server_id` int NOT NULL,
   `purpose` varchar(16) NOT NULL DEFAULT 'profiling',
