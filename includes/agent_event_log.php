@@ -174,21 +174,13 @@ function agent_event_format_message($event) {
 }
 
 /**
- * How urgent the notice for an agent event is: 'high' when a server crashed or could not be started, restarted or
- * stopped, 'low' for normal starts and stops, '' for events that tell nobody (agent-level events, odd states).
+ * The level of an agent event: blue, yellow or red (the table is ntfy_event_levels() in the notifications module),
+ * or '' for events that tell nobody (agent-level events, odd states).
  */
-function agent_event_notice_priority($event_type) {
-	$high = array('server_crash_detected', 'automatic_restart_failed', 'restart_attempt_limit_reached', 'server_start_failed',
-		'server_stop_failed', 'server_force_stop_failed', 'scheduled_restart_failed');
-	$low = array('server_start_confirmed', 'server_stop_confirmed', 'server_unresponsive', 'automatic_restart_started',
-		'automatic_restart_succeeded', 'server_force_stop_confirmed', 'scheduled_restart_started', 'scheduled_restart_succeeded');
-	if (in_array($event_type, $high, true)) {
-		return 'high';
-	}
-	if (in_array($event_type, $low, true)) {
-		return 'low';
-	}
-	return '';
+function agent_event_notice_level($event_type) {
+	require_once __DIR__ . '/../modules/notifications/ntfy_helpers.php';
+	$levels = ntfy_event_levels();
+	return isset($levels[$event_type]) ? $levels[$event_type] : '';
 }
 
 /** The short title of the notice, for example "Game server My Arma: crashed". */
@@ -221,8 +213,8 @@ function agent_event_notice_subject($event) {
  * A failed notice never fails the event delivery (gse_notify_user does not throw).
  */
 function agent_event_notify_owners($db, $event, $home_id) {
-	$priority = agent_event_notice_priority($event['event_type']);
-	if ($priority === '' || empty($home_id)) {
+	$level = agent_event_notice_level($event['event_type']);
+	if ($level === '' || empty($home_id)) {
 		return 0;
 	}
 	require_once __DIR__ . '/../modules/notifications/user_notify.php';
@@ -232,12 +224,13 @@ function agent_event_notify_owners($db, $event, $home_id) {
 	}
 	$subject = agent_event_notice_subject($event);
 	$message = agent_event_format_message($event);
-	$told = 0;
-	foreach (ntfy_home_owner_ids($db, (int)$home_id) as $user_id) {
-		$result = gse_notify_user($db, $user_id, $subject, $message, $priority);
-		$told += $result['users'];
+	try {
+		$result = ntfy_publish_event($db, (int)$home_id, $event['event_type'], $subject, $message);
+	} catch (Throwable $e) {
+		error_log('agent_event_notify_owners: ' . $e->getMessage());
+		return 0;
 	}
-	return $told;
+	return $result['users'];
 }
 
 function agent_event_insert($db, $event, $remote) {

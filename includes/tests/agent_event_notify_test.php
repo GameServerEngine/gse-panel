@@ -51,23 +51,25 @@ foreach (array('server_crash_detected', 'server_unresponsive', 'automatic_restar
 	aen_assert(agent_event_validate(aen_event($type, 'uuid-validate-0000001')) === array(), "$type is an accepted event type");
 }
 
-aen_assert(agent_event_notice_priority('server_crash_detected') === 'high', 'a crash is a high priority notice');
-aen_assert(agent_event_notice_priority('automatic_restart_failed') === 'high', 'a failed automatic restart is high priority');
-aen_assert(agent_event_notice_priority('server_start_confirmed') === 'low', 'a normal start is low priority');
-aen_assert(agent_event_notice_priority('server_stop_confirmed') === 'low', 'a normal stop is low priority');
-aen_assert(agent_event_notice_priority('agent_event_queue_replayed') === '', 'an agent-level event tells nobody');
+aen_assert(agent_event_notice_level('server_crash_detected') === 'red', 'a crash is a red notice');
+aen_assert(agent_event_notice_level('automatic_restart_failed') === 'red', 'a failed automatic restart is red');
+aen_assert(agent_event_notice_level('server_unresponsive') === 'yellow', 'an unresponsive server is yellow');
+aen_assert(agent_event_notice_level('server_start_confirmed') === 'blue', 'a normal start is blue');
+aen_assert(agent_event_notice_level('server_stop_confirmed') === 'blue', 'a normal stop is blue');
+aen_assert(agent_event_notice_level('agent_event_queue_replayed') === '', 'an agent-level event tells nobody');
 
 // A crash: stored, then one unread notice for the two owners (user 7 directly and through a group counts once).
 $db = new AenDb();
 $r = agent_event_insert($db, aen_event('server_crash_detected', 'uuid-crash-000000001'), $remote);
 aen_assert($r['ok'] && !$r['duplicate'] && count($db->logged) === 1, 'the crash event is stored in the log');
 aen_assert($r['notified'] === 2 && count($db->recipients) === 2, 'both owners of the server get a notice');
+aen_assert(count($db->notifications) === 1, 'one notice is kept for all the owners of the server');
 aen_assert($db->notifications[0]['subject'] === 'Game server My Arma: crashed', 'the notice names the server and what happened');
 aen_assert(strpos($db->notifications[0]['message'], 'My Arma') !== false, 'the notice text names the server too');
 
 // The same event delivered twice (the agent re-sends after a timeout): stored once, told once.
 $r = agent_event_insert($db, aen_event('server_crash_detected', 'uuid-crash-000000001'), $remote);
-aen_assert($r['duplicate'] && count($db->notifications) === 2, 'a repeated delivery is neither stored nor told again');
+aen_assert($r['duplicate'] && count($db->notifications) === 1, 'a repeated delivery is neither stored nor told again');
 
 // A server nobody is assigned to: stored, nobody told.
 $db = new AenDb();

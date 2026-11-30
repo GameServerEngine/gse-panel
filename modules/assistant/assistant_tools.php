@@ -136,8 +136,8 @@ function assistant_send_ntfy($db, $panel_root, array $user_ids, $input, $prefix)
 		return array('data' => array('error' => 'The message is empty.'));
 	}
 	$priority = isset($input['priority']) && in_array($input['priority'], array('low', 'default', 'high'), true) ? $input['priority'] : 'default';
-	// Kept in each person's Notifications page and pushed to their own ntfy topic.
-	$result = ntfy_notify_users($db, $base, $user_ids, $title === '' ? 'Ask Dave' : $title, $prefix . $message, $priority, array('speech_balloon'));
+	// Kept in each person's Notifications page and pushed to their own ntfy topic. These are not admin issues, so level blue.
+	$result = ntfy_notify_users($db, $user_ids, $title === '' ? 'Ask Dave' : $title, $prefix . $message, 'blue', array('speech_balloon'), 'ntfy_send_request', $priority);
 	return array('data' => array('ok' => true, 'sent_to_users' => $result['users'], 'pushed_to_phones' => $result['pushed']));
 }
 

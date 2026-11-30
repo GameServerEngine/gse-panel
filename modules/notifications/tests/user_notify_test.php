@@ -103,6 +103,6 @@ class UnPanelDb
 }
 $p = new UnPanelDb();
 $r = gse_notify_user($p, 9, 'Ticket update: X', 'Support replied.');
-un_assert($r === array('users' => 1, 'pushed' => 0) && $p->recipients === array(array(9, 1)), 'the panel version keeps the notice for the user and pushes nothing when push is off');
+un_assert($r === array('users' => 1, 'pushed' => 0, 'admin' => null) && $p->recipients === array(array(9, 1)), 'the panel version keeps the notice for the user and pushes nothing when push is off');
 
 echo "All user notify tests passed.\n";

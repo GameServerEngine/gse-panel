@@ -20,9 +20,16 @@ class PageFakeDb
 {
 	public $rows;
 	public $queries = array();
-	public $settings = array('ntfy_base_url' => 'http://ntfy.test:2586/');
+	public $settings = array('ntfy_enabled' => '1', 'ntfy_base_url' => 'http://127.0.0.1:2586', 'ntfy_public_url' => 'https://ntfy.test/');
+	public $token = null;
 	function __construct(array $rows) { $this->rows = $rows; }
-	function resultQuery($sql) { return $this->rows; }
+	function resultQuery($sql)
+	{
+		if (strpos($sql, 'ntfy_user_tokens') !== false) {
+			return $this->token === null ? array() : array($this->token);
+		}
+		return $this->rows;
+	}
 	function getSettings() { return $this->settings; }
 	function real_escape_string($v) { return addslashes((string)$v); }
 	function query($sql)
@@ -59,8 +66,15 @@ page_assert(strpos($html, 'Old news') === false, 'a read notification is not in 
 page_assert(strpos($html, 'Newer one') < strpos($html, 'Server 49 stopped'), 'the newest notification comes first');
 page_assert(strpos($html, 'Show expired notifications (already read) (1)') !== false && strpos($html, 'show=expired') !== false, 'a link shows the expired notifications and says how many there are');
 page_assert(strpos($html, '<b>stopped</b>') === false, 'a message is shown as plain text, never as HTML');
-page_assert(preg_match('#http://ntfy\.test:2586/gse-u5-[0-9a-f]{20}#', $html, $m) === 1 && preg_match_all('#ntfy\.test:2586/#', $html) >= 1, 'one personal subscribe link is shown');
-page_assert(strpos($html, 'gse-admin') === false && strpos($html, 'gse-notices') === false && !preg_match('#/gse-\d+"#', $html), 'there is no admin, shared or per-server topic on the page');
+page_assert(strpos($html, 'Create my access') !== false && strpos($html, 'ntfy.test') === false, 'before the user has an ntfy account the page offers to create it and shows no link');
+$with_token = new PageFakeDb($rows);
+$with_token->token = array('token' => 'tk_userreadtoken', 'password' => 'pw123');
+$html = render_page($with_token, array());
+$auth = rtrim(strtr(base64_encode('Bearer tk_userreadtoken'), '+/', '-_'), '=');
+page_assert(preg_match('#https://ntfy\\.test/gse-u5-[0-9a-f]{20}/sse\\?auth=' . preg_quote($auth, '#') . '#', $html) === 1, 'the subscribe link uses the PUBLIC address and this user\'s own read token');
+page_assert(strpos($html, '127.0.0.1') === false && strpos($html, 'tk_publish') === false, 'the internal publish address and the publish token are never shown to a customer');
+page_assert(strpos($html, 'gse-u5') !== false && strpos($html, 'pw123') !== false && strpos($html, 'Make a new token') !== false, 'the app login (user name and password) is shown with a button to make a new token');
+page_assert(strpos($html, 'gse-admin') === false && strpos($html, 'gse-notices') === false && !preg_match('#/gse-\\d+"#', $html), 'there is no admin, shared or per-server topic on the page');
 page_assert(substr_count($html, 'mark_read=') === 2, 'each current notification has a Mark as read link');
 
 $html = render_page(new PageFakeDb($rows), array('show' => 'expired'));
@@ -72,6 +86,6 @@ page_assert(strpos($html, 'You have no new notifications.') !== false, 'Mark all
 $db = new PageFakeDb(array());
 $db->settings = array();
 $html = render_page($db, array());
-page_assert(strpos($html, 'You have no new notifications.') !== false && strpos($html, 'not set up yet') !== false && strpos($html, 'gse-u') === false, 'without an ntfy address the page still works and says push is not set up');
+page_assert(strpos($html, 'You have no new notifications.') !== false && strpos($html, 'not set up yet') !== false && strpos($html, 'gse-u') === false, 'with ntfy off the page still works and says push is not set up');
 
 echo "All Notifications page tests passed.\n";

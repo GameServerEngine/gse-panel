@@ -1,7 +1,8 @@
 <?php
 /*
  * Tell one user something from code outside the notifications module (tickets, billing): the message is kept in
- * the panel as an unread notification and pushed to the user's own ntfy topic when push is on. Two entry points,
+ * the panel as an unread notification and pushed to the user's own ntfy topic when push is on (and, for a
+ * yellow or red level, also to the admin topic of that level). Two entry points,
  * one for each kind of database handle:
  *   gse_notify_user($db, ...)                       the panel's database object (tickets)
  *   gse_notify_user_mysqli($mysqli, $prefix, ...)   a plain mysqli connection (the billing module)
@@ -10,20 +11,18 @@
  */
 require_once __DIR__ . '/ntfy_helpers.php';
 
-function gse_notify_user($db, $user_id, $subject, $message, $priority = 'default')
+function gse_notify_user($db, $user_id, $subject, $message, $level = 'blue')
 {
 	try {
-		$settings = $db->getSettings();
-		$base = (isset($settings['ntfy_enabled']) && $settings['ntfy_enabled'] === '1') ? trim((string)($settings['ntfy_base_url'] ?? '')) : '';
-		return ntfy_notify_users($db, $base, array((int)$user_id), $subject, $message, $priority, array());
+		return ntfy_notify_users($db, array((int)$user_id), $subject, $message, $level);
 	} catch (Throwable $e) {
 		error_log('gse_notify_user: ' . $e->getMessage());
-		return array('users' => 0, 'pushed' => 0);
+		return array('users' => 0, 'pushed' => 0, 'admin' => null);
 	}
 }
 
 /** Returns the notification id, or 0 when nothing was kept. */
-function gse_notify_user_mysqli($db, $prefix, $user_id, $subject, $message, $priority = 'default')
+function gse_notify_user_mysqli($db, $prefix, $user_id, $subject, $message, $level = 'blue')
 {
 	try {
 		$user_id = (int)$user_id;
@@ -53,7 +52,7 @@ function gse_notify_user_mysqli($db, $prefix, $user_id, $subject, $message, $pri
 		$stmt->bind_param('ii', $user_id, $id);
 		$stmt->execute();
 		$stmt->close();
-		gse_push_user_mysqli($db, $prefix, $user_id, $subject, (string)$message, $priority);
+		gse_push_user_mysqli($db, $prefix, $user_id, $subject, (string)$message, $level);
 		return $id;
 	} catch (Throwable $e) {
 		error_log('gse_notify_user_mysqli: ' . $e->getMessage());
@@ -61,15 +60,15 @@ function gse_notify_user_mysqli($db, $prefix, $user_id, $subject, $message, $pri
 	}
 }
 
-/** The push half for a mysqli connection: only when push is on and an address is set, to the user's own topic. */
-function gse_push_user_mysqli($db, $prefix, $user_id, $title, $message, $priority)
+/** The push half for a mysqli connection: the same requests as the panel path, sent only when ntfy is on. */
+function gse_push_user_mysqli($db, $prefix, $user_id, $title, $message, $level, $send = 'ntfy_send_request')
 {
 	$settings = array();
-	$res = $db->query("SELECT setting, value FROM `{$prefix}settings` WHERE setting IN ('ntfy_enabled','ntfy_base_url','ntfy_topic_secret')");
+	$res = $db->query("SELECT setting, value FROM `{$prefix}settings` WHERE setting IN ('ntfy_enabled','ntfy_base_url','ntfy_publish_token','ntfy_topic_secret')");
 	while ($res && ($row = $res->fetch_assoc())) {
 		$settings[$row['setting']] = (string)$row['value'];
 	}
-	$base = trim($settings['ntfy_base_url'] ?? '');
+	$base = rtrim(trim($settings['ntfy_base_url'] ?? ''), '/');
 	if (($settings['ntfy_enabled'] ?? '') !== '1' || $base === '') {
 		return false;
 	}
@@ -83,6 +82,10 @@ function gse_push_user_mysqli($db, $prefix, $user_id, $title, $message, $priorit
 			$stmt->close();
 		}
 	}
-	$title = trim(preg_replace('/[^\x20-\x7E]/', ' ', (string)$title));
-	return ntfy_send_request(ntfy_build_request($base, ntfy_topic_name($user_id, $secret), $title, (string)$message, $priority, array()));
+	$config = array('enabled' => true, 'publish_url' => $base, 'publish_token' => trim($settings['ntfy_publish_token'] ?? ''), 'secret' => $secret);
+	$all_sent = true;
+	foreach (ntfy_notice_requests($config, array($user_id), $title, $message, $level) as $item) {
+		$all_sent = (bool)call_user_func($send, $item['request']) && $all_sent;
+	}
+	return $all_sent;
 }

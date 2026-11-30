@@ -12,10 +12,11 @@
  */
 
 // The owner's page: the notifications that are current (not read yet) at the top, a link to the
-// expired ones (already read), and one personal ntfy subscribe link for the phone. The same page
+// expired ones (already read), and the ntfy subscribe links (with the user's own read-only token). The same page
 // for every user, admins included: there is no admin-wide notification.
 
 require_once('modules/notifications/ntfy_helpers.php');
+require_once('modules/notifications/ntfy_accounts.php');
 require_once('modules/notifications/functions.php');
 
 function notifications_newest_first($a, $b)
@@ -44,10 +45,69 @@ function notifications_print_rows(array $rows, $with_actions)
 	echo '</tbody></table>';
 }
 
+// Makes or rotates the signed-in user's read-only ntfy account when they press the button. Returns a message or ''.
+function notifications_handle_token_post($db, $user_id)
+{
+	if (($_POST['ntfy_user_action'] ?? '') !== 'make_token') {
+		return '';
+	}
+	if (!isset($_SESSION['ntfy_user_csrf']) || !hash_equals((string)$_SESSION['ntfy_user_csrf'], (string)($_POST['ntfy_user_csrf'] ?? ''))) {
+		return get_lang('notifications_page_expired');
+	}
+	list($ok, $message) = ntfy_user_make_token($db, $user_id);
+	return $ok ? get_lang('notifications_token_made') : $message;
+}
+
+// The phone and browser part of the page: the subscribe links with this user's own read token.
+function notifications_print_subscribe($db, $user_id, $message)
+{
+	$config = ntfy_settings($db);
+	echo '<h3>' . get_lang('notifications_phone') . '</h3>';
+	if (!$config['enabled'] || $config['public_url'] === '') {
+		echo '<p>' . get_lang('notifications_not_configured') . '</p>';
+		return;
+	}
+	echo '<p>' . get_lang('notifications_intro') . '</p>';
+	if ($message !== '') {
+		echo '<p><b>' . htmlspecialchars($message) . '</b></p>';
+	}
+	if (empty($_SESSION['ntfy_user_csrf'])) {
+		$_SESSION['ntfy_user_csrf'] = bin2hex(random_bytes(16));
+	}
+	$credentials = ntfy_user_credentials($db, $user_id);
+	if ($credentials !== null) {
+		$info = ntfy_subscribe_info($config['public_url'], ntfy_topic_name($user_id, $config['secret']), ntfy_user_account_name($user_id), $credentials[0], $credentials[1]);
+		echo '<table class="center">';
+		echo '<tr><th>' . get_lang('notifications_web_link') . '</th><td><a href="' . htmlspecialchars($info['stream_url']) . '" target="_blank" rel="noopener">' . htmlspecialchars($info['stream_url']) . '</a></td></tr>';
+		echo '<tr><th>' . get_lang('notifications_app_server') . '</th><td>' . htmlspecialchars($info['server']) . '</td></tr>';
+		echo '<tr><th>' . get_lang('notifications_app_topic') . '</th><td>' . htmlspecialchars(ntfy_topic_name($user_id, $config['secret'])) . '</td></tr>';
+		echo '<tr><th>' . get_lang('notifications_app_user') . '</th><td>' . htmlspecialchars($info['account']) . '</td></tr>';
+		echo '<tr><th>' . get_lang('notifications_app_password') . '</th><td>' . htmlspecialchars($info['password']) . '</td></tr>';
+		echo '</table>';
+		echo '<p><small>' . get_lang('notifications_link_private') . '</small></p>';
+		echo '<p><small>' . get_lang('notifications_how_it_works') . '</small></p>';
+	}
+	$label = $credentials === null ? get_lang('notifications_make_token') : get_lang('notifications_new_token');
+	$confirm = $credentials === null ? '' : ' onclick="return confirm(\'' . get_lang('notifications_new_token_confirm') . '\');"';
+	echo '<form method="post" action="' . notifications_page_url() . '">'
+		. '<input type="hidden" name="ntfy_user_csrf" value="' . htmlspecialchars($_SESSION['ntfy_user_csrf']) . '">'
+		. '<input type="hidden" name="ntfy_user_action" value="make_token">'
+		. '<button type="submit"' . $confirm . '>' . $label . '</button></form>';
+
+	echo '<h3>' . get_lang('notifications_get_the_app') . '</h3>';
+	echo '<ul>';
+	echo '<li><a href="https://play.google.com/store/apps/details?id=io.heckel.ntfy" target="_blank" rel="noopener">Android (Google Play)</a></li>';
+	echo '<li><a href="https://f-droid.org/packages/io.heckel.ntfy/" target="_blank" rel="noopener">Android (F-Droid)</a></li>';
+	echo '<li><a href="https://apps.apple.com/us/app/ntfy/id1625396347" target="_blank" rel="noopener">iOS (App Store)</a></li>';
+	echo '<li><a href="https://docs.ntfy.sh/subscribe/web/" target="_blank" rel="noopener">Browser / web push</a></li>';
+	echo '</ul>';
+}
+
 function exec_module()
 {
-	global $db, $settings;
+	global $db;
 	$user_id = (int)$_SESSION['user_id'];
+	$token_message = notifications_handle_token_post($db, $user_id);
 
 	if (isset($_GET['mark_read']) && ctype_digit((string)$_GET['mark_read'])) {
 		set_notification_readed($_GET['mark_read']);
@@ -91,25 +151,7 @@ function exec_module()
 		echo '<p><a href="' . notifications_page_url('&amp;show=expired') . '">' . get_lang('notifications_show_expired') . ' (' . count($expired) . ')</a></p>';
 	}
 
-	$baseUrl = isset($settings['ntfy_base_url']) ? rtrim((string)$settings['ntfy_base_url'], '/') : '';
-	echo '<h3>' . get_lang('notifications_phone') . '</h3>';
-	if ($baseUrl === '') {
-		echo '<p>' . get_lang('notifications_not_configured') . '</p>';
-		return 1;
-	}
-	echo '<p>' . get_lang('notifications_intro') . '</p>';
-	$subscribeUrl = $baseUrl . '/' . rawurlencode(ntfy_topic_for_user($db, $user_id));
-	echo '<table class="center"><tr><th>' . get_lang('notifications_your_link') . '</th><td><a href="' . htmlspecialchars($subscribeUrl)
-		. '" target="_blank" rel="noopener">' . htmlspecialchars($subscribeUrl) . '</a></td></tr></table>';
-	echo '<p><small>' . get_lang('notifications_link_private') . '</small></p>';
-
-	echo '<h3>' . get_lang('notifications_get_the_app') . '</h3>';
-	echo '<ul>';
-	echo '<li><a href="https://play.google.com/store/apps/details?id=io.heckel.ntfy" target="_blank" rel="noopener">Android (Google Play)</a></li>';
-	echo '<li><a href="https://f-droid.org/packages/io.heckel.ntfy/" target="_blank" rel="noopener">Android (F-Droid)</a></li>';
-	echo '<li><a href="https://apps.apple.com/us/app/ntfy/id1625396347" target="_blank" rel="noopener">iOS (App Store)</a></li>';
-	echo '<li><a href="https://docs.ntfy.sh/subscribe/web/" target="_blank" rel="noopener">Browser / web push</a></li>';
-	echo '</ul>';
+	notifications_print_subscribe($db, $user_id, $token_message);
 
 	return 1;
 }

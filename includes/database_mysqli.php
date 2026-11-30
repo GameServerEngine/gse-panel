@@ -741,6 +741,13 @@ class DatabaseMySQL extends Database
 		++$this->queries_;
 		mysqli_query($this->link,$query) or die("Failed to delete user:".mysqli_error($this->link));
 
+		// The user's read-only ntfy account goes too (does nothing when they never had one).
+		$ntfy_accounts = __DIR__ . '/../modules/notifications/ntfy_accounts.php';
+		if (is_file($ntfy_accounts)) {
+			require_once $ntfy_accounts;
+			ntfy_forget_user($this, $user_id);
+		}
+
 		return true;
 	}
 

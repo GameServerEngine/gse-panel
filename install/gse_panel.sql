@@ -1364,7 +1364,7 @@ INSERT INTO `DB_PREFIXmodules` (`id`, `title`, `folder`, `version`, `db_version`
 (19,'Module manager','modulemanager','1.0',1,1),
 (20,'MySQL','mysql','0.1',0,1),
 (21,'NewsLister','news','1.0',0,1),
-(22,'Notifications','notifications','2.0',1,1),
+(22,'Notifications','notifications','2.0',2,1),
 (23,'Rcon','rcon','1.0',0,1),
 (24,'register','register','1.0',0,1),
 (25,'Reseller','reseller','0.1',0,1),
@@ -1432,6 +1432,15 @@ CREATE TABLE `DB_PREFIXnotification_recipients` (
   `notification_id` int NOT NULL,
   `status` tinyint NOT NULL,
   PRIMARY KEY (`user_id`,`notification_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=latin1;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `DB_PREFIXntfy_user_tokens` (
+  `user_id` int NOT NULL,
+  `token` varchar(64) NOT NULL,
+  `password` varchar(64) NOT NULL,
+  PRIMARY KEY (`user_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=latin1;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;

@@ -15,7 +15,7 @@
 // dashboard popup, and each customer's push (ntfy) subscription page.
 $module_title = "Notifications";
 $module_version = "2.0";
-$db_version = 1;
+$db_version = 2;
 $module_required = FALSE;
 $module_menus = array(
 	array('subpage' => '', 'name' => 'Notifications', 'group' => 'admin'),
@@ -35,6 +35,16 @@ $install_queries[1] = array(
 		`notification_id` int NOT NULL,
 		`status` tinyint NOT NULL,
 		PRIMARY KEY (`user_id`, `notification_id`)
+	);"
+);
+
+// Each user's read-only ntfy account: the token for browser links and the password for the phone app.
+$install_queries[2] = array(
+	"CREATE TABLE IF NOT EXISTS `".DB_PREFIX."ntfy_user_tokens` (
+		`user_id` int NOT NULL,
+		`token` varchar(64) NOT NULL,
+		`password` varchar(64) NOT NULL,
+		PRIMARY KEY (`user_id`)
 	);"
 );
 ?>
