@@ -7,6 +7,7 @@
  *   Game page:  D this game's requirements and allowance, E this game on each agent (with a preview).
  */
 require_once __DIR__ . '/allocation_admin.php';
+require_once __DIR__ . '/allocation_measured.php';
 
 const ALLOCATION_LIMIT_SOURCE_TEXT = array(
     'global' => 'global default', 'game' => 'this game', 'agent' => 'this agent', 'game_on_agent' => 'this game on this agent');
@@ -67,7 +68,7 @@ function alloc_requirement_boxes(string $field, ?array $row, string $gameKey, bo
         <select name="<?php echo $field; ?>_mode">
           <option value="default" <?php echo $mode === 'default' ? 'selected' : ''; ?>>DEFAULT: family or general fallback numbers</option>
           <option value="manual" <?php echo $mode === 'manual' ? 'selected' : ''; ?>>MANUAL: the numbers below</option>
-          <option value="measured" <?php echo $mode === 'measured' ? 'selected' : ''; ?>>MEASURED: approved measurements (none approved yet, so defaults apply)</option>
+          <option value="measured" <?php echo $mode === 'measured' ? 'selected' : ''; ?>>MEASURED: the approved measurements below (defaults apply until you approve some)</option>
         </select>
         <span class="cat-muted"><?php echo cat_h($default['source'] === 'general' ? 'Default source: ' . alloc_source_text('general') : 'Default source: ' . alloc_source_text('family:' . $family)); ?></span>
       </td></tr>
@@ -412,7 +413,7 @@ function alloc_render_game(mysqli $db, string $prefix, string $csrf, array $game
                $parts[] = $label . ' = ' . alloc_source_text($demand['sources'][$key]);
            }
            echo cat_h(implode('; ', $parts)); ?>.</p>
-        <p class="cat-muted">Measured data: none collected for this game yet. When it is, review and approve it here; raw measurements never replace these numbers by themselves.</p>
+        <p class="cat-muted">Measured data is reviewed below the form. Raw measurements never replace these numbers by themselves.</p>
         <?php alloc_requirement_boxes('req', $mine, $gameKey, true, $general); ?>
         <h4>Allowance for this game on every agent</h4>
         <?php alloc_limit_sliders('game', $limitRows['0:' . $homeCfgId] ?? $none, true, placement_resolve_limits($global)); ?>
@@ -455,5 +456,59 @@ function alloc_render_game(mysqli $db, string $prefix, string $csrf, array $game
                 onclick="return confirm('Put this game back on the default requirements?')">Reset requirements to defaults</button>
       </p>
     </form>
+    <?php
+    alloc_render_measured($db, $prefix, $csrf, $game, measured_current_fields($gameKey, $mine, $general));
+}
+
+/** One line of figures: "RAM 4.20 GB peak, 3.90 GB P95". */
+function alloc_measured_figures(array $figures): string
+{
+    return sprintf('RAM %s GB peak, %s GB P95; CPU %s cores peak, %s cores P95; install %s GB',
+        number_format($figures['ram_peak_b'] / 1073741824, 2), number_format($figures['ram_p95_b'] / 1073741824, 2),
+        $figures['cpu_peak'], $figures['cpu_p95'], number_format($figures['install_b'] / 1073741824, 1));
+}
+
+/** Review of measured requirements: figures beside the current numbers, a recommendation, and the build and approve buttons. */
+function alloc_render_measured(mysqli $db, string $prefix, string $csrf, array $game, array $current): void
+{
+    $homeCfgId = (int)$game['home_cfg_id'];
+    $review = measured_review_game($db, $prefix, $homeCfgId, (string)($game['game_key'] ?? ''), $current, time());
+    $figures = $review['figures'];
+    $profile = $review['profile'];
+    ?>
+    <div class="cat-box" id="measured">
+      <h3>F. Measured requirements</h3>
+      <?php if ($review['needs_review']) { ?>
+        <p class="cat-red"><strong>Needs review:</strong> the approved numbers are for build <?php echo cat_h($profile['approved_build']); ?>,
+           but build <?php echo cat_h($profile['current_build'] !== '' ? $profile['current_build'] : '(not set)'); ?> is installed now.
+           The approved numbers stay in use until you approve again.</p>
+      <?php } ?>
+      <p>Installed build: <strong><?php echo cat_h($figures['build'] !== '' ? $figures['build'] : 'not set'); ?></strong>.
+         Last 30 days for this build: <?php echo (int)$figures['active_samples']; ?> samples with players (most players seen: <?php echo (int)$figures['max_players']; ?>),
+         <?php echo (int)$figures['idle_samples']; ?> idle, <?php echo (int)$figures['unknown_samples']; ?> unknown or incomplete;
+         <?php echo count($figures['instances']); ?> game server(s) measured; operating system: <?php echo cat_h($figures['platforms'] ? implode(', ', $figures['platforms']) : 'unknown'); ?>;
+         newest sample: <?php echo $figures['last_sample_at'] ? cat_h(allocation_central_time($figures['last_sample_at'])) : 'none'; ?>.</p>
+      <?php if ($figures['active_samples'] > 0) { ?>
+        <p>Measured: <?php echo cat_h(alloc_measured_figures($figures)); ?>.</p>
+      <?php } ?>
+      <p>Confidence: <strong><?php echo $review['reliable'] ? 'reliable' : 'not reliable'; ?></strong>.
+         <?php echo cat_h(implode(' ', $review['problems'])); ?></p>
+      <?php if ($review['recommended'] !== null) { $r = $review['recommended']; ?>
+        <table class="cat-table">
+          <tr><th></th><th>RAM base MB</th><th>RAM per slot MB</th><th>CPU base cores</th><th>CPU per slot cores</th><th>Disk GB</th><th>Staging GB</th></tr>
+          <tr><td>Current</td><?php foreach ($current as $value) { echo '<td>' . cat_h((string)$value) . '</td>'; } ?></tr>
+          <tr><td>Recommended</td><?php foreach ($r as $value) { echo '<td>' . cat_h((string)$value) . '</td>'; } ?></tr>
+        </table>
+      <?php } ?>
+      <form method="post" action="<?php echo cat_url(array('home_cfg_id' => $homeCfgId)); ?>#measured" style="margin-top:10px">
+        <input type="hidden" name="csrf" value="<?php echo cat_h($csrf); ?>">
+        <input type="hidden" name="home_cfg_id" value="<?php echo $homeCfgId; ?>">
+        Installed game build: <input type="text" name="game_build" maxlength="64" value="<?php echo cat_h((string)($profile['current_build'] ?? '')); ?>">
+        <button type="submit" name="action" value="save_build" class="cat-button">Save build</button>
+        <button type="submit" name="action" value="approve_measured" class="cat-button" <?php echo $review['reliable'] ? '' : 'disabled'; ?>
+                onclick="return confirm('Approve these measured requirements and switch this game to MEASURED?')">Approve measured requirements</button>
+        <span class="cat-muted">Measurements are only collected and matched while a build is set.</span>
+      </form>
+    </div>
     <?php
 }

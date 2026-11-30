@@ -16,7 +16,7 @@
 function gu_sample_columns()
 {
 	return array(
-		'remote_server_id', 'sampled_at', 'home_id', 'label', 'game_key', 'process', 'state',
+		'remote_server_id', 'sampled_at', 'home_id', 'label', 'game_key', 'process', 'state', 'players',
 		'cpu_pct', 'cpu_cores', 'ram_b', 'disk_b', 'disk_at',
 		'main_thread_cores', 'cpu_gru', 'main_thread_gru',
 	);

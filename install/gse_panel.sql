@@ -1089,6 +1089,7 @@ CREATE TABLE `DB_PREFIXgame_sample` (
   `game_key` varchar(64) NOT NULL DEFAULT '',
   `process` varchar(64) NOT NULL DEFAULT '' COMMENT 'main process of a container',
   `state` varchar(16) NOT NULL DEFAULT '',
+  `players` smallint unsigned DEFAULT NULL,
   `cpu_pct` decimal(7,2) DEFAULT NULL COMMENT 'percent of the whole machine',
   `cpu_cores` decimal(8,3) DEFAULT NULL,
   `ram_b` bigint unsigned DEFAULT NULL,
@@ -1552,6 +1553,45 @@ CREATE TABLE `DB_PREFIXplacement_profile` (
   `release_checked_at` bigint NOT NULL,
   `profile_json` longtext NOT NULL,
   PRIMARY KEY (`offer_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `DB_PREFIXgame_measurement_day` (
+  game_key VARCHAR(64) NOT NULL,
+  build VARCHAR(64) NOT NULL DEFAULT '',
+  platform VARCHAR(8) NOT NULL DEFAULT '',
+  day_start INT UNSIGNED NOT NULL,
+  idle_samples INT UNSIGNED NOT NULL DEFAULT 0,
+  active_samples INT UNSIGNED NOT NULL DEFAULT 0,
+  unknown_samples INT UNSIGNED NOT NULL DEFAULT 0,
+  max_players INT UNSIGNED NOT NULL DEFAULT 0,
+  instances_json TEXT NULL,
+  ram_peak_b BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  ram_p95_b BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  cpu_peak DECIMAL(8,3) NOT NULL DEFAULT 0,
+  cpu_p95 DECIMAL(8,3) NOT NULL DEFAULT 0,
+  install_b BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  last_sample_at INT UNSIGNED NOT NULL DEFAULT 0,
+  PRIMARY KEY (game_key, build, platform, day_start)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `DB_PREFIXplacement_measured` (
+  home_cfg_id INT NOT NULL,
+  current_build VARCHAR(64) NOT NULL DEFAULT '',
+  approved_build VARCHAR(64) NOT NULL DEFAULT '',
+  ram_base_mb DECIMAL(10,1) NULL,
+  ram_slot_mb DECIMAL(10,2) NULL,
+  cpu_base DECIMAL(6,3) NULL,
+  cpu_slot DECIMAL(6,3) NULL,
+  disk_gb DECIMAL(8,1) NULL,
+  staging_gb DECIMAL(8,1) NULL,
+  evidence_json TEXT NULL,
+  approved_by INT NOT NULL DEFAULT 0,
+  approved_at BIGINT NOT NULL DEFAULT 0,
+  PRIMARY KEY (home_cfg_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;

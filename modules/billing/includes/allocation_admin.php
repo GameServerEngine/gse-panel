@@ -174,14 +174,29 @@ function allocation_all_requirement_rows(mysqli $db, string $prefix): array
     return $rows;
 }
 
+/** The approved measured numbers keyed by home_cfg_id (only games with an approval). */
+function allocation_all_measured_rows(mysqli $db, string $prefix): array
+{
+    $rows = array();
+    try {
+        foreach (catalog_admin_rows($db, "SELECT * FROM `{$prefix}placement_measured` WHERE approved_at > 0") as $row) {
+            $rows[(int)$row['home_cfg_id']] = $row;
+        }
+    } catch (Throwable $e) {
+        // no measured table yet: nothing is approved
+    }
+    return $rows;
+}
+
 /**
  * The answer for one game on one agent. $limitRows is all allowance rows, $requirementRows all requirement rows
  * (both as returned above, with any proposed changes already put in). Same maths as an order gets.
  */
 function allocation_decide_pair(?array $sample, array $held, string $gameKey, int $homeCfgId, int $agentId, int $slots,
-    array $requirementRows, array $limitRows, array $global, int $now): array
+    array $requirementRows, array $limitRows, array $global, int $now, array $measuredRows = array()): array
 {
-    $demand = placement_effective_demand($gameKey, $slots, $requirementRows[$homeCfgId] ?? null, $requirementRows[0] ?? null, null);
+    $demand = placement_effective_demand($gameKey, $slots, $requirementRows[$homeCfgId] ?? null, $requirementRows[0] ?? null,
+        $measuredRows[$homeCfgId] ?? null);
     $limits = placement_resolve_limits(
         $global,
         $limitRows['0:' . $homeCfgId] ?? null,
@@ -227,6 +242,7 @@ function allocation_pairs(mysqli $db, string $prefix, array $changes = array(), 
     $global = storefront_load_headroom($db, $prefix);
     $limitRows = allocation_all_limit_rows($db, $prefix);
     $requirementRows = allocation_all_requirement_rows($db, $prefix);
+    $measuredRows = allocation_all_measured_rows($db, $prefix);
     allocation_apply_changes($changes, $limitRows, $requirementRows, $global);
 
     $readings = array();
@@ -271,7 +287,7 @@ function allocation_pairs(mysqli $db, string $prefix, array $changes = array(), 
                 'location' => (string)($agent['city_name'] ?? ''), 'slots' => $slots,
                 'sold' => isset($game['slots'][$agentId]), 'os_reason' => $osReason, 'mode' => $mode,
                 'decision' => allocation_decide_pair($readings[$agentId]['sample'], $readings[$agentId]['held'], (string)$info['game_key'],
-                    $homeCfgId, $agentId, $slots, $requirementRows, $limitRows, $global, $now),
+                    $homeCfgId, $agentId, $slots, $requirementRows, $limitRows, $global, $now, $measuredRows),
             );
         }
     }

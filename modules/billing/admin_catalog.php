@@ -219,6 +219,29 @@ function cat_accept_restriction(mysqli $db, string $prefix): ?string
     return cat_url(array('home_cfg_id' => $homeCfgId, 'agent' => $agentId));
 }
 
+/** Save build / Approve measured (game page). Approval re-checks the measurements on the server; nothing the form says is trusted. */
+function cat_save_measured(mysqli $db, string $prefix, string $action): ?string
+{
+    $homeCfgId = (int)($_POST['home_cfg_id'] ?? 0);
+    $game = catalog_admin_game($db, $prefix, $homeCfgId);
+    $back = cat_url(array('home_cfg_id' => $homeCfgId)) . '#measured';
+    if ($game === null) {
+        cat_set_flash('err', array('That game was not found.'));
+        return cat_url();
+    }
+    if ($action === 'save_build') {
+        $error = measured_save_build($db, $prefix, $homeCfgId, (string)($_POST['game_build'] ?? ''));
+        cat_set_flash($error === '' ? 'ok' : 'err', array($error === '' ? 'Game build saved.' : $error));
+        return $back;
+    }
+    $requirementRows = allocation_all_requirement_rows($db, $prefix);
+    $current = measured_current_fields((string)$game['game_key'], $requirementRows[$homeCfgId] ?? null, $requirementRows[0] ?? null);
+    $review = measured_review_game($db, $prefix, $homeCfgId, (string)$game['game_key'], $current, time());
+    $error = measured_approve($db, $prefix, $homeCfgId, (string)$game['game_key'], $review, (int)($_SESSION['user_id'] ?? 0), time());
+    cat_set_flash($error === '' ? 'ok' : 'err', array($error === '' ? 'Measured requirements approved. This game now uses them. Availability is recalculated on every agent.' : $error));
+    return $back;
+}
+
 /** Saves the grid on the list page (prices, locations and which cities are on). Returns the address to go to next. */
 function cat_save_grid(mysqli $db, string $prefix): string
 {
@@ -263,6 +286,8 @@ function cat_handle_post(mysqli $db, string $prefix): array
         $result = array('redirect' => cat_save_global($db, $prefix), 'preview' => null);
     } elseif ($action === 'save_allocation' || $action === 'reset_requirements') {
         $result = array('redirect' => cat_save_allocation($db, $prefix, $action), 'preview' => null);
+    } elseif ($action === 'save_build' || $action === 'approve_measured') {
+        $result = array('redirect' => cat_save_measured($db, $prefix, $action), 'preview' => null);
     } elseif ($action === 'accept_restriction') {
         return array('redirect' => cat_accept_restriction($db, $prefix), 'preview' => null);
     }

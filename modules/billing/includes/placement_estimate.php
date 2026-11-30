@@ -402,12 +402,26 @@ if (!function_exists('placement_load_requirement_rows')) {
     }
 }
 
+if (!function_exists('placement_load_measured_row')) {
+    /** The approved measured numbers of a game (same six fields as a requirement row), or null when none are approved. */
+    function placement_load_measured_row(mysqli $db, string $prefix, int $homeCfgId): ?array
+    {
+        try {
+            $res = $db->query("SELECT ram_base_mb, ram_slot_mb, cpu_base, cpu_slot, disk_gb, staging_gb
+                FROM `{$prefix}placement_measured` WHERE home_cfg_id = " . (int)$homeCfgId . ' AND approved_at > 0');
+            return $res ? ($res->fetch_assoc() ?: null) : null;
+        } catch (Throwable $e) {
+            return null; // no measured table yet: nothing is approved
+        }
+    }
+}
+
 if (!function_exists('placement_load_demand')) {
-    /** What the game needs: its requirement row, the general fallback row and (phase 5) approved measured numbers. */
+    /** What the game needs: its requirement row, the general fallback row and the approved measured numbers. */
     function placement_load_demand(mysqli $db, string $prefix, int $homeCfgId, string $gameKey, int $slots): array
     {
         $rows = placement_load_requirement_rows($db, $prefix, $homeCfgId);
-        $measured = null; // phase 5: the approved measured requirement for this game goes here
+        $measured = placement_load_measured_row($db, $prefix, $homeCfgId);
         return placement_effective_demand($gameKey, $slots, $rows['game'], $rows['general'], $measured);
     }
 }

@@ -21,6 +21,7 @@ require_once $panelRoot . '/includes/helpers.php';
 require_once $panelRoot . '/includes/lib_remote.php';
 require_once __DIR__ . '/includes/status_history_lib.php';
 require_once $panelRoot . '/includes/game_param_options.php';
+require_once $panelRoot . '/modules/billing/includes/allocation_measured.php';
 
 $prefix = isset($table_prefix) ? (string)$table_prefix : '';
 $db = new mysqli($db_host, $db_user, $db_pass, $db_name, isset($db_port) ? (int)$db_port : 3306);
@@ -239,10 +240,37 @@ function gu_cpu_score(mysqli $db, $prefix, $sid)
 	return $found && $cpu_s !== null ? (float)$cpu_s : null;
 }
 
+/** Players online now, per home id, from the last game query. A home with no fresh answer is left out (unknown, not zero). */
+function gu_players_by_home(mysqli $db, $prefix, $sid, $now)
+{
+	require_once dirname(__DIR__, 2) . '/includes/resource_model.php';
+	$out = array();
+	$stmt = $db->prepare('SELECT p.`home_id`, c.`date_timestamp`, c.`server_status_cache` FROM `' . $prefix . 'server_homes` h'
+		. ' JOIN `' . $prefix . 'home_ip_ports` p ON p.`home_id` = h.`home_id`'
+		. ' JOIN `' . $prefix . 'status_cache` c ON c.`ip_id` = p.`ip_id` AND c.`port` = p.`port`'
+		. ' WHERE h.`remote_server_id` = ?');
+	if (!$stmt) {
+		return $out;
+	}
+	$stmt->bind_param('i', $sid);
+	$stmt->execute();
+	$res = $stmt->get_result();
+	while ($res && ($row = $res->fetch_assoc())) {
+		$count = resource_players($row, (int)$now);
+		if ($count !== null) {
+			$out[(int)$row['home_id']] = $count;
+		}
+	}
+	$stmt->close();
+	return $out;
+}
+
 /** Stores one game_sample row per game server and container in the agent's reply. */
 function gu_store_samples(mysqli $db, $prefix, $sid, array $parsed, $now)
 {
+	$players = gu_players_by_home($db, $prefix, $sid, $now);
 	foreach (gu_build_rows($parsed, $sid, $now, gu_game_keys($db, $prefix, $sid), gu_cpu_score($db, $prefix, $sid)) as $row) {
+		$row['players'] = isset($players[$row['home_id']]) ? $players[$row['home_id']] : null;
 		sh_insert_row($db, $prefix . 'game_sample', $row);
 	}
 }
@@ -281,6 +309,7 @@ function gu_rollup_hours_pending(mysqli $db, $prefix, $now)
 		foreach (gu_series_between($db, $prefix . 'game_sample', 'sampled_at', $h, $h + 3600) as $samples) {
 			sh_insert_row($db, $prefix . 'game_hour', gu_rollup_samples($samples, $h), true);
 		}
+		measured_roll_up_hour($db, $prefix, $h);
 	}
 }
 
