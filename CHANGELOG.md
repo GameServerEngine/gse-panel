@@ -2,7 +2,7 @@
 
 Each fixed issue gets an entry under the version that shipped it: a one-line title, then the cause and the fix in plain language, written so a customer can follow it.
 
-## Unreleased
+## 2.37.1 (2026-11-30)
 - **Game images needed an extra storefront vhost alias:** `game_image_url()` always returned `/images/games/<name>`, which only works on the panel vhost, so an `/images/games` alias was added to the storefront vhosts. It now uses `panel_asset_url()` on billing/storefront pages and the relative `images/games/<name>` on panel pages, `game_image_local_path()` accepts both forms, and the redundant alias is removed from the installer template and example vhost.
 
 ## 2.37.0 (2026-11-30, includes 2.36.0)
