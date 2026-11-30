@@ -153,7 +153,7 @@ foreach ($rows as $r) {
 mysqli_close($db);
 ?>
 <h2>Locations</h2>
-<p class="muted">Build the location tree from any level: for example Continent, Country, State, then City. Each agent is assigned to one node, and the storefront shows every level above it.</p>
+<p class="muted">Build the location tree from any level: for example Continent, Country, State, then City. Each agent is assigned to one node, and the storefront shows every level above it. Each location must then be assigned to an agent on the <a href="home.php?m=server">Remote Agents</a> page.</p>
 <?php if ($msg !== '') { echo '<p><b>' . loc_h($msg) . '</b></p>'; } ?>
 <table>
 <tr><th>Location</th><th>Level</th><th>Enabled</th><th>Actions</th></tr>
