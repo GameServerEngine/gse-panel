@@ -689,14 +689,6 @@ class RemoteLibrary
 		return $status;
 	}
 
-	public function renice_process($home_id, $nice)
-	{
-		$params_array = $this->encrypt_params($home_id, $nice);
-		$this->add_enc_chk($params_array);
-		$request = xmlrpc_encode_request("renice_process",$params_array);
-		return $this->sendRequest($response);
-	}
-
 	/// \return 1 If everything ok
 	/// \return -1 If connection could not be established.
 	/// \return -2 In other errors.

@@ -28,3 +28,10 @@ Baseline commits: panel 58699cc3, Windows and Linux: see the codex-history note 
 - Still failing, recorded as remaining work in AGENT_PARITY.md item 8: four Windows shell validators (layout doc text, `is_managed_script_path()`, archive URL message, watchdog_linux script). Not fixed: each needs a decision on the intended code.
 - Agent repo records: gse-agent-linux and gse-agent-windows docs/features/stale-tests.md.
 - Not committed yet at the time of this entry.
+
+## 2026-11-29 (UTC, Claude): old and broken code sweep (panel, Linux and Windows agents)
+
+- Ran agent_dead_code.py on both agents: clean. php -l on all 2707 panel PHP files: 0 failures.
+- Compared panel RPC names with the agents' dispatch tables in both directions. Removed the unused panel `renice_process` wrapper (committed on `working`). Open items recorded in docs/TODO.md: diag_capabilities/diag_run missing on both agents, lock_additional_files missing on Windows, rsync_progress missing from the panel's RemoteLibrary (addons installer crash), agent RPCs with no panel caller, PHPMailer NTLM file missing.
+- Include check: the flagged paths in paid-ipn.php (include_path set to includes/) and the teamspeak3 module (module-root paths) are fine. Agents' FastDownload/Settings.pm is written at runtime, so its absence is expected.
+- Agent repos: no changes in this pass.
