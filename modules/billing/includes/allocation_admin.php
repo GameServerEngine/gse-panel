@@ -219,9 +219,9 @@ function allocation_apply_changes(array $changes, array &$limitRows, array &$req
 /**
  * One entry for each game on each agent: game, agent, location, slots used for the check, OS problem and the decision.
  * Without $onlyGame only games that are sold (have an offer) are listed. With $onlyGame that game is listed on every agent.
- * $changes (see allocation_apply_changes) previews unsaved settings.
+ * $changes (see allocation_apply_changes) previews unsaved settings. With $onlyAgent only that agent is looked at.
  */
-function allocation_pairs(mysqli $db, string $prefix, array $changes = array(), int $onlyGame = 0, ?int $now = null): array
+function allocation_pairs(mysqli $db, string $prefix, array $changes = array(), int $onlyGame = 0, ?int $now = null, int $onlyAgent = 0): array
 {
     $now = $now === null ? time() : $now;
     $global = storefront_load_headroom($db, $prefix);
@@ -233,6 +233,9 @@ function allocation_pairs(mysqli $db, string $prefix, array $changes = array(), 
     $agents = array();
     foreach (catalog_admin_agents($db, $prefix) as $agent) {
         $agentId = (int)$agent['remote_server_id'];
+        if ($onlyAgent > 0 && $agentId !== $onlyAgent) {
+            continue;
+        }
         $agents[$agentId] = $agent;
         $heldResult = placement_load_held($db, $prefix, $agentId, 0, 0, 0, false);
         $readings[$agentId] = array('sample' => placement_load_sample($db, $prefix, $agentId), 'held' => $heldResult[0]);
@@ -300,9 +303,11 @@ function allocation_summary(array $pairs): array
         'available' => count($open),
         'restricted' => count($restricted),
         'pending_review' => count(array_filter($pairs, function ($pair) {
-            return $pair['os_reason'] === '' && !$pair['decision']['allowed'];
+            return $pair['os_reason'] === '' && !$pair['decision']['allowed'] && ($pair['review'] ?? '') !== 'accepted';
         })),
-        'accepted' => 0, // accepting a restriction is built in a later phase
+        'accepted' => count(array_filter($pairs, function ($pair) {
+            return $pair['os_reason'] === '' && !$pair['decision']['allowed'] && ($pair['review'] ?? '') === 'accepted';
+        })),
         'bad_agents' => count($badAgents),
         'default_games' => count($modes['default']),
         'manual_games' => count($modes['manual']),
@@ -319,7 +324,14 @@ function allocation_filter_pairs(array $pairs, array $filters): array
         if ($pair['os_reason'] !== '') {
             continue;
         }
-        if ($filters['status'] === 'available' ? !$decision['allowed'] : $decision['allowed']) {
+        $accepted = ($pair['review'] ?? '') === 'accepted';
+        if ($filters['status'] === 'available' && !$decision['allowed']) {
+            continue;
+        }
+        if ($filters['status'] === 'pending' && ($decision['allowed'] || $accepted)) {
+            continue;
+        }
+        if ($filters['status'] === 'accepted' && ($decision['allowed'] || !$accepted)) {
             continue;
         }
         if ($filters['game'] !== '' && stripos($pair['game_name'], $filters['game']) === false) {

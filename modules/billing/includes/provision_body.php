@@ -269,6 +269,8 @@ function billing_run_provision_body()
                 if (!placement_reserve_invoices($db->getMysqli(), $db_prefix, [$request], PHP_INT_MAX)) {
                     $order_failed = true;
                     $order_failure_reason = 'Placement capacity unavailable for this configuration.';
+                    require_once __DIR__ . '/allocation_alerts.php';
+                    allocation_paid_order_failed($db->getMysqli(), $db_prefix, intval($provision_invoice_id), intval($order_id), intval($home_cfg_id), intval($remote_server_id), $order_failure_reason);
                 }
             }
 			if(!$order_failed && $already_provisioned)
@@ -606,6 +608,8 @@ function billing_run_provision_body()
                 if (!placement_reserve_invoices($db->getMysqli(), $db_prefix, [$request], PHP_INT_MAX)) {
                     $order_failed = true;
                     $order_failure_reason = 'Placement capacity unavailable for installation retry.';
+                    require_once __DIR__ . '/allocation_alerts.php';
+                    allocation_paid_order_failed($db->getMysqli(), $db_prefix, intval($provision_invoice_id), intval($order_id), intval($home_cfg_id), intval($remote_server_id), $order_failure_reason);
                 }
             }
 			// Retry install for orders that already have home_id but never triggered installation.

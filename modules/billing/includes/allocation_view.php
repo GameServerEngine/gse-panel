@@ -106,6 +106,19 @@ function alloc_failed_names(array $decision): string
 }
 
 /** The RAM, CPU and disk working for one decision, as in the spec's example. */
+/** The review state in words: available, pending review, or accepted with who and when. */
+function alloc_review_text(bool $allowed, ?array $alert): string
+{
+    if ($allowed || $alert === null) {
+        return $allowed ? 'not needed' : 'pending review';
+    }
+    if ($alert['state'] === 'accepted') {
+        $note = $alert['review_note'] !== '' ? ' (' . $alert['review_note'] . ')' : '';
+        return 'accepted ' . allocation_central_time((int)$alert['reviewed_at']) . $note . '. The game stays unavailable';
+    }
+    return 'pending review';
+}
+
 function alloc_render_calculation(array $decision): void
 {
     $failed = array();
@@ -172,13 +185,13 @@ function alloc_read_filters(): array
         'agent' => (int)($_GET['f_agent'] ?? 0),
         'location' => trim((string)($_GET['f_location'] ?? '')),
         'resource' => isset(ALLOCATION_RESOURCES[$resource]) || $resource === 'host' ? $resource : '',
-        'status' => $status === 'available' ? 'available' : 'pending',
+        'status' => in_array($status, array('available', 'accepted'), true) ? $status : 'pending',
     );
 }
 
 function alloc_render_dashboard(mysqli $db, string $prefix, array $agents): void
 {
-    $pairs = allocation_pairs($db, $prefix);
+    $pairs = allocation_add_review_state($db, $prefix, allocation_pairs($db, $prefix));
     $summary = allocation_summary($pairs);
     $filters = alloc_read_filters();
     $rows = allocation_filter_pairs($pairs, $filters);
@@ -191,7 +204,7 @@ function alloc_render_dashboard(mysqli $db, string $prefix, array $agents): void
         <tr><td>Games available for installation</td><td><?php echo (int)$summary['available']; ?></td></tr>
         <tr><td>Games restricted by resources</td><td><?php echo (int)$summary['restricted']; ?></td></tr>
         <tr><td>Restrictions needing review</td><td><?php echo (int)$summary['pending_review']; ?></td></tr>
-        <tr><td>Restrictions reviewed and accepted</td><td><?php echo (int)$summary['accepted']; ?> <span class="cat-muted">(accepting is not built yet)</span></td></tr>
+        <tr><td>Restrictions reviewed and accepted</td><td><?php echo (int)$summary['accepted']; ?> </td></tr>
         <tr><td>Agents with missing, old or incomplete readings</td><td><?php echo (int)$summary['bad_agents']; ?></td></tr>
         <tr><td>Games using default estimates</td><td><?php echo (int)$summary['default_games']; ?></td></tr>
         <tr><td>Games using administrator-set requirements</td><td><?php echo (int)$summary['manual_games']; ?></td></tr>
@@ -215,6 +228,7 @@ function alloc_render_dashboard(mysqli $db, string $prefix, array $agents): void
           <option value="host" <?php echo $filters['resource'] === 'host' ? 'selected' : ''; ?>>Machine reading</option></select>
         Show <select name="f_status">
           <option value="pending" <?php echo $filters['status'] === 'pending' ? 'selected' : ''; ?>>Restrictions (pending review)</option>
+          <option value="accepted" <?php echo $filters['status'] === 'accepted' ? 'selected' : ''; ?>>Restrictions (accepted)</option>
           <option value="available" <?php echo $filters['status'] === 'available' ? 'selected' : ''; ?>>Available</option></select>
         <button type="submit" class="cat-button">Filter</button>
       </form>
@@ -250,7 +264,7 @@ function alloc_render_restriction_table(array $rows): void
         <td><?php foreach (ALLOCATION_RESOURCES as $key => $label) {
             echo cat_h($label . ' ' . $d['limits'][$key] . '%') . '<br>';
         } ?></td>
-        <td><?php echo $d['allowed'] ? 'Available' : '<strong class="cat-red">Pending review</strong>'; ?></td>
+        <td><?php echo $d['allowed'] ? 'Available' : (($pair['review'] ?? '') === 'accepted' ? 'Accepted restriction' : '<strong class="cat-red">Pending review</strong>'); ?></td>
         <td><a href="<?php echo cat_url(array('home_cfg_id' => $pair['home_cfg_id'], 'agent' => $pair['agent_id'])); ?>#agent-<?php echo (int)$pair['agent_id']; ?>">Review</a></td>
       </tr>
       <?php } ?>
@@ -379,6 +393,7 @@ function alloc_render_game(mysqli $db, string $prefix, string $csrf, array $game
     $demand = placement_effective_demand($gameKey, 1, $mine, $general, null);
     $none = array('cpu' => null, 'ram' => null, 'disk' => null);
     $focusAgent = (int)($_GET['agent'] ?? 0);
+    $openAlerts = allocation_alert_open_for_game($db, $prefix, $homeCfgId);
     ?>
     <h3 id="allocation">Resource allocation for this game</h3>
     <?php if ($changes !== null) { alloc_render_impact($current, $proposed); } ?>
@@ -419,7 +434,12 @@ function alloc_render_game(mysqli $db, string $prefix, string $csrf, array $game
           <?php } else { ?>
             <p class="cat-muted">Checked for <?php echo (int)$pair['slots']; ?> player slot(s), the smallest order.
                Causes now: <?php echo cat_h($pair['decision']['allowed'] ? 'none' : alloc_failed_names($pair['decision'])); ?>.
-               Review status: <?php echo $pair['decision']['allowed'] ? 'not needed' : 'pending'; ?>.</p>
+               Review status: <?php echo cat_h(alloc_review_text($pair['decision']['allowed'], $openAlerts[$agentId] ?? null)); ?>.</p>
+            <?php if (!$pair['decision']['allowed'] && ($openAlerts[$agentId]['state'] ?? '') === 'pending') { ?>
+              <p><input type="text" name="review_note_<?php echo $agentId; ?>" maxlength="500" class="cat-wide" placeholder="Optional note: why the restriction is right">
+                 <button type="submit" name="accept_agent" value="<?php echo $agentId; ?>" class="cat-button"
+                         onclick="return confirm('Accept this restriction? The game stays unavailable on this agent.')">Accept restriction</button></p>
+            <?php } ?>
             <?php alloc_render_calculation($shown['decision']); ?>
             <h4>Allowance for this game on this agent</h4>
             <?php alloc_limit_sliders('pair' . $agentId, $limitRows[$agentId . ':' . $homeCfgId] ?? $none, true, $inherited); ?>

@@ -150,6 +150,21 @@ function sh_poll_server(mysqli $db, $prefix, array $server, $now)
 		sh_store_snapshot($db, $prefix, $server, $row);
 		gu_store_samples($db, $prefix, $sid, $parsed, $now);
 		gpo_learn_running($db, $prefix, $parsed, $now);
+		sh_check_restrictions($db, $prefix, $sid);
+	}
+}
+
+/**
+ * Looks for resource restrictions on this agent now that its report is stored (see billing/includes/allocation_alerts.php).
+ * A failure here is logged and ignored: the poller must keep polling.
+ */
+function sh_check_restrictions(mysqli $db, $prefix, $sid)
+{
+	try {
+		require_once dirname(__DIR__) . '/billing/includes/allocation_alerts.php';
+		allocation_recheck($db, $prefix, $sid);
+	} catch (Throwable $e) {
+		sh_log('restriction check failed: ' . $e->getMessage());
 	}
 }
 

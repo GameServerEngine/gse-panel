@@ -13,6 +13,7 @@
  */
 require_once __DIR__ . '/bootstrap.php';
 require_once __DIR__ . '/includes/action_security.php';
+require_once __DIR__ . '/includes/allocation_alerts.php';
 require_once __DIR__ . '/includes/allocation_view.php';
 require_once __DIR__ . '/includes/catalog_admin.php';
 require_once __DIR__ . '/includes/competitor_prices.php';
@@ -207,6 +208,17 @@ function cat_save_allocation(mysqli $db, string $prefix, string $action): ?strin
     return $back;
 }
 
+/** Accept Restriction (game page): the administrator agrees the game stays unavailable on this agent. Nothing is enabled. */
+function cat_accept_restriction(mysqli $db, string $prefix): ?string
+{
+    $homeCfgId = (int)($_POST['home_cfg_id'] ?? 0);
+    $agentId = (int)($_POST['accept_agent'] ?? 0);
+    $note = trim((string)($_POST['review_note_' . $agentId] ?? ''));
+    $error = allocation_alert_accept($db, $prefix, $homeCfgId, $agentId, (int)($_SESSION['user_id'] ?? 0), $note);
+    cat_set_flash($error === '' ? 'ok' : 'err', array($error === '' ? 'Restriction accepted. The game stays unavailable on this agent until resources allow it.' : $error));
+    return cat_url(array('home_cfg_id' => $homeCfgId, 'agent' => $agentId));
+}
+
 /** Saves the grid on the list page (prices, locations and which cities are on). Returns the address to go to next. */
 function cat_save_grid(mysqli $db, string $prefix): string
 {
@@ -239,23 +251,26 @@ function cat_handle_post(mysqli $db, string $prefix): array
         cat_set_flash('err', array('Invalid security token. Reload the page and try again.'));
         return $none;
     }
-    $action = (string)($_POST['action'] ?? '');
+    $action = isset($_POST['accept_agent']) ? 'accept_restriction' : (string)($_POST['action'] ?? '');
+    $result = $none;
     if ($action === 'save_game') {
-        return array('redirect' => cat_save_game($db, $prefix), 'preview' => null);
+        $result = array('redirect' => cat_save_game($db, $prefix), 'preview' => null);
+    } elseif ($action === 'import') {
+        $result = cat_import($db, $prefix);
+    } elseif ($action === 'save_grid') {
+        $result = array('redirect' => cat_save_grid($db, $prefix), 'preview' => null);
+    } elseif ($action === 'save_global') {
+        $result = array('redirect' => cat_save_global($db, $prefix), 'preview' => null);
+    } elseif ($action === 'save_allocation' || $action === 'reset_requirements') {
+        $result = array('redirect' => cat_save_allocation($db, $prefix, $action), 'preview' => null);
+    } elseif ($action === 'accept_restriction') {
+        return array('redirect' => cat_accept_restriction($db, $prefix), 'preview' => null);
     }
-    if ($action === 'import') {
-        return cat_import($db, $prefix);
+    if ($result !== $none) {
+        // Offers, requirements, allowances or permissions may have changed: look for restrictions again now, not at the next poll.
+        allocation_recheck($db, $prefix);
     }
-    if ($action === 'save_grid') {
-        return array('redirect' => cat_save_grid($db, $prefix), 'preview' => null);
-    }
-    if ($action === 'save_global') {
-        return array('redirect' => cat_save_global($db, $prefix), 'preview' => null);
-    }
-    if ($action === 'save_allocation' || $action === 'reset_requirements') {
-        return array('redirect' => cat_save_allocation($db, $prefix, $action), 'preview' => null);
-    }
-    return $none;
+    return $result;
 }
 
 /* ---------------------------------------------------------------------------

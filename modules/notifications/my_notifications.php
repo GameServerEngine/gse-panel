@@ -37,7 +37,10 @@ function notifications_print_rows(array $rows, $with_actions)
 		$id = (int)$row['notification_id'];
 		$preview = trim(html_entity_decode(strip_tags((string)$row['message']), ENT_QUOTES, 'UTF-8'));
 		$preview = function_exists('mb_substr') ? mb_substr($preview, 0, 140) : substr($preview, 0, 140);
-		echo '<tr><td>' . htmlspecialchars((string)$row['timestamp']) . '</td>'
+		$level = (string)($row['level'] ?? 'blue');
+		$colors = array('yellow' => '#d4a017', 'red' => '#c0392b');
+		$dot = isset($colors[$level]) ? '<span style="color:' . $colors[$level] . '" title="' . htmlspecialchars($level) . '">&#9679;</span> ' : '';
+		echo '<tr><td>' . $dot . htmlspecialchars((string)$row['timestamp']) . '</td>'
 			. '<td><a href="?m=notifications&amp;p=inbox&amp;read_notification=' . $id . '">' . htmlspecialchars((string)$row['subject']) . '</a>'
 			. ($preview !== '' ? '<br><small>' . htmlspecialchars($preview) . '</small>' : '') . '</td>'
 			. '<td>' . ($with_actions ? '<a href="' . notifications_page_url('&amp;mark_read=' . $id) . '">' . get_lang('mark_as_read') . '</a>' : '') . '</td></tr>';

@@ -41,3 +41,9 @@ All of these now end in ONE decision, `placement_allocation_decide()` (pure, pla
 - Times in US Central (allocation_central_time). Min-size fields (billing_service_requirements) kept but labelled resource planner only.
 - Left: MEASURED mode is a placeholder (phase 5); review status is derived (restricted = pending) until phase 4 stores accepted restrictions; notification links should target ?agent=ID#allocation on the game page.
 - Run tests with php directly: php modules/billing/tests/AllocationAdminTest.php (phpunit is not used).
+
+## Phase 4 (2026-11-30): proactive restrictions and notices
+
+- Files: includes/allocation_alerts.php (classify, notices, allocation_alert_evaluate/process_pairs, allocation_recheck (catches errors, returns null), allocation_alert_accept, allocation_paid_order_failed, allocation_add_review_state), migration 0022 + install dump (placement_alerts and history), tests/AllocationAlertTest.php (run directly with php; extension_loaded guard).
+- Hooks: poller.php sh_check_restrictions after each stored report; admin_catalog.php re-checks after saves; provision_body.php calls allocation_paid_order_failed at both failure spots.
+- Left: no re-check on reservation create/release/expiry or provision/remove (next poll catches them); no max-supportable-slots check, only minimum order size.

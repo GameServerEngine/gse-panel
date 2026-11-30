@@ -1422,6 +1422,7 @@ CREATE TABLE `DB_PREFIXnotification` (
   `subject` text NOT NULL,
   `message` text NOT NULL,
   `timestamp` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `level` varchar(8) NOT NULL DEFAULT 'blue',
   PRIMARY KEY (`notification_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=latin1;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -1497,6 +1498,41 @@ CREATE TABLE `DB_PREFIXplacement_requirements` (
   `staging_gb` decimal(8,1) DEFAULT NULL,
   `updated_at` bigint NOT NULL DEFAULT '0',
   PRIMARY KEY (`home_cfg_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `DB_PREFIXplacement_alert` (
+  `alert_id` int NOT NULL AUTO_INCREMENT,
+  `home_cfg_id` int NOT NULL DEFAULT '0',
+  `remote_server_id` int NOT NULL,
+  `reason_code` varchar(32) NOT NULL,
+  `state` varchar(10) NOT NULL DEFAULT 'pending',
+  `signature` char(32) NOT NULL DEFAULT '',
+  `details_json` mediumtext,
+  `first_seen_at` bigint NOT NULL DEFAULT '0',
+  `last_seen_at` bigint NOT NULL DEFAULT '0',
+  `notification_id` int NOT NULL DEFAULT '0',
+  `reviewed_by` int NOT NULL DEFAULT '0',
+  `reviewed_at` bigint NOT NULL DEFAULT '0',
+  `review_note` varchar(500) NOT NULL DEFAULT '',
+  `resolved_at` bigint NOT NULL DEFAULT '0',
+  PRIMARY KEY (`alert_id`),
+  UNIQUE KEY `restriction_identity` (`home_cfg_id`,`remote_server_id`,`reason_code`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `DB_PREFIXplacement_alert_history` (
+  `history_id` int NOT NULL AUTO_INCREMENT,
+  `alert_id` int NOT NULL,
+  `happened_at` bigint NOT NULL DEFAULT '0',
+  `event` varchar(16) NOT NULL,
+  `notification_id` int NOT NULL DEFAULT '0',
+  `user_id` int NOT NULL DEFAULT '0',
+  `note` varchar(500) NOT NULL DEFAULT '',
+  PRIMARY KEY (`history_id`),
+  KEY `alert_time` (`alert_id`,`happened_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -1830,7 +1866,9 @@ INSERT INTO `DB_PREFIXschema_migrations` (`migration_id`, `applied_at`) VALUES (
 ('0017_hardware_neutral_game_usage','2000-01-01 00:00:00'),
 ('0018_resource_placement','2000-01-01 00:00:00'),
 ('0019_agent_deploy_job','2000-01-01 00:00:00'),
-('0020_agent_deploy_drop_jump','2000-01-01 00:00:00');
+('0020_agent_deploy_drop_jump','2000-01-01 00:00:00'),
+('0021_allocation_limits_requirements','2000-01-01 00:00:00'),
+('0022_allocation_alerts','2000-01-01 00:00:00');
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE `DB_PREFIXserver_content_install_history` (
