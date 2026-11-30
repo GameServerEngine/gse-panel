@@ -43,7 +43,7 @@ function billing_serverlist_excerpt(string $value): string
     $value = trim(strip_tags(str_replace('<br>', ' ', $value)));
     $value = preg_replace('/\s+/', ' ', $value);
     if ($value === '') {
-        return 'Configured through the ' . billing_brand('name') . ' billing catalog.';
+        return ''; // no comment unless the catalog has something to say
     }
     return strlen($value) > 170 ? rtrim(substr($value, 0, 167)) . '...' : $value;
 }
@@ -114,7 +114,8 @@ if ($db instanceof mysqli) {
             <img class="gsw-catalog-card-image" src="<?php echo billing_serverlist_e(panel_asset_url('images/games/' . rawurlencode((string)$row['img_url']))); ?>" alt="" loading="lazy">
           <?php endif; ?>
           <h2 class="gsw-catalog-name <?php echo billing_serverlist_name_size($serviceDisplayName); ?>"><?php echo billing_serverlist_e($serviceDisplayName); ?></h2>
-          <p><?php echo billing_serverlist_e(billing_serverlist_excerpt((string)($row['description'] ?? ''))); ?></p>
+          <?php $excerpt = billing_serverlist_excerpt((string)($row['description'] ?? '')); ?>
+          <?php if ($excerpt !== ''): ?><p><?php echo billing_serverlist_e($excerpt); ?></p><?php endif; ?>
           <div class="gsw-catalog-meta" aria-label="Server details">
             <?php if ($slots !== ''): ?><span><?php echo billing_serverlist_e($slots); ?></span><?php endif; ?>
             <span><?php echo billing_serverlist_e($priceLabel); ?></span>

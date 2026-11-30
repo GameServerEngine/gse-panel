@@ -147,7 +147,7 @@ $quote = storefront_quote($db, $table_prefix, $offers, $minSlots, $cities);
 <img src="<?php echo order_e($imgSrc); ?>" alt="<?php echo order_e($displayName); ?>"
      onerror="this.src='/images/games/default_server.png'; this.onerror=null;">
 <center class="order-media-title"><b><?php echo order_e($displayName); ?></b></center>
-<p class="order-media-desc"><?php echo $gameDetails['description'] !== '' ? order_e($gameDetails['description']) : 'Configured through the ' . billing_brand_e('name') . ' billing catalog.'; ?></p>
+<?php if ($gameDetails['description'] !== ''): ?><p class="order-media-desc"><?php echo order_e($gameDetails['description']); ?></p><?php endif; ?>
 </div>
 <div class="order-form-card">
 <?php if ($orderErrorMessage !== ''): ?>
