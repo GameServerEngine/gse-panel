@@ -50,6 +50,11 @@ function placement_test_definitions(): array
         'placement_hold'=>'invoice_id INT PRIMARY KEY, remote_server_id INT, offer_id INT, slots INT, expires_at BIGINT, demand_json LONGTEXT, KEY host_expiry (remote_server_id, expires_at)',
         'billing_config'=>'config_id INT, game_key VARCHAR(100), headroom_cpu_pct INT, headroom_ram_pct INT, headroom_disk_pct INT',
         'billing_services'=>'service_id INT, home_cfg_id INT',
+        // Read by placement_load_commitments(): the customer servers already on a machine (none in these tests).
+        'server_homes'=>'home_id INT, home_cfg_id INT, remote_server_id INT, billing_enabled INT, billing_suspended INT, billing_players INT',
+        'game_mods'=>'home_id INT, max_players INT',
+        'game_sample'=>'id INT, remote_server_id INT, home_id INT, label VARCHAR(64), sampled_at INT, state VARCHAR(16), ram_b BIGINT, cpu_cores DOUBLE',
+        'billing_invoices'=>'invoice_id INT, home_id INT',
     ];
 }
 

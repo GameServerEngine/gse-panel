@@ -16,18 +16,20 @@ $db->query("DELETE FROM {$p}placement_profile WHERE offer_id=108");
 $reading = "is_up=1,cores=6,cpu_pct=3,mem_total_b=8326742016,mem_used_b=800000000,disk_total_b=154205491200,disk_used_b=8200000000,sampled_at=$now";
 $db->query("UPDATE {$p}status_sample SET $reading WHERE remote_server_id=8");
 
+// Spec 17/23 (test 25): unknown host capacity refuses; this host reports fresh readings, so it is known.
 expect_resource(placement_evaluate($db, $p, 108, 16) === '', 'a machine with no calibration and no profile can take an order');
 $db->query("UPDATE {$p}config_homes SET game_key='mysterygame' WHERE home_cfg_id=10");
 expect_resource(placement_evaluate($db, $p, 108, 16) === '', 'a game nobody has data or a guess for is allowed (needs 0)');
 $db->query("UPDATE {$p}config_homes SET game_key='cs2' WHERE home_cfg_id=10");
 
 $db->query("UPDATE {$p}billing_config SET headroom_ram_pct=10");
-expect_resource(placement_evaluate($db, $p, 108, 16) === 'not enough RAM left (estimated)', 'the RAM limit on the Game Catalog page applies');
+// Spec 17/23: the reason no longer says "(estimated)".
+expect_resource(placement_evaluate($db, $p, 108, 16) === 'not enough RAM left', 'the RAM limit on the Game Catalog page applies');
 $db->query("UPDATE {$p}billing_config SET headroom_ram_pct=70, headroom_cpu_pct=10");
-expect_resource(placement_evaluate($db, $p, 108, 16) === 'not enough CPU left (estimated)', 'the CPU limit applies');
+expect_resource(placement_evaluate($db, $p, 108, 16) === 'not enough CPU left', 'the CPU limit applies');
 $db->query("UPDATE {$p}billing_config SET headroom_cpu_pct=70");
 $db->query("UPDATE {$p}status_sample SET disk_used_b=140000000000 WHERE remote_server_id=8");
-expect_resource(placement_evaluate($db, $p, 108, 16) === 'not enough disk left (estimated)', 'a machine whose disk is nearly full is refused');
+expect_resource(placement_evaluate($db, $p, 108, 16) === 'not enough free disk space for the install and its staging space', 'a machine whose disk is nearly full is refused');
 $db->query("UPDATE {$p}status_sample SET $reading, is_up=0 WHERE remote_server_id=8");
 expect_resource(placement_evaluate($db, $p, 108, 16) === 'the machine is not answering', 'a fresh reading saying the machine is not answering refuses it');
 $db->query("UPDATE {$p}status_sample SET $reading, sampled_at=1, is_up=0 WHERE remote_server_id=8");
