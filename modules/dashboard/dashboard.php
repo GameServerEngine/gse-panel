@@ -62,6 +62,22 @@ function dash_notifications_card($db)
 	return dash_card('Notifications', $body, 'home.php?m=notifications&p=my_notifications', 'All notifications', $suffix);
 }
 
+// The AI Assist chat card, shown next to the notifications. Empty when AI Assist is off or this user may not use it.
+// It uses the assistant module's own endpoint (ask.php), model settings and tool checks.
+function dash_assistant_card($db, $settings, $is_admin)
+{
+	if (!$db->isModuleInstalled('assistant') || !isset($settings['assistant_enabled']) || $settings['assistant_enabled'] !== '1')
+		return '';
+	if (!$is_admin && (!isset($settings['assistant_customer_enabled']) || $settings['assistant_customer_enabled'] !== '1'))
+		return '';
+	require_once(__DIR__ . '/../assistant/assistant_settings.php');
+	require_once(__DIR__ . '/../assistant/assistant_ui.php');
+
+	ob_start();
+	assistant_render_chat($is_admin ? 'admin' : 'user', '', '', 'Ask a question', assistant_display_name($settings), array('compact' => true));
+	return dash_card(assistant_ask_label($settings), ob_get_clean(), '');
+}
+
 // Not on the dashboard for now (hidden on request). Set the setting dashboard_show_news to 1 to bring it back.
 function dash_news_card()
 {
@@ -168,6 +184,7 @@ function exec_module()
 	if (isset($settings['dashboard_show_account']) && $settings['dashboard_show_account'] == '1')
 		$dashCards[] = dash_account_card($db);
 	$dashCards[] = dash_notifications_card($db);
+	$dashCards[] = dash_assistant_card($db, $settings, $isAdmin);
 	if (isset($settings['dashboard_show_news']) && $settings['dashboard_show_news'] == '1')
 		$dashCards[] = dash_news_card();
 	echo "<div class='dash-cards' style='display:flex;flex-wrap:wrap;gap:16px;align-items:stretch;'>" . implode('', $dashCards) . "</div>";

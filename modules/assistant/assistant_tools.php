@@ -164,8 +164,33 @@ function assistant_tool_notify_admins($db, $input, $panel_root)
 	return assistant_send_ntfy($db, $panel_root, $ids, $input, '');
 }
 
-// $scope is array('type' => 'server', 'home_id' => n) or array('type' => 'admin').
+// A customer on the dashboard has no fixed server. Returns array(home_id, null) when the server is known,
+// or array(0, result) when the model must ask which server (or the customer has none).
+// An id the model sends is checked again by every tool (assistant_open_home), so another user's server is refused there.
+function assistant_pick_user_home($db, $user_id, $input)
+{
+	if (!empty($input['home_id'])) {
+		return array((int)$input['home_id'], null);
+	}
+	$ids = array();
+	foreach ((array)$db->getIpPortsForUser($user_id) as $row) {
+		$ids[(int)$row['home_id']] = true;
+	}
+	if (count($ids) === 1) {
+		return array((int)key($ids), null);
+	}
+	if (count($ids) === 0) {
+		return array(0, array('data' => array('error' => 'This account has no game servers.')));
+	}
+	return array(0, array('data' => array(
+		'needs_server' => true,
+		'error' => 'The customer has several servers. Ask which one (list_servers shows them) before doing anything.',
+	)));
+}
+
+// $scope is array('type' => 'server', 'home_id' => n), array('type' => 'admin') or array('type' => 'user').
 // In a server scope the server id comes from the scope, never from the model.
+// In the user scope the model may name a server, but every tool refuses one that is not the customer's.
 // $cfg (assistant_config) switches groups of tools off; the allowed list is built from the catalog.
 function assistant_run_tool($db, $user_id, $panel_root, $name, $input, $scope, $cfg = null)
 {
@@ -177,6 +202,12 @@ function assistant_run_tool($db, $user_id, $panel_root, $name, $input, $scope, $
 		return array('data' => array('error' => 'Not allowed.'));
 	}
 	$home_id = $type === 'server' ? (int)$scope['home_id'] : (isset($input['home_id']) ? (int)$input['home_id'] : 0);
+	if ($type === 'user' && $name !== 'list_servers') {
+		list($home_id, $ask_which) = assistant_pick_user_home($db, $user_id, $input);
+		if ($ask_which !== null) {
+			return $ask_which;
+		}
+	}
 	$filter = isset($input['filter']) ? (string)$input['filter'] : 'recent';
 	$result = assistant_dispatch_tool($db, $user_id, $panel_root, $name, $input, $home_id, $filter, $cfg);
 	// In the admin chat a button must say which server it is for (a customer's scope already knows).
