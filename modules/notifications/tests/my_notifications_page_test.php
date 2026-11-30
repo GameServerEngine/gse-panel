@@ -35,7 +35,14 @@ class PageFakeDb
 	function query($sql)
 	{
 		$this->queries[] = $sql;
-		if (strpos($sql, "SET `status` = '1'") !== false) {
+		if (strpos($sql, 'DELETE FROM') !== false && preg_match("/notification_id` = '(\\d+)'/", $sql, $m)) {
+			foreach ($this->rows as $k => $r) { if ((int)$r['notification_id'] === (int)$m[1]) { unset($this->rows[$k]); } }
+		}
+		if (preg_match("/SET `status` = '1' WHERE `notification_id` = '(\\d+)'/", $sql, $m)) {
+			foreach ($this->rows as &$r) { if ((int)$r['notification_id'] === (int)$m[1]) { $r['status'] = '1'; } }
+			unset($r);
+		}
+		if (strpos($sql, "SET `status` = '1' WHERE `user_id`") !== false) {
 			foreach ($this->rows as &$r) { $r['status'] = '1'; }
 			unset($r);
 		}
@@ -43,13 +50,14 @@ class PageFakeDb
 	}
 }
 
-function render_page(PageFakeDb $db, array $get)
+function render_page(PageFakeDb $db, array $get, array $post = array())
 {
 	global $settings;
 	$GLOBALS['db'] = $db;
 	$settings = $db->getSettings();
-	$_SESSION = array('user_id' => 5);
+	$_SESSION = array('user_id' => 5, 'ntfy_user_csrf' => 'tok');
 	$_GET = $get;
+	$_POST = $post;
 	ob_start();
 	exec_module();
 	return ob_get_clean();
@@ -75,7 +83,9 @@ page_assert(preg_match('#https://ntfy\\.test/gse-u5-[0-9a-f]{20}/sse\\?auth=' . 
 page_assert(strpos($html, '127.0.0.1') === false && strpos($html, 'tk_publish') === false, 'the internal publish address and the publish token are never shown to a customer');
 page_assert(strpos($html, 'gse-u5') !== false && strpos($html, 'pw123') !== false && strpos($html, 'Make a new token') !== false, 'the app login (user name and password) is shown with a button to make a new token');
 page_assert(strpos($html, 'gse-admin') === false && strpos($html, 'gse-notices') === false && !preg_match('#/gse-\\d+"#', $html), 'there is no admin, shared or per-server topic on the page');
-page_assert(substr_count($html, 'mark_read=') === 2, 'each current notification has a Mark as read link');
+page_assert(substr_count($html, 'name="ids[]"') === 2 && substr_count($html, 'value="read:') === 2, 'each current notification has a checkbox and a Mark as read button');
+page_assert(strpos($html, 'Check all') !== false && strpos($html, '>Mark read<') !== false && strpos($html, '>Delete marked<') !== false, 'the table has a check-all box and Mark read / Delete marked buttons');
+page_assert(strpos($html, '&#9679;') === false, 'there is no coloured dot column');
 
 $html = render_page(new PageFakeDb($rows), array('show' => 'expired'));
 page_assert(strpos($html, 'Expired notifications') !== false && strpos($html, 'Old news') !== false && strpos($html, 'Hide expired notifications') !== false, 'the expired list shows the read notifications and a link back');
@@ -102,5 +112,21 @@ $html = render_page($resolvedDb, array());
 page_assert(strpos($html, 'Game configurations require updating') === false, 'resolved issue stays out of Current even if recipient status is unread');
 $html = render_page($resolvedDb, array('show' => 'expired'));
 page_assert(strpos($html, 'Game configurations require updating') !== false, 'resolved configuration issue remains accessible in history');
+
+$prefixed = array(array('notification_id' => 7, 'user_id' => 5, 'status' => '0', 'subject' => 'Yellow: Conan cannot be installed', 'message' => 'm', 'timestamp' => '2026-11-30 01:00:00', 'level' => 'yellow'));
+$html = render_page(new PageFakeDb($prefixed), array());
+page_assert(strpos($html, 'Conan cannot be installed') !== false && strpos($html, 'Yellow:') === false, 'the level word is stripped from the start of the subject');
+
+// Bulk actions: a wrong token does nothing; ids that are not the user's are ignored; ntfy off still works.
+$db = new PageFakeDb($rows);
+$db->settings = array();
+$html = render_page($db, array(), array('list_action' => 'read', 'list_csrf' => 'bad', 'ids' => array('2', '3')));
+page_assert(strpos($html, 'Server 49 stopped') !== false, 'a wrong token changes nothing');
+$html = render_page($db, array(), array('list_action' => 'read', 'list_csrf' => 'tok', 'ids' => array('2', '999', 'x')));
+page_assert(strpos($html, 'Server 49 stopped') === false && strpos($html, 'Newer one') !== false && count($db->queries) === 1, 'Mark read marks only the checked rows that belong to the user (ntfy off)');
+$html = render_page($db, array(), array('list_action' => 'read:3', 'list_csrf' => 'tok'));
+page_assert(strpos($html, 'Newer one') === false, 'a single-row button marks that row');
+$html = render_page($db, array(), array('list_action' => 'delete', 'list_csrf' => 'tok', 'ids' => array('1', '999')));
+page_assert(count($db->rows) === 2 && strpos(end($db->queries), 'user_id') !== false, 'Delete marked removes only the user\'s own checked rows');
 
 echo "All Notifications page tests passed.\n";

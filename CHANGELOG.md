@@ -2,6 +2,9 @@
 
 Each fixed issue gets an entry under the version that shipped it: a one-line title, then the cause and the fix in plain language, written so a customer can follow it.
 
+## Unreleased
+- **Notifications page was awkward and subjects began with a colour word:** rows had a pointless dot column, text-link actions and subjects like "Yellow: ...". Rows now have checkboxes with a check-all box, "Mark read" and "Delete marked" buttons (POST with the page's session token, only the user's own ids), real per-row buttons, a small level badge, and allocation notices no longer put the level word in the subject (old ones are stripped when shown).
+
 ## 2.37.1 (2026-11-30)
 - **Game images needed an extra storefront vhost alias:** `game_image_url()` always returned `/images/games/<name>`, which only works on the panel vhost, so an `/images/games` alias was added to the storefront vhosts. It now uses `panel_asset_url()` on billing/storefront pages and the relative `images/games/<name>` on panel pages, `game_image_local_path()` accepts both forms, and the redundant alias is removed from the installer template and example vhost.
 

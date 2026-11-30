@@ -267,7 +267,7 @@ function allocation_alert_process_pairs(mysqli $db, string $prefix, int $agentId
             $key = '0:' . $thisAgent . ':telemetry';
             $step = allocation_alert_next_step($rows[$key] ?? null, 'telemetry', $found['signature']);
             $link = allocation_alert_link(0, $thisAgent);
-            $subject = 'Yellow: no reliable resource data for ' . $pair['agent_name'];
+            $subject = 'No reliable resource data for ' . $pair['agent_name'];
             $message = 'Remote agent: ' . $pair['agent_name'] . ($pair['location'] !== '' ? ' (' . $pair['location'] . ')' : '') . "\n"
                 . 'Games on this agent cannot be ordered until its readings are back. ' . implode('; ', $pair['decision']['reasons']) . "\n"
                 . 'Look at the agent: ' . $link;
@@ -289,7 +289,7 @@ function allocation_alert_process_pairs(mysqli $db, string $prefix, int $agentId
                     continue;
                 }
                 $link = allocation_alert_link($pair['home_cfg_id'], $thisAgent);
-                $subject = 'Yellow: ' . $pair['game_name'] . ' cannot be installed on ' . $pair['agent_name'];
+                $subject = $pair['game_name'] . ' cannot be installed on ' . $pair['agent_name'];
                 $message = allocation_alert_message($pair, $pair['decision'], $link);
                 $detail = array('game_name' => $pair['game_name'], 'agent_name' => $pair['agent_name'], 'location' => $pair['location'],
                     'slots' => $pair['slots'], 'codes' => $found['codes'], 'decision' => $pair['decision']);
@@ -319,7 +319,7 @@ function allocation_paid_order_failed(mysqli $db, string $prefix, int $invoiceId
         if ($row !== null && $row['state'] !== 'resolved') {
             return;
         }
-        $subject = 'Red: a paid order cannot be provisioned (invoice ' . $invoiceId . ')';
+        $subject = 'A paid order cannot be provisioned (invoice ' . $invoiceId . ')';
         $message = "Invoice {$invoiceId}, order {$orderId}, was paid but no game server could be installed.\n"
             . "Remote agent id: {$agentId}\nReason: {$reason}\nReview it here: " . allocation_alert_link($homeCfgId, $agentId);
         allocation_alert_apply($db, $prefix, $row, 'open', $homeCfgId, $agentId, $reasonCode, md5($reason),

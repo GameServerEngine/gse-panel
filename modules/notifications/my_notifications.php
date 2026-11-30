@@ -30,22 +30,72 @@ function notifications_page_url($extra = '')
 	return '?m=notifications&amp;p=my_notifications' . $extra;
 }
 
+// The subject as shown: without the old "Yellow:" style level word at the start.
+function notifications_clean_subject($subject)
+{
+	return preg_replace('/^(Blue|Yellow|Red|Green):\s*/i', '', (string)$subject);
+}
+
+// Reads the checked rows (or the one row whose button was pressed) from the POST and does the action.
+// Only ids that belong to this user are used. Works the same with ntfy off.
+function notifications_handle_list_post($user_id)
+{
+	if (!isset($_POST['list_action'])) {
+		return;
+	}
+	if (!isset($_SESSION['ntfy_user_csrf']) || !hash_equals((string)$_SESSION['ntfy_user_csrf'], (string)($_POST['list_csrf'] ?? ''))) {
+		return;
+	}
+	$own_ids = array();
+	foreach (get_notifications() as $row) {
+		$own_ids[] = (int)$row['notification_id'];
+	}
+	$action = (string)$_POST['list_action'];
+	$wanted = isset($_POST['ids']) && is_array($_POST['ids']) ? $_POST['ids'] : array();
+	if (strpos($action, ':') !== false) {
+		list($action, $one_id) = explode(':', $action, 2);
+		$wanted = array($one_id);
+	}
+	foreach ($wanted as $id) {
+		if (!ctype_digit((string)$id) || !in_array((int)$id, $own_ids, true)) {
+			continue;
+		}
+		if ($action === 'read') {
+			set_notification_readed((int)$id);
+		} elseif ($action === 'delete') {
+			remove_notification((int)$id);
+		}
+	}
+}
+
 function notifications_print_rows(array $rows, $with_actions)
 {
-	echo '<table class="center"><thead><tr><th>' . get_lang('date') . '</th><th>' . get_lang('subject') . '</th><th></th></tr></thead><tbody>';
+	$buttons = ($with_actions ? '<button type="submit" name="list_action" value="read">' . get_lang('notifications_mark_marked') . '</button> ' : '')
+		. '<button type="submit" name="list_action" value="delete" onclick="return confirm(\'' . get_lang('notifications_delete_confirm') . '\');">' . get_lang('notifications_delete_marked') . '</button>';
+	echo '<form method="post" action="' . notifications_page_url() . '">'
+		. '<input type="hidden" name="list_csrf" value="' . htmlspecialchars($_SESSION['ntfy_user_csrf']) . '">'
+		. '<p>' . $buttons . '</p>';
+	echo '<table class="center"><thead><tr><th><input type="checkbox" title="' . get_lang('notifications_check_all') . '" onclick="for (var b = this.form.querySelectorAll(\'input[name=&quot;ids[]&quot;]\'), i = 0; i < b.length; i++) { b[i].checked = this.checked; }"></th>'
+		. '<th>' . get_lang('date') . '</th><th>' . get_lang('notifications_level') . '</th><th>' . get_lang('subject') . '</th><th></th></tr></thead><tbody>';
 	foreach ($rows as $row) {
 		$id = (int)$row['notification_id'];
 		$preview = trim(html_entity_decode(strip_tags((string)$row['message']), ENT_QUOTES, 'UTF-8'));
 		$preview = function_exists('mb_substr') ? mb_substr($preview, 0, 140) : substr($preview, 0, 140);
 		$level = (string)($row['level'] ?? 'blue');
-		$colors = array('yellow' => '#d4a017', 'red' => '#c0392b');
-		$dot = isset($colors[$level]) ? '<span style="color:' . $colors[$level] . '" title="' . htmlspecialchars($level) . '">&#9679;</span> ' : '';
-		echo '<tr><td>' . $dot . htmlspecialchars((string)$row['timestamp']) . '</td>'
-			. '<td><a href="?m=notifications&amp;p=inbox&amp;read_notification=' . $id . '">' . htmlspecialchars((string)$row['subject']) . '</a>'
+		$colors = array('blue' => '#2980b9', 'yellow' => '#d4a017', 'red' => '#c0392b');
+		$badge = '<span style="color:' . ($colors[$level] ?? $colors['blue']) . '"><small>' . htmlspecialchars(ucfirst($level)) . '</small></span>';
+		$subject = htmlspecialchars(notifications_clean_subject($row['subject']));
+		if ($with_actions) {
+			$subject = '<b>' . $subject . '</b>';
+		}
+		echo '<tr><td><input type="checkbox" name="ids[]" value="' . $id . '"></td>'
+			. '<td>' . htmlspecialchars((string)$row['timestamp']) . '</td><td>' . $badge . '</td>'
+			. '<td><a href="?m=notifications&amp;p=inbox&amp;read_notification=' . $id . '">' . $subject . '</a>'
 			. ($preview !== '' ? '<br><small>' . htmlspecialchars($preview) . '</small>' : '') . '</td>'
-			. '<td>' . ($with_actions ? '<a href="' . notifications_page_url('&amp;mark_read=' . $id) . '">' . get_lang('mark_as_read') . '</a>' : '') . '</td></tr>';
+			. '<td>' . ($with_actions ? '<button type="submit" name="list_action" value="read:' . $id . '">' . get_lang('mark_as_read') . '</button> ' : '')
+			. '<button type="submit" name="list_action" value="delete:' . $id . '">' . get_lang('delete') . '</button></td></tr>';
 	}
-	echo '</tbody></table>';
+	echo '</tbody></table></form>';
 }
 
 // Makes or rotates the signed-in user's read-only ntfy account when they press the button. Returns a message or ''.
@@ -73,9 +123,6 @@ function notifications_print_subscribe($db, $user_id, $message)
 	echo '<p>' . get_lang('notifications_intro') . '</p>';
 	if ($message !== '') {
 		echo '<p><b>' . htmlspecialchars($message) . '</b></p>';
-	}
-	if (empty($_SESSION['ntfy_user_csrf'])) {
-		$_SESSION['ntfy_user_csrf'] = bin2hex(random_bytes(16));
 	}
 	$credentials = ntfy_user_credentials($db, $user_id);
 	if ($credentials !== null) {
@@ -112,9 +159,10 @@ function exec_module()
 	$user_id = (int)$_SESSION['user_id'];
 	$token_message = notifications_handle_token_post($db, $user_id);
 
-	if (isset($_GET['mark_read']) && ctype_digit((string)$_GET['mark_read'])) {
-		set_notification_readed($_GET['mark_read']);
+	if (empty($_SESSION['ntfy_user_csrf'])) {
+		$_SESSION['ntfy_user_csrf'] = bin2hex(random_bytes(16));
 	}
+	notifications_handle_list_post($user_id);
 	if (isset($_GET['mark_all_read'])) {
 		$db->query("UPDATE `DB_PREFIXnotification_recipients` SET `status` = '1' WHERE `user_id` = '" . $user_id . "' AND `status` = '0'");
 	}
