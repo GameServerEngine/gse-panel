@@ -619,6 +619,15 @@ class RemoteLibrary
 		return $this->sendRequest($request);
 	}
 
+	/// Returns the size in KB of a file or folder on the agent (used for download progress bars).
+	public function rsync_progress($path)
+	{
+		$args = $this->encryptParam($path);
+		$this->add_enc_chk($args);
+		$request = xmlrpc_encode_request("rsync_progress", $args);
+		return $this->sendRequest($request);
+	}
+
 	public function uncompress_file($file_location, $destination)
 	{
 		$params_array = $this->encrypt_params($file_location,$destination);
