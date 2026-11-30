@@ -1,0 +1,34 @@
+# Resource allocation progress notes (shared between jobs)
+
+## Phases 1 and 2 (2026-11-30, branch working)
+
+### Map of every place that decides "can this game go on this agent" (Phase 1)
+All of these now end in ONE decision, `placement_allocation_decide()` (pure, placement_estimate.php):
+- `placement_store.php`: `placement_decision()` is the DB entry (offer enabled / host / install / location / OS / slots / tier, then the estimate path or the strict approved-profile path). `placement_evaluate()` is a thin wrapper returning `['reason']`. Callers: add_to_cart.php, configuration_quote.php (`storefront_quote`, `storefront_available_variant`), storefront_locations.php (`storefront_offer_is_orderable`), `placement_invoice` / `placement_reserve_invoices` (create_order, paypal/stripe checkout, capture_order, checkout_free, provision_body.php x2, stripe_billing, BillingLifecycleService).
+- `placement_estimate.php`: decision logic, effective requirements, scoped limits, DB loaders (`placement_load_sample/limits/demand/held`), `placement_estimate()` (decide + hold insert).
+- `storefront_locations.php`: `storefront_agent_unavailable_reason(s)` (locations bar in admin_catalog.php `cat_render_locations_bar`) now calls the same decision with a zero demand (machine-only view). `storefront_load_headroom()` now reads the `__global__` billing_config row (was "first row"). `storefront_build_location_groups` already makes a city available when at least one offer passes.
+- `catalog_os.php` + `catalog_admin.php` (lines ~274, 510, 578): OS rule. `catalog_agent_os()` returns 'unknown' (not 'any') for empty/any/unrecognised; unknown never matches. NOTE: remote_servers.server_os is an enum linux/windows/any; a stored 'any' is now refused.
+- `catalog_admin.php` `catalog_admin_headroom/save_headroom` and `status_history/chart.php`: now use the `__global__` row. `status_history/includes/chart_lib.php` only parses the row it is given.
+- `placement_capacity.php agent_fits_requirements()` and `resource_model.php resource_decision()`: the strict approved-profile gate. Still used when a host is calibrated AND the game has an approved profile; it now receives the scoped limits. `agent_fits_requirements` is still only used by its test (candidate for removal in a later phase).
+- `billing_service_requirements` (min cores/RAM/disk, edited on the Game Catalog page) is NOT used by placement. Fold into placement_requirements in phase 3.
+
+### Built
+- `placement_allocation_decide($sample,$demand,$held,$limits,$now)` returns: allowed, reason_codes, reasons, reason, failures[], totals, current, reserved, committed (zeros: phase 6), requested (ram, disk, staging, cpu), projected_pct, limits, limit_sources, requirement_source(s), sampled_at, confidence (fresh/stale/incomplete/none).
+- Reason codes: host_no_data, host_stale_data, host_not_answering, ram_unknown, cpu_unknown, disk_unknown, ram_limit, cpu_limit, disk_limit, disk_physical, plus from placement_decision: disabled, os_unknown, os_mismatch, order_mismatch, slot_range, platform_mismatch, reservation_mismatch/unreadable/failed, approved_profile_refused, resource_data_unavailable.
+- `placement_effective_demand($gameKey,$slots,$manualRow,$generalRow,$measured)`: family guess -> general fallback (unknown family, nonzero: 2048 MB + 32/slot, 1 CPU + 0.03/slot, 10 GB, 2.5 GB staging) -> manual fields (mode 'manual') -> measured (mode 'measured', hook `$measured` in `placement_load_demand`, phase 5 fills it). Staging default for a family is a quarter of the install (min 1 GB). Disk check = install + staging must fit physically; the allowance applies to used + reserved + install.
+- `placement_resolve_limits($global,$game,$agent,$gameOnAgent)`: per resource, null = Inherit; disk capped at 100.
+- Tables (install/gse_panel.sql + sql/migrations/0021_allocation_limits_requirements.sql): `placement_limits(remote_server_id, home_cfg_id, cpu_pct, ram_pct, disk_pct, updated_at)` where 0 means "all" (agent row = (agent,0), game row = (0,game), game-on-agent = (agent,game)); `placement_requirements(home_cfg_id, mode, ram_base_mb, ram_slot_mb, cpu_base, cpu_slot, disk_gb, staging_gb, updated_at)`, row 0 = general fallback.
+- One freshness rule: `PLACEMENT_SAMPLE_FRESH_SECONDS` = 1800 (was 600 in placement, 1800 in storefront).
+- Tests: PlacementEstimateTest (spec tests 1-8, 24, 25, 29, 30, 38, 39 pure logic), StorefrontLocationTest, CatalogOsTest; fixtures placement_mysql.inc got billing_config.game_key.
+
+### Decisions / deviations
+- Per-game allowance lives in `placement_limits` (0, game), NOT in billing_config: billing_config per-game rows already exist for pricing and their headroom columns are NOT NULL (default 70/70/85), so they cannot express Inherit without a risky data change. Global stays in billing_config `__global__` (existing values kept).
+- Missing data now refuses (supersedes the 2026-11-29 "allow unless proven otherwise" for host data). Game3 (Windows, disk 0/0) is therefore refused with `disk_unknown` until the Windows agent reports disk.
+- placement_hold only stores install disk (not staging), so staging is not counted against other reservations.
+
+### Left / gotchas
+- No UI yet (phase 3): no screen writes placement_limits / placement_requirements; no save function exists. Writers must validate 1..100 for percents; disk is capped in the resolver anyway.
+- `committed` (existing customer commitments) is always zero until phase 6; the machine's own readings already include running servers.
+- placement_alert, notifications, measured approval (phase 4/5) not started. `placement_refusal()` can append more codes to a decision.
+- Real-MySQL tests (PlacementEstimateMysqlTest, PlacementConcurrencyTest) were updated for the new reason texts but NOT run (no MySQL; no live servers).
+- tests/check_schema_drift.php already fails before this job (86 module tables not in the dump); not touched.
