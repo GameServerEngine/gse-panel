@@ -6,14 +6,13 @@
     "container_game_start",
     "container_game_status",
     "container_game_stop",
-    "lock_additional_files",
     "renice_process"
   ],
   "rpc_only_windows": [
     "agent_release_update"
   ],
-  "sub_different": 71,
-  "sub_identical": 88,
-  "sub_only_linux": 61,
+  "sub_different": 72,
+  "sub_identical": 91,
+  "sub_only_linux": 60,
   "sub_only_windows": 31
 }
