@@ -93,3 +93,4 @@ always answered success; it now answers 1 when the port is still in use, as Linu
 
 End state: `agent_core.pl` itself identical in both repositories, OS-specific code only in the per-OS modules, and the parity check
 showing no differences beyond the start script.
+- apply_lock_list exists only on Windows (a small wrapper); Linux applies the same lock list inline in its lock code. Move Linux onto the same wrapper so both agents match (2026-11-30).
