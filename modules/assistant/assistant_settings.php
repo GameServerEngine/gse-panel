@@ -20,8 +20,10 @@ function assistant_setting_defs()
 		'assistant_enabled' => array('bool', '0', 'AI Assist switched on', 'Master switch. Off hides the buttons and stops every request.'),
 		'assistant_name' => array('name', '', 'AI name', 'What your customers call it. Empty gives "Ask AI". Enter a name such as Dave and the button, the chat and the admin page say "Ask Dave".'),
 		'assistant_customer_enabled' => array('bool', '1', 'Customers may use it', 'Off leaves the assistant to administrators only.'),
-		'assistant_model' => array('select', 'claude-haiku-5-5', 'Model', 'Change the prices below too when you change the model.', 'options' => assistant_models()),
-		'assistant_effort' => array('select', 'medium', 'Thinking effort', 'Higher is slower and costs more.', 'options' => array('low' => 'low', 'medium' => 'medium', 'high' => 'high')),
+		'assistant_model' => array('select', 'claude-haiku-5-5', 'Model for customer servers', 'Change the prices below too when you change the model.', 'options' => assistant_models()),
+		'assistant_effort' => array('select', 'medium', 'Thinking effort for customer servers', 'Higher is slower and costs more.', 'options' => array('low' => 'low', 'medium' => 'medium', 'high' => 'high')),
+		'assistant_admin_model' => array('select', 'claude-sonnet-5-5', 'Model for admin use', 'Used when an admin asks about the panel, agents or databases. Customer servers use the model above.', 'options' => assistant_models()),
+		'assistant_admin_effort' => array('select', 'medium', 'Thinking effort for admin use', 'Used when an admin asks about the panel, agents or databases. Customer servers use the model above.', 'options' => array('low' => 'low', 'medium' => 'medium', 'high' => 'high')),
 		'assistant_max_output_tokens' => array('int', '16000', 'Longest answer (tokens)', 'Thinking and the answer share this limit, so keep it high (16000). A low limit can use up the room before any answer is written, and that request is still billed. Only the tokens actually written are charged.', 'min' => 200, 'max' => 32000),
 		'assistant_max_tool_steps' => array('int', '8', 'Most tool steps per question', 'How many times it may look something up before it must answer.', 'min' => 1, 'max' => 15),
 		'assistant_max_question_tokens' => array('int', '60000', 'Most tokens for one question', 'Stops one question from looping through many big files. Input plus output over all its steps.', 'min' => 5000, 'max' => 1000000),
@@ -166,5 +168,22 @@ function assistant_server_cap($cfg, $home_id)
 function assistant_cost_usd($input_tokens, $output_tokens, $cfg)
 {
 	return ($input_tokens * (float)$cfg['assistant_price_in'] + $output_tokens * (float)$cfg['assistant_price_out']) / 1000000;
+}
+
+// The model and thinking effort to send: the admin pair for the admin scope, the customer pair
+// for everything else. An empty admin value falls back to the customer value.
+function assistant_model_for_scope($cfg, $scope_type)
+{
+	$model = $cfg['assistant_model'];
+	$effort = $cfg['assistant_effort'];
+	if ($scope_type === 'admin') {
+		if (!empty($cfg['assistant_admin_model'])) {
+			$model = $cfg['assistant_admin_model'];
+		}
+		if (!empty($cfg['assistant_admin_effort'])) {
+			$effort = $cfg['assistant_admin_effort'];
+		}
+	}
+	return array($model, $effort);
 }
 ?>

@@ -25,6 +25,12 @@ $cfg = assistant_config(array('assistant_max_tool_steps' => '999', 'assistant_se
 check('numbers are clamped', (int)$cfg['assistant_max_tool_steps'] === 15 && (int)$cfg['assistant_seconds_between'] === 1);
 check('unknown model falls back', $cfg['assistant_model'] === 'claude-haiku-5-5');
 check('bad key file path falls back', $cfg['assistant_key_file'] === '/etc/gse-panel/assistant.env');
+$cfg = assistant_config(array());
+check('admin scope uses the admin model and effort', assistant_model_for_scope($cfg, 'admin') === array('claude-sonnet-5-5', 'medium'));
+check('server scope uses the customer model and effort', assistant_model_for_scope($cfg, 'server') === array('claude-haiku-5-5', 'medium'));
+$cfg['assistant_admin_model'] = '';
+$cfg['assistant_admin_effort'] = '';
+check('empty admin values fall back to the customer pair', assistant_model_for_scope($cfg, 'admin') === array('claude-haiku-5-5', 'medium'));
 check('server caps parse', assistant_parse_server_caps('12=400000, 15=0; x=5 99') === array(12 => 400000, 15 => 0));
 $cfg = assistant_config(array('assistant_server_caps' => '7=500', 'assistant_server_monthly_tokens' => '150000'));
 check('per-server override wins, others use the default', assistant_server_cap($cfg, 7) === 500 && assistant_server_cap($cfg, 8) === 150000);

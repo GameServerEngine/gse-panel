@@ -69,8 +69,7 @@ function assistant_main()
 			return assistant_json(429, array('text' => 'This server has used its assistant allowance for the month.'));
 		}
 	}
-	$model = $cfg['assistant_model'];
-	$effort = $cfg['assistant_effort'];
+	list($model, $effort) = assistant_model_for_scope($cfg, $scope['type']);
 
 	// Each chat (each server, and the admin chat) keeps its own short history.
 	$all_history = isset($_SESSION['assistant_history']) && is_array($_SESSION['assistant_history']) ? $_SESSION['assistant_history'] : array();
