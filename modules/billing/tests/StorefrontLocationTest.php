@@ -69,20 +69,22 @@ $groups = storefront_build_location_groups($offers, $cities, $blocked);
 storefrontExpect($groups[0]['cities'][0]['state'] === 'no_capacity' && $groups[0]['cities'][0]['offer'] === null, 'Columbus is out of capacity when every machine is blocked');
 storefrontExpect($groups[0]['cities'][0]['reason'] === 'full', 'the first reason is kept');
 
-// --- the machine rule ---
+// --- the machine rule (the machine-only part of the one allocation decision) ---
 $now = 1000000;
+$GB = 1073741824;
 $headroom = array('cpu' => 70, 'ram' => 70, 'disk' => 85);
-$fresh = array('install_enabled' => 1, 'sampled_at' => $now - 60, 'is_up' => 1,
-    'cpu_pct' => '10.00', 'ram_pct' => '50.00', 'disk_pct' => '40.00');
+$fresh = array('install_enabled' => 1, 'sampled_at' => $now - 60, 'is_up' => 1, 'cores' => 8, 'cpu_pct' => '10.00',
+    'mem_total_b' => 16 * $GB, 'mem_used_b' => 8 * $GB, 'disk_total_b' => 500 * $GB, 'disk_used_b' => 200 * $GB);
 storefrontExpect(storefront_agent_unavailable_reason($fresh, $headroom, $now) === '', 'a healthy machine is available');
 storefrontExpect(storefront_agent_unavailable_reason(array('install_enabled' => 0) + $fresh, $headroom, $now) !== '', 'installs off blocks');
-storefrontExpect(storefront_agent_unavailable_reason(array('ram_pct' => '71.00') + $fresh, $headroom, $now) !== '', 'ram over headroom blocks');
-storefrontExpect(storefront_agent_unavailable_reason(array('ram_pct' => '70.00') + $fresh, $headroom, $now) === '', 'exactly at headroom is allowed');
-storefrontExpect(storefront_agent_unavailable_reason(array('disk_pct' => '90.00') + $fresh, $headroom, $now) !== '', 'disk over headroom blocks');
-storefrontExpect(storefront_agent_unavailable_reason(array('is_up' => 0) + $fresh, $headroom, $now) === 'Not answering', 'a fresh sample with is_up=0 is Not answering');
-storefrontExpect(storefront_agent_unavailable_reason(array('sampled_at' => $now - 1801) + $fresh, $headroom, $now) === 'Not reporting', 'a sample older than 30 minutes is Not reporting');
+storefrontExpect(storefront_agent_unavailable_reason(array('mem_used_b' => (int)(11.3 * $GB)) + $fresh, $headroom, $now) !== '', 'ram over headroom blocks');
+storefrontExpect(storefront_agent_unavailable_reason(array('mem_used_b' => (int)(11.2 * $GB)) + $fresh, $headroom, $now) === '', 'at headroom is allowed');
+storefrontExpect(storefront_agent_unavailable_reason(array('disk_used_b' => 450 * $GB) + $fresh, $headroom, $now) !== '', 'disk over headroom blocks');
+storefrontExpect(storefront_agent_unavailable_reason(array('is_up' => 0) + $fresh, $headroom, $now) === 'The machine is not answering', 'a fresh sample with is_up=0 is not answering');
+storefrontExpect(storefront_agent_unavailable_reason(array('sampled_at' => $now - 1801) + $fresh, $headroom, $now) === 'The machine has not reported recently', 'a sample older than 30 minutes is stale');
 storefrontExpect(storefront_agent_unavailable_reason(array('sampled_at' => $now - 1700) + $fresh, $headroom, $now) === '', 'a sample under 30 minutes old counts');
-storefrontExpect(storefront_agent_unavailable_reason(array('sampled_at' => 0, 'ram_pct' => '99') + $fresh, $headroom, $now) === 'Not reporting', 'no sample is Not reporting');
+storefrontExpect(storefront_agent_unavailable_reason(array('sampled_at' => null) + $fresh, $headroom, $now) === 'No reading of the machine yet', 'no sample is its own reason');
+storefrontExpect(storefront_agent_unavailable_reason(array('disk_total_b' => 0, 'disk_used_b' => 0) + $fresh, $headroom, $now) === 'The machine did not report its disk size', 'disk 0 of 0 is not unlimited disk');
 storefrontExpect(storefront_agent_unavailable_reason(array('ram_pct' => null, 'cpu_pct' => '') + $fresh, $headroom, $now) !== '', 'missing percentages block');
 
 echo 'StorefrontLocationTest passed' . PHP_EOL;

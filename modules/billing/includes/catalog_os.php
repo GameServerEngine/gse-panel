@@ -3,7 +3,7 @@
  * The OS rule for the game catalog.
  *
  * A game's XML has an <os> tag with a <windows> and/or a <linux> child. A game may only be
- * offered on an agent whose OS (remote_servers.server_os: linux, windows or any) is one of those.
+ * offered on an agent whose OS (remote_servers.server_os: linux or windows; anything else is unknown and refused) is one of those.
  * A game whose XML cannot be read, or lists no OS, is not restricted.
  */
 if (!function_exists('catalog_game_os_list')) {
@@ -33,7 +33,7 @@ if (!function_exists('catalog_game_os_list')) {
 }
 
 if (!function_exists('catalog_agent_os')) {
-    /** 'windows', 'linux' or 'any' from a remote_servers.server_os value. */
+    /** 'windows', 'linux' or 'unknown' from a remote_servers.server_os value. An empty or unrecognised OS is unknown and never matches a game. */
     function catalog_agent_os(string $serverOs): string
     {
         $value = strtolower(trim($serverOs));
@@ -43,7 +43,7 @@ if (!function_exists('catalog_agent_os')) {
         if (strpos($value, 'lin') === 0) {
             return 'linux';
         }
-        return 'any';
+        return 'unknown';
     }
 }
 
@@ -52,7 +52,7 @@ if (!function_exists('catalog_os_matches')) {
     function catalog_os_matches(array $gameOs, string $serverOs): bool
     {
         $agentOs = catalog_agent_os($serverOs);
-        return !$gameOs || $agentOs === 'any' || in_array($agentOs, $gameOs, true);
+        return $agentOs !== 'unknown' && (!$gameOs || in_array($agentOs, $gameOs, true));
     }
 }
 
@@ -63,6 +63,9 @@ if (!function_exists('catalog_offer_os_reason')) {
         $gameOs = catalog_game_os_list((string)($offer['home_cfg_file'] ?? ''));
         if (catalog_os_matches($gameOs, (string)($offer['server_os'] ?? ''))) {
             return '';
+        }
+        if (catalog_agent_os((string)($offer['server_os'] ?? '')) === 'unknown') {
+            return 'The server\'s operating system is not known';
         }
         return catalog_os_missing_reason($gameOs);
     }

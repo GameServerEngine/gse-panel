@@ -21,7 +21,7 @@ function ch_rows($db, $sid, $source, $from)
 function ch_page_limits($db)
 {
 	try {
-		$rows = $db->resultQuery("SELECT headroom_cpu_pct, headroom_ram_pct, headroom_disk_pct FROM DB_PREFIXbilling_config ORDER BY config_id ASC LIMIT 1");
+		$rows = $db->resultQuery("SELECT headroom_cpu_pct, headroom_ram_pct, headroom_disk_pct FROM DB_PREFIXbilling_config WHERE game_key = '__global__' ORDER BY config_id ASC LIMIT 1");
 	} catch (Throwable $e) {
 		$rows = false;
 	}

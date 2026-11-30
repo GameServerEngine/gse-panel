@@ -48,7 +48,7 @@ function placement_test_definitions(): array
         'status_sample'=>'remote_server_id INT, sampled_at INT, resource_json LONGTEXT',
         'placement_profile'=>'offer_id INT PRIMARY KEY, profile_json LONGTEXT, release_build VARCHAR(128), release_checked_at BIGINT',
         'placement_hold'=>'invoice_id INT PRIMARY KEY, remote_server_id INT, offer_id INT, slots INT, expires_at BIGINT, demand_json LONGTEXT, KEY host_expiry (remote_server_id, expires_at)',
-        'billing_config'=>'config_id INT, headroom_cpu_pct INT, headroom_ram_pct INT, headroom_disk_pct INT',
+        'billing_config'=>'config_id INT, game_key VARCHAR(100), headroom_cpu_pct INT, headroom_ram_pct INT, headroom_disk_pct INT',
         'billing_services'=>'service_id INT, home_cfg_id INT',
     ];
 }
@@ -95,7 +95,7 @@ function placement_test_seed(mysqli $db, string $p, int $now): void
     $db->query("INSERT INTO {$p}remote_servers VALUES (7,'game3',6,'windows',1,1),(8,'game5',6,'linux',1,1),(9,'game6',4,'linux',1,1)");
     $db->query("INSERT INTO {$p}config_homes VALUES (10,'cs2','cs2.xml')");
     $db->query("INSERT INTO {$p}billing_services VALUES (20,10)");
-    $db->query("INSERT INTO {$p}billing_config VALUES (1,70,70,85)");
+    $db->query("INSERT INTO {$p}billing_config VALUES (1,'__global__',70,70,85)");
     [$h, $c, $prof] = placement_fixture($now);
     foreach ([7, 8, 9] as $sid) {
         $id = 100 + $sid;

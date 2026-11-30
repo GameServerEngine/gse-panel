@@ -15,10 +15,8 @@
  * (see catalog_os.php). This machine summary is diagnostic. Public offers also require a current
  * game-specific placement decision.
  */
-// An agent whose newest sample is older than this (30 minutes, three poll rounds) is "Not reporting".
-if (!defined('STOREFRONT_SAMPLE_FRESH_SECONDS')) {
-    define('STOREFRONT_SAMPLE_FRESH_SECONDS', 1800);
-}
+// The storefront and the placement decision share one freshness rule: PLACEMENT_SAMPLE_FRESH_SECONDS (placement_estimate.php).
+require_once __DIR__ . '/placement_estimate.php';
 
 if (!function_exists('storefront_place_offer')) {
     function storefront_place_offer(array $cityOffers)
@@ -29,43 +27,30 @@ if (!function_exists('storefront_place_offer')) {
 
 if (!function_exists('storefront_agent_unavailable_reason')) {
     /**
-     * Why one machine cannot take an order right now, or '' when it can.
-     * $agent keys: install_enabled, sampled_at, is_up, cpu_pct, ram_pct, disk_pct (newest status_sample).
-     * $headroom keys: cpu, ram, disk (the most percent that may be in use).
+     * Why one machine cannot take an order right now, or '' when it can. This is the machine-only part of the one
+     * allocation decision (placement_allocation_decide) for a game that needs nothing: the same freshness, answering
+     * and unknown-number rules, and a machine already over its allowance.
+     * $agent keys: install_enabled and the newest status_sample columns (sampled_at, is_up, cores, cpu_pct,
+     * mem_total_b, mem_used_b, disk_total_b, disk_used_b). $headroom keys: cpu, ram, disk.
      */
     function storefront_agent_unavailable_reason(array $agent, array $headroom, int $now): string
     {
         if ((int)($agent['install_enabled'] ?? 1) !== 1) {
             return 'Installs are turned off on this machine';
         }
-        $sampled = (int)($agent['sampled_at'] ?? 0);
-        if ($sampled <= 0 || ($now - $sampled) > STOREFRONT_SAMPLE_FRESH_SECONDS) {
-            return 'Not reporting';
-        }
-        if ((int)($agent['is_up'] ?? 0) !== 1) {
-            return 'Not answering';
-        }
-        foreach (array('cpu_pct' => 'cpu', 'ram_pct' => 'ram', 'disk_pct' => 'disk') as $field => $key) {
-            $used = $agent[$field] ?? null;
-            if ($used === null || $used === '' || !is_numeric($used)) {
-                return 'Incomplete machine reading';
-            }
-            $limit = (float)($headroom[$key] ?? 100);
-            if ((float)$used > $limit) {
-                return 'No spare capacity (' . $key . ' use is over ' . (int)$limit . '%)';
-            }
-        }
-        return '';
+        $sample = ($agent['sampled_at'] ?? null) === null ? null : $agent;
+        $none = array('ram_bytes' => 0, 'disk_bytes' => 0, 'staging_bytes' => 0, 'cpu_cores' => 0);
+        return ucfirst(placement_allocation_decide($sample, $none, $none, $headroom, $now)['reason']);
     }
 }
 
 if (!function_exists('storefront_load_headroom')) {
-    /** The placement headroom percentages. Defaults 70/70/85 when none are saved. */
+    /** The global placement allowances (billing_config row '__global__'), not whichever row comes first. Defaults 70/70/85 when none are saved. */
     function storefront_load_headroom(mysqli $db, string $prefix): array
     {
         $out = array('cpu' => 70, 'ram' => 70, 'disk' => 85);
         try {
-            $res = $db->query("SELECT headroom_cpu_pct, headroom_ram_pct, headroom_disk_pct FROM `{$prefix}billing_config` ORDER BY config_id ASC LIMIT 1");
+            $res = $db->query("SELECT headroom_cpu_pct, headroom_ram_pct, headroom_disk_pct FROM `{$prefix}billing_config` WHERE game_key = '__global__' ORDER BY config_id ASC LIMIT 1");
             if ($res && ($row = $res->fetch_assoc())) {
                 foreach (array('cpu' => 'headroom_cpu_pct', 'ram' => 'headroom_ram_pct', 'disk' => 'headroom_disk_pct') as $key => $col) {
                     $value = (int)($row[$col] ?? 0);
@@ -96,10 +81,11 @@ if (!function_exists('storefront_agent_unavailable_reasons')) {
         }
         $now = $now === null ? time() : $now;
         $headroom = storefront_load_headroom($db, $prefix);
-        $reasons = array_fill_keys($ids, 'Not reporting');
+        $reasons = array_fill_keys($ids, 'No reading of the machine yet');
         try {
             $res = $db->query(
-                "SELECT rs.remote_server_id, rs.install_enabled, s.sampled_at, s.is_up, s.cpu_pct, s.ram_pct, s.disk_pct
+                "SELECT rs.remote_server_id, rs.install_enabled, s.sampled_at, s.is_up, s.cores, s.cpu_pct,
+                        s.mem_total_b, s.mem_used_b, s.disk_total_b, s.disk_used_b
                  FROM `{$prefix}remote_servers` rs
                  LEFT JOIN `{$prefix}status_sample` s ON s.remote_server_id = rs.remote_server_id
                       AND s.sampled_at = (SELECT MAX(n.sampled_at) FROM `{$prefix}status_sample` n

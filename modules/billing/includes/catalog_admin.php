@@ -402,7 +402,7 @@ function catalog_admin_headroom(mysqli $db, string $prefix): array
     $rows = catalog_admin_rows(
         $db,
         "SELECT headroom_cpu_pct, headroom_ram_pct, headroom_disk_pct
-         FROM `{$prefix}billing_config` ORDER BY config_id ASC LIMIT 1"
+         FROM `{$prefix}billing_config` WHERE game_key = '__global__' ORDER BY config_id ASC LIMIT 1"
     );
     if (!empty($rows)) {
         $out = array(
@@ -414,11 +414,11 @@ function catalog_admin_headroom(mysqli $db, string $prefix): array
     return $out;
 }
 
-/** Saves the placement headroom on the first billing_config row, creating it when there is none. Returns an error text or ''. */
+/** Saves the global placement headroom on the '__global__' billing_config row, creating it when there is none. Returns an error text or ''. */
 function catalog_admin_save_headroom(mysqli $db, string $prefix, int $cpu, int $ram, int $disk): string
 {
     try {
-        $rows = catalog_admin_rows($db, "SELECT config_id FROM `{$prefix}billing_config` ORDER BY config_id ASC LIMIT 1");
+        $rows = catalog_admin_rows($db, "SELECT config_id FROM `{$prefix}billing_config` WHERE game_key = '__global__' ORDER BY config_id ASC LIMIT 1");
         if (!empty($rows)) {
             catalog_admin_run(
                 $db,

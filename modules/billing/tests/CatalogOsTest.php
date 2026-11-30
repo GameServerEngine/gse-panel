@@ -17,7 +17,7 @@ osExpect(catalog_game_os_list('missing.xml') === array(), 'an unknown file is no
 
 osExpect(catalog_os_matches(array('windows'), 'windows'), 'Windows game on a Windows agent');
 osExpect(!catalog_os_matches(array('windows'), 'linux'), 'Windows game on a Linux agent is refused');
-osExpect(catalog_os_matches(array('windows'), 'any'), 'an agent set to any OS can take it');
+osExpect(!catalog_os_matches(array('windows'), 'any'), 'an agent whose OS is not known (any or empty) takes nothing');
 osExpect(catalog_os_matches(array('windows', 'linux'), 'Linux'), 'a game with both OS runs on Linux');
 osExpect(catalog_os_matches(array(), 'linux'), 'a game with no OS listed is not restricted');
 osExpect(catalog_os_missing_reason(array('windows')) === 'No Windows server at this location', 'reason text');

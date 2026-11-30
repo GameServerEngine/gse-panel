@@ -24,5 +24,5 @@ slots_disabled_assert(substr_count($catalog, 'slot_min_qty = 0 AND') >= 1, 'cata
 $locations = file_get_contents(dirname(__DIR__) . '/includes/storefront_locations.php');
 slots_disabled_assert(strpos($locations, 'catalog_load_offer_by_id') !== false, 'storefront_locations.php loads offers through the catalog');
 $placement = file_get_contents(dirname(__DIR__) . '/includes/placement_store.php');
-slots_disabled_assert(strpos($placement, "\$slots > (int)\$o['slot_max_qty']) return 'slot range'") !== false, 'placement refuses slots above the maximum, so 0 and 0 is never orderable');
+slots_disabled_assert(strpos($placement, "\$slots > (int)\$o['slot_max_qty']) return placement_refused('slot_range', 'slot range')") !== false, 'placement refuses slots above the maximum, so 0 and 0 is never orderable');
 echo "SlotsDisabledTest passed\n";
