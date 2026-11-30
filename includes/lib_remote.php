@@ -851,6 +851,21 @@ class RemoteLibrary
 		return isset($result['raw_response']) ? $result['raw_response'] : -1;
 	}
 
+	/// The files the agent must lock for a home: the XML <lock_files> list, plus the line
+	/// {LOCK_EXECUTABLES}, which makes the agent lock all executables and libraries of the home too.
+	/// A server in a container does not get that line, the container already isolates it.
+	public function lock_files_text($home_id, $server_xml)
+	{
+		$lockFiles = "";
+		if(isset($server_xml->lock_files) && !empty($server_xml->lock_files)){
+			$lockFiles = trim((string)$server_xml->lock_files);
+		}
+		if(gse_execution_backend($home_id) !== GSE_BACKEND_DOCKER){
+			$lockFiles .= "\n{LOCK_EXECUTABLES}";
+		}
+		return trim($lockFiles);
+	}
+
 	public function lock_additional_home_files($game_home, $filesToLockUnlock, $action)
 	{
 		$params_array = $this->encrypt_params($game_home, $filesToLockUnlock, $action);

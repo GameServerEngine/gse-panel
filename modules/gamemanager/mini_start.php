@@ -643,17 +643,9 @@ elseif($server_home['home_id'] == $_POST['home_id'])
 	}
 
 	// Additional files to lock
-	if(isset($server_xml->lock_files) && !empty($server_xml->lock_files)){
-		$lockFiles = trim($server_xml->lock_files);
-	}else{
-		$lockFiles = "";
-	}
-
+	$lockFiles = $remote->lock_files_text($server_home['home_id'], $server_xml);
 	if(!empty($lockFiles)){
-		// Linux only call
-			if(preg_match("/Linux/", $os)){
-			$lockedFilesStatus = $remote->lock_additional_home_files($server_home['game_root'], $lockFiles, "lock");
-		}
+		$lockedFilesStatus = $remote->lock_additional_home_files($server_home['game_root'], $lockFiles, "lock");
 	}
 
 	$lifecycle_payload = lifecycle_start_payload($db, $remote, $server_home, $server_xml, $server_home['mod_id'], $ip, $port, $start_cmd, $preStart, $envVars, $replace_text_results);

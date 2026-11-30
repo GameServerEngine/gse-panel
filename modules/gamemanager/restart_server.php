@@ -202,17 +202,9 @@ function exec_module() {
 			}
 
 			// Additional files to lock
-			if(isset($server_xml->lock_files) && !empty($server_xml->lock_files)){
-				$lockFiles = trim($server_xml->lock_files);
-			}else{
-				$lockFiles = "";
-			}
-
+			$lockFiles = $remote->lock_files_text($home_info['home_id'], $server_xml);
 			if(!empty($lockFiles)){
-				// Linux only call
-				if(preg_match("/Linux/", $os)){
-					$lockedFilesStatus = $remote->lock_additional_home_files($home_info['game_root'], $lockFiles, "lock");
-				}
+				$lockedFilesStatus = $remote->lock_additional_home_files($home_info['game_root'], $lockFiles, "lock");
 			}
 
 			$lifecycle_payload = lifecycle_start_payload($db, $remote, $home_info, $server_xml, $mod_id, $ip, $port, $start_cmd, $preStart, $envVars, $replace_text_results, 'panel_restart');
