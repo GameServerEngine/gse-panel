@@ -43,7 +43,7 @@ function placement_test_definitions(): array
         'billing_locations'=>'location_id INT PRIMARY KEY, name VARCHAR(64), kind VARCHAR(10), parent_id INT, enabled INT',
         'catalog_offer'=>'offer_id INT PRIMARY KEY, remote_server_id INT, home_cfg_id INT, enabled INT, slot_min_qty INT, slot_max_qty INT, pricing_mode VARCHAR(16), per_slot_price_monthly INT',
         'catalog_tier'=>'offer_id INT, tier_key VARCHAR(16), slot_count INT, price_monthly INT',
-        'config_homes'=>'home_cfg_id INT PRIMARY KEY, game_key VARCHAR(64)',
+        'config_homes'=>'home_cfg_id INT PRIMARY KEY, game_key VARCHAR(64), home_cfg_file VARCHAR(64)',
         'placement_host'=>'remote_server_id INT PRIMARY KEY, purpose VARCHAR(16) NOT NULL DEFAULT \'profiling\', calibration_json LONGTEXT NOT NULL',
         'status_sample'=>'remote_server_id INT, sampled_at INT, resource_json LONGTEXT',
         'placement_profile'=>'offer_id INT PRIMARY KEY, profile_json LONGTEXT, release_build VARCHAR(128), release_checked_at BIGINT',
@@ -93,7 +93,7 @@ function placement_test_seed(mysqli $db, string $p, int $now): void
     $db->query("INSERT INTO {$p}billing_locations VALUES (1,'Central USA','region',NULL,1),(2,'East USA','region',NULL,1),
         (6,'Kansas City','city',1,1),(4,'NYC','city',2,1),(12,'Empty','city',2,1)");
     $db->query("INSERT INTO {$p}remote_servers VALUES (7,'game3',6,'windows',1,1),(8,'game5',6,'linux',1,1),(9,'game6',4,'linux',1,1)");
-    $db->query("INSERT INTO {$p}config_homes VALUES (10,'cs2')");
+    $db->query("INSERT INTO {$p}config_homes VALUES (10,'cs2','cs2.xml')");
     $db->query("INSERT INTO {$p}billing_services VALUES (20,10)");
     $db->query("INSERT INTO {$p}billing_config VALUES (1,70,70,85)");
     [$h, $c, $prof] = placement_fixture($now);

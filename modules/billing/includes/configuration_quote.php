@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/catalog_storefront.php';
 require_once __DIR__ . '/placement_store.php';
+require_once __DIR__ . '/catalog_os.php';
 
 function storefront_quote(mysqli $db, string $prefix, array $offers, int $slots, array $cities): array
 {
@@ -8,6 +9,11 @@ function storefront_quote(mysqli $db, string $prefix, array $offers, int $slots,
     $blocked = [];
     foreach ($offers as $o) {
         $id = (int)$o['offer_id'];
+        $osReason = catalog_offer_os_reason($o);
+        if ($osReason !== '') {
+            $blocked[$id] = $osReason;
+            continue;
+        }
         $tiers = $o['pricing_mode'] === 'tiers' ? catalog_load_tiers_for_offer($db, $prefix, $id) : [];
         $tierKey = '';
         foreach ($tiers as $t) {
@@ -43,7 +49,7 @@ function storefront_available_variant(mysqli $db, string $prefix, array $ids): ?
     foreach ($ids as $cfg) {
         foreach (catalog_load_offers_for_game($db, $prefix, (int)$cfg) as $o) {
             $slots = storefront_min_slots($db, $prefix, $o);
-            if ($slots && placement_evaluate($db, $prefix, (int)$o['offer_id'], $slots) === '') return (int)$cfg;
+            if ($slots && catalog_offer_os_reason($o) === '' && placement_evaluate($db, $prefix, (int)$o['offer_id'], $slots) === '') return (int)$cfg;
         }
     }
     return null;

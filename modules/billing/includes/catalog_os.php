@@ -1,0 +1,81 @@
+<?php
+/**
+ * The OS rule for the game catalog.
+ *
+ * A game's XML has an <os> tag with a <windows> and/or a <linux> child. A game may only be
+ * offered on an agent whose OS (remote_servers.server_os: linux, windows or any) is one of those.
+ * A game whose XML cannot be read, or lists no OS, is not restricted.
+ */
+if (!function_exists('catalog_game_os_list')) {
+    /** The OS names a game's XML supports, for example array('windows', 'linux'). Empty when unknown. */
+    function catalog_game_os_list(string $configFile): array
+    {
+        static $cache = array();
+        if (isset($cache[$configFile])) {
+            return $cache[$configFile];
+        }
+        $found = array();
+        $path = dirname(__DIR__, 2) . '/config_games/server_configs/' . basename($configFile);
+        if ($configFile !== '' && is_file($path)) {
+            $xml = @simplexml_load_file($path);
+            if ($xml !== false && isset($xml->os)) {
+                foreach ($xml->os->children() as $child) {
+                    $name = strtolower($child->getName());
+                    if ($name === 'windows' || $name === 'linux') {
+                        $found[$name] = $name;
+                    }
+                }
+            }
+        }
+        $cache[$configFile] = array_values($found);
+        return $cache[$configFile];
+    }
+}
+
+if (!function_exists('catalog_agent_os')) {
+    /** 'windows', 'linux' or 'any' from a remote_servers.server_os value. */
+    function catalog_agent_os(string $serverOs): string
+    {
+        $value = strtolower(trim($serverOs));
+        if (strpos($value, 'win') === 0) {
+            return 'windows';
+        }
+        if (strpos($value, 'lin') === 0) {
+            return 'linux';
+        }
+        return 'any';
+    }
+}
+
+if (!function_exists('catalog_os_matches')) {
+    /** True when an agent with this server_os can run a game that supports $gameOs. */
+    function catalog_os_matches(array $gameOs, string $serverOs): bool
+    {
+        $agentOs = catalog_agent_os($serverOs);
+        return !$gameOs || $agentOs === 'any' || in_array($agentOs, $gameOs, true);
+    }
+}
+
+if (!function_exists('catalog_offer_os_reason')) {
+    /** Why an offer's agent cannot run its game, or '' when the OS matches. $offer needs home_cfg_file and server_os. */
+    function catalog_offer_os_reason(array $offer): string
+    {
+        $gameOs = catalog_game_os_list((string)($offer['home_cfg_file'] ?? ''));
+        if (catalog_os_matches($gameOs, (string)($offer['server_os'] ?? ''))) {
+            return '';
+        }
+        return catalog_os_missing_reason($gameOs);
+    }
+}
+
+if (!function_exists('catalog_os_missing_reason')) {
+    /** The text shown when no agent at a location matches the game, for example "No Windows server at this location". */
+    function catalog_os_missing_reason(array $gameOs): string
+    {
+        $names = array();
+        foreach ($gameOs as $os) {
+            $names[] = ucfirst($os);
+        }
+        return 'No ' . implode(' or ', $names) . ' server at this location';
+    }
+}

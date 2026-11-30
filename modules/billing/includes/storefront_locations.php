@@ -263,5 +263,5 @@ function storefront_offer_is_orderable(mysqli $db, string $prefix, int $offerId,
 {
     require_once __DIR__ . '/configuration_quote.php';
     $o = catalog_load_offer_by_id($db, $prefix, $offerId);
-    return $o && placement_evaluate($db, $prefix, $offerId, $slots ?? storefront_min_slots($db, $prefix, $o)) === '';
+    return $o && catalog_offer_os_reason($o) === '' && placement_evaluate($db, $prefix, $offerId, $slots ?? storefront_min_slots($db, $prefix, $o)) === '';
 }

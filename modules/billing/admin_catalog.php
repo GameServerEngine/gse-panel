@@ -436,13 +436,18 @@ function cat_render_location_picker(array $columns, ?array $game): void
             <label class="cat-pick"><input type="checkbox" class="cat-bulk-loc" data-col="<?php echo cat_h($key); ?>"> <?php echo cat_h($col['label']); ?></label>
               <?php else:
                   $isOn = !empty($game['on'][$key]);
-                  $canAdd = !empty($game['can_add'][$key]);
+                  $osReason = (string)($game['os_reason'][$key] ?? '');
+                  $osMismatch = !empty($game['os_mismatch'][$key]);
+                  // No matching agent here: the game cannot be added. An old offer on the wrong OS stays ticked so it can be unticked.
+                  $canAdd = !empty($game['can_add'][$key]) && $osReason === '';
                   ?>
             <label class="cat-pick"><input type="checkbox" class="cat-loc" data-col="<?php echo cat_h($key); ?>" data-label="<?php echo cat_h($col['label']); ?>"
                    name="loc[<?php echo (int)$game['home_cfg_id']; ?>][<?php echo cat_h($key); ?>]" value="1"
                    data-orig="<?php echo $isOn ? '1' : '0'; ?>"<?php echo $isOn ? ' checked' : ''; ?>
-                   <?php echo (!$isOn && !$canAdd) ? ' disabled title="This game uses tier or base pricing. Add this location on the Edit page."' : ''; ?>>
-              <?php echo cat_h($col['label']); ?></label>
+                   <?php echo (!$isOn && !$canAdd) ? ' disabled title="' . cat_h($osReason !== '' ? $osReason : 'This game uses tier or base pricing. Add this location on the Edit page.') . '"' : ''; ?>>
+              <?php echo cat_h($col['label']); ?>
+              <?php if ($osReason !== '' && !$isOn): ?><span class="cat-red">&mdash; unavailable: <?php echo cat_h($osReason); ?></span><?php endif; ?>
+              <?php if ($osMismatch): ?><span class="cat-red">&mdash; OS mismatch</span><?php endif; ?></label>
               <?php endif; ?>
           <?php endforeach; ?>
         </div>
@@ -522,6 +527,28 @@ function cat_render_locations_bar(mysqli $db, string $prefix): void
     <?php
 }
 
+/** Existing offers on an agent whose OS the game does not support. Untick them in the grid and save to remove them. */
+function cat_render_os_mismatches(array $games, array $columns): void
+{
+    $lines = array();
+    foreach ($games as $game) {
+        foreach ($columns as $col) {
+            if (!empty($game['os_mismatch'][$col['key']])) {
+                $lines[] = cat_h($game['name']) . ' at ' . cat_h($col['label']);
+            }
+        }
+    }
+    if (!$lines) {
+        return;
+    }
+    echo '<div class="cat-box"><strong class="cat-red">OS mismatch</strong> '
+        . '<span class="cat-muted">These offers are on a server whose OS the game does not support. Untick the location and save to remove each one.</span><ul>';
+    foreach ($lines as $line) {
+        echo '<li>' . $line . '</li>';
+    }
+    echo '</ul></div>';
+}
+
 /** The grid: one compact row per game with its price and a location picker. */
 function cat_render_grid(mysqli $db, string $prefix, string $csrf, string $search, string $status): void
 {
@@ -536,6 +563,7 @@ function cat_render_grid(mysqli $db, string $prefix, string $csrf, string $searc
       <input type="hidden" name="q" value="<?php echo cat_h($search); ?>">
       <input type="hidden" name="status" value="<?php echo cat_h($status); ?>">
       <?php cat_render_locations_bar($db, $prefix); ?>
+      <?php cat_render_os_mismatches($games, $columns); ?>
       <div class="cat-savebar">
         <button type="submit" class="cat-button">Save all changes</button>
         <span id="cat-change-count" class="cat-muted">No unsaved changes</span>

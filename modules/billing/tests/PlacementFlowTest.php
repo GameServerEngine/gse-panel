@@ -6,7 +6,7 @@
 $realMysql = getenv('GSE_PLACEMENT_TEST_SOCKET') !== false || getenv('GSE_PLACEMENT_TEST_HOST') !== false;
 if (!$realMysql && class_exists('mysqli')) {
     // The stand-in replaces the mysqli class, so run again without that extension.
-    passthru(escapeshellarg(PHP_BINARY) . ' -n -d extension=pdo -d extension=pdo_sqlite ' . escapeshellarg(__FILE__), $rc);
+    passthru(escapeshellarg(PHP_BINARY) . ' -n -d extension=pdo -d extension=pdo_sqlite -d extension=simplexml '. escapeshellarg(__FILE__), $rc);
     exit($rc);
 }
 if (!class_exists('mysqli')) require __DIR__ . '/placement_sqlite.inc';
