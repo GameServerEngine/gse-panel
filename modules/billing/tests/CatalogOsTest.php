@@ -30,4 +30,7 @@ $column = array('agent_ids' => array(1, 2), 'agent_os' => array(1 => 'linux', 2 
 osExpect(catalog_admin_column_agents($column, array('windows')) === array(2), 'only the Windows agent is used');
 osExpect(catalog_admin_column_agents(array('agent_ids' => array(1), 'agent_os' => array(1 => 'linux')), array('windows')) === array(), 'a Linux-only location has no usable agent');
 
+osExpect(catalog_offer_os_reason(array('home_cfg_file' => 'missing.xml', 'server_os' => 'linux')) !== '', 'removed XML cannot be sold even though OS lookup returns unknown');
+osExpect(catalog_offer_os_reason(array('home_cfg_file' => '', 'server_os' => 'linux')) !== '', 'offer without a configuration filename cannot be sold');
+
 echo 'CatalogOsTest passed' . PHP_EOL;

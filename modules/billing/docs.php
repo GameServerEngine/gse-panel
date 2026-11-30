@@ -13,6 +13,7 @@ if (session_status() === PHP_SESSION_NONE) {
 
 // Include bootstrap for portable billing URLs and degraded config handling.
 require_once(__DIR__ . '/bootstrap.php');
+require_once __DIR__ . '/includes/catalog_games.php';
 
 // Set the docs directory
 $docsDir = __DIR__ . '/docs';
@@ -52,6 +53,8 @@ $gamesByKey = loadGameReference($gameReferencePath);
  */
 function getDocCategories($docsDir) {
     $categories = [];
+    require_once __DIR__ . "/includes/catalog_games.php";
+    $gameImages = catalog_list_images(game_image_directory());
 
     if (!is_dir($docsDir)) {
         return $categories;
@@ -87,9 +90,12 @@ function getDocCategories($docsDir) {
         // Get display name (no TODO prefix - just display all docs)
         $displayName = $metadata['name'] ?? ucfirst($folder);
 
-        // Find icon file
+        // Game documentation uses the same artwork as catalog cards; non-game help may have its own icon.
         $icon = '';
-        if (file_exists($folderPath . '/icon.png')) {
+        if (($metadata['category'] ?? '') === 'game') {
+            $image = catalog_guess_image($folder . '.xml', $gameImages);
+            $icon = game_image_url($image);
+        } elseif (file_exists($folderPath . '/icon.png')) {
             $icon = billing_url('docs/' . $folder . '/icon.png');
         } elseif (file_exists($folderPath . '/icon.jpg')) {
             $icon = billing_url('docs/' . $folder . '/icon.jpg');
@@ -139,18 +145,22 @@ $categories = $nonGameCategories;
 // Helper XMLs that are not games are left out of the public list.
 $notGameKeys = ['testing_app', 'vbox', 'windev_proof_listener'];
 $gameCards = [];
+$gameImages = catalog_list_images(game_image_directory());
 foreach ($gamesByKey as $key => $entry) {
     if (in_array($key, $notGameKeys, true)) {
         continue;
     }
     $docFolder = $gameDocFoldersByKey[$key] ?? null;
+    $platforms = array_values($entry['platforms'] ?? array());
+    $sourceFile = $platforms[0]['source_file'] ?? ($key . '.xml');
+    $image = catalog_guess_image($sourceFile, $gameImages);
     $gameCards[] = [
         'folder' => $key,
         'name' => $entry['game_name'] ?? ($docFolder['name'] ?? ucfirst($key)),
         'description' => $docFolder['description'] ?? implode(', ', array_map('ucfirst', $entry['platform_list'] ?? [])),
         'category' => 'game',
         'order' => $docFolder['order'] ?? 999,
-        'icon' => $docFolder['icon'] ?? '',
+        'icon' => $image !== '' ? game_image_url($image) : ($docFolder['icon'] ?? ''),
     ];
 }
 usort($gameCards, fn($a, $b) => strcasecmp($a['name'], $b['name']));
@@ -343,7 +353,7 @@ uksort($grouped, function($a, $b) use ($categoryOrder) {
                     <ul>
                         <li><code>index.php</code> - The documentation content</li>
                         <li><code>metadata.json</code> - Category and ordering information</li>
-                        <li><code>icon.png</code> or <code>icon.jpg</code> - Category icon</li>
+                        <li>Optional category artwork</li>
                     </ul>
                 </div>
             <?php else: ?>

@@ -88,4 +88,19 @@ $db->settings = array();
 $html = render_page($db, array());
 page_assert(strpos($html, 'You have no new notifications.') !== false && strpos($html, 'not set up yet') !== false && strpos($html, 'gse-u') === false, 'with ntfy off the page still works and says push is not set up');
 
+$issue = array('notification_id' => 99, 'user_id' => 5, 'status' => '1', 'subject' => 'Game configurations require updating',
+    'message' => 'Review configuration changes', 'timestamp' => '2026-11-30 12:00:00', 'level' => 'yellow', 'issue_key' => 'game_configurations', 'resolved_at' => 0);
+$issueDb = new PageFakeDb(array($issue));
+$issueDb->settings = array();
+$html = render_page($issueDb, array('mark_all_read' => '1'));
+page_assert(strpos($html, 'Game configurations require updating') !== false && strpos($html, 'You have no new notifications.') === false, 'read active configuration issue remains in Current with ntfy disabled');
+$issue['resolved_at'] = 123;
+$issue['status'] = '0';
+$resolvedDb = new PageFakeDb(array($issue));
+$resolvedDb->settings = array();
+$html = render_page($resolvedDb, array());
+page_assert(strpos($html, 'Game configurations require updating') === false, 'resolved issue stays out of Current even if recipient status is unread');
+$html = render_page($resolvedDb, array('show' => 'expired'));
+page_assert(strpos($html, 'Game configurations require updating') !== false, 'resolved configuration issue remains accessible in history');
+
 echo "All Notifications page tests passed.\n";

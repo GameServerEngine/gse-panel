@@ -23,6 +23,8 @@
  */
 
 function exec_module() {
+    require_once __DIR__ . "/configuration_admin.php";
+    if (empty($_SESSION["configuration_csrf"])) $_SESSION["configuration_csrf"] = bin2hex(random_bytes(24));
 	@$arch = $_POST['arch'];
 	@$os = $_POST['os'];
 	@$protocol = $_POST['protocol'];
@@ -111,6 +113,7 @@ function exec_module() {
 	{
 		?>
 		<form action="home.php?m=config_games&p=create&type=cleared" method="POST">
+        <?php echo configuration_csrf_field(); ?>
 		<?php
 	}
 	else

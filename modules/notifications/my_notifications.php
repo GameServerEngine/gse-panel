@@ -123,7 +123,7 @@ function exec_module()
 	$current = array();
 	$expired = array();
 	foreach (get_notifications() as $row) {
-		if ((string)$row['status'] === '0') {
+		if (($row['issue_key'] ?? '') === 'game_configurations' ? (int)($row['resolved_at'] ?? 0) === 0 : (string)$row['status'] === '0') {
 			$current[] = $row;
 		} else {
 			$expired[] = $row;

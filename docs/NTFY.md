@@ -83,3 +83,7 @@ iOS note: for instant iOS pushes ntfy needs `upstream-base-url: "https://ntfy.sh
 10. From outside the VPN check the public address refuses writes: `curl -i -d test https://ntfy.gameserverengine.com/gse-admin-blue` must not return 200.
 
 Turn it off at any time by unticking Enable: notices keep working in the panel.
+
+## Persistent game-configuration warning
+
+The configuration synchronization check uses the existing Yellow administrative notifications and ntfy transports. One active issue is updated as files/database representations change; email is independent of ntfy. Reading/marking read does not resolve this issue. Successful import or explicit safe retirement resolves it, preserves the notice and resolution time in history, and permits a later new discrepancy to create a new notification. No cron job is added. Workflow and schema: [Game configuration management](GAME_CONFIGURATION_MANAGEMENT.md).

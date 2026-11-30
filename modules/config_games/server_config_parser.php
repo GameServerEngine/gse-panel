@@ -23,7 +23,7 @@
  */
 
 define("SERVER_CONFIG_LOCATION","modules/config_games/server_configs/");
-define("XML_SCHEMA","modules/config_games/schema_server_config.xml");
+define("XML_SCHEMA", __DIR__ . "/schema_server_config.xml");
 
 require_once(dirname(__DIR__, 2) . "/includes/game_path_helpers.php");
 
@@ -158,6 +158,9 @@ function resolve_config_os(DOMDocument $dom, $os)
 {
 	$names = config_os_names($dom);
 	if ($os !== null) {
+		$os = strtolower(trim((string)$os));
+		if (strpos($os, 'win') === 0) $os = 'windows';
+		elseif (strpos($os, 'lin') === 0) $os = 'linux';
 		return in_array($os, $names, true) ? $os : null;
 	}
 	if (count($names) === 1) {
@@ -231,18 +234,19 @@ function read_server_config( $filename, $os = null )
 {
 	ensure_xml_support();
 
-	if (!is_readable($filename)) {
-		collect_xml_error(
-			$filename,
-			"Game configuration file is missing or unreadable.",
-			"Expected at: {$filename}"
-		);
-		return FALSE;
-	}
+    $archived = null;
+    if (!is_readable($filename)) {
+        require_once __DIR__ . '/configuration_sync.php';
+        $archived = configuration_archived_xml(basename($filename));
+        if ($archived === null) {
+            collect_xml_error($filename, 'Game configuration file is missing or unreadable.', 'Restore the XML or review Game Configurations.');
+            return false;
+        }
+    }
 
 	$previous_error_state = libxml_use_internal_errors(true);
 	$dom = new DOMDocument();
-	if ($dom->load($filename) === FALSE)
+	if (($archived === null ? $dom->load($filename, LIBXML_NONET) : $dom->loadXML($archived, LIBXML_NONET)) === FALSE || $dom->doctype !== null)
 	{
 		collect_xml_error(
 			$filename,
@@ -265,6 +269,11 @@ function read_server_config( $filename, $os = null )
 	}
 
 	$resolvedOs = resolve_config_os($dom, $os);
+	if ($os !== null && (!preg_match('/^(win|lin)/i', trim((string)$os)) || ($resolvedOs === null && config_os_names($dom)))) {
+		collect_xml_error($filename, 'Configuration does not support the requested operating system.', (string)$os);
+		libxml_use_internal_errors($previous_error_state);
+		return false;
+	}
 	apply_os_block($dom, $resolvedOs);
 	$xml = simplexml_import_dom($dom);
 	if($xml === false){
@@ -280,6 +289,56 @@ function read_server_config( $filename, $os = null )
 	$xml->addChild('home_cfg_file',basename($filename));
 	libxml_use_internal_errors($previous_error_state);
 	return $xml;
+}
+
+/** All mod identities needed by any supported OS. Default-platform names take precedence for shared keys. */
+function config_import_mods(DOMDocument $dom): array
+{
+    $platforms = config_os_names($dom);
+    $default = resolve_config_os($dom, null);
+    $platforms = array_values(array_unique(array_merge(array($default), $platforms)));
+    $mods = array();
+    foreach ($platforms as $platform) {
+        $variant = clone $dom;
+        apply_os_block($variant, $platform);
+        $xml = simplexml_import_dom($variant);
+        $seen = array();
+        foreach ($xml->mods->mod as $mod) {
+            $key = (string)$mod['key']; // An empty legacy key is valid and must keep its existing identity.
+            if (isset($seen[$key])) throw new RuntimeException('Duplicate mod key in ' . ($platform ?? 'generic') . ': ' . $key);
+            $seen[$key] = true;
+            if (!isset($mods[$key])) $mods[$key] = $mod;
+        }
+    }
+    return $mods;
+}
+
+/** Database import view only. Runtime reads continue to receive just their selected OS's settings. */
+function read_server_config_for_import(string $filename)
+{
+    $config = read_server_config($filename);
+    if ($config === false) return false;
+    $dom = new DOMDocument();
+    if (!$dom->load($filename, LIBXML_NONET) || $dom->doctype !== null) return false;
+    $mods = config_import_mods($dom);
+    $root = dom_import_simplexml($config);
+    $document = $root->ownerDocument;
+    foreach (iterator_to_array($root->childNodes) as $child) {
+        if ($child->nodeType === XML_ELEMENT_NODE && $child->nodeName === 'mods') $root->removeChild($child);
+    }
+    $list = $document->createElement('mods');
+    foreach ($mods as $mod) $list->appendChild($document->importNode(dom_import_simplexml($mod), true));
+    $root->appendChild($list);
+    return simplexml_import_dom($root);
+}
+
+/** Filter imported mod rows using the actual runtime XML selected for an agent. */
+function config_mod_rows_for_runtime(array $rows, $config): array
+{
+    if ($config === false) return array();
+    $keys = array();
+    foreach ($config->mods->mod as $mod) $keys[(string)$mod['key']] = true;
+    return array_values(array_filter($rows, function ($row) use ($keys) { return isset($keys[(string)$row['mod_key']]); }));
 }
 
 function xml_get_mod( $server_xml, $mod_key )

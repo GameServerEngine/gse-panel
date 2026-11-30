@@ -35,6 +35,8 @@ function update_customisable_prefixes()
 {
 	return [
 		'modules/config_games/server_configs/', // game XML definitions
+		'images/games/', // administrator-customized game artwork
+		'modules/billing/images/games/', // preserve custom legacy artwork until reviewed
 	];
 }
 

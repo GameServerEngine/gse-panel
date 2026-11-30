@@ -45,7 +45,7 @@ if (!function_exists('catalog_load_enabled_games')) {
         while ($res && ($row = $res->fetch_assoc())) {
             $rows[] = $row;
         }
-        return catalog_group_storefront_games($rows, catalog_list_images(__DIR__ . '/../../../images/games'));
+        return catalog_group_storefront_games($rows, catalog_list_images(game_image_directory()));
     }
 }
 

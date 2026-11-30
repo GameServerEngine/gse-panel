@@ -38,10 +38,10 @@ function cat_url(array $params = array()): string
     return cat_h('home.php?' . http_build_query($params));
 }
 
-/** The folder with game pictures, inside the billing module. */
+/** Canonical game artwork shared by the panel and storefront. */
 function cat_image_dir(): string
 {
-    return __DIR__ . '/images/games';
+    return game_image_directory();
 }
 
 function cat_set_flash(string $type, array $messages): void
@@ -660,7 +660,7 @@ function cat_render_grid(mysqli $db, string $prefix, string $csrf, string $searc
               <input type="hidden" name="games[]" value="<?php echo $home; ?>">
               <input type="checkbox" class="cat-row-select" title="Tick to use the bulk buttons">
             </td>
-            <td><a href="<?php echo cat_url(array('home_cfg_id' => $home)); ?>"><?php echo cat_h($game['name']); ?></a></td>
+            <td><a href="<?php echo cat_url(array('home_cfg_id' => $home)); ?>"><?php echo cat_h($game['name']); ?></a><?php if (!empty($game['image_missing'])): ?><br><span class="cat-muted">Missing image</span><?php endif; ?></td>
             <td class="cat-muted"><?php echo cat_h($game['config']); ?></td>
             <td>
               <?php if ($game['price_editable']): ?>
@@ -853,7 +853,8 @@ function cat_render_details_fields(array $game, array $images): void
               <?php endforeach; ?>
             </select>
             <img id="cat-picture" class="cat-picture<?php echo $game['img_url'] === '' ? ' cat-hidden' : ''; ?>" alt=""
-                 src="<?php echo $game['img_url'] === '' ? '' : cat_h('images/games/' . rawurlencode($game['img_url'])); ?>"></td></tr>
+                 src="<?php echo $game['img_url'] === '' ? '' : cat_h(game_image_url($game['img_url'])); ?>">
+            <?php if ($game['img_url'] === '' || !game_image_valid(game_image_directory() . '/' . $game['img_url'])): ?><span>Missing game image. Run the artwork coverage audit.</span><?php endif; ?></td></tr>
     </table>
     <?php
 }
@@ -975,7 +976,7 @@ function cat_render_script(): void
         }
         function showPicture() {
             picture.classList.toggle('cat-hidden', image.value === '');
-            picture.src = image.value === '' ? '' : 'modules/billing/images/games/' + encodeURIComponent(image.value);
+            picture.src = image.value === '' ? '' : '/images/games/' + encodeURIComponent(image.value);
         }
         mode.addEventListener('change', showMode);
         image.addEventListener('change', showPicture);

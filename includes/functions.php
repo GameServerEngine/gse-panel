@@ -111,7 +111,8 @@ function game_picture_path($server_home) {
 	if (isset($cache[$key]))
 		return $cache[$key];
 
-	$dir = __DIR__ . '/../images/games';
+	require_once __DIR__ . '/game_images.php';
+	$dir = game_image_directory();
 	$picture = '';
 	if ($cfg_id > 0 && is_object($db) && method_exists($db, 'resultQuery')) {
 		$rows = @$db->resultQuery("SELECT img_url FROM DB_PREFIXcatalog_game WHERE home_cfg_id = $cfg_id LIMIT 1");
@@ -122,7 +123,7 @@ function game_picture_path($server_home) {
 		require_once __DIR__ . '/../modules/billing/includes/catalog_games.php';
 		$picture = catalog_guess_image($cfg_file, catalog_list_images($dir));
 	}
-	return $cache[$key] = ($picture !== '' && is_file("$dir/$picture")) ? "images/games/$picture" : "images/map_none.png";
+	return $cache[$key] = ($picture !== '' && is_file("$dir/$picture")) ? game_image_url($picture) : "images/map_none.png";
 }
 
 /**
@@ -378,7 +379,7 @@ function get_mail_sender($panel_settings, $billing = false){
 	);
 }
 
-function mymail($email_address, $subject, $message, $panel_settings, $user_to_panel = FALSE, $sender = null){
+function mymail($email_address, $subject, $message, $panel_settings, $user_to_panel = FALSE, $sender = null, $timeout_seconds = null){
 	global $view, $db;
 	if( empty( $panel_settings['panel_name'] ) )
 		$panel_name = "Gameserver Engine";
@@ -393,6 +394,7 @@ function mymail($email_address, $subject, $message, $panel_settings, $user_to_pa
 	$mail = new PHPMailer(true); // the true param means it will throw exceptions on errors, which we need to catch
 
 	$mail->IsSMTP(); // telling the class to use SMTP
+	if ($timeout_seconds !== null) $mail->Timeout = max(1, (int)$timeout_seconds);
 
 	$mymail = TRUE;
 
@@ -469,7 +471,7 @@ function mymail($email_address, $subject, $message, $panel_settings, $user_to_pa
 			$mail->AddReplyTo($sender['from_address'], $sender['from_name']);
 		}
 
-		$mail->CharSet = $view->charset;
+		$mail->CharSet = isset($view->charset) ? $view->charset : 'UTF-8';
 		$mail->Subject = $subject;
 		$mail->MsgHTML($message);
 		$mail->SMTPOptions = array(

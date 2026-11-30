@@ -453,7 +453,7 @@ function billing_run_provision_body()
 				//Assign the Game Mod to the Game Home
 				$resolved_mod_cfg_id = intval($mod_cfg_id);
 				if (!$order_failed) {
-					$modResolution = billing_resolve_mod_cfg_id($db, intval($home_cfg_id), intval($mod_cfg_id));
+					$modResolution = billing_resolve_mod_cfg_id($db, intval($home_cfg_id), intval($mod_cfg_id), intval($remote_server_id));
 					if (empty($modResolution['ok'])) {
 						$order_failed = true;
 						$order_failure_reason = (string)($modResolution['error'] ?? 'No mod profile available for base install.');
@@ -657,7 +657,7 @@ function billing_run_provision_body()
 					}
 				}
 				if (!$order_failed && empty($home_info['mods'])) {
-					$modResolution = billing_resolve_mod_cfg_id($db, intval($home_cfg_id), intval($mod_cfg_id));
+					$modResolution = billing_resolve_mod_cfg_id($db, intval($home_cfg_id), intval($mod_cfg_id), intval($remote_server_id));
 					if (empty($modResolution['ok'])) {
 						$order_failed = true;
 						$order_failure_reason = (string)($modResolution['error'] ?? "Mods are not configured for home #{$home_id}; base install profile could not be resolved.");

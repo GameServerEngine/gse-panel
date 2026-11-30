@@ -566,9 +566,15 @@ if (!function_exists('billing_allocate_home_port')) {
 }
 
 if (!function_exists('billing_resolve_mod_cfg_id')) {
-	function billing_resolve_mod_cfg_id($db, int $home_cfg_id, int $preferred_mod_cfg_id): array
+	function billing_resolve_mod_cfg_id($db, int $home_cfg_id, int $preferred_mod_cfg_id, int $remote_server_id = 0): array
 	{
 		$mods = $db->getCfgMods($home_cfg_id);
+        if ($remote_server_id > 0) {
+            $agent = $db->getRemoteServer($remote_server_id);
+            $game = $db->getGameCfg($home_cfg_id);
+            $config = ($agent && $game) ? read_server_config(dirname(__DIR__) . '/config_games/server_configs/' . $game['home_cfg_file'], os_for_install_row($agent)) : false;
+            $mods = config_mod_rows_for_runtime((array)$mods, $config);
+        }
 		billing_provision_trace('Loaded config mods for home_cfg_id.', array(
 			'selected_home_cfg_id' => $home_cfg_id,
 			'preferred_mod_cfg_id' => $preferred_mod_cfg_id,

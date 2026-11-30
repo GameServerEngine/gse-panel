@@ -111,7 +111,7 @@ if ($db instanceof mysqli) {
         ?>
         <article class="gsw-catalog-card">
           <?php if (!empty($row['img_url'])): ?>
-            <img class="gsw-catalog-card-image" src="<?php echo billing_serverlist_e(panel_asset_url('images/games/' . rawurlencode((string)$row['img_url']))); ?>" alt="" loading="lazy">
+            <img class="gsw-catalog-card-image" src="<?php echo billing_serverlist_e(game_image_url((string)$row['img_url'])); ?>" alt="" loading="lazy">
           <?php endif; ?>
           <h2 class="gsw-catalog-name <?php echo billing_serverlist_name_size($serviceDisplayName); ?>"><?php echo billing_serverlist_e($serviceDisplayName); ?></h2>
           <?php $excerpt = billing_serverlist_excerpt((string)($row['description'] ?? '')); ?>

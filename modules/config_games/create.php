@@ -23,6 +23,15 @@
  */
 
 function exec_module() {
+    global $db;
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST' || empty($_SESSION['configuration_csrf']) || !hash_equals($_SESSION['configuration_csrf'], (string)($_POST['configuration_csrf'] ?? ''))) {
+        print_failure('Invalid security token. Open the XML creator again.');
+        return;
+    }
+    if (!preg_match('/\A[A-Za-z0-9_-]+\z/', (string)($_POST['key_name'] ?? '')) || !in_array($_POST['os'] ?? '', array('linux', 'win', 'windows'), true) || !preg_match('/\A(?:32|64|x86|x64)?\z/', (string)($_POST['arch'] ?? ''))) {
+        print_failure('Invalid game key, operating system or architecture.');
+        return;
+    }
 	@$arch = $_POST['arch'];
 	@$os = $_POST['os'];
 	@$protocol = $_POST['protocol'];
@@ -161,7 +170,10 @@ function exec_module() {
 	echo "<xmp>".$template."</xmp>";
 	$myXML = "modules/config_games/server_configs/".$key_name."_".$os.$arch.".xml";
 	$template = preg_replace("/\r\n?|\n/", "\n", $template);
-	$fh = fopen($myXML, 'w') or die("No Write Permission.");
+	$fh = @fopen($myXML, 'x');
+	if (!$fh) { print_failure('Configuration already exists or could not be written. Use the configuration editor for existing files.'); return; }
 	fwrite($fh, $template);
 	fclose($fh);
+	require_once __DIR__ . '/configuration_sync.php';
+	configuration_recheck($db->getMysqli(), $db->getTablePrefix(), true);
 }

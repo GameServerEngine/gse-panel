@@ -135,9 +135,8 @@ if (!isset($db) || !($db instanceof mysqli)) {
  *
  * Rules:
  *  - Empty string → '' (caller should skip the <img> tag).
- *  - Full URL (http:// or https://) → returned as-is.
  *  - Bare filename (e.g. "dayz.jpg") → "/images/games/{filename}".
- *  - Anything else treated as a bare filename for safety.
+ *  - Paths and remote URLs are rejected; game artwork is hosted locally.
  *
  * Output is NOT htmlspecialchars'd here; callers must escape for HTML context.
  */
@@ -148,19 +147,8 @@ if (!function_exists('billing_image_url')) {
         if ($imgUrl === '') {
             return '';
         }
-        // Keep full external URLs intact
-        if (str_starts_with($imgUrl, 'http://') || str_starts_with($imgUrl, 'https://')) {
-            return $imgUrl;
-        }
-        // Strip any leading path separators/directories so we always get a bare filename
-        $filename = basename($imgUrl);
-        if ($filename === '') {
-            return '';
-        }
-        if (function_exists('panel_asset_url')) {
-            return panel_asset_url('images/games/' . $filename);
-        }
-        return billing_url('images/games/' . $filename);
+        require_once dirname(__DIR__, 2) . '/includes/game_images.php';
+        return game_image_url($imgUrl);
     }
 }
 

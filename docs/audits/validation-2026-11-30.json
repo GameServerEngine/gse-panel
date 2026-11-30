@@ -1,0 +1,417 @@
+{
+  "executed_at": "2026-11-30T13:10:05Z",
+  "tests": [
+    {
+      "command": [
+        "timeout",
+        "120",
+        "php",
+        "modules/config_games/tests/ConfigurationSyncTest.php"
+      ],
+      "exit_code": 0,
+      "seconds": 3.108,
+      "output_tail": [
+        "PASS: administrative status lists invalid XML with a corrective action",
+        "PASS: status failure never displays false synchronization success",
+        "71 configuration synchronization checks passed.",
+        "Configuration synchronization check failed: Simulated write failure",
+        "Configuration synchronization check failed: Simulated write failure"
+      ],
+      "rerun_at": "2026-11-30T13:25:08Z"
+    },
+    {
+      "command": [
+        "timeout",
+        "120",
+        "php",
+        "modules/billing/tests/GameImagesTest.php"
+      ],
+      "exit_code": 0,
+      "seconds": 0.057,
+      "output_tail": [
+        "28 game image checks passed."
+      ]
+    },
+    {
+      "command": [
+        "timeout",
+        "120",
+        "php",
+        "modules/billing/tests/CatalogGamesTest.php"
+      ],
+      "exit_code": 0,
+      "seconds": 0.04,
+      "output_tail": [
+        "CatalogGamesTest passed"
+      ]
+    },
+    {
+      "command": [
+        "timeout",
+        "120",
+        "php",
+        "modules/billing/tests/CatalogAdminGridTest.php"
+      ],
+      "exit_code": 0,
+      "seconds": 0.044,
+      "output_tail": [
+        "CatalogAdminGridTest passed"
+      ]
+    },
+    {
+      "command": [
+        "timeout",
+        "120",
+        "php",
+        "modules/billing/tests/CatalogOsTest.php"
+      ],
+      "exit_code": 0,
+      "seconds": 0.043,
+      "output_tail": [
+        "CatalogOsTest passed"
+      ]
+    },
+    {
+      "command": [
+        "timeout",
+        "120",
+        "php",
+        "modules/billing/tests/PlacementEstimateTest.php"
+      ],
+      "exit_code": 0,
+      "seconds": 0.041,
+      "output_tail": [
+        "PASS: the guess for \"survival\" is complete",
+        "PASS: the guess for \"light_misc\" is complete",
+        "PASS: the guess for \"voice\" is complete",
+        "All placement estimate tests passed."
+      ]
+    },
+    {
+      "command": [
+        "timeout",
+        "120",
+        "php",
+        "modules/billing/tests/AllocationAdminTest.php"
+      ],
+      "exit_code": 0,
+      "seconds": 0.047,
+      "output_tail": [
+        "PASS: times are shown in US Central",
+        "PASS: the calculation table names the resource that fails",
+        "PASS: an Inherit slider says where its value comes from",
+        "All allocation admin tests passed"
+      ]
+    },
+    {
+      "command": [
+        "timeout",
+        "120",
+        "php",
+        "modules/billing/tests/AllocationAlertTest.php"
+      ],
+      "exit_code": 0,
+      "seconds": 0.066,
+      "output_tail": [
+        "PASS: 32: the in-panel notice works with ntfy off (no ntfy settings exist here)",
+        "allocation recheck failed: database is gone",
+        "PASS: 35: a failing check is caught and returns null instead of stopping the poller",
+        "All allocation alert tests passed."
+      ]
+    },
+    {
+      "command": [
+        "timeout",
+        "120",
+        "php",
+        "modules/billing/tests/AllocationMeasuredTest.php"
+      ],
+      "exit_code": 0,
+      "seconds": 0.043,
+      "output_tail": [
+        "OK"
+      ]
+    },
+    {
+      "command": [
+        "timeout",
+        "120",
+        "php",
+        "modules/billing/tests/AllocationCommitmentsTest.php"
+      ],
+      "exit_code": 0,
+      "seconds": 0.049,
+      "output_tail": [
+        "OK"
+      ]
+    },
+    {
+      "command": [
+        "timeout",
+        "120",
+        "php",
+        "-n",
+        "-d",
+        "extension=pdo",
+        "-d",
+        "extension=pdo_sqlite",
+        "-d",
+        "extension=simplexml",
+        "modules/billing/tests/PlacementFlowTest.php"
+      ],
+      "exit_code": 0,
+      "seconds": 0.033,
+      "output_tail": [
+        "Placement reservation declined: order no longer matches catalog host or game",
+        "Placement reservation declined: insufficient disk_bytes",
+        "Placement reservation declined: missing or stale host window",
+        "Placement flow passed (SQLite stand-in)"
+      ]
+    },
+    {
+      "command": [
+        "timeout",
+        "120",
+        "php",
+        "modules/billing/tests/StorefrontLocationTest.php"
+      ],
+      "exit_code": 0,
+      "seconds": 0.039,
+      "output_tail": [
+        "StorefrontLocationTest passed"
+      ]
+    },
+    {
+      "command": [
+        "timeout",
+        "120",
+        "php",
+        "-d",
+        "session.save_path=/tmp/catalog-test-sessions-s6_xbp7o",
+        "modules/billing/tests/BillingActionSecurityTest.php"
+      ],
+      "exit_code": 0,
+      "seconds": 0.043,
+      "output_tail": [
+        "BillingActionSecurityTest passed"
+      ]
+    },
+    {
+      "command": [
+        "timeout",
+        "120",
+        "php",
+        "modules/billing/tests/BillingRequestPathSourceTest.php"
+      ],
+      "exit_code": 0,
+      "seconds": 0.037,
+      "output_tail": [
+        "BillingRequestPathSourceTest passed"
+      ],
+      "rerun_at": "2026-11-30T13:21:52Z"
+    },
+    {
+      "command": [
+        "timeout",
+        "120",
+        "php",
+        "tests/map_images_test.php"
+      ],
+      "exit_code": 0,
+      "seconds": 0.043,
+      "output_tail": [
+        "all map image tests passed"
+      ]
+    },
+    {
+      "command": [
+        "timeout",
+        "120",
+        "php",
+        "modules/update/tests/user_content_test.php"
+      ],
+      "exit_code": 0,
+      "seconds": 0.043,
+      "output_tail": [
+        "PASS: an edited code file still follows the choice made on the review page (overwrite)",
+        "PASS: and is kept when no choice was made",
+        "PASS: the old four-argument call still works",
+        "All user content tests passed."
+      ]
+    },
+    {
+      "command": [
+        "timeout",
+        "120",
+        "php",
+        "modules/update/tests/post_update_no_session_test.php"
+      ],
+      "exit_code": 0,
+      "seconds": 0.044,
+      "output_tail": [
+        "PASS: database set and no session succeeds without creating a session",
+        "Post-update game catalog check could not complete: Call to undefined method FakeApiDb::getMysqli()",
+        "PASS: logged in web session gets its API key",
+        "All 3 post-update checks passed."
+      ]
+    },
+    {
+      "command": [
+        "timeout",
+        "120",
+        "php",
+        "modules/update/tests/migration_runner_test.php"
+      ],
+      "exit_code": 0,
+      "seconds": 0.044,
+      "output_tail": [
+        "PASS: existing column differs (wrong nullability): the migration fails",
+        "PASS: existing column differs (has a default): the migration fails",
+        "PASS: existing column differs (generated or auto column): the migration fails",
+        "All migration runner tests passed."
+      ]
+    },
+    {
+      "command": [
+        "timeout",
+        "120",
+        "php",
+        "modules/notifications/tests/my_notifications_page_test.php"
+      ],
+      "exit_code": 0,
+      "seconds": 0.043,
+      "output_tail": [
+        "PASS: read active configuration issue remains in Current with ntfy disabled",
+        "PASS: resolved issue stays out of Current even if recipient status is unread",
+        "PASS: resolved configuration issue remains accessible in history",
+        "All Notifications page tests passed."
+      ]
+    },
+    {
+      "command": [
+        "timeout",
+        "120",
+        "php",
+        "modules/notifications/tests/ntfy_helpers_test.php"
+      ],
+      "exit_code": 0,
+      "seconds": 0.038,
+      "output_tail": [
+        "ntfy push failed: connection reset",
+        "ntfy push failed: connection reset",
+        "PASS: a sender that throws is caught and the panel notice is still kept",
+        "All ntfy helper tests passed."
+      ]
+    },
+    {
+      "command": [
+        "timeout",
+        "120",
+        "php",
+        "modules/config_games/tests/validate_server_configs.php"
+      ],
+      "exit_code": 0,
+      "seconds": 0.375,
+      "output_tail": [
+        "PASS xonotic.xml",
+        "PASS zombiemaster_reborn.xml",
+        "PASS zps.xml",
+        "All server config XML files validated successfully."
+      ]
+    },
+    {
+      "command": [
+        "timeout",
+        "120",
+        "php",
+        "tools/lgsm_xml/check_xml.php"
+      ],
+      "exit_code": 0,
+      "seconds": 0.609,
+      "output_tail": [
+        "236 files checked, 0 with problems."
+      ]
+    },
+    {
+      "command": [
+        "timeout",
+        "120",
+        "php",
+        "modules/billing/tests/ModOsTest.php"
+      ],
+      "exit_code": 0,
+      "seconds": 0.062,
+      "output_tail": [
+        "[GSP] Configuration does not support the requested operating system. Details: unknown",
+        "4 provisioning mod/OS checks passed."
+      ]
+    },
+    {
+      "command": [
+        "timeout",
+        "120",
+        "php",
+        "modules/billing/tests/BillingLifecycleServiceTest.php"
+      ],
+      "exit_code": 0,
+      "seconds": 0.046,
+      "output_tail": [
+        "PHP Stack trace:",
+        "PHP   1. {main}() /home/dev/projects/gse-panel-catalog-sync/modules/billing/tests/BillingLifecycleServiceTest.php:0",
+        "PHP   2. BillingLifecycleService->activateOrderProvisioning($orderId = 1000, $homeId = 55, $context = ['end_date' => '2026-08-01 00:00:00']) /home/dev/projects/gse-panel-catalog-sync/modules/billing/tests/BillingLifecycleServiceTest.php:195",
+        "BillingLifecycleServiceTest passed"
+      ]
+    },
+    {
+      "command": [
+        "timeout",
+        "120",
+        "python3",
+        "tools/lgsm_xml/test_audit_catalog.py"
+      ],
+      "exit_code": 0,
+      "output_tail": [
+        "....",
+        "----------------------------------------------------------------------",
+        "Ran 4 tests in 0.088s",
+        "",
+        "OK"
+      ]
+    }
+  ],
+  "passed": 25,
+  "failed": 0,
+  "limits": "PHP tests sequential under timeout 120. SQLite harness only; real MySQL migration/fresh-install/rollback, actual game installation/runtime, SMTP/ntfy delivery and live HTTP/browser checks not verified.",
+  "php_lint": {
+    "files": 40,
+    "failures": []
+  },
+  "artwork_gate": {
+    "command": [
+      "timeout",
+      "120",
+      "php",
+      "tools/audit_game_images.php",
+      "--strict"
+    ],
+    "exit_code": 1,
+    "expected_exit_code": 1,
+    "reason": "89 current configurations explicitly unresolved; no invalid local image files",
+    "summary": [
+      "configurations: 236",
+      "valid matching images: 147",
+      "missing images: 89",
+      "invalid files: 0",
+      "legacy aliases: 82"
+    ]
+  },
+  "external_verification": {
+    "current_live_linuxgsm_fetch": "exit 2: DNS resolution unavailable; dated independently retrieved reference used explicitly",
+    "production_database_and_catalog": "unverified; no production query executed",
+    "panel_canonical_image_http": "curl exit 6: could not resolve panel.gameserverengine.com",
+    "storefront_canonical_image_http": "curl exit 6: could not resolve order.gameserverengine.com",
+    "development_database_snapshot": "exit 2: no database connection/configuration available in isolated checkout; database stages are null",
+    "real_mysql_migration": "not executed: local database socket access denied"
+  },
+  "finalized_at": "2026-11-30T13:25:09Z"
+}

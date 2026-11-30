@@ -1,0 +1,15 @@
+# Engineering work log
+
+## 2026-11-30 — Codex — game catalog and configuration synchronization
+
+Resumed the isolated feature worktree after the owner completed the allocation work and rebased this branch onto `4528c7e5`. The `working` checkout was not edited. No release, deployment, push to testing, production database write or remote installation was performed.
+
+Corrected the split catalog/storefront image paths, retained existing filenames, removed 53 redundant bundled billing images, added 22 local canonical assets from existing repository artwork, and provided one decoding/coverage audit with source records. Generic documentation tiles and incorrect/ambiguous artwork were rejected. Current coverage: 147/236 configurations, 89 missing, zero undecodable files, three small-image quality flags. Legacy third-party rights remain unverified.
+
+Corrected missing Windows mod profiles for DayZ Mod, Operation Harsh Doorstop and UT3 by importing all OS profiles and filtering runtime assignments by agent OS. Also corrected importer SQL escaping/error propagation, removed destructive reset from the configuration page, protected used mod records, added transactional successful-import manifests and original-ID repair, and integrated five-minute panel-level drift checks into the existing status poller. A single existing Yellow notification stays active until successful import/reconciliation and then remains in history. Reading does not resolve it. Retirement preserves customer/commercial records and requires separate explicit reactivation before old offers apply again.
+
+The 09:36 UTC independently retrieved LinuxGSM website list has 148 identifiers, mapped to 152 XMLs with Linux blocks. All 236 XMLs pass schema and static startup-placeholder validation. The final local validation run passed 25 suites, including 71 synchronization checks, 28 image checks and four LinuxGSM audit tests. This uses an in-memory SQLite adapter for importer/manifest behavior; real MySQL migration/rollback and browser/HTTP verification remain unverified.
+
+Production counts, live URL serving and Luanti's exact storefront omission could not be established: DNS requests to both public hosts fail, and database access is unavailable. Luanti validates and imports in the harness, but has no verified local artwork. No pricing or commercial offer was invented to make it appear.
+
+Details: [implementation and workflow](GAME_CONFIGURATION_MANAGEMENT.md), [actual audit results and unresolved titles](audits/game-catalog-2026-11-30.md), [feature checkpoints](features/game-catalog-sync.md).

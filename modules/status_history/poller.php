@@ -22,6 +22,7 @@ require_once $panelRoot . '/includes/lib_remote.php';
 require_once __DIR__ . '/includes/status_history_lib.php';
 require_once $panelRoot . '/includes/game_param_options.php';
 require_once $panelRoot . '/modules/billing/includes/allocation_measured.php';
+require_once $panelRoot . '/modules/config_games/configuration_sync.php';
 
 $prefix = isset($table_prefix) ? (string)$table_prefix : '';
 $db = new mysqli($db_host, $db_user, $db_pass, $db_name, isset($db_port) ? (int)$db_port : 3306);
@@ -426,6 +427,7 @@ $next = 0;
 $lastPrune = 0;
 while (true) {
 	$now = time();
+	configuration_recheck($db, $prefix); // Panel-level, five-minute cache; failures never stop polling.
 	$raw = sh_read_settings($db, $prefix);
 	$settings = sh_settings_from_rows($raw);
 	if ((int)$settings['enabled'] !== 1) {

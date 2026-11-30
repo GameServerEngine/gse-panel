@@ -264,45 +264,16 @@ function startSession(){
 }
 
 function updateGameConfigsPostInstall($clear_old = false){
-	global $db;
-
-	if(file_exists('modules/config_games/server_config_parser.php')){
-		require_once('modules/config_games/server_config_parser.php');
-	}else{
-		require_once(__DIR__ . '/../modules/config_games/server_config_parser.php');
-	}
-
-	if(function_exists("read_server_config")){
-		removeOldGameConfigs();
-
-		$files = glob(SERVER_CONFIG_LOCATION."*.xml");
-
-		if ( empty($files) )
-		{
-		  return false;
-		}
-
-		$db->clearGameCfgs($clear_old);
-		$counter = 0;
-
-		foreach ((array)$files as $config_file)
-		{
-			$config = read_server_config($config_file);
-			if ( !$db->addGameCfg($config) )
-			{
-				$counter++;
-				continue;
-			}
-		}
-
-		if($counter == count((array)$files)){
-			return false;
-		}
-
-		return true;
-	}
-
-    return false;
+    global $db;
+    // Fresh installs use the same transactional importer; the obsolete reset flag never truncates IDs.
+    require_once __DIR__ . '/../modules/config_games/configuration_import.php';
+    try {
+        $result = configuration_import_all($db, $db->getTablePrefix(), dirname(__DIR__) . '/modules/config_games/server_configs');
+        return empty($result['failed']) && $result['report'] && $result['report']['synchronized'];
+    } catch (Throwable $e) {
+        error_log('Initial game configuration import failed: ' . $e->getMessage());
+        return false;
+    }
 }
 
 function isCoreModule($module){
@@ -452,6 +423,17 @@ function runPostUpdateOperations(){
 	if(function_exists("removeOldPanelFiles")){
 		removeOldPanelFiles();
 	}
+
+    // Migration runs before these operations. Optional checks cannot fail the panel update.
+    try {
+        require_once __DIR__ . '/../modules/update/game_image_consolidation.php';
+        $images = consolidate_game_images(dirname(__DIR__), $db->getMysqli(), $db->getTablePrefix());
+        foreach ($images['errors'] as $error) error_log('Game artwork consolidation: ' . $error);
+        require_once __DIR__ . '/../modules/config_games/configuration_sync.php';
+        configuration_recheck($db->getMysqli(), $db->getTablePrefix(), true);
+    } catch (Throwable $e) {
+        error_log('Post-update game catalog check could not complete: ' . $e->getMessage());
+    }
 
 	// The API key is only stored for a logged in web user. The CLI has no session.
 	$session = isset($_SESSION) ? (array)$_SESSION : array();

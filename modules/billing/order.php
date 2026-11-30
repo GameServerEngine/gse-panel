@@ -130,8 +130,12 @@ if (!$gameRow || empty($offers)) {
 
 $gameDetails = catalog_load_game_details($db, $table_prefix, $homeCfgId);
 $displayName = $gameDetails['display_name'] !== '' ? $gameDetails['display_name'] : (string)$gameRow['game_name'];
-$imgSrc = billing_image_url($gameDetails['img_url']);
-if ($imgSrc === '') { $imgSrc = '/images/games/default_server.png'; }
+$picture = $gameDetails['img_url'];
+if ($picture === '') {
+    $picture = catalog_guess_image((string)($gameRow['home_cfg_file'] ?? ''), catalog_list_images(game_image_directory()));
+}
+$imgSrc = billing_image_url($picture);
+if ($imgSrc === '') { $imgSrc = panel_asset_url('images/map_none.png'); }
 
 $is_logged_in = (isset($_SESSION['website_user_id']) && !empty($_SESSION['website_user_id'])) || (isset($_SESSION['website_username']) && !empty($_SESSION['website_username']));
 
@@ -145,7 +149,7 @@ $quote = storefront_quote($db, $table_prefix, $offers, $minSlots, $cities);
 <div class="order-layout">
 <div class="order-media decorative-bottom">
 <img src="<?php echo order_e($imgSrc); ?>" alt="<?php echo order_e($displayName); ?>"
-     onerror="this.src='/images/games/default_server.png'; this.onerror=null;">
+     onerror="this.style.visibility='hidden'; this.onerror=null;">
 <center class="order-media-title"><b><?php echo order_e($displayName); ?></b></center>
 <?php if ($gameDetails['description'] !== ''): ?><p class="order-media-desc"><?php echo order_e($gameDetails['description']); ?></p><?php endif; ?>
 </div>

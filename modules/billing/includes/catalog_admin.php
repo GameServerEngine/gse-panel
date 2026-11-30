@@ -74,14 +74,14 @@ function catalog_admin_game_list(mysqli $db, string $prefix, string $search, str
                 ELSE (SELECT MIN(t.price_monthly) FROM `{$prefix}catalog_tier` t WHERE t.offer_id = co.offer_id)
               END";
     $having = $status === 'published' ? 'HAVING published_agents > 0' : ($status === 'draft' ? 'HAVING published_agents = 0' : '');
-    $sql = "SELECT ch.home_cfg_id, ch.game_name, ch.home_cfg_file, cg.display_name,
+    $sql = "SELECT ch.home_cfg_id, ch.game_name, ch.home_cfg_file, cg.display_name, COALESCE(cg.img_url, '') AS img_url,
                    COUNT(CASE WHEN co.enabled = 1 THEN 1 END) AS published_agents,
                    MIN(CASE WHEN co.enabled = 1 THEN {$price} END) AS from_price
             FROM `{$prefix}config_homes` ch
             LEFT JOIN `{$prefix}catalog_game` cg ON cg.home_cfg_id = ch.home_cfg_id
             LEFT JOIN `{$prefix}catalog_offer` co ON co.home_cfg_id = ch.home_cfg_id
             WHERE ch.game_name LIKE '{$like}' OR cg.display_name LIKE '{$like}'
-            GROUP BY ch.home_cfg_id, ch.game_name, ch.home_cfg_file, cg.display_name
+            GROUP BY ch.home_cfg_id, ch.game_name, ch.home_cfg_file, cg.display_name, cg.img_url
             {$having}
             ORDER BY ch.game_name";
 
@@ -101,7 +101,11 @@ function catalog_admin_game(mysqli $db, string $prefix, int $homeCfgId): ?array
          LEFT JOIN `{$prefix}catalog_game` cg ON cg.home_cfg_id = ch.home_cfg_id
          WHERE ch.home_cfg_id = {$homeCfgId} LIMIT 1"
     );
-    return $rows[0] ?? null;
+    $game = $rows[0] ?? null;
+    if ($game !== null && $game['img_url'] === '') {
+        $game['img_url'] = catalog_guess_image($game['home_cfg_file'], catalog_list_images(game_image_directory()));
+    }
+    return $game;
 }
 
 /** The game's offers keyed by agent id. */
@@ -540,6 +544,7 @@ function catalog_admin_grid_data(mysqli $db, string $prefix, string $search, str
     $offersByGame = catalog_admin_offers_for_games($db, $prefix, array_column($games, 'home_cfg_id'));
 
     $rows = array();
+    $images = catalog_list_images(game_image_directory());
     foreach ($games as $game) {
         $home = (int)$game['home_cfg_id'];
         $offers = $offersByGame[$home] ?? array();
@@ -593,6 +598,7 @@ function catalog_admin_grid_data(mysqli $db, string $prefix, string $search, str
             'home_cfg_id' => $home,
             'name' => ($game['display_name'] !== null && $game['display_name'] !== '') ? (string)$game['display_name'] : (string)$game['game_name'],
             'config' => (string)$game['home_cfg_file'],
+            'image_missing' => catalog_pick_image($game['img_url'] ?: catalog_guess_image($game['home_cfg_file'], $images), $images) === '',
             'price_editable' => $perSlot,
             'price' => count($prices) === 1 ? $prices[0] : null,
             'price_mixed' => count($prices) > 1,

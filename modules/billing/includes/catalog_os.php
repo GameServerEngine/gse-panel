@@ -4,7 +4,7 @@
  *
  * A game's XML has an <os> tag with a <windows> and/or a <linux> child. A game may only be
  * offered on an agent whose OS (remote_servers.server_os: linux or windows; anything else is unknown and refused) is one of those.
- * A game whose XML cannot be read, or lists no OS, is not restricted.
+ * Missing or unreadable configurations cannot be ordered; valid legacy XML without OS blocks keeps its existing behavior.
  */
 if (!function_exists('catalog_game_os_list')) {
     /** The OS names a game's XML supports, for example array('windows', 'linux'). Empty when unknown. */
@@ -17,7 +17,10 @@ if (!function_exists('catalog_game_os_list')) {
         $found = array();
         $path = dirname(__DIR__, 2) . '/config_games/server_configs/' . basename($configFile);
         if ($configFile !== '' && is_file($path)) {
-            $xml = @simplexml_load_file($path);
+            $xml = @simplexml_load_file($path, 'SimpleXMLElement', LIBXML_NONET);
+            if ($xml === false) {
+                return $cache[$configFile] = array('invalid');
+            }
             if ($xml !== false && isset($xml->os)) {
                 foreach ($xml->os->children() as $child) {
                     $name = strtolower($child->getName());
@@ -60,7 +63,17 @@ if (!function_exists('catalog_offer_os_reason')) {
     /** Why an offer's agent cannot run its game, or '' when the OS matches. $offer needs home_cfg_file and server_os. */
     function catalog_offer_os_reason(array $offer): string
     {
-        $gameOs = catalog_game_os_list((string)($offer['home_cfg_file'] ?? ''));
+        $file = (string)($offer['home_cfg_file'] ?? '');
+        if ($file === '' || !is_file(dirname(__DIR__, 2) . '/config_games/server_configs/' . basename($file))) {
+            return 'Game configuration has been removed; administrator review is required';
+        }
+        if (catalog_configuration_retired($file)) {
+            return 'Game configuration is retired from new orders';
+        }
+        $gameOs = catalog_game_os_list($file);
+        if (in_array('invalid', $gameOs, true)) {
+            return 'Game configuration cannot be parsed; administrator review is required';
+        }
         if (catalog_os_matches($gameOs, (string)($offer['server_os'] ?? ''))) {
             return '';
         }
@@ -80,5 +93,24 @@ if (!function_exists('catalog_os_missing_reason')) {
             $names[] = ucfirst($os);
         }
         return 'No ' . implode(' or ', $names) . ' server at this location';
+    }
+}
+
+/** One database lookup per configuration per request; no filesystem catalog scan on storefront requests. */
+function catalog_configuration_retired(string $file): bool
+{
+    global $db, $table_prefix;
+    static $cache = array();
+    if ($file === '' || !is_object($db)) return false;
+    if (isset($cache[$file])) return $cache[$file];
+    try {
+        require_once dirname(__DIR__, 2) . '/config_games/configuration_sync.php';
+        $connection = method_exists($db, 'getMysqli') ? $db->getMysqli() : $db;
+        $prefix = method_exists($db, 'getTablePrefix') ? $db->getTablePrefix() : ($table_prefix ?? '');
+        configuration_prefix($prefix);
+        $rows = configuration_query($connection, "SELECT retired_at FROM `{$prefix}configuration_import` WHERE xml_file = ?", array($file));
+        return $cache[$file] = !empty($rows[0]['retired_at']);
+    } catch (Throwable $e) {
+        return false; // Existing installations can upgrade before the new tracking table is created.
     }
 }

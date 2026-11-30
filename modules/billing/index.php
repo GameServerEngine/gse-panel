@@ -54,7 +54,7 @@ $ctaSecondaryTarget = $showServices && billing_text('home.cta.secondary') === 'S
   <div class="gsw-supported-games-inner">
 <?php foreach ($games as $game): ?>
     <a class="gsw-supported-game-card" href="<?php echo gsw_home_e(billing_url('serverlist.php')); ?>">
-      <img src="<?php echo gsw_home_e(billing_url($game['image'] ?? '')); ?>" alt="<?php echo gsw_home_e($game['name'] ?? ''); ?>" loading="eager">
+      <img src="<?php echo gsw_home_e(billing_image_url(basename((string)($game['image'] ?? '')))); ?>" alt="<?php echo gsw_home_e($game['name'] ?? ''); ?>" loading="eager">
     </a>
 <?php endforeach; ?>
   </div>

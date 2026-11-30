@@ -47,6 +47,10 @@ function remove_notification($notification_id, $admin = false)
 {
 	global $db;
 	$notification_id = $db->real_escape_string($notification_id);
+	$notice = $db->resultQuery("SELECT * FROM `DB_PREFIXnotification` WHERE notification_id = '" . $notification_id . "'");
+	if (($notice[0]['issue_key'] ?? '') === 'game_configurations') {
+		return false; // Keep synchronization issues and their resolution history.
+	}
 
 	if($admin)
 	{

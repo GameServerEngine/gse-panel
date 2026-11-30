@@ -665,7 +665,7 @@ CREATE TABLE `DB_PREFIXcatalog_game` (
   `home_cfg_id` int NOT NULL COMMENT 'config_homes.home_cfg_id',
   `display_name` varchar(255) NOT NULL DEFAULT '',
   `description` varchar(1000) NOT NULL DEFAULT '',
-  `img_url` varchar(255) NOT NULL DEFAULT '' COMMENT 'File name in the billing images/games folder',
+  `img_url` varchar(255) NOT NULL DEFAULT '' COMMENT 'File name in the canonical /images/games folder',
   `updated_at` datetime DEFAULT NULL,
   PRIMARY KEY (`home_cfg_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -762,7 +762,7 @@ CREATE TABLE `DB_PREFIXconfig_homes` (
   `home_cfg_file` varchar(64) DEFAULT NULL,
   PRIMARY KEY (`home_cfg_id`),
   UNIQUE KEY `game_key` (`game_key`)
-) ENGINE=MyISAM DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=latin1;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -775,7 +775,7 @@ CREATE TABLE `DB_PREFIXconfig_mods` (
   `def_postcmd` text,
   PRIMARY KEY (`mod_cfg_id`),
   UNIQUE KEY `home_cfg_id` (`home_cfg_id`,`mod_key`)
-) ENGINE=MyISAM DEFAULT CHARSET=latin1;
+) ENGINE=InnoDB DEFAULT CHARSET=latin1;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -1424,6 +1424,8 @@ CREATE TABLE `DB_PREFIXnotification` (
   `message` text NOT NULL,
   `timestamp` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   `level` varchar(8) NOT NULL DEFAULT 'blue',
+  `issue_key` varchar(64) DEFAULT NULL,
+  `resolved_at` bigint DEFAULT NULL,
   PRIMARY KEY (`notification_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=latin1;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -2468,3 +2470,28 @@ CREATE TABLE `DB_PREFIXwidgets_users` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 SET FOREIGN_KEY_CHECKS = 1;
+
+-- Configuration synchronization tracking (migration 0024).
+CREATE TABLE IF NOT EXISTS DB_PREFIXconfiguration_import (
+  xml_file VARCHAR(64) NOT NULL,
+  game_key VARCHAR(64) NOT NULL DEFAULT '',
+  content_hash CHAR(64) NOT NULL DEFAULT '',
+  variants_json TEXT NOT NULL,
+  database_json MEDIUMTEXT NOT NULL,
+  imported_xml MEDIUMTEXT NOT NULL,
+  imported_at BIGINT NOT NULL DEFAULT 0,
+  attempted_at BIGINT NOT NULL DEFAULT 0,
+  last_error TEXT NOT NULL,
+  retired_at BIGINT NOT NULL DEFAULT 0,
+  PRIMARY KEY (xml_file)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS DB_PREFIXconfiguration_check (
+  check_id INT NOT NULL,
+  checked_at BIGINT NOT NULL DEFAULT 0,
+  report_json MEDIUMTEXT NOT NULL,
+  PRIMARY KEY (check_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+INSERT INTO DB_PREFIXconfiguration_check (check_id, checked_at, report_json) SELECT 1, 0, '{}'
+WHERE NOT EXISTS (SELECT 1 FROM DB_PREFIXconfiguration_check WHERE check_id = 1);
+
+INSERT INTO DB_PREFIXschema_migrations (migration_id, applied_at) VALUES ('0024_configuration_sync', '2000-01-01 00:00:00');

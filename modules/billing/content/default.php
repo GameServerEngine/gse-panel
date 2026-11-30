@@ -13,11 +13,11 @@ return array(
         'title_suffix' => 'Game Server Hosting',
         'meta_description' => 'Rent a game server from {name}. Pick a game, choose a size and manage it from one control panel.',
         'games' => array(
-            array('name' => 'DayZ', 'image' => 'images/games/day_z.jpg'),
-            array('name' => 'Rust', 'image' => 'images/games/rust_header.jpg'),
-            array('name' => 'Minecraft', 'image' => 'images/games/minecraft.jpg'),
-            array('name' => 'Counter-Strike Source', 'image' => 'images/games/cstrikesource.jpg'),
-            array('name' => 'Arma 2', 'image' => 'images/games/arma2.jpg'),
+            array('name' => 'DayZ', 'image' => '/images/games/day_z.jpg'),
+            array('name' => 'Rust', 'image' => '/images/games/rust_header.jpg'),
+            array('name' => 'Minecraft', 'image' => '/images/games/minecraft.jpg'),
+            array('name' => 'Counter-Strike Source', 'image' => '/images/games/cstrikesource.jpg'),
+            array('name' => 'Arma 2', 'image' => '/images/games/arma2.jpg'),
         ),
         'hero' => array(
             'eyebrow' => 'Game Server Hosting',
