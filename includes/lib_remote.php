@@ -501,25 +501,6 @@ class RemoteLibrary
 			return 1;
 	}
 
-	/// Updates the mod located in the game home with steam.
-	/// \return 1 If update started successfully
-	/// \return 0 If error
-	/// \return -1 In case of connection error.
-	public function steam($home_id,$game_home,$mod,$exec_folder_path,$exec_path,$precmd,$postcmd)
-	{
-		$params = $this->encrypt_params($home_id,$game_home,$mod,$exec_folder_path,$exec_path,$precmd,$postcmd);
-		$this->add_enc_chk($params);
-		$request = xmlrpc_encode_request("steam", $params);
-		$response = $this->sendRequest($request);
-
-		if ( $response === 1 )
-			return 1;
-		else if ( $response === 0 )
-			return 0;
-		else
-			return -1;
-	}
-
 	/// Updates the mod located in the game home with steamCmd.
 	/// \return 1 If update started successfully
 	/// \return 0 If error
@@ -609,27 +590,6 @@ class RemoteLibrary
 			return 0;
 		else
 			return -1;
-	}
-
-	/// \brief Checks if the game update is running for the certain gamehome.
-	/// \return 1 if the update is active
-	/// \return 0 if the update is not active
-	/// \return -1 If unable to connect to the remote server.
-	/// \return -2 In other errors.
-	public function game_update_active($game_home,$mod)
-	{
-		$params = $this->encrypt_params($game_home, $mod);
-		$this->add_enc_chk($params);
-		$request = xmlrpc_encode_request("game_update_active", $params);
-		if(!$response = $this->sendRequest($request) )
-			return -1;
-		else if ( $response === 1 )
-			return 1;
-		else if ( $response === 0 )
-			return 0;
-		// other errors.
-		else
-			return -2;
 	}
 
 	/// \return -1 If could not connect to the remote host.
@@ -1393,14 +1353,6 @@ class RemoteLibrary
 		$args = NULL;
 		$this->add_enc_chk($args);
 		$request = xmlrpc_encode_request("stop_fastdl",$args);
-		return $this->sendRequest($request);
-	}
-
-	public function start_fastdl()
-	{
-		$args = NULL;
-		$this->add_enc_chk($args);
-		$request = xmlrpc_encode_request("start_fastdl",$args);
 		return $this->sendRequest($request);
 	}
 
