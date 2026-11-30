@@ -47,3 +47,11 @@ All of these now end in ONE decision, `placement_allocation_decide()` (pure, pla
 - Files: includes/allocation_alerts.php (classify, notices, allocation_alert_evaluate/process_pairs, allocation_recheck (catches errors, returns null), allocation_alert_accept, allocation_paid_order_failed, allocation_add_review_state), migration 0022 + install dump (placement_alerts and history), tests/AllocationAlertTest.php (run directly with php; extension_loaded guard).
 - Hooks: poller.php sh_check_restrictions after each stored report; admin_catalog.php re-checks after saves; provision_body.php calls allocation_paid_order_failed at both failure spots.
 - Left: no re-check on reservation create/release/expiry or provision/remove (next poll catches them); no max-supportable-slots check, only minimum order size.
+
+## Agent reporting fixes (2026-11-30, spec section 17; repos gse-agent-windows and gse-agent-linux)
+
+- Windows disk 0/0: `status_sample` now runs `df -kP <game folder>` and parses it with `status_parse_df` (old code matched a line starting with the drive letter, which Cygwin does not always print).
+- Wrong process measured: `status_running_homes` also adds every process whose program file is inside the home folder (plus its children), via `status_pids_under_dir`. Windows process snapshot got a 7th field (ExecutablePath, returned as 6th value `%path`); Linux uses `status_read_proc_exe` (/proc/<pid>/exe). Only added while the server state has a pid.
+- Game key: `usage.<id>` JSON now has `home_id` and `game_key` (`status_game_key` reads the startups/ file; Linux container homes fall back to the `game_key` control file). Non-game `container_usage.<n>` lines unchanged. The panel poller does not read these new keys yet.
+- Tests: windows `tests/status_telemetry_windows_test.pl` (extended), linux `tests/status_game_process_test.pl`. GameManager.pm untouched, still identical.
+- Gotchas: untested on a real Windows host; a game whose exe lives outside its home (shared payload dir) is still found only through the state pid/port. A non-game program run from inside the home folder would be counted.
