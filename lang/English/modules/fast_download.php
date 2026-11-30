@@ -71,4 +71,15 @@ define('LANG_autostart_on_agent_startup_info', "Start the fast download daemon a
 define('LANG_port_forwarded_to_80', "Port forwarded from 80");
 define('LANG_port_forwarded_to_80_info', "Enable this option if the port configured for this fast download daemon has been forwarded from port 80, so the port will be hidden at URLs.");
 define('LANG_current_access_rules', "Current access rules");
+define('LANG_delivery', "Delivery");
+define('LANG_fastdl_delivery_daemon', "Agent web daemon (current)");
+define('LANG_fastdl_delivery_fileserver', "File server");
+define('LANG_public_base_url', "File server public URL");
+define('LANG_public_base_url_info', "Example: https://fastdl.gameserverengine.com");
+define('LANG_rsync_base', "File server rsync target");
+define('LANG_rsync_base_info', "Example: user@host:/var/www/fastdl/");
+define('LANG_sync_fastdl', "Sync FastDL");
+define('LANG_fastdl_download_url', "Download URL");
+define('LANG_fastdl_server_cfg', "Put these two lines in server.cfg");
+define('LANG_fastdl_add_to_cfg', "Add to server.cfg");
 ?>
