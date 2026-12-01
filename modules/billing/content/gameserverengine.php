@@ -1,8 +1,8 @@
 <?php
 /*
- * Text for the GameServers World storefront. Written for people who play games and want their own
+ * Text for the GameServer Engine storefront. Written for people who play games and want their own
  * server so they can build a world and a community around it. Only the keys listed here replace
- * content/default.php. Select it with 'content_profile' => 'gameservers-world'.
+ * content/default.php. Select it with 'content_profile' => 'gameserverengine'.
  */
 return array(
     'site' => array(

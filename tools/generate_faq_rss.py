@@ -182,7 +182,7 @@ class FAQRSSGenerator:
         title.text = 'Game Server FAQ'
         
         link = ET.SubElement(channel, 'link')
-        link.text = 'https://gameservers.world/faq'
+        link.text = 'https://order.gameserverengine.com/'
         
         description = ET.SubElement(channel, 'description')
         description.text = 'Comprehensive game server configuration and troubleshooting guide'
@@ -235,7 +235,7 @@ class FAQRSSGenerator:
             f.write('<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/">\n')
             f.write('  <channel>\n')
             f.write('    <title>Game Server FAQ</title>\n')
-            f.write('    <link>https://gameservers.world/faq</link>\n')
+            f.write('    <link>https://order.gameserverengine.com/</link>\n')
             f.write('    <description>Comprehensive game server configuration and troubleshooting guide</description>\n')
             f.write('    <dc:language>en</dc:language>\n')
             f.write(f'    <pubDate>{datetime.now().strftime("%a, %d %b %Y %H:%M:%S GMT")}</pubDate>\n')

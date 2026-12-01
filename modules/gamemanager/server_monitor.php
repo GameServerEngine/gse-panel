@@ -32,7 +32,7 @@ require_once("includes/refreshed.php");
 require_once('includes/lib_remote.php');
 
 if (!defined('WEBSITE_DOCS_BASE_URL')) {
-	define('WEBSITE_DOCS_BASE_URL', 'https://gameservers.world/docs/');
+	define('WEBSITE_DOCS_BASE_URL', 'https://order.gameserverengine.com/docs/');
 }
 
 // Dropdown values for a combo parameter of one game server: the XML presets plus the values learned

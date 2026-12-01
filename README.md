@@ -26,7 +26,7 @@ Customers manage hosted game servers with the same practical control they would 
 | Panel | this repo | PHP 8.3. Loads modules from `modules/`, stores state in the database, talks to agents through `includes/lib_remote.php`. |
 | Linux agent | `gse-agent-linux` | Bash and Perl. Runs game servers on Linux hosts. |
 | Windows agent | `gse-agent-windows` | Perl and bash under a bundled Cygwin root. See that repo's README. |
-| Storefront | `modules/billing` | Customer storefront for Gameservers.World. Lives in this repo, not a separate one. |
+| Storefront | `modules/billing` | Customer storefront for GameServer Engine. Lives in this repo, not a separate one. |
 | Query libraries | `protocol/lgsl`, `protocol/GameQ` | Game server status queries. See "Game query protocols" below. |
 
 ## Features

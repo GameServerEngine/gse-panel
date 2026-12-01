@@ -4,6 +4,10 @@ Each fixed issue gets an entry under the version that shipped it: a one-line tit
 
 ## Unreleased
 
+## 2.39.2 (2026-12-01)
+- **Links and text still pointed at gameservers.world, a domain we no longer own:** the Support page and Server Monitor documentation links, the SSL renewal hint and storefront vhost detection in the updater, the example storefront vhost, the getting-started guide and the feed and guide tools all used it. Documentation links now go to `https://order.gameserverengine.com/docs/`, the updater recognises the storefront vhost by its `order.` name, the example vhost is `examples/apache/storefront-billing-vhost.conf`, and the text says GameServer Engine.
+- **The ready-made storefront text set was named after the old domain:** the content profile `gameservers-world` is now `gameserverengine` (select it with `'content_profile' => 'gameserverengine'`). No site was using the old name.
+
 ## 2.39.1 (2026-12-01)
 - **The gameservers.world content profile lost its "24/7 support" and "Money-back guarantee" cards in 2.39.0:** a review flagged them as unsupported, but the owner confirmed both are true. The two cards are back exactly as they were.
 
