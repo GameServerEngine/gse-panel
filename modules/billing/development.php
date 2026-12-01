@@ -127,22 +127,17 @@ $pageTitle = billing_text('services.title', 'Development');
 <body>
 <?php include(__DIR__ . '/includes/top.php'); include(__DIR__ . '/includes/menu.php'); ?>
 <main>
-  <p class="gsw-section-eyebrow"><?php echo billing_text_e('services.eyebrow', 'Development'); ?></p>
-  <h1><?php echo billing_text_e('services.heading', 'Extra help for your game server'); ?></h1>
-  <p><?php echo billing_text_e('services.intro'); ?></p>
-
+  <p class="gsw-section-eyebrow">Custom Development</p>
+  <h1>Custom Development for Your Game Server</h1>
+  <p>Tell us what you want to improve and we will review the request before any work begins.</p>
   <section class="panel gsw-featured-card">
-    <h2><?php echo billing_text_e('services.featured_title', 'Game Server Hosting'); ?></h2>
-    <p><?php echo billing_text_e('services.featured_text'); ?></p>
+    <h2>What we can help with</h2>
     <ul class="gsw-featured-points">
-<?php foreach (billing_text_list('services.featured_points') as $point): ?>
-      <li><?php if ($point['link'] !== ''): ?><a href="<?php echo support_h(billing_url($point['link'])); ?>"><?php echo support_h($point['text']); ?></a><?php else: ?><?php echo support_h($point['text']); ?><?php endif; ?></li>
-<?php endforeach; ?>
+      <li>Mods, plugins and scripts</li><li>Configuration and setup</li>
+      <li>Gameplay customization</li><li>Databases and integrations</li>
+      <li>Automation and troubleshooting</li><li>Mod compatibility</li>
     </ul>
-    <p class="gsw-card-actions">
-      <a class="gsw-btn" href="<?php echo support_h(billing_url('serverlist.php')); ?>"><?php echo billing_text_e('services.featured_primary', 'Browse game servers'); ?></a>
-      <a class="gsw-btn-secondary" href="<?php echo support_h(billing_url('support.php')); ?>"><?php echo billing_text_e('services.featured_secondary', 'Get help'); ?></a>
-    </p>
+    <p><strong>Request Development:</strong> submit a ticket, let us review the details, and receive a quote before work starts.</p>
   </section>
 
 <?php if ($selected): ?>

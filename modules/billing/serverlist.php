@@ -49,12 +49,29 @@ function billing_serverlist_excerpt(string $value): string
 }
 
 $gameRows = [];
+$storefrontRegions = [];
 $catalogError = '';
 $db = billing_get_db();
 
 if ($db instanceof mysqli) {
     try {
         $gameRows = catalog_load_enabled_games($db, $table_prefix);
+        $cities = storefront_load_cities($db, $table_prefix);
+        $cityRegions = [];
+        foreach ($cities as $city) {
+            $cityRegions[(int)$city['location_id']] = trim((string)($city['region_name'] ?? '')) ?: 'Other';
+        }
+        foreach ($gameRows as &$gameRow) {
+            $regions = [];
+            $offers = catalog_load_offers_for_game($db, $table_prefix, (int)$gameRow['home_cfg_id']);
+            foreach ($offers as $offer) {
+                $cityId = (int)($offer['city_location_id'] ?? 0);
+                $regions[$cityRegions[$cityId] ?? 'Other'] = true;
+            }
+            $gameRow['regions'] = array_keys($regions);
+            foreach ($gameRow['regions'] as $region) { $storefrontRegions[$region] = true; }
+        }
+        unset($gameRow);
     } catch (Throwable $e) {
         $catalogError = 'The catalog could not be loaded from the current billing schema.';
     }
@@ -103,8 +120,10 @@ if ($db instanceof mysqli) {
       <label class="gsw-catalog-filter">
         <span class="muted">Show</span>
         <select id="catalog-filter">
-          <option value="all">All games</option>
-          <option value="available">Available now</option>
+          <option value="all">All locations</option>
+<?php foreach (array_keys($storefrontRegions) as $region): ?>
+          <option value="region-<?php echo billing_serverlist_e(strtolower(preg_replace('/[^a-z0-9]+/i', '-', $region))); ?>"><?php echo billing_serverlist_e($region); ?></option>
+<?php endforeach; ?>
         </select>
       </label>
     </div>
@@ -123,7 +142,7 @@ if ($db instanceof mysqli) {
               $slots = (int)($row['slot_min_qty'] ?? 0) . '-' . (int)($row['slot_max_qty'] ?? 0) . ' slots';
           }
         ?>
-        <article class="gsw-catalog-card" data-name="<?php echo billing_serverlist_e(strtolower($serviceDisplayName)); ?>" data-available="<?php echo $availableCfg === null ? '0' : '1'; ?>">
+        <article class="gsw-catalog-card" data-name="<?php echo billing_serverlist_e(strtolower($serviceDisplayName)); ?>" data-regions="<?php echo billing_serverlist_e(implode('|', array_map(function ($region) { return strtolower(preg_replace('/[^a-z0-9]+/i', '-', $region)); }, $row['regions'] ?? []))); ?>">
           <?php if (!empty($row['img_url'])): ?>
             <img class="gsw-catalog-card-image" src="<?php echo billing_serverlist_e(game_image_url((string)$row['img_url'])); ?>" alt="" loading="lazy">
           <?php endif; ?>
@@ -136,7 +155,7 @@ if ($db instanceof mysqli) {
           </div>
           <?php if ($availableCfg === null): ?><span class="muted">Unavailable</span><?php endif; ?>
           <div class="gsw-card-actions">
-            <a href="<?php echo billing_serverlist_e(billing_url('order.php?home_cfg_id=' . urlencode((string)($availableCfg ?? $row['home_cfg_id'])))); ?>" class="gsw-btn">Configure Server</a>
+            <a data-order-link href="<?php echo billing_serverlist_e(billing_url('order.php?home_cfg_id=' . urlencode((string)($availableCfg ?? $row['home_cfg_id'])))); ?>" class="gsw-btn">Configure Server</a>
           </div>
         </article>
       <?php endforeach; ?>

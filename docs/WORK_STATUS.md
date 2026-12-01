@@ -30,7 +30,7 @@ Commercial Intelligence phase 3 (capacity calculation, simplified planner), 2026
 
 Commercial Intelligence phase 4 (costs, margins), 2026-12-01 (Claude, branch working): modules/billing/includes/cost_model.php, cost_store.php, cost_view.php, migration 0026, Remote Agents Costs form, Game Catalog financial settings, planner connected. Local commits only. Next: phase 5.
 
-Storefront review fixes, 2026-12-01 (Codex, branch working): focused branding, featured-game, compact-homepage, contact redirect and slot-slider changes implemented and locally tested. No production deployment. Next: browser/mobile/reduced-motion screenshots and MySQL storage validation.
+Storefront review follow-up, 2026-12-01 (Codex, branch working): configured region filter/order geography validation and concise custom-development copy implemented; existing manual billing cancellation/refund path retained because safe policy snapshot/automatic gateway lifecycle is not present. No production deployment. Next: browser/mobile/reduced-motion checks, isolated MySQL validation, and design or explicitly retain manual promise handling.
 
 Storefront imagery: 27 bundled defaults populated by ChatGPT/Leroy; no changes to active commercial intelligence work. Real sanitized screenshots pending.
 

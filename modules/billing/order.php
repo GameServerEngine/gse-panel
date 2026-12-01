@@ -145,12 +145,31 @@ if ($imgSrc === '') { $imgSrc = panel_asset_url('images/map_none.png'); }
 $is_logged_in = (isset($_SESSION['website_user_id']) && !empty($_SESSION['website_user_id'])) || (isset($_SESSION['website_username']) && !empty($_SESSION['website_username']));
 
 $cities = storefront_load_cities($db, $table_prefix);
+$requestedRegion = strtolower(trim((string)($_GET['region'] ?? '')));
+$regionNames = array();
+foreach ($cities as $city) {
+    $regionName = trim((string)($city['region_name'] ?? '')) ?: 'Other';
+    $regionNames[strtolower(preg_replace('/[^a-z0-9]+/i', '-', $regionName))] = $regionName;
+}
+if ($requestedRegion !== '' && !isset($regionNames[$requestedRegion])) {
+    $orderErrorMessage = 'That location region is not available. Choose a region from the catalog again.';
+    $requestedRegion = '';
+}
 $minimums = array_filter(array_map(fn($o) => storefront_min_slots($db, $table_prefix, $o), $offers));
 $minSlots = $minimums ? min($minimums) : 1;
 $maxSlots = max(array_column($offers, 'slot_max_qty'));
 require_once __DIR__ . '/includes/order_options.php';
 $periodDiscounts = order_period_discounts($db, $table_prefix);
 $quote = storefront_quote($db, $table_prefix, $offers, $minSlots, $cities);
+$locationGroups = storefront_visible_location_groups(storefront_build_location_groups($offers, $cities));
+if ($requestedRegion !== '') {
+    $locationGroups = array_values(array_filter($locationGroups, function ($group) use ($requestedRegion) {
+        return strtolower(preg_replace('/[^a-z0-9]+/i', '-', (string)$group['region'])) === $requestedRegion;
+    }));
+    if (!$locationGroups) {
+        $orderErrorMessage = 'This game is not sold in the selected region. Choose another region.';
+    }
+}
 ?>
 <div class="order-shell">
 <div class="order-layout">
@@ -206,7 +225,7 @@ if ($sdCtx):
   <td align="left">
 <?php
 $first = true;
-foreach (storefront_visible_location_groups(storefront_build_location_groups($offers, $cities)) as $group): ?>
+foreach ($locationGroups as $group): ?>
   <div class="location-region"><b><?php echo order_e($group['region']); ?></b></div>
   <?php foreach ($group['cities'] as $city):
       $cid = (int)$city['location_id'];
