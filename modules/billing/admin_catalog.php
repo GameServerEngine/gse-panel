@@ -17,6 +17,7 @@ require_once __DIR__ . '/includes/allocation_alerts.php';
 require_once __DIR__ . '/includes/allocation_view.php';
 require_once __DIR__ . '/includes/catalog_admin.php';
 require_once __DIR__ . '/includes/competitor_prices.php';
+require_once __DIR__ . '/includes/cost_view.php';
 require_once __DIR__ . '/includes/storefront_locations.php';
 
 const CAT_CSRF_KEY = 'billing_admin_catalog_csrf';
@@ -184,6 +185,26 @@ function cat_save_global(mysqli $db, string $prefix): ?string
     return cat_url();
 }
 
+/** Saves the financial settings of the global row or of one game (private data). Returns the address to go to, or null to show the page again. */
+function cat_save_financial(mysqli $db, string $prefix, string $scope): ?string
+{
+    $gameKey = '__global__';
+    $back = cat_url();
+    if ($scope === 'game') {
+        $game = catalog_admin_game($db, $prefix, (int)($_POST['home_cfg_id'] ?? 0));
+        if ($game === null) {
+            cat_set_flash('err', array('That game was not found.'));
+            return $back;
+        }
+        $gameKey = (string)$game['game_key'];
+        $back = cat_url(array('home_cfg_id' => (int)$game['home_cfg_id']));
+    }
+    list($values, $error) = cost_store_read_settings_post($_POST, 'fin_');
+    $error = $error !== '' ? $error : cost_store_save_settings($db, $prefix, $gameKey, $values);
+    cat_set_flash($error === '' ? 'ok' : 'err', array($error === '' ? 'Financial settings saved.' : $error));
+    return $error === '' ? $back : null;
+}
+
 /** Saves one game's requirements and allowances, or resets its requirements (game page). */
 function cat_save_allocation(mysqli $db, string $prefix, string $action): ?string
 {
@@ -284,6 +305,8 @@ function cat_handle_post(mysqli $db, string $prefix): array
         $result = array('redirect' => cat_save_grid($db, $prefix), 'preview' => null);
     } elseif ($action === 'save_global') {
         $result = array('redirect' => cat_save_global($db, $prefix), 'preview' => null);
+    } elseif ($action === 'save_financial_global' || $action === 'save_financial_game') {
+        return array('redirect' => cat_save_financial($db, $prefix, $action === 'save_financial_game' ? 'game' : 'global'), 'preview' => null);
     } elseif ($action === 'save_allocation' || $action === 'reset_requirements') {
         $result = array('redirect' => cat_save_allocation($db, $prefix, $action), 'preview' => null);
     } elseif ($action === 'save_build' || $action === 'approve_measured') {
@@ -830,6 +853,7 @@ function cat_render_list(mysqli $db, string $prefix, string $csrf, ?array $previ
     $agents = catalog_admin_agents($db, $prefix);
     alloc_render_dashboard($db, $prefix, $agents);
     alloc_render_global_and_agents($db, $prefix, $csrf, $agents);
+    cost_view_render_form($db, $prefix, $csrf, 'global');
     cat_render_filter($search, $status);
     cat_render_grid($db, $prefix, $csrf, $search, $status);
 }
@@ -1009,6 +1033,7 @@ function cat_render_edit(mysqli $db, string $prefix, string $csrf, array $game):
     </form>
     <?php
     alloc_render_game($db, $prefix, $csrf, $game);
+    cost_view_render_form($db, $prefix, $csrf, 'game', (string)($game['game_key'] ?? ''), (int)$game['home_cfg_id']);
     cat_render_script();
 }
 

@@ -157,3 +157,18 @@ Tests (all pass): `php tests/capacity_calc_test.php` (fixtures + rules + mixed +
 
 Left / blockers: per-agent benchmark storage (needs a table, migration 0026 still free); real agent page run on a live panel; website visual check in a browser not done; dataset has no I/O, network or port numbers; "current additional" ignores pending order holds (passes empty held) and is only shown on the basic form and across-agents table.
 Next: phase 4 (costs): fill `planner_cap_agent_cost`, then pricing phases use `capacity_money`.
+
+## Phase 4: costs, margins, financial settings (2026-12-01, branch working, local commits)
+
+Built:
+- `modules/billing/includes/cost_model.php` (pure, `cost_model_*`): defaults (margin 67, occupancy 75, USD), `cost_model_resolve`/`resolve_all`/`effective_values` (layers most specific first: game-agent, game, pricing group, global, then built-in default; returns value + source text), `cost_model_agent_total` (null unless machine or hardware cost known), `cost_model_cost_per_instance`, `cost_model_price` (rejects denominator <= 0, rounded to 9 places so 70+30 is rejected), markup/margin converters, `cost_model_margins` (infrastructure-only vs with fees and extras), `cost_model_summary`.
+- `modules/billing/includes/cost_store.php` (DB + form parsing; administrators only): `agent_costs` table (one row per agent, NULL = unknown), `billing_config.fin_*` columns (`__global__` row = defaults, a game's own row = overrides, NULL inherits), `cost_store_layers($db,$prefix,$gameKey,$extraLayers)`. `cost_view.php`: global and per-game form (Game Catalog list and game page, actions save_financial_global/game in `admin_catalog.php`) showing saved value, effective value and source; agent Costs form with total on `modules/server/edit_server.php`.
+- Migration `sql/migrations/0026_commercial_costs.sql`, `install/gse_panel.sql` (agent_costs table, fin_* columns), `modules/billing/module.php` db_version 22 (idempotent create + `billing_add_column_if_missing`).
+- `includes/capacity_calc.php`: `capacity_money` now delegates to cost_model (price rounds to nearest cent, not up; new keys status, message, infrastructure_margin_pct; margin_pct is after fees and extras). Planner: `planner_cap_money_input($mysqli,$agentId,$gameKey)` = form field, else agent costs / agent occupancy override, else effective settings; messages "Cost Not Configured" / "Incompatible or insufficient capacity"; two margin lines.
+- Website `capacity-calc.js` money rounding changed to nearest cent and the shared fixture money case updated in both repos (43.29, 363.64, 243.64).
+
+Decisions: settings live on `billing_config` (existing mechanism, same as headroom) so no settings table; pricing-group and game-agent layers are NOT stored yet (resolver accepts them through `$extraLayers`; phase 5 adds the group table). Machine cost and allocated hardware cost are both added when both are entered (form text says to use hardware cost only for owned hardware). "Across agents" and "all games" planner tables still pass no money (cost shown only on the basic form).
+
+Tests (pass): `php modules/billing/tests/CostModelTest.php` (spec examples 1/5/10/50, 66.67, ~202.02, 3.33, resolver, parsing, privacy scan of every renter/storefront/export PHP file plus the generated public export), `tests/capacity_calc_test.php`, `tests/capacity_planner_test.php`, `AllocationAdminTest`, `CatalogAdminGridTest`, `tools/export_public_resources.php --check`, website `node scripts/capacity-calc-test.mjs`. Not run: MySQL saves/loads, the live forms in a browser.
+
+Next: phase 5 (pricing groups table feeding the group layer, Assign Prices using `cost_model_summary`).

@@ -11,6 +11,7 @@ require_once 'includes/agent_inventory.php';
 require_once 'modules/billing/includes/placement_estimate.php';
 require_once 'modules/billing/includes/storefront_locations.php';
 require_once 'modules/billing/includes/catalog_os.php';
+require_once 'modules/billing/includes/cost_store.php';
 
 const PLANNER_CAP_STATE_TEXT = array(
     'verified' => 'Verified: measured or approved numbers on a benchmarked machine.',
@@ -39,10 +40,10 @@ function planner_cap_inventory($mysqli, $agentId)
 	return $row === null ? null : $row['inventory'];
 }
 
-/** HOOK for phase 4: the monthly machine cost of an agent, or null while no cost is configured. */
-function planner_cap_agent_cost($agentId)
+/** The saved private costs of an agent (Remote Agents page). */
+function planner_cap_agent_costs($mysqli, $agentId)
 {
-	return null;
+	return cost_store_agent_costs($mysqli, DB_PREFIX, (int)$agentId);
 }
 
 /** HOOK for a stored per-agent benchmark (host_benchmark.sh report), or null while none is stored. */
@@ -193,7 +194,7 @@ function planner_cap_form_end($button)
 
 function planner_cap_money_text($value, $money)
 {
-	return $money['configured'] ? '$' . number_format($value, 2) : 'cost not configured';
+	return $money['configured'] ? '$' . number_format($value, 2) : $money['message'];
 }
 
 /** The BASIC OUTPUT of spec section 11 for one machine and one game. */
@@ -214,7 +215,8 @@ function planner_cap_render_basic($name, $r, $current)
 			'Suggested monthly selling price' => planner_cap_money_text($m['suggested_price'], $m),
 			'Expected revenue per month' => planner_cap_money_text($m['revenue'], $m),
 			'Estimated gross contribution' => planner_cap_money_text($m['contribution'], $m),
-			'Estimated gross margin' => $m['configured'] && $m['margin_pct'] !== null ? $m['margin_pct'] . '%' : 'cost not configured',
+			'Infrastructure-only margin' => $m['configured'] ? $m['infrastructure_margin_pct'] . '%' : $m['message'],
+			'Estimated margin including configured extra costs' => $m['configured'] ? $m['margin_pct'] . '%' : $m['message'],
 			'Data confidence' => $r['state'],
 		);
 		if ($current !== null) {
@@ -238,12 +240,23 @@ function planner_cap_run($mysqli, $cfg, $machine, $agentId, $players, $slots, $m
 	return array($result, planner_cap_current($mysqli, $agentId, $cfg, $demand));
 }
 
-/** The money inputs of the form. The agent's cost comes from the hook when the field is empty. */
-function planner_cap_money_input($agentId)
+/**
+ * The money inputs: a form field wins, then the agent's own costs, then the effective financial settings
+ * (game override, then global setting, then the built-in default). Private data: this page is for administrators.
+ */
+function planner_cap_money_input($mysqli, $agentId, $gameKey)
 {
+	$costs = $agentId > 0 ? planner_cap_agent_costs($mysqli, $agentId) : array();
+	$settings = cost_model_effective_values(cost_store_layers($mysqli, DB_PREFIX, (string)$gameKey));
 	$cost = planner_cap_get_number('cost');
-	return array('monthly_cost' => $cost === null ? planner_cap_agent_cost($agentId) : $cost,
-		'occupancy_pct' => planner_cap_get_number('occupancy'), 'margin_pct' => planner_cap_get_number('margin'), 'price' => planner_cap_get_number('price'));
+	$occupancy = planner_cap_get_number('occupancy');
+	$margin = planner_cap_get_number('margin');
+	$money = $settings;
+	$money['monthly_cost'] = $cost === null ? cost_model_agent_total($costs) : $cost;
+	$money['occupancy_pct'] = $occupancy !== null ? $occupancy : (($costs['occupancy_pct'] ?? null) !== null ? $costs['occupancy_pct'] : $settings['occupancy_pct']);
+	$money['margin_pct'] = $margin === null ? $settings['margin_pct'] : $margin;
+	$money['price'] = planner_cap_get_number('price');
+	return $money;
 }
 
 function planner_cap_basic($mysqli, $games, $agents)
@@ -254,17 +267,18 @@ function planner_cap_basic($mysqli, $games, $agents)
 	planner_cap_number_input('players', 'Expected connected players', '20');
 	planner_cap_number_input('slots', 'Configured server size (slots)', '', 'Leave empty to use the expected players.');
 	planner_cap_machine_fields($agents);
-	planner_cap_number_input('cost', 'Monthly machine cost ($)', '', 'Empty: the agent cost when one is configured.');
-	planner_cap_number_input('occupancy', 'Commercial occupancy (%)', '70');
-	planner_cap_number_input('margin', 'Target gross margin (%)', '67');
+	planner_cap_number_input('cost', 'Monthly machine cost ($)', '', 'Empty: the total operating cost of the chosen agent (Remote Agents page).');
+	planner_cap_number_input('occupancy', 'Commercial occupancy (%)', '', 'Empty: the agent override, else the Game Catalog setting (default 75).');
+	planner_cap_number_input('margin', 'Target gross margin (%)', '', 'Empty: the Game Catalog setting (default 67).');
 	planner_cap_number_input('price', 'Proposed monthly selling price ($)', '', 'Empty: the suggested price.');
 	planner_cap_form_end('Calculate');
 	if (planner_cap_get('cap') === 'basic') {
 		$players = (int)planner_cap_get_number('players');
 		$slots = planner_cap_get_number('slots') === null ? $players : (int)planner_cap_get_number('slots');
 		list($machine, $agentId, $name) = planner_cap_chosen_machine($mysqli, $agents);
-		list($result, $current) = planner_cap_run($mysqli, planner_cap_find_game($games, planner_cap_get('game')), $machine, $agentId, $players, $slots,
-			planner_cap_money_input($agentId), planner_cap_settings($mysqli));
+		$cfg = planner_cap_find_game($games, planner_cap_get('game'));
+		$money = planner_cap_money_input($mysqli, $agentId, (string)($cfg['game_key'] ?? ''));
+		list($result, $current) = planner_cap_run($mysqli, $cfg, $machine, $agentId, $players, $slots, $money, planner_cap_settings($mysqli));
 		planner_cap_render_basic($name, $result, $current);
 	}
 	echo '</section>';

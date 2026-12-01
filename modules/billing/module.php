@@ -25,7 +25,7 @@
 // Module general information
 $module_title = "billing";
 $module_version = "3.9";
-$db_version = 21;
+$db_version = 22;
 $module_required = TRUE;
 // Module description
 $module_description = "Billing storefront / provisioning integration.";
@@ -863,6 +863,30 @@ $install_queries[21] = array(
         UNIQUE KEY `stored_name` (`stored_name`),
         KEY `category` (`category`)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
+);
+
+// db_version 22 - private hosting costs (agent_costs, one row per Remote Agent) and financial settings on billing_config
+// (the '__global__' row = defaults, a game's row = overrides; NULL inherits). Same as sql/migrations/0026. Idempotent.
+$install_queries[22] = array(
+    "CREATE TABLE IF NOT EXISTS `".DB_PREFIX."agent_costs` (
+        `remote_server_id` INT(11) NOT NULL,
+        `monthly_cost` DECIMAL(10,2) NULL,
+        `hardware_cost` DECIMAL(10,2) NULL,
+        `licensing_cost` DECIMAL(10,2) NULL,
+        `backup_cost` DECIMAL(10,2) NULL,
+        `other_cost` DECIMAL(10,2) NULL,
+        `currency` CHAR(3) NULL,
+        `occupancy_pct` DECIMAL(5,2) NULL,
+        `updated_at` BIGINT NOT NULL DEFAULT 0,
+        PRIMARY KEY (`remote_server_id`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXbilling_config', 'fin_margin_pct', 'DECIMAL(5,2) NULL'); },
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXbilling_config', 'fin_occupancy_pct', 'DECIMAL(5,2) NULL'); },
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXbilling_config', 'fin_currency', 'CHAR(3) NULL'); },
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXbilling_config', 'fin_fee_pct', 'DECIMAL(5,2) NULL'); },
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXbilling_config', 'fin_fixed_fee', 'DECIMAL(10,2) NULL'); },
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXbilling_config', 'fin_support_allowance', 'DECIMAL(10,2) NULL'); },
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXbilling_config', 'fin_extra_cost', 'DECIMAL(10,2) NULL'); }
 );
 
 ?>

@@ -25,3 +25,5 @@ Commercial Intelligence phase 1 (inventory), 2026-12-01 (Claude, branch working)
 Commercial Intelligence phase 2 (profiles, CPU normalization), 2026-12-01 (Claude, branch working): bundled dataset `modules/billing/includes/data/game_resource_profiles.php`, `game_profiles.php`, CPU functions in `includes/resource_model.php`, tests GameProfilesTest.php and tests/resource_cpu_test.php. No agent change needed. Local commits only. Next: phase 3.
 
 Commercial Intelligence phase 3 (capacity calculation, simplified planner), 2026-12-01 (Claude, branch working): includes/capacity_calc.php, Resource Planner capacity form, tools/export_public_resources.php, shared fixtures; website capacity calculator committed in gameserverengine.com. See docs/CAPACITY_CALCULATION.md. Next: phase 4 (costs, margins).
+
+Commercial Intelligence phase 4 (costs, margins), 2026-12-01 (Claude, branch working): modules/billing/includes/cost_model.php, cost_store.php, cost_view.php, migration 0026, Remote Agents Costs form, Game Catalog financial settings, planner connected. Local commits only. Next: phase 5.

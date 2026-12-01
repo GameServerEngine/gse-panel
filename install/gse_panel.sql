@@ -81,6 +81,21 @@ CREATE TABLE `DB_PREFIXadminlte_settings` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `DB_PREFIXagent_costs` (
+  `remote_server_id` int NOT NULL,
+  `monthly_cost` decimal(10,2) DEFAULT NULL,
+  `hardware_cost` decimal(10,2) DEFAULT NULL,
+  `licensing_cost` decimal(10,2) DEFAULT NULL,
+  `backup_cost` decimal(10,2) DEFAULT NULL,
+  `other_cost` decimal(10,2) DEFAULT NULL,
+  `currency` char(3) DEFAULT NULL,
+  `occupancy_pct` decimal(5,2) DEFAULT NULL,
+  `updated_at` bigint NOT NULL DEFAULT '0',
+  PRIMARY KEY (`remote_server_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE `DB_PREFIXagent_cpu_score` (
   `remote_server_id` int NOT NULL,
   `cpu_s` decimal(10,2) NOT NULL,
@@ -299,6 +314,13 @@ CREATE TABLE `DB_PREFIXbilling_config` (
   `discount_3m_pct` tinyint NOT NULL DEFAULT '0',
   `discount_6m_pct` tinyint NOT NULL DEFAULT '0',
   `discount_12m_pct` tinyint NOT NULL DEFAULT '0',
+  `fin_margin_pct` decimal(5,2) DEFAULT NULL,
+  `fin_occupancy_pct` decimal(5,2) DEFAULT NULL,
+  `fin_currency` char(3) DEFAULT NULL,
+  `fin_fee_pct` decimal(5,2) DEFAULT NULL,
+  `fin_fixed_fee` decimal(10,2) DEFAULT NULL,
+  `fin_support_allowance` decimal(10,2) DEFAULT NULL,
+  `fin_extra_cost` decimal(10,2) DEFAULT NULL,
   `stripe_mode` varchar(4) NOT NULL DEFAULT 'test',
   `stripe_publishable_key` varchar(255) DEFAULT NULL,
   `stripe_secret_key_enc` text,

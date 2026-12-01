@@ -28,6 +28,7 @@
  *   bundled, family or general).
  */
 require_once __DIR__ . '/resource_model.php';
+require_once __DIR__ . '/../modules/billing/includes/cost_model.php';
 
 if (!function_exists('capacity_settings')) {
     /** Headroom (most percent of the machine that may be used) and operating system overhead. Each key can be overridden. */
@@ -203,29 +204,32 @@ if (!function_exists('capacity_state')) {
 
 if (!function_exists('capacity_money')) {
     /**
-     * Cost, price and margin for $instances servers. $in: monthly_cost (null = not configured), occupancy_pct,
-     * margin_pct (target), price (proposed monthly selling price per server, null = use the suggested one).
-     * Cost per occupied server = monthly cost / (instances x occupancy). Suggested price = that cost / (1 - margin),
-     * rounded UP to the cent so the target margin is met. Margin = contribution / revenue.
+     * Cost, price and margin for $instances servers. Private data: administrator pages only.
+     * $in: monthly_cost (null = not configured), occupancy_pct, margin_pct (target), fee_pct, fixed_fee,
+     * support_allowance, extra_cost, price (proposed monthly price per server, null = use the suggested one).
+     * The rules live in modules/billing/includes/cost_model.php (spec section 13).
+     * Returns the old keys plus status and message ('Cost Not Configured', 'Incompatible or insufficient capacity')
+     * and the two margins: infrastructure_margin_pct and margin_pct (after fees and extra costs).
      */
     function capacity_money(?int $instances, array $in): array
     {
-        $empty = array('configured' => false, 'occupied' => null, 'cost_per_instance' => null, 'suggested_price' => null,
-            'price' => null, 'revenue' => null, 'contribution' => null, 'margin_pct' => null);
         $cost = $in['monthly_cost'] ?? null;
-        if (!capacity_known($cost) || $cost < 0 || $instances === null || $instances < 1) {
+        $settings = $in + array('occupancy_pct' => 100, 'margin_pct' => 0);
+        $price = isset($in['price']) && is_numeric($in['price']) ? (float)$in['price'] : null;
+        $sum = cost_model_summary(capacity_known($cost) ? (float)$cost : null, $instances, $settings, $price);
+        $margins = $sum['margins'];
+        $empty = array('configured' => false, 'occupied' => null, 'cost_per_instance' => null, 'suggested_price' => null,
+            'price' => null, 'revenue' => null, 'contribution' => null, 'margin_pct' => null,
+            'infrastructure_margin_pct' => null, 'status' => $sum['status'], 'message' => $sum['message']);
+        if ($margins === null) {
             return $empty;
         }
-        $occupancy = min(100.0, max(1.0, (float)($in['occupancy_pct'] ?? 100)));
-        $margin = min(95.0, max(0.0, (float)($in['margin_pct'] ?? 0)));
-        $occupied = $instances * $occupancy / 100;
-        $perInstance = (float)$cost / $occupied;
-        $suggested = ceil($perInstance / (1 - $margin / 100) * 100 - 1e-9) / 100;
-        $price = capacity_known($in['price'] ?? null) && $in['price'] > 0 ? (float)$in['price'] : $suggested;
-        $revenue = $price * $occupied;
-        return array('configured' => true, 'occupied' => round($occupied, 2), 'cost_per_instance' => round($perInstance, 2),
-            'suggested_price' => round($suggested, 2), 'price' => round($price, 2), 'revenue' => round($revenue, 2),
-            'contribution' => round($revenue - $cost, 2), 'margin_pct' => $revenue > 0 ? round(($revenue - $cost) / $revenue * 100, 1) : null);
+        $occupied = $sum['occupied'];
+        return array('configured' => true, 'occupied' => round($occupied, 2), 'cost_per_instance' => round($sum['cost_per_instance'], 2),
+            'suggested_price' => $sum['suggested_price'] === null ? null : round($sum['suggested_price'], 2), 'price' => round($sum['price'], 2),
+            'revenue' => round($sum['price'] * $occupied, 2), 'contribution' => round($margins['contribution'] * $occupied, 2),
+            'margin_pct' => round($margins['full_margin_pct'], 1), 'infrastructure_margin_pct' => round($margins['infrastructure_margin_pct'], 1),
+            'status' => 'ok', 'message' => '');
     }
 }
 

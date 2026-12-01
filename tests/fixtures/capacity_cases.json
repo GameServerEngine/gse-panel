@@ -937,10 +937,10 @@
                     "configured": true,
                     "occupied": 8.4,
                     "cost_per_instance": 14.29,
-                    "suggested_price": 43.3,
-                    "price": 43.3,
-                    "revenue": 363.72,
-                    "contribution": 243.72,
+                    "suggested_price": 43.29,
+                    "price": 43.29,
+                    "revenue": 363.64,
+                    "contribution": 243.64,
                     "margin_pct": 67
                 },
                 "reasons": 0
