@@ -155,7 +155,7 @@ Each fixed issue gets an entry under the version that shipped it: a one-line tit
 - **Admin assistant can now propose repairs, not only read:** it can propose one SQL statement (for example a missing grant or account) and a change to one file in the panel folder. Nothing runs until the administrator presses Apply. SQL is limited to one statement with no DROP, TRUNCATE or RENAME. A panel file gets a backup and a PHP syntax check before it is written. The panel config, keys and secrets are never changed.
 - **LiteFM menu entry is now called LiteFM:** the Admin menu entry was LiteFM Settings. The LiteFM page has a button that opens a file browser of the panel's own files, where an administrator can open, edit and save files. Each save keeps a backup next to the file.
 
-## Unreleased
+## 2.38.1 (2026-11-30)
 - **Storefront pages logged "Session cannot be started after headers have already been sent":** order.php, my_account.php and my_servers.php printed the HTML head before requiring the login/session files. The session and login requires now run first; new static test modules/billing/tests/session_before_output_test.php guards all storefront pages.
 - **testing always equals working:** a GitHub Action (sync-testing.yml) runs after every release build on working and makes testing identical to it, then builds the testing release. Changes are made on working only.
 - **New: type the AI Assistant API key on the Admin > Assistant page:** no need to edit a file on the server. The key is saved in the panel database and only its last 4 characters are ever shown. A key file, if present, is still used first.
