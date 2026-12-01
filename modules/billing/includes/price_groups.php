@@ -71,20 +71,27 @@ function price_group_demand(array $group, int $slots): array
 }
 
 /**
- * The generic monthly price for $slots slots of a group, from the formula above. Null when the margin is not usable.
- * $settings needs margin_pct and occupancy_pct (cost_model_effective_values()).
+ * The generic monthly cost of one occupied $slots-slot server of a group on the reference machine. Null when the
+ * occupancy is not usable. $settings needs occupancy_pct (cost_model_effective_values()).
  */
-function price_group_formula_price(array $group, int $slots, array $settings): ?float
+function price_group_formula_cost(array $group, int $slots, array $settings): ?float
 {
     $machine = price_group_reference();
     $need = price_group_demand($group, $slots);
     $share = max($need['ram_mb'] / $machine['ram_mb'], $need['cpu'] / $machine['cpu_cores'], $need['disk_gb'] / $machine['disk_gb']);
     // One whole machine is capacity 1, so the cost of this share is the machine cost times the share, spread over the occupancy.
     $cost = cost_model_cost_per_instance($machine['monthly_cost'] * $share, 1, (float)($settings['occupancy_pct'] ?? 0));
-    if ($cost['status'] !== 'ok') {
+    return $cost['status'] === 'ok' ? $cost['cost'] : null;
+}
+
+/** The generic monthly price for $slots slots of a group: the formula cost with the target margin. Null when it cannot be worked out. */
+function price_group_formula_price(array $group, int $slots, array $settings): ?float
+{
+    $cost = price_group_formula_cost($group, $slots, $settings);
+    if ($cost === null) {
         return null;
     }
-    $price = cost_model_price($cost['cost'], 0.0, (float)($settings['margin_pct'] ?? 0), 0.0);
+    $price = cost_model_price($cost, 0.0, (float)($settings['margin_pct'] ?? 0), 0.0);
     return $price['ok'] ? $price['price'] : null;
 }
 

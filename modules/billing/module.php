@@ -934,6 +934,26 @@ $install_queries[23] = array(
         PRIMARY KEY (`change_id`),
         KEY `price_change_batch` (`batch`),
         KEY `price_change_game` (`home_cfg_id`, `remote_server_id`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+    "CREATE TABLE IF NOT EXISTS `".DB_PREFIX."competitor_price` (
+        `price_id` INT(11) NOT NULL AUTO_INCREMENT,
+        `home_cfg_id` INT(11) NOT NULL,
+        `provider` VARCHAR(100) NOT NULL,
+        `game` VARCHAR(100) NOT NULL DEFAULT '',
+        `platform` VARCHAR(20) NOT NULL DEFAULT '',
+        `configuration` VARCHAR(120) NOT NULL DEFAULT '',
+        `slots_min` INT(11) NOT NULL DEFAULT 0,
+        `slots_max` INT(11) NOT NULL DEFAULT 0,
+        `ram_gb` DECIMAL(8,2) NULL,
+        `location` VARCHAR(100) NOT NULL DEFAULT '',
+        `price` DECIMAL(10,4) NOT NULL,
+        `currency` CHAR(3) NOT NULL,
+        `per` VARCHAR(10) NOT NULL DEFAULT 'SLOT',
+        `period` VARCHAR(10) NOT NULL DEFAULT 'monthly',
+        `source` VARCHAR(255) NOT NULL DEFAULT '',
+        `collected_at` BIGINT NOT NULL DEFAULT 0,
+        PRIMARY KEY (`price_id`),
+        KEY `competitor_price_game` (`home_cfg_id`)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
 );
 

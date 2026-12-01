@@ -1524,6 +1524,29 @@ CREATE TABLE `DB_PREFIXntfy_user_tokens` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `DB_PREFIXcompetitor_price` (
+  `price_id` int NOT NULL AUTO_INCREMENT,
+  `home_cfg_id` int NOT NULL,
+  `provider` varchar(100) NOT NULL,
+  `game` varchar(100) NOT NULL DEFAULT '',
+  `platform` varchar(20) NOT NULL DEFAULT '',
+  `configuration` varchar(120) NOT NULL DEFAULT '',
+  `slots_min` int NOT NULL DEFAULT '0',
+  `slots_max` int NOT NULL DEFAULT '0',
+  `ram_gb` decimal(8,2) DEFAULT NULL,
+  `location` varchar(100) NOT NULL DEFAULT '',
+  `price` decimal(10,4) NOT NULL,
+  `currency` char(3) NOT NULL,
+  `per` varchar(10) NOT NULL DEFAULT 'SLOT',
+  `period` varchar(10) NOT NULL DEFAULT 'monthly',
+  `source` varchar(255) NOT NULL DEFAULT '',
+  `collected_at` bigint NOT NULL DEFAULT '0',
+  PRIMARY KEY (`price_id`),
+  KEY `competitor_price_game` (`home_cfg_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE `DB_PREFIXpanel_update_log` (
   `id` int NOT NULL AUTO_INCREMENT,
   `channel` varchar(64) NOT NULL,

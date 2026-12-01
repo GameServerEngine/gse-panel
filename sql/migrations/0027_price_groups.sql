@@ -44,3 +44,23 @@ CREATE TABLE IF NOT EXISTS DB_PREFIXprice_change_log (
   KEY price_change_batch (batch),
   KEY price_change_game (home_cfg_id, remote_server_id)
 ) ENGINE=InnoDB;
+-- competitor_price: what one competitor charges for a comparable product, as found by Check Competitors (information only, never a price source).
+CREATE TABLE IF NOT EXISTS DB_PREFIXcompetitor_price (
+  price_id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  home_cfg_id INT NOT NULL,
+  provider VARCHAR(100) NOT NULL,
+  game VARCHAR(100) NOT NULL DEFAULT '',
+  platform VARCHAR(20) NOT NULL DEFAULT '',
+  configuration VARCHAR(120) NOT NULL DEFAULT '',
+  slots_min INT NOT NULL DEFAULT 0,
+  slots_max INT NOT NULL DEFAULT 0,
+  ram_gb DECIMAL(8,2) NULL,
+  location VARCHAR(100) NOT NULL DEFAULT '',
+  price DECIMAL(10,4) NOT NULL,
+  currency CHAR(3) NOT NULL,
+  per VARCHAR(10) NOT NULL DEFAULT 'SLOT',
+  period VARCHAR(10) NOT NULL DEFAULT 'monthly',
+  source VARCHAR(255) NOT NULL DEFAULT '',
+  collected_at BIGINT NOT NULL DEFAULT 0,
+  KEY competitor_price_game (home_cfg_id)
+) ENGINE=InnoDB;
