@@ -461,13 +461,13 @@ if (!function_exists('catalog_settings_are_free')) {
 
 if (!function_exists('catalog_read_headroom')) {
     /**
-     * Reads the placement headroom form: cpu, ram and disk, each a whole number from 1 to 100.
-     * Returns array('cpu' => int, 'ram' => int, 'disk' => int), or null when any value is not valid.
+     * Reads the global allowance form: ram and disk, each a whole number from 1 to 100.
+     * Returns array('ram' => int, 'disk' => int), or null when any value is not valid.
      */
     function catalog_read_headroom(array $post): ?array
     {
         $out = array();
-        foreach (array('cpu', 'ram', 'disk') as $key) {
+        foreach (array('ram', 'disk') as $key) {
             $raw = isset($post['headroom_' . $key . '_pct']) ? trim((string)$post['headroom_' . $key . '_pct']) : '';
             if ($raw === '' || !ctype_digit($raw) || (int)$raw < 1 || (int)$raw > 100) {
                 return null;

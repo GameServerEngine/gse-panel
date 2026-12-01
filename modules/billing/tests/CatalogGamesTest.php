@@ -77,12 +77,13 @@ $planBoth = catalog_plan_legacy_import($legacySaved, $gameIds, [2], [], [], [], 
 assertCatalogSame([1, 2], $planBoth['games'][0]['agent_ids'], 'ticked and saved agents are joined without repeats');
 assertCatalogSame([2], $planBoth['games'][2]['agent_ids'], 'a game with no saved agents gets the ticked ones');
 
-// --- placement headroom form ---
-assertCatalogSame(['cpu' => 70, 'ram' => 60, 'disk' => 85], catalog_read_headroom(['headroom_cpu_pct' => '70', 'headroom_ram_pct' => ' 60 ', 'headroom_disk_pct' => '85']), 'valid headroom is read');
-assertCatalogSame(null, catalog_read_headroom(['headroom_cpu_pct' => '0', 'headroom_ram_pct' => '60', 'headroom_disk_pct' => '85']), 'zero is refused');
-assertCatalogSame(null, catalog_read_headroom(['headroom_cpu_pct' => '101', 'headroom_ram_pct' => '60', 'headroom_disk_pct' => '85']), 'over 100 is refused');
-assertCatalogSame(null, catalog_read_headroom(['headroom_cpu_pct' => '5.5', 'headroom_ram_pct' => '60', 'headroom_disk_pct' => '85']), 'a decimal is refused');
-assertCatalogSame(null, catalog_read_headroom(['headroom_cpu_pct' => '5', 'headroom_ram_pct' => '60']), 'a missing value is refused');
+// --- global allowance form (RAM and disk only) ---
+assertCatalogSame(['ram' => 60, 'disk' => 85], catalog_read_headroom(['headroom_ram_pct' => ' 60 ', 'headroom_disk_pct' => '85']), 'valid allowances are read');
+assertCatalogSame(['ram' => 60, 'disk' => 85], catalog_read_headroom(['headroom_cpu_pct' => '999', 'headroom_ram_pct' => '60', 'headroom_disk_pct' => '85']), 'a CPU value is ignored');
+assertCatalogSame(null, catalog_read_headroom(['headroom_ram_pct' => '0', 'headroom_disk_pct' => '85']), 'zero is refused');
+assertCatalogSame(null, catalog_read_headroom(['headroom_ram_pct' => '101', 'headroom_disk_pct' => '85']), 'over 100 is refused');
+assertCatalogSame(null, catalog_read_headroom(['headroom_ram_pct' => '5.5', 'headroom_disk_pct' => '85']), 'a decimal is refused');
+assertCatalogSame(null, catalog_read_headroom(['headroom_ram_pct' => '60']), 'a missing value is refused');
 
 // --- one row per game config file ---
 assertCatalogSame('7daystodie.jpg', catalog_guess_image('7daystodie.xml', ['7dtd.jpg', '7daystodie.jpg']), 'a picture named after the config file is found');

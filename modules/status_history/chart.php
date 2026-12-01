@@ -21,7 +21,7 @@ function ch_rows($db, $sid, $source, $from)
 function ch_page_limits($db)
 {
 	try {
-		$rows = $db->resultQuery("SELECT headroom_cpu_pct, headroom_ram_pct, headroom_disk_pct FROM DB_PREFIXbilling_config WHERE game_key = '__global__' ORDER BY config_id ASC LIMIT 1");
+		$rows = $db->resultQuery("SELECT headroom_ram_pct, headroom_disk_pct FROM DB_PREFIXbilling_config WHERE game_key = '__global__' ORDER BY config_id ASC LIMIT 1");
 	} catch (Throwable $e) {
 		$rows = false;
 	}
@@ -79,7 +79,7 @@ function exec_module()
 
 	// What is under pressure in this range
 	$pressure = array();
-	foreach (array('cpu' => 'CPU', 'ram' => 'RAM', 'disk' => 'Disk') as $m => $label) {
+	foreach (array('ram' => 'RAM', 'disk' => 'Disk') as $m => $label) { // CPU has no limit: it is shown below for information
 		$p = ch_pressure($pts[$m], $limits[$m]);
 		if ($p['over'] > 0) {
 			$pressure[] = htmlspecialchars($label) . ' was over ' . (int)$limits[$m] . '% in ' . (int)$p['over'] . ' of ' . (int)$p['of'] . ' readings';
@@ -90,8 +90,9 @@ function exec_module()
 		: "<p class='ch-ok'>Nothing went over its limit in this range.</p>\n";
 	echo "<p class='ch-note'>Limits are the global allowances set in the Game Catalog (Billing, Game Catalog). " . ($cfgRange['source'] === 'sample' ? 'Live readings, about every two minutes.' : 'Each point is an hour or a day: the blue line is its average, the orange line its peak.') . "</p>\n";
 
-	foreach (array('cpu' => array('cpu', 'CPU', '%', 100), 'ram' => array('ram', 'RAM', '%', 100), 'disk' => array('disk', 'Disk', '%', 100)) as $id => $c) {
-		echo ch_block($id, $c[1], ch_series_for($pts[$c[0]], $cfgRange['source']), $common + array('unit' => '%', 'ymax' => 100), $pts[$c[0]], $limits[$c[0]]);
+	echo ch_block('cpu', 'CPU (information only)', ch_series_for($pts['cpu'], $cfgRange['source']), $common + array('unit' => '%', 'ymax' => 100), $pts['cpu']);
+	foreach (array('ram' => 'RAM', 'disk' => 'Disk') as $id => $title) {
+		echo ch_block($id, $title, ch_series_for($pts[$id], $cfgRange['source']), $common + array('unit' => '%', 'ymax' => 100), $pts[$id], $limits[$id]);
 	}
 	echo ch_block('load', 'Load average' . ($cfgRange['source'] === 'sample' ? '' : ' (peak)'), ch_series_for($pts['load'], $cfgRange['source']), $common + array('unit' => ''), $pts['load']);
 	echo ch_block('net_in', 'Network in', ch_series_for($pts['net_in'], $cfgRange['source']), $common + array('unit' => 'B/s'), $pts['net_in']);

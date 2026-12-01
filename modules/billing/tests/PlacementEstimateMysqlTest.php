@@ -25,9 +25,12 @@ $db->query("UPDATE {$p}config_homes SET game_key='cs2' WHERE home_cfg_id=10");
 $db->query("UPDATE {$p}billing_config SET headroom_ram_pct=10");
 // Spec 17/23: the reason no longer says "(estimated)".
 expect_resource(placement_evaluate($db, $p, 108, 16) === 'not enough RAM left', 'the RAM limit on the Game Catalog page applies');
-$db->query("UPDATE {$p}billing_config SET headroom_ram_pct=70, headroom_cpu_pct=10");
-expect_resource(placement_evaluate($db, $p, 108, 16) === 'not enough CPU left', 'the CPU limit applies');
+// CPU never decides: the old CPU allowance column and a 99 percent busy CPU change nothing.
+$db->query("UPDATE {$p}billing_config SET headroom_ram_pct=70, headroom_cpu_pct=1");
+$db->query("UPDATE {$p}status_sample SET cpu_pct=99, cores=NULL WHERE remote_server_id=8");
+expect_resource(placement_evaluate($db, $p, 108, 16) === '', 'the CPU does not decide: only RAM and disk do');
 $db->query("UPDATE {$p}billing_config SET headroom_cpu_pct=70");
+$db->query("UPDATE {$p}status_sample SET $reading WHERE remote_server_id=8");
 $db->query("UPDATE {$p}status_sample SET disk_used_b=140000000000 WHERE remote_server_id=8");
 expect_resource(placement_evaluate($db, $p, 108, 16) === 'not enough free disk space for the install and its staging space', 'a machine whose disk is nearly full is refused');
 $db->query("UPDATE {$p}status_sample SET $reading, is_up=0 WHERE remote_server_id=8");

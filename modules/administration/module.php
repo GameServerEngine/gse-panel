@@ -24,12 +24,11 @@
 
 // Module general information
 $module_title = "Administration";
-$module_version = "1.1";
-$db_version = 2;
+$module_version = "1.2";
+$db_version = 3;
 $module_required = TRUE;
 $module_menus = array(
 	array( 'subpage' => 'watch_logger', 'name'=>'Watch Logger', 'group'=>'admin' ),
-	array( 'subpage' => 'resource_planner', 'name'=>'Resource Planner', 'group'=>'admin' ),
 );
 $install_queries = array();
 $install_queries[0] = array(
@@ -66,9 +65,12 @@ $install_queries[1] = array(
   KEY `idx_logger_home` (`home_id`)
 ) ENGINE=MyISAM DEFAULT CHARSET=latin1;");
 
-// db_version 2 - Resource Planner menu entry for existing installs (fresh installs get it from $module_menus).
-$install_queries[2] = array(
-"INSERT INTO `".DB_PREFIX."module_menus` (`module_id`, `subpage`, `group`, `menu_name`, `pos`)
- SELECT m.id, 'resource_planner', 'admin', 'Resource Planner', 1 FROM `".DB_PREFIX."modules` m
- WHERE m.folder = 'administration' AND NOT EXISTS (SELECT 1 FROM `".DB_PREFIX."module_menus` mm WHERE mm.module_id = m.id AND mm.subpage = 'resource_planner' AND mm.group = 'admin')");
+// db_version 2 added the Resource Planner menu entry. The planner is gone, so this step does nothing now.
+$install_queries[2] = array("SELECT 1");
+
+// db_version 3 - removes the Resource Planner menu entry from installs that have it.
+$install_queries[3] = array(
+"DELETE mm FROM `".DB_PREFIX."module_menus` mm
+ JOIN `".DB_PREFIX."modules` m ON m.id = mm.module_id
+ WHERE m.folder = 'administration' AND mm.subpage = 'resource_planner'");
 ?>

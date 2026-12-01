@@ -1360,7 +1360,6 @@ CREATE TABLE `DB_PREFIXmodule_menus` (
 INSERT INTO `DB_PREFIXmodule_menus` (`module_id`, `subpage`, `group`, `menu_name`, `pos`) VALUES (1,'','user','ts3admin',0),
 (2,'addons_manager','admin','Server Content Manager',0),
 (3,'watch_logger','admin','Watch Logger',0),
-(3,'resource_planner','admin','Resource Planner',0),
 (4,'admin','admin','AI Assist',0),
 (5,'admin','admin','Backup/Restore Admin',0),
 (6,'billing','admin','Billing',0),
@@ -1421,7 +1420,7 @@ CREATE TABLE `DB_PREFIXmodules` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 INSERT INTO `DB_PREFIXmodules` (`id`, `title`, `folder`, `version`, `db_version`, `enabled`) VALUES (1,'TS3Admin','TS3Admin','0.2',1,1),
 (2,'Server Content Manager','addonsmanager','2.6',9,1),
-(3,'Administration','administration','1.1',2,1),
+(3,'Administration','administration','1.2',3,1),
 (4,'AI Assist','assistant','1.1',2,1),
 (5,'Backup/Restore','backup-restore','1.2',1,1),
 (6,'billing','billing','3.9',18,1),

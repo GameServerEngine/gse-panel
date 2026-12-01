@@ -15,7 +15,6 @@ for test in \
 	includes/tests/diag_agent_integration_test.php \
 	modules/util/tests/util_pages_test.php \
 	modules/litefm/tests/analyze_log_page_test.php \
-	modules/administration/tests/resource_calc_test.php \
 	includes/tests/lib_remote_fault_test.php
 do
 	if out=$(php "$test" 2>&1); then

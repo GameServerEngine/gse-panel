@@ -8,6 +8,7 @@ require_once __DIR__ . '/storefront_locations.php';
 
 require_once __DIR__ . '/catalog_pricing.php';
 require_once __DIR__ . '/catalog_games.php';
+require_once __DIR__ . '/catalog_os.php';
 
 if (!function_exists('catalog_load_enabled_games')) {
     /**
@@ -74,7 +75,10 @@ if (!function_exists('catalog_load_game_details')) {
 }
 
 if (!function_exists('catalog_load_offers_for_game')) {
-    /** All enabled offers for one game, one row per location, with remote server name. */
+    /**
+     * All enabled offers for one game that a customer can order, one row per server, with remote server name.
+     * A server whose OS the game's XML does not support is left out, so the order page never lists it.
+     */
     function catalog_load_offers_for_game(mysqli $db, string $prefix, int $homeCfgId): array
     {
         $homeCfgId = (int)$homeCfgId;
@@ -87,7 +91,9 @@ if (!function_exists('catalog_load_offers_for_game')) {
         $res = $db->query($sql);
         $rows = [];
         while ($res && ($row = $res->fetch_assoc())) {
-            $rows[] = $row;
+            if (catalog_offer_os_reason($row) === '') {
+                $rows[] = $row;
+            }
         }
         return $rows;
     }

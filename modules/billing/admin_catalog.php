@@ -8,8 +8,8 @@
  *
  * panel_admin.php includes this file and calls billing_admin_catalog_render().
  * The older page key game_catalog still works through exec_module() at the bottom.
- * Resource allocation is managed only here: the dashboard, global defaults and agent allowances on the list,
- * and each game's requirements and per-agent rules on the game page (includes/allocation_view.php).
+ * Resource allocation is managed only here, on the list page (includes/allocation_view.php): the review table of games
+ * that do not fit a server they are ticked on, and the RAM and disk allowances. Only RAM and disk decide.
  */
 require_once __DIR__ . '/bootstrap.php';
 require_once __DIR__ . '/includes/action_security.php';
@@ -120,9 +120,7 @@ function cat_save_game(mysqli $db, string $prefix): string
         return (int)$agent['remote_server_id'];
     }, $tickedAgents);
 
-    $error = catalog_admin_save_game(
-        $db, $prefix, $homeCfgId, $details, $settings, $tickedIds, $allIds, catalog_admin_read_requirements($_POST)
-    );
+    $error = catalog_admin_save_game($db, $prefix, $homeCfgId, $details, $settings, $tickedIds, $allIds);
     if ($error !== '') {
         cat_set_flash('err', array($error));
     } else {
@@ -165,24 +163,19 @@ function cat_import(mysqli $db, string $prefix): array
     return array('redirect' => cat_url(), 'preview' => null);
 }
 
-/** Ids of all remote agents. */
-function cat_agent_ids(mysqli $db, string $prefix): array
+/** Saves the global allowances and the agent allowances (list page). Returns the address to go to, or null to show the page again. */
+function cat_save_allowances(mysqli $db, string $prefix): ?string
 {
-    return array_map(function ($agent) {
+    $agentIds = array_map(function ($agent) {
         return (int)$agent['remote_server_id'];
     }, catalog_admin_agents($db, $prefix));
-}
-
-/** Saves the global defaults and the agent allowances (list page). Returns the address to go to, or null to show the page again. */
-function cat_save_global(mysqli $db, string $prefix): ?string
-{
-    list($changes, $error) = allocation_global_changes($_POST, cat_agent_ids($db, $prefix));
-    $error = $error !== '' ? $error : allocation_save_changes($db, $prefix, $changes);
+    list($global, $agents, $error) = allocation_read_allowances($_POST, $agentIds);
+    $error = $error !== '' ? $error : allocation_save_allowances($db, $prefix, $global, $agents);
     if ($error !== '') {
         cat_set_flash('err', array($error));
         return null;
     }
-    cat_set_flash('ok', array('Global defaults and agent allowances saved. Availability is recalculated.'));
+    cat_set_flash('ok', array('Allowances saved. Availability is recalculated.'));
     return cat_url();
 }
 
@@ -206,62 +199,26 @@ function cat_save_financial(mysqli $db, string $prefix, string $scope): ?string
     return $error === '' ? $back : null;
 }
 
-/** Saves one game's requirements and allowances, or resets its requirements (game page). */
-function cat_save_allocation(mysqli $db, string $prefix, string $action): ?string
+/**
+ * Accepts review rows: the check mark of one row (accept_one) or "Accept selected" (the ticked rows).
+ * Saves each game's RAM and disk and its servers, and clears the restriction that is accepted. Returns the address to go to.
+ */
+function cat_accept_review(mysqli $db, string $prefix, string $action): string
 {
-    $homeCfgId = (int)($_POST['home_cfg_id'] ?? 0);
-    if (catalog_admin_game($db, $prefix, $homeCfgId) === null) {
-        cat_set_flash('err', array('That game was not found.'));
-        return cat_url();
+    $homeCfgIds = $action === 'accept_selected' ? (array)($_POST['selected'] ?? array()) : array($_POST['accept_one'] ?? 0);
+    $homeCfgIds = array_values(array_unique(array_filter(array_map('intval', $homeCfgIds))));
+    if (!$homeCfgIds) {
+        cat_set_flash('err', array('Tick at least one row first.'));
+        return cat_url() . '#allocation-review';
     }
-    $back = cat_url(array('home_cfg_id' => $homeCfgId));
-    if ($action === 'reset_requirements') {
-        $error = allocation_save_changes($db, $prefix, array('requirements' => array($homeCfgId => null)));
-        cat_set_flash($error === '' ? 'ok' : 'err', array($error === '' ? 'Requirements are back on the defaults.' : $error));
-        return $back;
-    }
-    list($changes, $error) = allocation_game_changes($_POST, $homeCfgId, cat_agent_ids($db, $prefix));
-    $error = $error !== '' ? $error : allocation_save_changes($db, $prefix, $changes);
+    list($rows, $error) = allocation_read_review($_POST, $homeCfgIds);
+    $error = $error !== '' ? $error : allocation_review_accept($db, $prefix, $rows, (int)($_SESSION['user_id'] ?? 0));
     if ($error !== '') {
         cat_set_flash('err', array($error));
-        return null;
+    } else {
+        cat_set_flash('ok', array('Saved ' . count($rows) . ' game(s). A game that does not fit a ticked server stays Unavailable until there is room.'));
     }
-    cat_set_flash('ok', array('Requirements and allowances saved. Availability is recalculated on every agent.'));
-    return $back;
-}
-
-/** Accept Restriction (game page): the administrator agrees the game stays unavailable on this agent. Nothing is enabled. */
-function cat_accept_restriction(mysqli $db, string $prefix): ?string
-{
-    $homeCfgId = (int)($_POST['home_cfg_id'] ?? 0);
-    $agentId = (int)($_POST['accept_agent'] ?? 0);
-    $note = trim((string)($_POST['review_note_' . $agentId] ?? ''));
-    $error = allocation_alert_accept($db, $prefix, $homeCfgId, $agentId, (int)($_SESSION['user_id'] ?? 0), $note);
-    cat_set_flash($error === '' ? 'ok' : 'err', array($error === '' ? 'Restriction accepted. The game stays unavailable on this agent until resources allow it.' : $error));
-    return cat_url(array('home_cfg_id' => $homeCfgId, 'agent' => $agentId));
-}
-
-/** Save build / Approve measured (game page). Approval re-checks the measurements on the server; nothing the form says is trusted. */
-function cat_save_measured(mysqli $db, string $prefix, string $action): ?string
-{
-    $homeCfgId = (int)($_POST['home_cfg_id'] ?? 0);
-    $game = catalog_admin_game($db, $prefix, $homeCfgId);
-    $back = cat_url(array('home_cfg_id' => $homeCfgId)) . '#measured';
-    if ($game === null) {
-        cat_set_flash('err', array('That game was not found.'));
-        return cat_url();
-    }
-    if ($action === 'save_build') {
-        $error = measured_save_build($db, $prefix, $homeCfgId, (string)($_POST['game_build'] ?? ''));
-        cat_set_flash($error === '' ? 'ok' : 'err', array($error === '' ? 'Game build saved.' : $error));
-        return $back;
-    }
-    $requirementRows = allocation_all_requirement_rows($db, $prefix);
-    $current = measured_current_fields((string)$game['game_key'], $requirementRows[$homeCfgId] ?? null, $requirementRows[0] ?? null);
-    $review = measured_review_game($db, $prefix, $homeCfgId, (string)$game['game_key'], $current, time());
-    $error = measured_approve($db, $prefix, $homeCfgId, (string)$game['game_key'], $review, (int)($_SESSION['user_id'] ?? 0), time());
-    cat_set_flash($error === '' ? 'ok' : 'err', array($error === '' ? 'Measured requirements approved. This game now uses them. Availability is recalculated on every agent.' : $error));
-    return $back;
+    return cat_url() . '#allocation-review';
 }
 
 /** Saves the grid on the list page (prices, locations and which cities are on). Returns the address to go to next. */
@@ -332,7 +289,7 @@ function cat_handle_post(mysqli $db, string $prefix): array
         cat_set_flash('err', array('Invalid security token. Reload the page and try again.'));
         return $none;
     }
-    $action = isset($_POST['accept_agent']) ? 'accept_restriction' : (string)($_POST['action'] ?? '');
+    $action = isset($_POST['accept_one']) ? 'accept_one' : (string)($_POST['action'] ?? '');
     $result = $none;
     if ($action === 'save_game') {
         $result = array('redirect' => cat_save_game($db, $prefix), 'preview' => null);
@@ -340,16 +297,12 @@ function cat_handle_post(mysqli $db, string $prefix): array
         $result = cat_import($db, $prefix);
     } elseif ($action === 'save_grid') {
         $result = array('redirect' => cat_save_grid($db, $prefix), 'preview' => null);
-    } elseif ($action === 'save_global') {
-        $result = array('redirect' => cat_save_global($db, $prefix), 'preview' => null);
+    } elseif ($action === 'save_allowances') {
+        $result = array('redirect' => cat_save_allowances($db, $prefix), 'preview' => null);
     } elseif ($action === 'save_financial_global' || $action === 'save_financial_game') {
         return array('redirect' => cat_save_financial($db, $prefix, $action === 'save_financial_game' ? 'game' : 'global'), 'preview' => null);
-    } elseif ($action === 'save_allocation' || $action === 'reset_requirements') {
-        $result = array('redirect' => cat_save_allocation($db, $prefix, $action), 'preview' => null);
-    } elseif ($action === 'save_build' || $action === 'approve_measured') {
-        $result = array('redirect' => cat_save_measured($db, $prefix, $action), 'preview' => null);
-    } elseif ($action === 'accept_restriction') {
-        return array('redirect' => cat_accept_restriction($db, $prefix), 'preview' => null);
+    } elseif ($action === 'accept_one' || $action === 'accept_selected') {
+        return array('redirect' => cat_accept_review($db, $prefix, $action), 'preview' => null); // it already looked at availability again
     } elseif ($action === 'bulk_preview') {
         return cat_bulk_preview($db, $prefix);
     } elseif ($action === 'bulk_apply') {
@@ -890,13 +843,11 @@ function cat_render_list(mysqli $db, string $prefix, string $csrf, ?array $previ
     ?>
     <h2>Game Catalog</h2>
     <p>Set prices and locations for many games at once, then press Save all changes. Open a game with Edit for its name,
-       picture, description, tiers and server requirements. Only games sold in at least one location appear on the storefront.
-       To size an agent, use the <a href="?m=administration&amp;p=resource_planner">bandwidth and storage calculators</a>.</p>
+       picture, description, tiers and the servers it is sold on. Only games sold in at least one location appear on the storefront.</p>
     <?php
     cat_render_import($db, $prefix, $csrf, catalog_admin_agents($db, $prefix), $preview);
-    $agents = catalog_admin_agents($db, $prefix);
-    alloc_render_dashboard($db, $prefix, $agents);
-    alloc_render_global_and_agents($db, $prefix, $csrf, $agents);
+    alloc_render_review($db, $prefix, $csrf);
+    alloc_render_allowances($db, $prefix, $csrf, catalog_admin_agents($db, $prefix));
     cost_view_render_form($db, $prefix, $csrf, 'global');
     bulk_view_render_groups($db, $prefix, $csrf);
     if ($bulkReview !== '') {
@@ -991,7 +942,12 @@ function cat_agent_note(array $agent): string
     return '';
 }
 
-function cat_render_agent_table(array $agents, array $offers): void
+/**
+ * The "Available on" list. A server whose OS the game's XML does not support is greyed and cannot be ticked.
+ * Ticking a server allows selling the game there if it fits; RAM and disk are still checked.
+ * $gameOs is the list of OS names from the game's XML (catalog_game_os_list).
+ */
+function cat_render_agent_table(array $agents, array $offers, array $gameOs): void
 {
     ?>
     <h3>Available on</h3>
@@ -1004,29 +960,18 @@ function cat_render_agent_table(array $agents, array $offers): void
       <tbody>
       <?php foreach ($agents as $agent):
           $id = (int)$agent['remote_server_id'];
-          $on = isset($offers[$id]) && (int)$offers[$id]['enabled'] === 1; ?>
-        <tr>
-          <td style="text-align:center;"><input type="checkbox" name="agent_ids[]" value="<?php echo $id; ?>"<?php echo $on ? ' checked' : ''; ?>></td>
+          $supported = catalog_os_matches($gameOs, (string)$agent['server_os']);
+          $on = $supported && isset($offers[$id]) && (int)$offers[$id]['enabled'] === 1;
+          $note = $supported ? cat_agent_note($agent) : 'This game does not run on this server\'s operating system.'; ?>
+        <tr<?php echo $supported ? '' : ' class="cat-muted"'; ?>>
+          <td style="text-align:center;"><input type="checkbox" name="agent_ids[]" value="<?php echo $id; ?>"<?php echo $on ? ' checked' : ''; ?><?php echo $supported ? '' : ' disabled'; ?>></td>
           <td><?php echo cat_h($agent['remote_server_name']); ?> <span class="cat-muted">(#<?php echo $id; ?>)</span></td>
           <td><?php echo cat_h($agent['server_os'] ?: 'not set'); ?></td>
           <td><?php echo cat_h($agent['city_name'] ?: 'not set'); ?></td>
-          <td class="cat-muted"><?php echo cat_h(cat_agent_note($agent)); ?></td>
+          <td class="cat-muted"><?php echo cat_h($note); ?></td>
         </tr>
       <?php endforeach; ?>
       </tbody>
-    </table>
-    <?php
-}
-
-function cat_render_requirement_fields(array $need): void
-{
-    ?>
-    <h3>Machine size note for the resource planner</h3>
-    <p class="cat-muted">Used only by the <a href="?m=administration&amp;p=resource_planner">resource planner</a>. It does not decide availability: set requirements and allowances in the resource allocation section below.</p>
-    <table class="cat-form">
-      <tr><th>CPU cores</th><td><input type="number" step="0.1" min="0" class="cat-number" name="min_cpu_cores" value="<?php echo cat_h($need['cpu']); ?>"></td></tr>
-      <tr><th>RAM (MB)</th><td><input type="number" step="1" min="0" class="cat-number" name="min_ram_mb" value="<?php echo (int)$need['ram']; ?>"></td></tr>
-      <tr><th>Disk (GB)</th><td><input type="number" step="1" min="0" class="cat-number" name="min_disk_gb" value="<?php echo (int)$need['disk']; ?>"></td></tr>
     </table>
     <?php
 }
@@ -1074,13 +1019,11 @@ function cat_render_edit(mysqli $db, string $prefix, string $csrf, array $game):
       <?php
       cat_render_details_fields($game, catalog_list_images(cat_image_dir()));
       cat_render_price_fields(catalog_settings_from_offers($offers, $tiers));
-      cat_render_agent_table(catalog_admin_agents($db, $prefix), $offers);
-      cat_render_requirement_fields(catalog_admin_requirements($db, $prefix, $homeCfgId));
+      cat_render_agent_table(catalog_admin_agents($db, $prefix), $offers, catalog_game_os_list((string)$game['home_cfg_file']));
       ?>
       <p style="margin-top:16px;"><button type="submit" class="cat-button">Save game</button></p>
     </form>
     <?php
-    alloc_render_game($db, $prefix, $csrf, $game);
     cost_view_render_form($db, $prefix, $csrf, 'game', (string)($game['game_key'] ?? ''), (int)$game['home_cfg_id']);
     bulk_view_render_game_group($db, $prefix, $csrf, $game);
     cat_render_script();

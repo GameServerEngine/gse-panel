@@ -215,7 +215,7 @@ if ($sdCtx):
   <td align="left">
 <?php
 $first = true;
-foreach (storefront_build_location_groups($offers, $cities) as $group): ?>
+foreach (storefront_visible_location_groups(storefront_build_location_groups($offers, $cities)) as $group): ?>
   <div class="location-region"><b><?php echo order_e($group['region']); ?></b></div>
   <?php foreach ($group['cities'] as $city):
       $cid = (int)$city['location_id'];

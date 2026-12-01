@@ -22,8 +22,8 @@ Default module. Admins can turn reporting off, and change the poll interval and 
     they show what a game uses while it runs. Disk is the largest folder size seen.
   - A series is one game server (`home_id`, with the `game_key` of its game) or one container the
     panel does not manage (`home_id` 0, `label` = container name, `process` = its main process).
-  - Administration > Resource Planner shows the last 7 days per game type and per container, next
-    to the billing minimum set for the game.
+  - The Game Catalog review table shows the RAM seen per game as a hint (from the daily summaries
+    of these samples, see `modules/billing/includes/allocation_measured.php`).
 
 ## Settings (panel settings table)
 

@@ -77,19 +77,12 @@ function resource_decision(array $h, array $c, array $p, array $held, array $lim
         !resource_fresh($h['release_checked_at'] ?? null, $now, 86400)) return $reject('unverified install build');
     if (($p['backend'] ?? '') !== 'native' || ($p['confidence'] ?? '') !== 'awaiting_workload_review' ||
         ($p['saturated_samples'] ?? null) !== 0) return $reject('unverified runtime or censored source load');
-    if ($h['platform'] === 'linux' && (!resource_number($h['steal_fraction'] ?? null) ||
-        !resource_number($c['max_steal_fraction'] ?? null) || $c['max_steal_fraction'] > 1 ||
-        $h['steal_fraction'] > $c['max_steal_fraction'])) return $reject('unknown or excessive CPU steal');
-    if (!resource_number($h['busy_cpus'] ?? null) || !resource_number($p['cpu_s'] ?? null) || $p['cpu_s'] <= 0)
-        return $reject('unknown CPU demand or use');
-    $factor = $c['capacity_factor'];
-    if ($p['cpu_s'] > $c['single_floor'] * $factor * $limits['cpu'] / 100) return $reject('single-thread capacity');
+    // CPU (steal, busy threads, throughput) is never a reason to refuse: only RAM, disk and storage decide.
     $need = $p;
     // Every billing install currently copies its own files. No shared-file credit.
     $need['disk_bytes'] = resource_disk_need($p, (int)($h['install_floor'] ?? 0));
-    $total = ['cpu_t' => $c['aggregate_floor'] * $factor, 'ram_bytes' => $h['mem_total'] ?? null,
-        'disk_bytes' => $h['disk_total'] ?? null];
-    $used = ['cpu_t' => $total['cpu_t'] * $h['busy_cpus'] / $c['effective_cpus']];
+    $total = ['ram_bytes' => $h['mem_total'] ?? null, 'disk_bytes' => $h['disk_total'] ?? null];
+    $used = [];
     foreach (['ram_bytes'=>'mem_available', 'disk_bytes'=>'disk_available'] as $k=>$free) {
         if (!resource_number($total[$k]) || !resource_number($h[$free] ?? null) || $h[$free] > $total[$k])
             return $reject('unknown free ' . $k);
@@ -103,9 +96,14 @@ function resource_decision(array $h, array $c, array $p, array $held, array $lim
         !resource_number($p['latency_budget_ms'] ?? null) || $p['latency_budget_ms'] <= 0 ||
         $c['latency_p99_ms'] > $p['latency_budget_ms'] ||
         (isset($h['latency_ms']) && $h['latency_ms'] > $p['latency_budget_ms'])) return $reject('storage latency');
-    $pct = ['cpu_t'=>$limits['cpu'], 'ram_bytes'=>$limits['ram'], 'disk_bytes'=>$limits['disk']];
+    $pct = ['ram_bytes'=>$limits['ram'], 'disk_bytes'=>$limits['disk']];
     $demand = [];
     foreach (resource_metrics() as $k) {
+        if ($k === 'cpu_t') { // kept in the reservation record, never compared with the machine
+            if (!resource_number($need[$k] ?? null)) return $reject('unknown ' . $k);
+            $demand[$k] = $need[$k];
+            continue;
+        }
         $budget = $pct[$k] ?? ($c['io_headroom_pct'] ?? 0);
         if (!resource_number($need[$k] ?? null) || !resource_number($total[$k]) || $total[$k] <= 0 ||
             !resource_number($used[$k]) || !resource_number($budget) || $budget <= 0 || $budget > 100 ||

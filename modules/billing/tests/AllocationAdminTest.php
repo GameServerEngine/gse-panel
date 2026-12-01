@@ -1,5 +1,6 @@
 <?php
-// Game Catalog resource allocation: reading forms, preview of unsaved changes, dashboard counts. No database.
+// Game Catalog resource allocation: only RAM and disk decide, allowances (global and per agent), the review table's
+// numbers and drawing. No database.
 //   php modules/billing/tests/AllocationAdminTest.php
 
 require_once __DIR__ . '/../includes/allocation_view.php';
@@ -28,109 +29,91 @@ $now = 1800000000;
 // game3 in the spec: 20 GB RAM, 9.8 GB in use, plenty of disk and CPU.
 $game3 = array('sampled_at' => $now - 60, 'is_up' => 1, 'cores' => 8, 'cpu_pct' => 10.0,
     'mem_total_b' => 20 * $GB, 'mem_used_b' => 9.8 * $GB, 'disk_total_b' => 500 * $GB, 'disk_used_b' => 100 * $GB);
-$noHeld = array('ram_bytes' => 0, 'disk_bytes' => 0, 'cpu_cores' => 0.0);
-$global = array('cpu' => 70, 'ram' => 70, 'disk' => 85);
-$dayz = array('mode' => 'manual', 'ram_base_mb' => 6666.0, 'ram_slot_mb' => 0.0, 'cpu_base' => 1.0, 'cpu_slot' => 0.0, 'disk_gb' => 20.0, 'staging_gb' => 5.0);
-$noOverrides = array('cpu' => null, 'ram' => null, 'disk' => null);
-
-/* ---------- reading forms ---------- */
-aa_assert(allocation_parse_percent('85') === 85, 'a percent is read');
-aa_assert(allocation_parse_percent('') === null && allocation_parse_percent('inherit') === null, 'empty and inherit mean Inherit');
-aa_assert(allocation_parse_percent('0') === false && allocation_parse_percent('101') === false && allocation_parse_percent('7.5') === false, 'bad percents are refused');
-list($values, $error) = allocation_read_limits(array('g_cpu' => '60', 'g_ram_inherit' => '1', 'g_ram' => '90', 'g_disk' => '80'), 'g');
-aa_assert($error === '' && $values === array('cpu' => 60, 'ram' => null, 'disk' => 80), 'a ticked Inherit box wins over the number');
-list($values, $error) = allocation_read_limits(array('g_cpu' => '60', 'g_ram' => '500', 'g_disk' => '80'), 'g');
-aa_assert($error !== '', 'a limit over 100 is refused by the server');
-list($row, $error) = allocation_read_requirements(array('r_mode' => 'manual', 'r_ram_base_mb' => '6666', 'r_disk_gb' => ''), 'r');
-aa_assert($error === '' && $row['mode'] === 'manual' && $row['ram_base_mb'] === 6666.0 && $row['disk_gb'] === null, 'requirements are read and a blank box inherits');
-list($row, $error) = allocation_read_requirements(array('r_mode' => 'bogus'), 'r');
-aa_assert($error !== '', 'an unknown requirement mode is refused');
-list($row, $error) = allocation_read_requirements(array('r_mode' => 'manual', 'r_ram_base_mb' => '-5'), 'r');
-aa_assert($error !== '', 'a negative requirement is refused');
-
-/* ---------- 14, 15: preview of the RAM example (test 15: changes are previewed before saving) ---------- */
-$requirementRows = array(7 => $dayz);
-$decide = function (array $limitRows, array $reqRows, array $sample, int $game = 7, int $agent = 3) use ($noHeld, $global, $now) {
-    return allocation_decide_pair($sample, $noHeld, 'dayz', $game, $agent, 1, $reqRows, $limitRows, $global, $now);
+$noHeld = array('ram_bytes' => 0, 'disk_bytes' => 0);
+$global = array('ram' => 70, 'disk' => 85);
+$dayz = array('mode' => 'manual', 'ram_base_mb' => 6666.0, 'ram_slot_mb' => 0.0, 'disk_gb' => 20.0, 'staging_gb' => 5.0);
+$decide = function (array $limitRows, array $reqRows, array $sample, int $agent = 3) use ($noHeld, $global, $now) {
+    return allocation_decide_pair($sample, $noHeld, 'dayz', 7, $agent, 1, $reqRows, $limitRows, $global, $now);
 };
+
+/* ---------- reading the allowance form ---------- */
+aa_assert(allocation_parse_percent('85') === 85, 'a percent is read');
+aa_assert(allocation_parse_percent('') === null, 'an empty box means use the global number');
+aa_assert(allocation_parse_percent('0') === false && allocation_parse_percent('101') === false && allocation_parse_percent('7.5') === false, 'bad percents are refused');
+list($g, $agents, $error) = allocation_read_allowances(array('headroom_ram_pct' => '75', 'headroom_disk_pct' => '90',
+    'agent3_ram' => '85', 'agent3_disk' => '', 'agent4_ram' => '', 'agent4_disk' => ''), array(3, 4));
+aa_assert($error === '' && $g === array('ram' => 75, 'disk' => 90) && $agents[3] === array('ram' => 85, 'disk' => null) && $agents[4] === array('ram' => null, 'disk' => null),
+    'global and per-agent allowances are read, empty means inherit');
+list($g, $agents, $error) = allocation_read_allowances(array('headroom_ram_pct' => '75', 'headroom_disk_pct' => '90', 'agent3_ram' => '500'), array(3));
+aa_assert($error !== '', 'an agent allowance over 100 is refused by the server');
+list($g, $agents, $error) = allocation_read_allowances(array('headroom_ram_pct' => '', 'headroom_disk_pct' => '90'), array());
+aa_assert($error !== '', 'the global allowance cannot be empty');
+list($g, $agents, $error) = allocation_read_allowances(array('headroom_cpu_pct' => '50', 'headroom_ram_pct' => '70', 'headroom_disk_pct' => '85', 'agent3_cpu' => '10'), array(3));
+aa_assert($error === '' && !isset($g['cpu']) && !isset($agents[3]['cpu']), 'a CPU allowance in the form is ignored: there is none');
+
+/* ---------- which allowance applies ---------- */
+$limits = placement_resolve_limits($global, null);
+aa_assert($limits['ram'] === 70.0 && $limits['disk'] === 85.0 && $limits['sources']['ram'] === 'global' && !isset($limits['cpu']), 'the global allowance applies when the agent has none, and there is no CPU allowance');
+$limits = placement_resolve_limits($global, array('ram' => 90, 'disk' => null));
+aa_assert($limits['ram'] === 90.0 && $limits['sources']['ram'] === 'agent' && $limits['sources']['disk'] === 'global', 'an agent allowance overrides only the resource it sets');
+aa_assert(placement_resolve_limits(array('ram' => 70, 'disk' => 150))['disk'] === 100.0, 'disk is capped at 100: it is a physical limit');
+
+/* ---------- RAM and disk decide, CPU never does ---------- */
+$requirementRows = array(7 => $dayz);
 $before = $decide(array(), $requirementRows, $game3);
 aa_assert(!$before['allowed'] && in_array('ram_limit', $before['reason_codes'], true), 'DayZ on game3 is refused by the 70% RAM allowance');
 aa_assert($before['projected_pct']['ram'] > 81 && $before['projected_pct']['ram'] < 82, 'projected RAM use is about 81.5%');
-
-$changes = array('limits' => array('3:7' => array('cpu' => null, 'ram' => 85, 'disk' => null)));
-$limitRows = array();
-$reqRows = $requirementRows;
-$globalCopy = $global;
-allocation_apply_changes($changes, $limitRows, $reqRows, $globalCopy);
-$after = $decide($limitRows, $reqRows, $game3);
-aa_assert($after['allowed'] && $after['limit_sources']['ram'] === 'game_on_agent', 'a proposed 85% RAM allowance makes it pass, from the game-on-agent rule');
-aa_assert(!$decide(array(), $requirementRows, $game3)['allowed'], 'previewing changes nothing saved: the saved rows still refuse');
-
-$busy = $decide($limitRows, $reqRows, array_merge($game3, array('cpu_pct' => 95.0)));
-aa_assert(!$busy['allowed'] && in_array('cpu_limit', $busy['reason_codes'], true), 'it stays unavailable when CPU fails even with the RAM allowance raised');
-$full = $decide($limitRows, $reqRows, array_merge($game3, array('disk_used_b' => 499 * $GB)));
+$after = $decide(array(3 => array('ram' => 85, 'disk' => null)), $requirementRows, $game3);
+aa_assert($after['allowed'] && $after['limit_sources']['ram'] === 'agent', 'a 85% RAM allowance on the agent makes it pass');
+aa_assert(!$decide(array(), $requirementRows, $game3, 4)['allowed'], 'another agent keeps the global allowance');
+$busy = $decide(array(3 => array('ram' => 85, 'disk' => null)), $requirementRows, array_merge($game3, array('cpu_pct' => 99.0)));
+aa_assert($busy['allowed'] && $busy['current']['cpu_pct'] === 99.0, 'a 99% busy CPU does not make the game unavailable; it is only reported');
+$noCpu = $decide(array(3 => array('ram' => 85, 'disk' => null)), $requirementRows, array_merge($game3, array('cpu_pct' => null, 'cores' => null)));
+aa_assert($noCpu['allowed'] && $noCpu['current']['cpu_pct'] === null, 'an unknown CPU does not block either');
+$noRam = $decide(array(), $requirementRows, array_merge($game3, array('mem_total_b' => null)));
+aa_assert(!$noRam['allowed'] && in_array('ram_unknown', $noRam['reason_codes'], true), 'unknown RAM still never passes');
+$noDisk = $decide(array(3 => array('ram' => 85, 'disk' => null)), $requirementRows, array_merge($game3, array('disk_total_b' => 0)));
+aa_assert(!$noDisk['allowed'] && in_array('disk_unknown', $noDisk['reason_codes'], true), 'unknown disk still never passes');
+$full = $decide(array(3 => array('ram' => 85, 'disk' => 100)), $requirementRows, array_merge($game3, array('disk_used_b' => 499 * $GB)));
 aa_assert(!$full['allowed'] && in_array('disk_physical', $full['reason_codes'], true), 'no allowance can authorise an install the disk cannot hold');
-
-/* ---------- 13, 38: requirements change, and another game is not affected ---------- */
-$lowRam = $reqRows;
+$lowRam = $requirementRows;
 $lowRam[7]['ram_base_mb'] = 1024.0;
-aa_assert($decide(array(), $lowRam, $game3)['allowed'], 'lowering the game requirement makes it available (test 13)');
-$other = $decide($limitRows, $reqRows, $game3, 8);
-aa_assert(!in_array('game_on_agent', $other['limit_sources'], true), 'another game does not see the DayZ-on-game3 allowance (test 38)');
-$agentRow = array('3:0' => array('cpu' => null, 'ram' => 90, 'disk' => null));
-aa_assert($decide($agentRow, $reqRows, $game3, 8)['limit_sources']['ram'] === 'agent', 'an agent allowance applies to every game on that agent');
+aa_assert($decide(array(), $lowRam, $game3)['allowed'], 'lowering the game requirement makes it available');
+aa_assert(array_keys($before['limits']) === array('ram', 'disk') && array_keys($before['projected_pct']) === array('ram', 'disk'), 'the decision has no CPU limit or CPU projection');
 
-/* ---------- 14: all four scopes come from the page forms ---------- */
-list($changes, $error) = allocation_game_changes(array(
-    'req_mode' => 'manual', 'req_ram_base_mb' => '7000',
-    'game_cpu_inherit' => '1', 'game_ram' => '80', 'game_disk_inherit' => '1',
-    'pair3_cpu_inherit' => '1', 'pair3_ram' => '85', 'pair3_disk_inherit' => '1',
-), 7, array(3));
-aa_assert($error === '' && $changes['limits']['0:7']['ram'] === 80 && $changes['limits']['3:7']['ram'] === 85, 'the game page reads the game and game-on-agent allowances');
-aa_assert($changes['requirements'][7]['ram_base_mb'] === 7000.0, 'the game page reads the requirements');
-list($changes, $error) = allocation_game_changes(array('req_mode' => 'default'), 7, array(3));
-aa_assert($error === '' && $changes['limits']['3:7'] === $noOverrides && $changes['requirements'][7] === null, 'a blank form means Inherit everywhere and default requirements');
+/* ---------- the RAM and disk boxes ---------- */
+// A game with 100 MB per player ordered for 10 players: a 3 GB RAM box is 3072 MB, so base RAM is 3072 - 1000.
+$numbers = allocation_requirement_from_boxes(3.0, 20.0, 100.0, 10);
+aa_assert($numbers === array(2072.0, 100.0, 20.0), 'the RAM box is the smallest order: base RAM is the box minus the per-player part');
+$numbers = allocation_requirement_from_boxes(4.0, 20.0, 100.0, 10);
+aa_assert(round($numbers[0] + $numbers[1] * 10, 3) === 4096.0, 'saving a different RAM value gives the smallest order exactly that RAM');
+$numbers = allocation_requirement_from_boxes(0.5, 20.0, 100.0, 10);
+aa_assert($numbers[0] === 0.0 && round($numbers[1] * 10, 3) === 512.0, 'a box smaller than the per-player part shrinks the per-player part');
+$saved = array('mode' => 'manual', 'ram_base_mb' => $numbers[0], 'ram_slot_mb' => $numbers[1], 'disk_gb' => 20.0);
+aa_assert(placement_effective_demand('dayz', 10, $saved, null)['ram_bytes'] === 512 * 1048576, 'the saved numbers give the typed RAM for the smallest order');
+list($rows, $error) = allocation_read_review(array('ram' => array(7 => '6,5'), 'disk' => array(7 => '20'), 'servers' => array(7 => array('3', '4', '4'))), array(7));
+aa_assert($error === '' && $rows[7]['ram_gb'] === 6.5 && $rows[7]['servers'] === array(3, 4), 'the review form is read: a comma is a decimal point and servers are unique ids');
+list($rows, $error) = allocation_read_review(array('ram' => array(7 => 'abc'), 'disk' => array(7 => '20')), array(7));
+aa_assert($error !== '', 'RAM that is not a number is refused');
+list($rows, $error) = allocation_read_review(array('ram' => array(7 => '6'), 'disk' => array(7 => '0')), array(7));
+aa_assert($error !== '', 'a disk of 0 is refused: no game needs nothing');
+list($rows, $error) = allocation_read_review(array('ram' => array(7 => '6'), 'disk' => array(7 => '20')), array(7));
+aa_assert($error === '' && $rows[7]['servers'] === array(), 'no server ticked means the game is switched off everywhere');
+aa_assert(allocation_game_min_slots(array(array('enabled' => 1, 'slot_min_qty' => 10), array('enabled' => 1, 'slot_min_qty' => 5), array('enabled' => 0, 'slot_min_qty' => 1))) === 5,
+    'the smallest enabled order decides the slot count');
 
-$post = array('global_cpu' => '70', 'global_ram' => '75', 'global_disk' => '85', 'fallback_ram_base_mb' => '3000',
-    'agent3_cpu_inherit' => '1', 'agent3_ram_inherit' => '1', 'agent3_disk' => '90');
-list($changes, $error) = allocation_global_changes($post, array(3));
-aa_assert($error === '' && $changes['global']['ram'] === 75 && $changes['limits']['3:0'] === array('cpu' => null, 'ram' => null, 'disk' => 90), 'global and agent allowances are read');
-aa_assert($changes['requirements'][0]['ram_base_mb'] === 3000.0, 'the fallback requirement is read');
-$post['global_ram_inherit'] = '1';
-$post['global_ram'] = '';
-list($changes, $error) = allocation_global_changes($post, array(3));
-aa_assert($error !== '', 'a global allowance cannot be Inherit');
-list($changes, $error) = allocation_global_changes(array_merge($post, array('global_ram' => '75', 'fallback_ram_base_mb' => '')), array(3));
-aa_assert($changes['requirements'][0] === null, 'a blank fallback form removes the saved fallback row (reset)');
-
-/* ---------- 4: dashboard counts and filters ---------- */
-$pair = function ($id, $name, $agent, $loc, $decision, $os = '', $mode = 'default') {
-    return array('home_cfg_id' => $id, 'game_name' => $name, 'agent_id' => $agent, 'agent_name' => 'a' . $agent, 'location' => $loc,
-        'os_reason' => $os, 'mode' => $mode, 'decision' => $decision);
-};
-$pairs = array(
-    $pair(1, 'DayZ', 3, 'Kansas City', $before, '', 'manual'),
-    $pair(1, 'DayZ', 4, 'Dallas', $after, '', 'manual'),
-    $pair(2, 'Rust', 3, 'Kansas City', $before),
-    $pair(3, 'ACC', 4, 'Dallas', $before, 'No Windows server at this location'),
-);
-$summary = allocation_summary($pairs);
-aa_assert($summary['available'] === 1 && $summary['restricted'] === 2 && $summary['pending_review'] === 2, 'dashboard counts open and restricted games; an OS mismatch is not a resource restriction');
-aa_assert($summary['manual_games'] === 1 && $summary['default_games'] === 1, 'dashboard counts games by requirement mode');
-$filter = array('game' => '', 'agent' => 0, 'location' => '', 'resource' => '', 'status' => 'pending');
-aa_assert(count(allocation_filter_pairs($pairs, $filter)) === 2, 'the restrictions list shows only restricted pairs');
-aa_assert(count(allocation_filter_pairs($pairs, array_merge($filter, array('status' => 'available')))) === 1, 'the available filter works');
-aa_assert(count(allocation_filter_pairs($pairs, array_merge($filter, array('game' => 'rust')))) === 1, 'the game filter works');
-aa_assert(count(allocation_filter_pairs($pairs, array_merge($filter, array('resource' => 'ram')))) === 2, 'the resource filter keeps RAM restrictions');
-aa_assert(count(allocation_filter_pairs($pairs, array_merge($filter, array('resource' => 'disk')))) === 0, 'the resource filter drops other resources');
-
-/* ---------- times and drawing ---------- */
-aa_assert(allocation_central_time(1800000000) === '2027-01-15 02:00 CST', 'times are shown in US Central');
+/* ---------- drawing ---------- */
+$server = array('agent_id' => 3, 'name' => 'game3', 'location' => 'Dallas', 'ticked' => true, 'reason' => 'not enough RAM left', 'cpu_seen' => 41.2);
 ob_start();
-alloc_render_calculation($before);
-alloc_slider('ram', null, true, 70, 'global default');
+alloc_render_review_row(array('home_cfg_id' => 7, 'game_name' => 'DayZ', 'ram_gb' => 6.51, 'disk_gb' => 20.0, 'seen_ram' => '2.1 GB', 'servers' => array($server)));
 $html = ob_get_clean();
-aa_assert(strpos($html, 'RAM allowance') === false && strpos($html, 'not enough RAM left') !== false, 'the calculation table names the resource that fails');
-aa_assert(strpos($html, 'Inherit (70% from global default)') !== false && strpos($html, 'disabled') !== false, 'an Inherit slider says where its value comes from');
+aa_assert(strpos($html, 'name="ram[7]"') !== false && strpos($html, 'value="6.51"') !== false && strpos($html, 'seen: 2.1 GB') !== false, 'the RAM box is filled in and shows what was seen');
+aa_assert(strpos($html, 'name="servers[7][]"') !== false && strpos($html, ' checked') !== false && strpos($html, 'Unavailable: not enough RAM left') !== false, 'a ticked server that does not fit says Unavailable');
+aa_assert(strpos($html, 'CPU seen: 41%') !== false && strpos($html, 'name="accept_one" value="7"') !== false, 'the CPU is a note and the check mark accepts this row');
+aa_assert(strpos($html, 'cpu') === false || strpos(strtolower($html), 'name="cpu') === false, 'there is no CPU box');
+ob_start();
+alloc_render_server_box(7, array_merge($server, array('ticked' => false, 'reason' => '', 'cpu_seen' => null)));
+$html = ob_get_clean();
+aa_assert(strpos($html, 'Unavailable') === false && strpos($html, 'CPU seen') === false && strpos($html, ' checked') === false, 'an unticked server shows no result and no CPU note');
 
 echo "All allocation admin tests passed\n";

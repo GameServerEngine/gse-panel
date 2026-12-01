@@ -1,5 +1,4 @@
 <?php
-require_once __DIR__ . '/placement_capacity.php';
 require_once __DIR__ . '/storefront_locations.php';
 require_once __DIR__ . '/placement_estimate.php';
 require_once __DIR__ . '/catalog_os.php';
@@ -82,8 +81,8 @@ function placement_decision(mysqli $db, string $prefix, int $id, int $slots, int
                 $held[$k] = ($held[$k] ?? 0) + $d[$k];
             }
         }
-        // The approved-profile check uses the same scoped allowances as the estimate path.
-        $limits = placement_load_limits($db, $prefix, $sid, (int)$o['home_cfg_id']);
+        // The approved-profile check uses the same RAM and disk allowances as the estimate path.
+        $limits = placement_load_limits($db, $prefix, $sid);
         $result = resource_decision($h, json_decode($cal['calibration_json'], true) ?: [],
             json_decode($prof['profile_json'] ?? '', true) ?: [], $held, $limits, $slots, time());
         if ($result['reason'] !== '') return placement_refused('approved_profile_refused', $result['reason']);
