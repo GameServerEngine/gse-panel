@@ -19,3 +19,5 @@ Resource allocation (spec docs/plans/RESOURCE_ALLOCATION_SPEC.md), phases 1-2 do
 Storefront s4 (cinematic homepage), 2026-12-01 (Claude): homepage layout, section manager, `js/homepage_motion.js`, network-first `sw.js`, nine `shot_*` slots and two test files built and passing. Pending: the Playwright browser check on the demo copy after commit. Details: WORKLOG and features/storefront-website.md.
 
 Codex selected feature: game catalog and configuration synchronization in the isolated worktree, rebased on `4528c7e5`. No merge into working, release, testing push or deployment is authorized/performed. Details: [audit results](audits/game-catalog-2026-11-30.md).
+
+Commercial Intelligence phase 1 (inventory), 2026-12-01 (Claude, branch working): docs/plans/COMMERCIAL_INTELLIGENCE_PROGRESS.md and two audit scripts in tools/. No behaviour change. Next: phase 2.

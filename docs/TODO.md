@@ -1,6 +1,7 @@
 # Work Tracking
 
 | Type | Item | Status | Owner | GitLab |
+| done | Commercial Intelligence phase 1 (2026-12-01): inventory only, no behaviour change. docs/plans/COMMERCIAL_INTELLIGENCE_PROGRESS.md maps resource data, telemetry, pricing and plan; tools/audit_game_identity.php and tools/audit_resource_coverage.php report wrong game matches (citadelfwf, harsh, ets2, mcvietnam and more). Next: phase 2 (exact-key profile dataset), migration 0026 | done | Claude | |
 | --- | --- | --- | --- | --- |
 | todo | Docker game containers: phased plan in docs/plans/DOCKER_CONTAINERS_TODO.md (Phase 0 security first; Hyper-V not needed) | open | owner | |
 | need | Release 2.14.0 is on `testing` (tag testing-2.14.0). Test it on a rebuilt dev panel, then decide on the `stable` release (`v2.14.0`); this needs approval. The live panel is still on 2.13.x. | open | Claude | |
