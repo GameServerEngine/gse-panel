@@ -452,6 +452,30 @@ CREATE TABLE `DB_PREFIXbilling_website_revisions` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `DB_PREFIXbilling_website_media` (
+  `media_id` int NOT NULL AUTO_INCREMENT,
+  `stored_name` varchar(48) NOT NULL,
+  `display_name` varchar(120) NOT NULL DEFAULT '',
+  `original_name` varchar(200) NOT NULL DEFAULT '',
+  `category` varchar(20) NOT NULL DEFAULT 'other',
+  `mime` varchar(30) NOT NULL DEFAULT '',
+  `width` int NOT NULL DEFAULT '0',
+  `height` int NOT NULL DEFAULT '0',
+  `size_bytes` int NOT NULL DEFAULT '0',
+  `alt_text` varchar(200) NOT NULL DEFAULT '',
+  `caption` varchar(300) NOT NULL DEFAULT '',
+  `license_info` varchar(300) NOT NULL DEFAULT '',
+  `focal_x` int NOT NULL DEFAULT '50',
+  `focal_y` int NOT NULL DEFAULT '50',
+  `uploaded_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `uploaded_by` int NOT NULL DEFAULT '0',
+  PRIMARY KEY (`media_id`),
+  UNIQUE KEY `stored_name` (`stored_name`),
+  KEY `category` (`category`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE `DB_PREFIXbilling_orders` (
   `order_id` int NOT NULL AUTO_INCREMENT,
   `user_id` int NOT NULL,

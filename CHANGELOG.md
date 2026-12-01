@@ -3,6 +3,7 @@
 Each fixed issue gets an entry under the version that shipped it: a one-line title, then the cause and the fix in plain language, written so a customer can follow it.
 
 ## Unreleased
+- **Storefront images could only be changed by editing files:** there was no way to upload or reuse images. Billing > Website now has an Images & Media tab: uploads are checked, decoded and re-saved in three sizes under uploads/website/ (kept across updates and included in update backups), shown in a searchable gallery with alt text, caption, licence and focal point, and picked per slot; images used by the draft, the published site or a saved revision cannot be deleted. Every slot has a neutral placeholder until you upload artwork.
 - **Storefront text and brand could only be changed in PHP config files:** the storefront had no admin page for its name, contact details or colours. Billing > Website now has a General & Branding page (company and contact fields, three approved themes with colour pickers, a preview), saves a draft, and publishes it with revisions (new billing_website tables, migration 20); the storefront reads placeholders such as {support_email} from a fixed list and warns about unknown ones. Plan in docs/plans/STOREFRONT_WEBSITE.md.
 
 ## 2.38.0 (2026-11-30)

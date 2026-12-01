@@ -5,6 +5,7 @@ require_once(__DIR__ . '/includes/admin_auth.php');
 require_once(__DIR__ . '/includes/config_loader.php');
 require_once(__DIR__ . '/includes/website_settings.php');
 require_once(__DIR__ . '/includes/website_placeholders.php');
+require_once(__DIR__ . '/includes/website_media_admin.php');
 
 if (session_status() === PHP_SESSION_NONE) session_start();
 if (empty($_SESSION['admin_csrf'])) {
@@ -15,7 +16,7 @@ if (!function_exists('h')) {
     function h($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
 }
 
-// Second row of subsections (handoff section 4). Only General & Branding has a page so far.
+// Second row of subsections (handoff section 4). General & Branding and Images & Media have pages so far.
 $subsections = array(
     'general' => 'General & Branding',
     'homepage' => 'Homepage',
@@ -69,8 +70,13 @@ function billing_website_admin_post(mysqli $db, string $prefix, array $post, int
         $input['theme']['colors'] = array();
     }
     // The General form does not send page content. Keep the draft's content instead of erasing it.
+    $draft = billing_website_load($db, $prefix, 'draft');
     if (!isset($input['content'])) {
-        $input['content'] = billing_website_load($db, $prefix, 'draft')['content'];
+        $input['content'] = $draft['content'];
+    }
+    // Nor does it send the image slots.
+    if (!isset($input['images'])) {
+        $input['images'] = $draft['images'];
     }
     $clean = billing_website_clean($input);
     if ($clean['errors'] !== array()) {
@@ -130,7 +136,11 @@ if (!$db) {
         if (!billing_website_csrf_ok($csrf, (string)($_POST['csrf'] ?? ''))) {
             $errors[] = 'Invalid CSRF token.';
         } else {
-            $result = billing_website_admin_post($db, $prefix, $_POST, (int)$_SESSION['user_id']);
+            $userId = (int)$_SESSION['user_id'];
+            $result = $subsection === 'media'
+                ? billing_media_admin_post($db, $prefix, $_POST, $_FILES, $userId)
+                : billing_website_admin_post($db, $prefix, $_POST, $userId);
+            $result += array('settings' => billing_website_load($db, $prefix, 'draft'));
             $status = $result['status'];
             $errors = $result['errors'];
             $settings = $result['settings'];
@@ -160,8 +170,8 @@ $colorLabels = array(
 <?php foreach ($subsections as $key => $label): ?>
   <?php if ($key === $subsection): ?>
     <a class="billing-admin-tab is-active" aria-current="page" href="home.php?m=billing&amp;p=billing&amp;s=website&amp;w=<?php echo h($key); ?>"><?php echo h($label); ?></a>
-  <?php elseif ($key === 'general'): ?>
-    <a class="billing-admin-tab" href="home.php?m=billing&amp;p=billing&amp;s=website&amp;w=general"><?php echo h($label); ?></a>
+  <?php elseif ($key === 'general' || $key === 'media'): ?>
+    <a class="billing-admin-tab" href="home.php?m=billing&amp;p=billing&amp;s=website&amp;w=<?php echo h($key); ?>"><?php echo h($label); ?></a>
   <?php else: ?>
     <span class="billing-admin-tab muted" title="Built in a later step"><?php echo h($label); ?> (later)</span>
   <?php endif; ?>
@@ -175,7 +185,9 @@ $colorLabels = array(
 <?php if ($hasUnpublished): ?><div class="muted">The draft has changes that are not published yet.</div><?php endif; ?>
 <?php foreach ($warnings as $warning): ?><div class="failure"><?php echo h($warning); ?></div><?php endforeach; ?>
 
-<?php if ($subsection !== 'general'): ?>
+<?php if ($subsection === 'media'): ?>
+  <?php echo $db ? billing_media_admin_page($db, $prefix, $settings, $csrf, trim((string)($_GET['q'] ?? '')), (string)($_GET['cat'] ?? '')) : ''; ?>
+<?php elseif ($subsection !== 'general'): ?>
   <p>This section is built in a later step. Its settings are listed in docs/plans/STOREFRONT_WEBSITE.md.</p>
 <?php else: ?>
 

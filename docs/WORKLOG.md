@@ -1,5 +1,9 @@
 # Engineering work log
 
+## 2026-12-01 — Claude — storefront website phase s3 (media library)
+
+Added includes/website_media.php (checks, re-save in three sizes, library queries, reference check), includes/website_media_admin.php (Images & Media tab, slot picker dialog, drag and drop), website_media.php (public route: only generated names or known slot ids), migration 21 and the billing_website_media table, an `images` map (slot to stored name) in the website settings, and 18 placeholder WebPs in images/website/defaults/. The update backup already copies the whole panel folder, so uploads/website/ is in it; WebsiteMediaTest checks this. Tests: WebsiteMediaTest passes, WebsiteSettingsTest passes. WebsiteMediaMysqlTest (test 29) was not run here (no test database allowed). install/gse_panel.sql was edited by hand for the new table.
+
 ## 2026-12-01 — Claude — storefront website phase s1 (Billing > Website)
 
 Started the storefront website job on `working` (baseline 05542976). Designed the storage in docs/plans/STOREFRONT_WEBSITE.md: two JSON rows per website (draft and published) in billing_website_documents, revisions in billing_website_revisions, media to go under uploads/ (protected by the updater). Added migration step 20 (`db_version` 20) and the two tables to install/gse_panel.sql. The schema build script could not run here (the demo account cannot create a scratch database), so the table blocks were written by hand in dump format and checked on gse_resource_validation_demo.

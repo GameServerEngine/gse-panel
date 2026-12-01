@@ -25,7 +25,7 @@
 // Module general information
 $module_title = "billing";
 $module_version = "3.9";
-$db_version = 20;
+$db_version = 21;
 $module_required = TRUE;
 // Module description
 $module_description = "Billing storefront / provisioning integration.";
@@ -836,6 +836,32 @@ $install_queries[20] = array(
         `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
         `created_by` INT(11) NOT NULL DEFAULT 0,
         PRIMARY KEY (`revision_id`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
+);
+
+// db_version 21 - Billing > Website media library. One row per uploaded image. stored_name is the random file name in
+// uploads/website/; original_name is for display only. Idempotent.
+$install_queries[21] = array(
+    "CREATE TABLE IF NOT EXISTS `".DB_PREFIX."billing_website_media` (
+        `media_id` INT(11) NOT NULL AUTO_INCREMENT,
+        `stored_name` VARCHAR(48) NOT NULL,
+        `display_name` VARCHAR(120) NOT NULL DEFAULT '',
+        `original_name` VARCHAR(200) NOT NULL DEFAULT '',
+        `category` VARCHAR(20) NOT NULL DEFAULT 'other',
+        `mime` VARCHAR(30) NOT NULL DEFAULT '',
+        `width` INT(11) NOT NULL DEFAULT 0,
+        `height` INT(11) NOT NULL DEFAULT 0,
+        `size_bytes` INT(11) NOT NULL DEFAULT 0,
+        `alt_text` VARCHAR(200) NOT NULL DEFAULT '',
+        `caption` VARCHAR(300) NOT NULL DEFAULT '',
+        `license_info` VARCHAR(300) NOT NULL DEFAULT '',
+        `focal_x` INT(11) NOT NULL DEFAULT 50,
+        `focal_y` INT(11) NOT NULL DEFAULT 50,
+        `uploaded_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        `uploaded_by` INT(11) NOT NULL DEFAULT 0,
+        PRIMARY KEY (`media_id`),
+        UNIQUE KEY `stored_name` (`stored_name`),
+        KEY `category` (`category`)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
 );
 

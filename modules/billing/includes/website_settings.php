@@ -81,6 +81,7 @@ if (!function_exists('billing_website_defaults')) {
             'schema' => billing_website_schema_version(),
             'general' => $general,
             'theme' => array('preset' => 'cinematic_dark', 'colors' => $presets['cinematic_dark']['colors']),
+            'images' => array(),
             'content' => array(),
         );
     }
@@ -157,8 +158,25 @@ if (!function_exists('billing_website_clean')) {
         }
         $theme = is_array($input['theme'] ?? null) ? $input['theme'] : array();
         $errors = array_merge($errors, billing_website_clean_theme($theme, $settings));
+        $settings['images'] = billing_website_clean_images($input['images'] ?? array());
         $settings['content'] = is_array($input['content'] ?? null) ? billing_website_clean_content($input['content']) : array();
         return array('settings' => $settings, 'errors' => $errors);
+    }
+}
+
+if (!function_exists('billing_website_clean_images')) {
+    /** Keep only known slot ids with a stored file name this module could have made. An empty value means the default. */
+    function billing_website_clean_images($images): array
+    {
+        require_once(__DIR__ . '/website_media.php');
+        $clean = array();
+        foreach (billing_media_slots() as $slot => $slotInfo) {
+            $name = is_array($images) ? (string)($images[$slot] ?? '') : '';
+            if ($name !== '' && billing_media_stored_name_ok($name) && preg_match('/_[mt]\./', $name) !== 1) {
+                $clean[$slot] = $name;
+            }
+        }
+        return $clean;
     }
 }
 

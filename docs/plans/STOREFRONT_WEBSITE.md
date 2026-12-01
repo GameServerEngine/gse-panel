@@ -80,8 +80,8 @@ draft (phase s2, acceptance test 24).
 - Files live in `uploads/website/` under the panel root. `uploads/` is protected by the updater, so provider images survive
   panel and module updates (tests 30, 58).
 - File names are random hex plus an extension chosen by the server. Original names are only stored for display.
-- Accepted types: PNG, JPEG, WebP, GIF by magic bytes and `getimagesize()`. Size limit and pixel limit enforced. SVG rejected.
-- Public route: `modules/billing/website_media.php?f=<name>`. It only serves names matching `^[a-f0-9]{32}\.(png|jpe?g|webp|gif)$`
+- Accepted types: PNG, JPEG, WebP (AVIF when GD supports it), checked by `getimagesize()` and content MIME, then decoded and re-saved with GD. GIF is not accepted. Size limit and pixel limit enforced. SVG rejected.
+- Public route: `modules/billing/website_media.php?f=<name>`. It only serves names matching `^[a-f0-9]{32}(_m|_t)?\.(png|jpg|webp|avif)$` (or `?d=<slot id>` for a bundled placeholder)
   from `uploads/website/`. It sends `X-Content-Type-Options: nosniff` and never lists the folder.
 - Referenced files cannot be deleted from the media library (test 29).
 - Default artwork ships in `modules/billing/images/website/defaults/` as neutral labelled placeholders (see
@@ -139,7 +139,7 @@ fills the colour fields in the draft. Light presets need header text rules, hand
 - [ ] **s2 Website administration:** finish the 11-tab shell; Homepage text and headline (7, 10); section order,
   enable/disable, add templates (11, 12, 13); featured games config (14); navigation (15); company and legal pages (16, 17);
   SEO (18); per-field and per-section reset (24); Insert Placeholder control.
-- [ ] **s3 Media management:** upload, selection, thumbnails, default artwork package, update protection
+- [x] **s3 Media management:** upload, selection, thumbnails, default artwork package, update protection
   (5, 8, 9, 25-30, 58, 62, 65).
 - [ ] **s4 Cinematic homepage:** redesigned default homepage, alternating images, scroll zoom and parallax, reduced
   motion, JS-off readability, mobile (2, 38-44). Theme button and text variables mapped here.
