@@ -146,8 +146,12 @@ fills the colour fields in the draft. Light presets need header text rules, hand
   showcase; `js/homepage_motion.js`; reduced motion, JS-off and mobile; `sw.js` network-first (2, 17, 28-31, 34, 38-44).
   Tests: `HomepageSettingsTest.php`, `HomepageRenderTest.php`. Open: browser check (Playwright), drag and drop (not built;
   Move Up/Down is in place), mapping the theme button and text colours to CSS (still to do), live draft preview (s6).
-- [ ] **s5 Product integration:** featured games from the real catalog and prices, live locations, customer features
-  that match real services, AI marketing respects availability (45-55).
+- [x] **s5 Product integration:** featured games from the real catalog and prices, live locations, customer features
+  that match real services, AI marketing respects availability (45-55). Built: Featured Games (`website_product.php`,
+  `website_product_admin.php`), Customer Features card library with capability checks, Navigation & Footer (safe links only),
+  Company & Contact and Legal Pages (`website_pages.php`, escaped Markdown, review notice, no second agreement system), home
+  page locations from Billing Locations, serverlist search and filter, larger order art. Tests: `StorefrontProductTest.php`
+  (45-55, static and pure). Open: featured banner image, per-game feature inclusion on the order page, browser check.
 - [ ] **s6 Publishing and portability:** preview of drafts (32, 64), publish with transaction (31, 33, 34), revision restore
   (35), export without secrets (36, 66), import on another install (37), update checks (56, 57, 59, 60).
 - [ ] **Phase 7 validation and phase 8 docs:** fresh and existing installs, mobile and reduced motion. Documentation.

@@ -25,6 +25,7 @@ if (!function_exists('billing_homepage_types')) {
             'cta' => 'Call to action',
             'games' => 'Featured games',
             'locations' => 'Locations',
+            'features' => 'Customer features',
         );
     }
 }
@@ -39,6 +40,7 @@ if (!function_exists('billing_homepage_templates')) {
             'cards' => array('Feature Cards', 'cards'),
             'screenshot' => array('Product Screenshot', 'showcase'),
             'cta' => array('Call to Action', 'cta'),
+            'customer_features' => array('Customer Features', 'features'),
         );
     }
 }

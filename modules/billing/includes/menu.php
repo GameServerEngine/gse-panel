@@ -9,6 +9,7 @@
 
 require_once __DIR__ . '/brand.php';
 require_once __DIR__ . '/session_bridge.php';
+require_once __DIR__ . '/website_product.php';
 require_once dirname(__DIR__) . '/billing_bootstrap.php';
 
 if (!function_exists('billing_nav_escape')) {
@@ -22,7 +23,9 @@ if (!function_exists('billing_nav_link')) {
   function billing_nav_link(string $target, string $label): string {
     $current = basename((string)($_SERVER['SCRIPT_NAME'] ?? ''));
     $class = 'gsw-nav-link' . ($current === $target ? ' is-active' : '');
-    return '<a href="' . billing_nav_escape(billing_url($target)) . '" class="' . $class . '">' . $label . '</a>';
+    // Links to another site (http, https, mailto) are used as they are; page names go through billing_url().
+    $href = preg_match('#^(https?:|mailto:)#i', $target) ? $target : billing_url($target);
+    return '<a href="' . billing_nav_escape($href) . '" class="' . $class . '">' . $label . '</a>';
   }
 }
 
@@ -63,16 +66,10 @@ $returnTo = (string)($_SERVER['REQUEST_URI'] ?? '/');
       <span class="gsw-nav-toggle-bars" aria-hidden="true"></span>
     </button>
     <nav class="gsw-header-nav" id="gsw-primary-nav" aria-label="Primary navigation">
-      <?php echo billing_nav_link('index.php', 'Home'); ?>
-      <?php echo billing_nav_link('serverlist.php', 'Game Servers'); ?>
-      <?php echo billing_nav_link('development.php', 'Development'); ?>
-      <?php echo billing_nav_link('docs.php', 'Documentation'); ?>
-      <div class="gsw-nav-group">
-        <?php echo billing_nav_link('support.php', 'Support'); ?>
-        <div class="gsw-nav-sub">
-          <?php echo billing_nav_link('contact.php', 'Contact'); ?>
-        </div>
-      </div>
+      <?php /* Primary links come from Billing > Website > Navigation & Footer. Account and login stay below. */ ?>
+      <?php foreach (billing_nav_items(billing_website_published()['navigation']) as $navItem): ?>
+        <?php echo billing_nav_link($navItem['target'], billing_nav_escape($navItem['label'])); ?>
+      <?php endforeach; ?>
       <?php if ($is_logged_in):
         // The Account label is only a parent: each page below is one click from the menu.
         $account_pages = array('my_account.php', 'my_servers.php', 'invoices.php', 'cart.php');

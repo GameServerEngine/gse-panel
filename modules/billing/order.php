@@ -15,7 +15,7 @@ require_once __DIR__ . '/includes/brand.php';
     <style>
         /* Order-only rules. Page, button, form and panel styles come from css/header.css. */
         .order-layout { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
-        .order-media { flex: 0 1 310px; max-width: 100%; }
+        .order-media { flex: 0 1 420px; max-width: 100%; }
         .order-media img { width: 100%; height: auto; aspect-ratio: 460 / 215; object-fit: contain; background: #0b0f14; border-radius: var(--radius); display: block; }
         .order-media-title { margin: 10px 0 6px; text-align: center; }
         .order-media-desc { color: var(--muted); max-width: 100%; word-break: break-word; }

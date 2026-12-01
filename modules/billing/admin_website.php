@@ -7,6 +7,9 @@ require_once(__DIR__ . '/includes/website_settings.php');
 require_once(__DIR__ . '/includes/website_placeholders.php');
 require_once(__DIR__ . '/includes/website_media_admin.php');
 require_once(__DIR__ . '/includes/website_homepage_admin.php');
+require_once(__DIR__ . '/includes/website_product_admin.php');
+require_once(__DIR__ . '/includes/catalog_storefront.php');
+require_once(__DIR__ . '/includes/storefront_locations.php');
 
 if (session_status() === PHP_SESSION_NONE) session_start();
 if (empty($_SESSION['admin_csrf'])) {
@@ -31,6 +34,8 @@ $subsections = array(
     'publish' => 'Preview & Publish',
     'transfer' => 'Import & Export',
 );
+// The subsections that have a page built so far. The others are listed as "(later)".
+$builtSubsections = array('general', 'homepage', 'media', 'featured', 'customer', 'navigation', 'company', 'legal');
 $subsection = (string)($_GET['w'] ?? 'general');
 if (!isset($subsections[$subsection])) {
     $subsection = 'general';
@@ -59,8 +64,12 @@ function billing_website_admin_post(mysqli $db, string $prefix, array $post, int
     if ($do === 'publish') {
         $draft = billing_website_load($db, $prefix, 'draft');
         $error = billing_website_publish($db, $prefix, $userId);
+        $status = 'Published. The public website now shows the saved draft.';
+        if (empty($draft['pages']['legal_reviewed'])) {
+            $status .= ' ' . billing_pages_review_notice();
+        }
         return array(
-            'status' => $error === '' ? 'Published. The public website now shows the saved draft.' : '',
+            'status' => $error === '' ? $status : '',
             'errors' => $error === '' ? array() : array($error),
             'settings' => $draft,
         );
@@ -76,6 +85,15 @@ function billing_website_admin_post(mysqli $db, string $prefix, array $post, int
     if (billing_homepage_admin_is_action($do)) {
         $input = $draft;
         $input['homepage'] = billing_homepage_admin_input($do, $post, $draft['homepage']);
+    }
+    // The product forms change one section each; every other section is kept from the draft.
+    if (billing_product_admin_is_action($do)) {
+        $input = billing_product_admin_input($do, $post, $draft);
+    }
+    foreach (billing_product_section_keys() as $key) {
+        if (!isset($input[$key])) {
+            $input[$key] = $draft[$key];
+        }
     }
     if (!isset($input['content'])) {
         $input['content'] = $draft['content'];
@@ -162,6 +180,15 @@ $published = $db ? billing_website_load($db, $prefix, 'published') : billing_web
 $hasUnpublished = json_encode($published) !== json_encode($settings);
 $warnings = billing_website_admin_warnings($settings['general'], $generalLabels);
 $presets = billing_website_theme_presets();
+// Rows for the product forms. Both come from the live catalog and Billing Locations, never from the settings.
+$catalogRows = array();
+$cities = array();
+if ($db && $subsection === 'featured') {
+    $catalogRows = catalog_load_enabled_games($db, $prefix);
+}
+if ($db && $subsection === 'company') {
+    $cities = storefront_load_enabled_cities($db, $prefix);
+}
 $colorLabels = array(
     'primary' => 'Primary brand colour',
     'secondary' => 'Secondary brand colour',
@@ -182,6 +209,8 @@ $colorLabels = array(
     <a class="billing-admin-tab is-active" aria-current="page" href="home.php?m=billing&amp;p=billing&amp;s=website&amp;w=<?php echo h($key); ?>"><?php echo h($label); ?></a>
   <?php elseif ($key === 'general' || $key === 'media' || $key === 'homepage'): ?>
     <a class="billing-admin-tab" href="home.php?m=billing&amp;p=billing&amp;s=website&amp;w=<?php echo h($key); ?>"><?php echo h($label); ?></a>
+  <?php elseif (in_array($key, $builtSubsections, true)): ?>
+    <a class="billing-admin-tab" href="home.php?m=billing&amp;p=billing&amp;s=website&amp;w=<?php echo h($key); ?>"><?php echo h($label); ?></a>
   <?php else: ?>
     <span class="billing-admin-tab muted" title="Built in a later step"><?php echo h($label); ?> (later)</span>
   <?php endif; ?>
@@ -200,6 +229,16 @@ $colorLabels = array(
 <?php elseif ($subsection === 'homepage'): ?>
   <?php echo billing_homepage_admin_page($settings['homepage'], $csrf); ?>
   <?php echo billing_homepage_admin_small_form($csrf, 'publish', array(), 'Publish draft'); ?>
+<?php elseif ($subsection === 'featured'): ?>
+  <?php echo billing_product_admin_featured_page($settings['featured'], $catalogRows, $csrf); ?>
+<?php elseif ($subsection === 'customer'): ?>
+  <?php echo billing_product_admin_features_page($settings['features'], $csrf); ?>
+<?php elseif ($subsection === 'navigation'): ?>
+  <?php echo billing_product_admin_navigation_page($settings['navigation'], $csrf); ?>
+<?php elseif ($subsection === 'company'): ?>
+  <?php echo billing_product_admin_company_page($settings['pages'], $settings['locations'], $cities, $csrf); ?>
+<?php elseif ($subsection === 'legal'): ?>
+  <?php echo billing_product_admin_legal_page($settings['pages'], $csrf); ?>
 <?php elseif ($subsection !== 'general'): ?>
   <p>This section is built in a later step. Its settings are listed in docs/plans/STOREFRONT_WEBSITE.md.</p>
 <?php else: ?>

@@ -12,6 +12,7 @@
  */
 
 require_once __DIR__ . '/website_homepage.php';
+require_once __DIR__ . '/website_product.php';
 
 if (!function_exists('billing_website_schema_version')) {
     function billing_website_schema_version(): int
@@ -80,14 +81,14 @@ if (!function_exists('billing_website_defaults')) {
             $general[$key] = '';
         }
         $presets = billing_website_theme_presets();
-        return array(
+        return array_merge(array(
             'schema' => billing_website_schema_version(),
             'general' => $general,
             'theme' => array('preset' => 'cinematic_dark', 'colors' => $presets['cinematic_dark']['colors']),
             'images' => array(),
             'homepage' => billing_homepage_defaults(),
             'content' => array(),
-        );
+        ), billing_product_clean_all(array()));
     }
 }
 
@@ -167,6 +168,8 @@ if (!function_exists('billing_website_clean')) {
         $settings['homepage'] = $homepage['homepage'];
         $errors = array_merge($errors, $homepage['errors']);
         $settings['content'] = is_array($input['content'] ?? null) ? billing_website_clean_content($input['content']) : array();
+        // Product sections (featured games, features, navigation, pages, locations) are in website_product.php.
+        $settings = array_merge($settings, billing_product_clean_all($input));
         return array('settings' => $settings, 'errors' => $errors);
     }
 }

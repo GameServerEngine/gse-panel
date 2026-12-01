@@ -44,8 +44,13 @@ The 66 acceptance tests in handoff section 37. Phase mapping is in `docs/plans/S
 - Tests (no database): `HomepageSettingsTest.php` (validation, defaults, list actions) and `HomepageRenderTest.php` (tests 38-44 as static checks of the HTML, CSS and JS). Both pass.
 - Browser check (Playwright, demo copy): 11 of 11 pass (desktop, mobile, reduced motion, no-JS). Not done in s4: admin form clicked through in a browser, drag and drop, live draft preview (s6), theme button and text colour mapping.
 
+- 2026-12-01 — Claude — phase s5 (product integration, handoff sections 15, 16, 18-20, 27, 33). Settings keys `featured`, `features`, `navigation`, `pages`, `locations` in the existing website JSON (no schema change, no migration). Featured games read the enabled catalog at display time (prices, slots and order link from the catalog; a featured game missing from the catalog or with no orderable variant is hidden or shown as Unavailable with no link). Customer features are a card library; a card with a platform capability (AI Assist, `billing_product_capabilities()` reads site configuration, default on when the assistant module is installed) is hidden when off. Navigation keeps Account and login in menu.php; built-in links can be renamed, reordered and switched off; custom links accept only site paths, http, https and mailto. Company, About, Support, Terms and Privacy text replaces the built-in page when written; Refund and Acceptable Use are served by `policy.php` and linked only once written. Homepage `games` and `locations` no longer read hardcoded lists; locations come from `storefront_load_enabled_cities()`. Serverlist: search and availability filter (`js/catalog_filter.js`); order page art column widened. Checkout, cart, payment and pricing code not changed.
+- Decision: no checkout agreement mechanism exists in `modules/billing`, so none was reused or created. "Review before taking payments" is an admin confirmation (Legal Pages) and a publish message.
+- Tests: `StorefrontProductTest.php` (tests 45-55 and extra round-trip and safe-link checks) passes. Existing `HomepageRenderTest`, `HomepageSettingsTest`, `WebsiteSettingsTest`, `WebsitePlaceholdersTest`, `WebsiteMediaTest`, `StorefrontLocationTest`, `PageHeaderTest` and `session_before_output_test` pass.
+- Not done: browser check of serverlist, homepage and admin forms on the demo copy (not run); featured-game banner image; per-game feature inclusion on order.php; footer support links; Services and Server Status in navigation.
+
 ## Uncommitted or pending
-- Commit on `working` at the end of s4 (see Git below).
+- Commit on `working` at the end of s5 (see Git below).
 
 ## Git
 Commit `working` only; not pushed; no deployment.

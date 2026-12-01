@@ -8,6 +8,11 @@
 
 require_once __DIR__ . '/website_homepage.php';
 require_once __DIR__ . '/website_placeholders.php';
+require_once __DIR__ . '/website_product.php';
+require_once __DIR__ . '/website_pages.php';
+require_once __DIR__ . '/catalog_storefront.php';
+require_once __DIR__ . '/storefront_locations.php';
+require_once __DIR__ . '/configuration_quote.php';
 require_once __DIR__ . '/content.php';
 
 if (!function_exists('billing_homepage_e')) {
@@ -273,29 +278,105 @@ if (!function_exists('billing_homepage_cta_html')) {
 
 if (!function_exists('billing_homepage_games_html')) {
     /** The featured games row. It uses the games list from the content layers. */
-    function billing_homepage_games_html(): string
+    function billing_homepage_games_html(array $settings): string
     {
-        $games = billing_text_list('home.games');
-        if (!$games) {
+        $cards = billing_homepage_featured_cards($settings);
+        if ($cards === array()) {
             return '';
         }
-        $html = '<section id="sec-games" class="gsw-supported-games-banner" aria-label="Supported game servers">' . "\n";
+        $html = '<section id="sec-games" class="gsw-supported-games-banner" aria-label="Featured game servers">' . "\n";
         $html .= '  <div class="gsw-supported-games-inner">' . "\n";
-        foreach ($games as $game) {
-            $html .= '    <a class="gsw-supported-game-card" href="' . billing_homepage_e(billing_url('serverlist.php')) . '">'
-                . '<img src="' . billing_homepage_e(billing_image_url(basename((string)($game['image'] ?? '')))) . '" width="460" height="215" alt="'
-                . billing_homepage_e($game['name'] ?? '') . '" loading="lazy" decoding="async"></a>' . "\n";
+        foreach ($cards as $card) {
+            $html .= billing_homepage_featured_card_html($card);
+        }
+        return $html . "  </div>\n</section>\n";
+    }
+}
+
+if (!function_exists('billing_homepage_featured_cards')) {
+    /**
+     * The featured games for the homepage, read from the live catalog every time. Prices, slots and the
+     * order link come from the catalog. Empty when there is no database or the catalog cannot be read.
+     */
+    function billing_homepage_featured_cards(array $settings): array
+    {
+        $db = billing_website_connection();
+        if (!$db instanceof mysqli) {
+            return array();
+        }
+        $prefix = (string)($GLOBALS['table_prefix'] ?? '');
+        try {
+            $rows = catalog_load_enabled_games($db, $prefix);
+        } catch (Throwable $e) {
+            return array();
+        }
+        return billing_featured_cards($rows, $settings['featured'], function (array $row) use ($db, $prefix) {
+            return storefront_available_variant($db, $prefix, $row['variant_ids'] ?? array());
+        });
+    }
+}
+
+if (!function_exists('billing_homepage_featured_card_html')) {
+    /** One featured game. An unavailable game shows its name and "Unavailable", with no order link. */
+    function billing_homepage_featured_card_html(array $card): string
+    {
+        $html = '    <article class="gsw-supported-game-card">';
+        if ($card['image'] !== '') {
+            $html .= '<img src="' . billing_homepage_e(game_image_url($card['image'])) . '" width="460" height="215" alt="" loading="lazy" decoding="async">';
+        }
+        $html .= '<h3>' . billing_homepage_e($card['name']) . '</h3>';
+        if ($card['label'] !== '') {
+            $html .= '<p class="gsw-chip-price">' . billing_homepage_e($card['label']) . '</p>';
+        }
+        if ($card['description'] !== '') {
+            $html .= '<p>' . billing_homepage_e($card['description']) . '</p>';
+        }
+        if ($card['price'] !== '' || $card['slots'] !== '') {
+            $html .= '<p class="gsw-catalog-meta"><span>' . billing_homepage_e($card['slots']) . '</span> <span>' . billing_homepage_e($card['price']) . '</span></p>';
+        }
+        if ($card['available']) {
+            $html .= '<a class="gsw-btn" href="' . billing_homepage_e(billing_url('order.php?home_cfg_id=' . urlencode((string)$card['order_id']))) . '">Configure Server</a>';
+        } else {
+            $html .= '<span class="muted">Unavailable</span>';
+        }
+        return $html . "</article>\n";
+    }
+}
+
+if (!function_exists('billing_homepage_features_html')) {
+    /** The customer feature cards. Only enabled cards whose platform capability is on are shown. */
+    function billing_homepage_features_html(array $settings): string
+    {
+        $cards = billing_features_visible($settings['features'], billing_product_capabilities());
+        if ($cards === array()) {
+            return '';
+        }
+        $html = '<section id="sec-features" class="gsw-section" aria-labelledby="features-title">' . "\n";
+        $html .= '  <h2 class="gsw-section-title" id="features-title">Everything you need to run your community.</h2>' . "\n";
+        $html .= '  <div class="gsw-feature-grid">' . "\n";
+        foreach ($cards as $card) {
+            $html .= '    <article class="gsw-feature-card">';
+            $html .= '<span class="gsw-feature-icon gsw-icon-' . billing_homepage_e($card['icon']) . '" aria-hidden="true"></span>';
+            $html .= '<h3>' . billing_homepage_e($card['title']) . '</h3>';
+            $html .= '<p>' . billing_homepage_e($card['text']) . '</p>';
+            if ($card['doc_url'] !== '') {
+                $html .= '<a href="' . billing_homepage_e(billing_pages_href($card['doc_url'])) . '">Documentation</a>';
+            }
+            $html .= "</article>\n";
         }
         return $html . "  </div>\n</section>\n";
     }
 }
 
 if (!function_exists('billing_homepage_locations_html')) {
-    /** The hosting locations list from the content layers. */
-    function billing_homepage_locations_html(): string
+    /**
+     * The hosting locations, read from Billing Locations (enabled cities only). The marketing text
+     * for each one is optional and comes from the website settings. Nothing is hardcoded here.
+     */
+    function billing_homepage_locations_html(array $settings): string
     {
-        $locations = billing_text_list('home.locations.list');
-        if (!$locations) {
+        $cities = billing_homepage_city_rows();
+        if ($cities === array()) {
             return '';
         }
         $html = '<section id="sec-locations" class="gsw-section" aria-labelledby="locations-title">' . "\n";
@@ -303,10 +384,35 @@ if (!function_exists('billing_homepage_locations_html')) {
         $html .= '  <h2 class="gsw-section-title" id="locations-title">' . billing_text_e('home.locations.title') . '</h2>' . "\n";
         $html .= '  <p class="gsw-section-copy">' . billing_text_e('home.locations.copy') . '</p>' . "\n";
         $html .= '  <ul class="gsw-location-list" aria-label="Hosting locations">' . "\n";
-        foreach ($locations as $location) {
-            $html .= '    <li>' . billing_homepage_e($location) . '</li>' . "\n";
+        foreach ($cities as $city) {
+            $id = (string)(int)$city['location_id'];
+            $text = (string)($settings['locations'][$id] ?? '');
+            $html .= '    <li><strong>' . billing_homepage_e($city['name']) . '</strong>';
+            if (!empty($city['region_name'])) {
+                $html .= ' <span class="muted">' . billing_homepage_e($city['region_name']) . '</span>';
+            }
+            if ($text !== '') {
+                $html .= '<br>' . billing_homepage_e($text);
+            }
+            $html .= "</li>\n";
         }
         return $html . "  </ul>\n</section>\n";
+    }
+}
+
+if (!function_exists('billing_homepage_city_rows')) {
+    /** The enabled Billing Locations (cities with an enabled region). Empty when there is no database. */
+    function billing_homepage_city_rows(): array
+    {
+        $db = billing_website_connection();
+        if (!$db instanceof mysqli) {
+            return array();
+        }
+        try {
+            return storefront_load_enabled_cities($db, (string)($GLOBALS['table_prefix'] ?? ''));
+        } catch (Throwable $e) {
+            return array();
+        }
     }
 }
 
@@ -330,9 +436,11 @@ if (!function_exists('billing_homepage_section_html')) {
             case 'cta':
                 return billing_homepage_cta_html($section, $anim);
             case 'games':
-                return billing_homepage_games_html();
+                return billing_homepage_games_html($settings);
             case 'locations':
-                return billing_homepage_locations_html();
+                return billing_homepage_locations_html($settings);
+            case 'features':
+                return billing_homepage_features_html($settings);
         }
         return '';
     }

@@ -14,6 +14,11 @@
 <main class="container-wide pad-40">
   <p class="gsw-section-eyebrow"><?php echo billing_brand_e('name'); ?></p>
   <h1>Privacy Policy</h1>
+  <?php /* Text written in Billing > Website > Legal Pages replaces the built-in policy below. */ ?>
+  <?php require_once __DIR__ . '/includes/website_pages.php'; $billingPrivacy = billing_pages_markdown_html(billing_pages_published_text('privacy')); ?>
+  <?php if ($billingPrivacy !== ''): ?>
+    <?php echo $billingPrivacy; ?>
+  <?php else: ?>
   <p class="muted">Last updated: July 2026</p>
 
   <p>This privacy policy applies to the <?php echo billing_brand_e('name'); ?> storefront, account, billing, documentation, and support pages operated by <?php echo billing_brand_e('company'); ?>.</p>
@@ -64,6 +69,7 @@
     Email: <a href="mailto:runlevelsystems@gmail.com">runlevelsystems@gmail.com</a>
   </p>
 
+  <?php endif; ?>
 </main>
 <?php include(__DIR__ . '/includes/footer.php'); ?>
 </body>

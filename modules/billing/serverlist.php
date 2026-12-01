@@ -95,7 +95,21 @@ if ($db instanceof mysqli) {
       <p>No enabled game-server products are currently published in the billing catalog.</p>
     </section>
   <?php else: ?>
-    <section class="gsw-catalog-grid" aria-label="Available game servers">
+    <div class="gsw-catalog-toolbar">
+      <label class="gsw-catalog-search">
+        <span class="muted">Search games</span>
+        <input type="search" id="catalog-search" placeholder="For example: Rust" autocomplete="off">
+      </label>
+      <label class="gsw-catalog-filter">
+        <span class="muted">Show</span>
+        <select id="catalog-filter">
+          <option value="all">All games</option>
+          <option value="available">Available now</option>
+        </select>
+      </label>
+    </div>
+    <p class="muted" id="catalog-empty" hidden>No game matches your search.</p>
+    <section class="gsw-catalog-grid" id="catalog-grid" aria-label="Available game servers">
       <?php foreach ($gameRows as $row): ?>
         <?php
           $availableCfg = storefront_available_variant($db, $table_prefix, $row['variant_ids']);
@@ -109,7 +123,7 @@ if ($db instanceof mysqli) {
               $slots = (int)($row['slot_min_qty'] ?? 0) . '-' . (int)($row['slot_max_qty'] ?? 0) . ' slots';
           }
         ?>
-        <article class="gsw-catalog-card">
+        <article class="gsw-catalog-card" data-name="<?php echo billing_serverlist_e(strtolower($serviceDisplayName)); ?>" data-available="<?php echo $availableCfg === null ? '0' : '1'; ?>">
           <?php if (!empty($row['img_url'])): ?>
             <img class="gsw-catalog-card-image" src="<?php echo billing_serverlist_e(game_image_url((string)$row['img_url'])); ?>" alt="" loading="lazy">
           <?php endif; ?>
@@ -132,5 +146,6 @@ if ($db instanceof mysqli) {
 
 <?php billing_maybe_close_db($db); ?>
 <?php include(__DIR__ . '/includes/footer.php'); ?>
+<script src="<?php echo billing_serverlist_e(billing_url('js/catalog_filter.js')); ?>" defer></script>
 </body>
 </html>
