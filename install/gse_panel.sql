@@ -1758,6 +1758,59 @@ CREATE TABLE `DB_PREFIXport_ranges` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `DB_PREFIXprice_change_log` (
+  `change_id` int NOT NULL AUTO_INCREMENT,
+  `batch` varchar(32) NOT NULL,
+  `changed_at` bigint NOT NULL,
+  `admin_user` varchar(100) NOT NULL DEFAULT '',
+  `home_cfg_id` int NOT NULL,
+  `remote_server_id` int NOT NULL,
+  `field` varchar(60) NOT NULL,
+  `old_value` varchar(40) DEFAULT NULL,
+  `new_value` varchar(40) DEFAULT NULL,
+  `reason` varchar(200) NOT NULL DEFAULT '',
+  PRIMARY KEY (`change_id`),
+  KEY `price_change_batch` (`batch`),
+  KEY `price_change_game` (`home_cfg_id`,`remote_server_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `DB_PREFIXprice_group` (
+  `group_id` int NOT NULL AUTO_INCREMENT,
+  `name` varchar(60) NOT NULL,
+  `sort_order` int NOT NULL DEFAULT '0',
+  `ram_base_mb` decimal(10,1) NOT NULL DEFAULT '0.0',
+  `ram_slot_mb` decimal(10,2) NOT NULL DEFAULT '0.00',
+  `cpu_base` decimal(6,3) NOT NULL DEFAULT '0.000',
+  `cpu_slot` decimal(6,3) NOT NULL DEFAULT '0.000',
+  `disk_gb` decimal(8,1) NOT NULL DEFAULT '0.0',
+  `margin_pct` decimal(5,2) DEFAULT NULL,
+  `per_slot_price` decimal(10,4) DEFAULT NULL,
+  `base_slots` int DEFAULT NULL,
+  `base_price` decimal(10,2) DEFAULT NULL,
+  `extra_price` decimal(10,4) DEFAULT NULL,
+  `tier_small` decimal(10,2) DEFAULT NULL,
+  `tier_medium` decimal(10,2) DEFAULT NULL,
+  `tier_large` decimal(10,2) DEFAULT NULL,
+  `tier_full` decimal(10,2) DEFAULT NULL,
+  `updated_at` bigint NOT NULL DEFAULT '0',
+  PRIMARY KEY (`group_id`),
+  UNIQUE KEY `price_group_name` (`name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `DB_PREFIXprice_group_game` (
+  `game_key` varchar(100) NOT NULL,
+  `group_id` int NOT NULL,
+  `updated_at` bigint NOT NULL DEFAULT '0',
+  PRIMARY KEY (`game_key`),
+  KEY `price_group_game_group` (`group_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE `DB_PREFIXrcon_presets` (
   `preset_id` int NOT NULL AUTO_INCREMENT,
   `name` varchar(20) NOT NULL,

@@ -336,3 +336,5 @@
 
 | need | Storefront s3: install/gse_panel.sql got the billing_website_media table by hand (scripts/build-schema.sh needs approval here). Re-run scripts/build-schema.sh and check the diff is only formatting. WebsiteMediaMysqlTest.php (test 29) was written but not run: no test database was allowed in this session. | open | Claude | || done | Storefront review fixes (docs/storefront/REVIEW_sc.md): imported legal_reviewed forced false, homepage heading and AI section gate, REPORT.md migration source (e5a372d7; re-verified, WebsiteTransferTest OK). | done | Claude | 2026-12-01 |
 | need | tests/check_schema_drift.php exits 1 on working (90 tables reported missing: it checks bare names, the schema file uses DB_PREFIX names). Check whether a schema fix is pending on another branch. | open | Claude | 2026-12-01 |
+
+- 2026-12-01 UTC — ChatGPT/Leroy: replaced 27 bundled storefront media placeholders with usable credited art and clearly labeled feature illustrations; see docs/storefront/DEFAULT_ARTWORK.md. Real authenticated product screenshots remain open.

@@ -63,3 +63,5 @@ Commit `working` only; not pushed; no deployment.
 - Code fixes landed in e5a372d7 and were checked again in this pass: import forces `legal_reviewed` false (`website_transfer.php` in `billing_transfer_plan()`, test in WebsiteTransferTest.php), "Start after payment" heading, AI Assist section only when the assistant module is present, crash-recovery wording, REPORT.md migration source.
 - Content profile claims: the "24/7 support" and "Money-back guarantee" cards were restored in 2.39.1 after the owner confirmed them, and the profile file was then removed in 2.39.2. Nothing is left to decide there.
 - Open: `tests/check_schema_drift.php` exits non-zero on this HEAD (90 "missing" tables; it looks for bare names while install/gse_panel.sql uses `DB_PREFIX` names). Not changed here.
+
+- 2026-12-01 UTC — ChatGPT/Leroy direct commands: replaced 27 bundled default slot images; WebsiteMediaTest passed. Existing uploads preserved. Real authenticated screenshot capture remains pending. See docs/storefront/DEFAULT_ARTWORK.md.
