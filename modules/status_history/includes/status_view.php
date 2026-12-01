@@ -69,21 +69,72 @@ function sv_status_label($code)
 	return array('UNKNOWN', '#f9a825', '#000000');
 }
 
-/** A server needs attention when it is not UP or a resource is at or above the alert level. */
-function sv_needs_attention($row, $effective)
+/**
+ * Why a server needs attention, in plain words. Each reason is array(text, link or ''), the link goes to
+ * the page where it is fixed. Empty array = nothing to look at.
+ * Reasons: not UP or a stale report, a resource at or above the alert level, no disk data from the agent,
+ * and the open (pending) placement alerts the billing module keeps in placement_alert.
+ */
+function sv_attention_reasons($db, $sid, $sample, $effective)
 {
-	if ($effective !== 'UP') return true;
-	foreach (array('cpu_pct', 'ram_pct', 'disk_pct') as $col) {
-		if ($row[$col] !== null && (float)$row[$col] >= SV_ALERT_PCT) return true;
+	$agentLink = 'home.php?m=server';
+	$reasons = array();
+	if ($sample === null) {
+		$reasons[] = array('No report from this server yet', $agentLink);
+	} elseif ($effective !== 'UP') {
+		$reasons[] = array($effective === 'DOWN' ? 'Server is DOWN' : 'Stale report: no recent data from the agent', $agentLink);
 	}
-	return false;
+	if ($sample !== null) {
+		foreach (array('cpu_pct' => 'CPU', 'ram_pct' => 'RAM', 'disk_pct' => 'Disk') as $col => $label) {
+			if ($sample[$col] !== null && (float)$sample[$col] >= SV_ALERT_PCT) {
+				$reasons[] = array("$label is at " . sv_fmt_pct($sample[$col]), '');
+			}
+		}
+		if ($effective === 'UP' && $sample['disk_pct'] === null) {
+			$reasons[] = array('No disk data from agent', $agentLink);
+		}
+	}
+
+	$p = sv_prefix($db);
+	$games = 0;
+	$telemetry = 0;
+	foreach ($db->statusHistoryRows("SELECT home_cfg_id FROM `{$p}placement_alert` WHERE remote_server_id = " . (int)$sid . " AND state = 'pending'") as $r) {
+		if ((int)$r['home_cfg_id'] === 0) $telemetry++; else $games++;
+	}
+	if ($games > 0) {
+		$reasons[] = array("Games restricted by resources: $games - review in Game Catalog",
+			'home.php?m=billing&p=billing&s=game_catalog&f_agent=' . (int)$sid . '&f_status=pending#allocation-dashboard');
+	}
+	if ($telemetry > 0) {
+		$reasons[] = array('Agent numbers missing or stale - see the notification', 'home.php?m=notifications&p=my_notifications');
+	}
+	return $reasons;
 }
 
-function sv_badge($label, $attention)
+/**
+ * The status badge. The warning slot after it always takes the same width, so the badges line up
+ * whether or not a server has reasons. The reasons are the hover text.
+ */
+function sv_badge($label, array $reasons)
 {
 	$l = sv_status_label($label === 'UP' ? 'ok' : ($label === 'DOWN' ? 'down' : 'unknown'));
-	$icon = $attention ? " <span title='Needs attention' style='font-weight:bold;color:#c62828;'>&#9888;</span>" : '';
-	return "<span style='display:inline-block;padding:2px 8px;border-radius:4px;font-weight:bold;background:{$l[1]};color:{$l[2]};'>{$l[0]}</span>" . $icon;
+	$texts = array();
+	foreach ($reasons as $r) $texts[] = $r[0];
+	$icon = $reasons ? "<span title='" . htmlspecialchars(implode('; ', $texts), ENT_QUOTES) . "' style='font-weight:bold;color:#c62828;cursor:help;'>&#9888;</span>" : '';
+	return "<span style='display:inline-block;width:6.5em;text-align:right;'><span style='display:inline-block;padding:2px 8px;border-radius:4px;font-weight:bold;background:{$l[1]};color:{$l[2]};'>{$l[0]}</span></span>"
+		. "<span style='display:inline-block;width:1.5em;text-align:left;'>{$icon}</span>";
+}
+
+/** The reasons as a list of links, for the server page. */
+function sv_reasons_html(array $reasons)
+{
+	if (!$reasons) return '';
+	$html = "<ul style='color:#c62828;'>";
+	foreach ($reasons as $r) {
+		$text = htmlspecialchars($r[0]);
+		$html .= '<li>' . ($r[1] !== '' ? "<a href='" . htmlspecialchars($r[1]) . "'>$text</a>" : $text) . '</li>';
+	}
+	return $html . '</ul>';
 }
 
 /** Latest stored sample per server, keyed by server id. */
@@ -246,14 +297,14 @@ function sv_dashboard_html($db, $isAdmin)
 		$sid = (int)$server['remote_server_id'];
 		$sample = isset($latest[$sid]) ? $latest[$sid] : null;
 		list($status) = sv_effective_status($sample, $now, $cycle);
-		$attention = $status !== 'UP' || ($sample !== null && sv_needs_attention($sample, $status));
+		$reasons = sv_attention_reasons($db, $sid, $sample, $status);
 		$name = htmlspecialchars($server['remote_server_name']);
 		$ip = htmlspecialchars($server['agent_ip']);
 		$link = "home.php?m=status_history&amp;p=detail&amp;remote_server_id=$sid";
 		$html .= "<tr style='border-top:1px solid #ddd;'>"
 			. "<td><a href='$link'>$name</a></td>"
 			. "<td style='text-align:center;'>$ip</td>"
-			. "<td style='text-align:center;'>" . sv_badge($status, $attention) . "</td>"
+			. "<td style='text-align:center;'>" . sv_badge($status, $reasons) . "</td>"
 			. "<td style='text-align:center;'>" . ($sample && $status === 'UP' ? sv_fmt_duration($sample['uptime_s']) : '-') . "</td>"
 			. "</tr>";
 	}
@@ -289,14 +340,15 @@ function sv_detail_html($db, $server, $isAdmin, $lookup_at)
 	$latest = sv_latest_samples($db);
 	$sample = isset($latest[$sid]) ? $latest[$sid] : null;
 	list($status, $age) = sv_effective_status($sample, $now, $cycle);
-	$attention = $status !== 'UP' || ($sample !== null && sv_needs_attention($sample, $status));
+	$reasons = sv_attention_reasons($db, $sid, $sample, $status);
 
 	$html = "<p><a href='home.php?m=status_history&amp;p=detail'>&larr; All servers</a> &middot; <a href='home.php?m=dashboard&amp;p=dashboard'>Dashboard</a></p>";
 	$html .= "<h2>$name</h2>";
-	$html .= "<p>Status " . sv_badge($status, $attention)
+	$html .= "<p>Status " . sv_badge($status, $reasons)
 		. " &nbsp; Uptime " . ($sample && $status === 'UP' ? sv_fmt_duration($sample['uptime_s']) : '-')
 		. " &nbsp; Last report " . ($age === null ? 'never' : sv_fmt_ago($age))
 		. "</p>";
+	$html .= sv_reasons_html($reasons);
 
 	$windows = array(
 		'Last hour' => array($now - 3600, false),

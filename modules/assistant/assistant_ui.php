@@ -7,6 +7,7 @@
  *
  * $options: 'suggestions' => questions shown as buttons under the box (a click asks it),
  * 'ask' => a question to ask as soon as the page opens (from a link such as the Try AI page).
+ * 'compact' => true when the box sits inside a card (the dashboard): no heading, no intro, full width.
  */
 
 function assistant_render_chat($scope_token, $heading, $intro, $placeholder, $ai_name = 'AI', $options = array())
@@ -19,15 +20,19 @@ function assistant_render_chat($scope_token, $heading, $intro, $placeholder, $ai
 	$csrf = htmlspecialchars($_SESSION['assistant_csrf'], ENT_QUOTES, 'UTF-8');
 	$scope = htmlspecialchars($scope_token, ENT_QUOTES, 'UTF-8');
 
-	echo '<h2>' . htmlspecialchars($heading, ENT_QUOTES, 'UTF-8') . '</h2>';
-	echo '<p>' . htmlspecialchars($intro, ENT_QUOTES, 'UTF-8') . '</p>';
-	echo '<div id="assistant-log" style="max-width:720px;min-height:200px;max-height:420px;overflow:auto;border:1px solid #888;padding:8px;margin-bottom:8px"></div>';
-	echo '<form id="assistant-form" style="max-width:720px">';
+	$compact = !empty($options['compact']);
+	$max_width = $compact ? '100%' : '720px';
+	if (!$compact) {
+		echo '<h2>' . htmlspecialchars($heading, ENT_QUOTES, 'UTF-8') . '</h2>';
+		echo '<p>' . htmlspecialchars($intro, ENT_QUOTES, 'UTF-8') . '</p>';
+	}
+	echo '<div id="assistant-log" style="max-width:' . $max_width . ';min-height:200px;max-height:420px;overflow:auto;border:1px solid #888;padding:8px;margin-bottom:8px;box-sizing:border-box"></div>';
+	echo '<form id="assistant-form" style="max-width:' . $max_width . '">';
 	echo '<input type="text" id="assistant-input" maxlength="600" style="width:78%" autocomplete="off" placeholder="' . htmlspecialchars($placeholder, ENT_QUOTES, 'UTF-8') . '">';
 	echo ' <button type="submit" id="assistant-send">Ask</button>';
 	echo '</form>';
 	if (!empty($suggestions)) {
-		echo '<div id="assistant-suggestions" style="max-width:720px;margin:4px 0 8px">';
+		echo '<div id="assistant-suggestions" style="max-width:' . $max_width . ';margin:4px 0 8px">';
 		foreach ($suggestions as $text) {
 			echo '<button type="button" class="monitorbutton assistant-suggestion" style="margin:4px 8px 4px 0">' . htmlspecialchars((string)$text, ENT_QUOTES, 'UTF-8') . '</button>';
 		}
@@ -193,7 +198,7 @@ function assistant_render_chat($scope_token, $heading, $intro, $placeholder, $ai
 		addLine('You', question);
 		input.value = '';
 		send.disabled = true;
-		var waiting = addLine(aiName, '...');
+		var waiting = addLine(aiName, 'working...');
 		post('modules/assistant/ask.php', { question: question })
 			.then(function (reply) {
 				waiting.lastChild.textContent = reply.text || '';

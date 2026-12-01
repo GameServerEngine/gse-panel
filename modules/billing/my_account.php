@@ -1,14 +1,5 @@
-<?php require_once __DIR__ . '/includes/brand.php'; ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Account - <?php echo billing_brand_e('name'); ?></title>
-<?php include(__DIR__ . '/includes/theme_head.php'); ?>
-</head>
-<body>
 <?php
+require_once __DIR__ . '/includes/brand.php';
 // Start session to check login status
 if (session_status() === PHP_SESSION_NONE) {
     session_name("gameserverpanel_web");
@@ -31,6 +22,17 @@ if (!$is_logged_in) {
 
 // Include database configuration
 require_once(__DIR__ . '/bootstrap.php');
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Account - <?php echo billing_brand_e('name'); ?></title>
+<?php include(__DIR__ . '/includes/theme_head.php'); ?>
+</head>
+<body>
+<?php
 require_once(__DIR__ . '/includes/invoice_state.php');
 require_once(__DIR__ . '/includes/action_security.php');
 

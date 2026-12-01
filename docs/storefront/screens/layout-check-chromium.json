@@ -1,0 +1,402 @@
+[
+  {
+    "side": "before",
+    "engine": "chromium",
+    "page": "home",
+    "mode": "desktop",
+    "status": 200,
+    "horizontal_overflow_px": 0,
+    "js_errors": 0,
+    "file": "before-chromium-home-desktop.png"
+  },
+  {
+    "side": "before",
+    "engine": "chromium",
+    "page": "home",
+    "mode": "mobile",
+    "status": 200,
+    "horizontal_overflow_px": 0,
+    "js_errors": 0,
+    "file": "before-chromium-home-mobile.png"
+  },
+  {
+    "side": "before",
+    "engine": "chromium",
+    "page": "home",
+    "mode": "reduced-motion",
+    "status": 200,
+    "horizontal_overflow_px": 0,
+    "js_errors": 0,
+    "file": "before-chromium-home-reduced-motion.png"
+  },
+  {
+    "side": "before",
+    "engine": "chromium",
+    "page": "home",
+    "mode": "nojs",
+    "status": 200,
+    "horizontal_overflow_px": 0,
+    "js_errors": 0,
+    "file": "before-chromium-home-nojs.png"
+  },
+  {
+    "side": "before",
+    "engine": "chromium",
+    "page": "serverlist",
+    "mode": "desktop",
+    "status": 200,
+    "horizontal_overflow_px": 0,
+    "js_errors": 0,
+    "file": "before-chromium-serverlist-desktop.png"
+  },
+  {
+    "side": "before",
+    "engine": "chromium",
+    "page": "serverlist",
+    "mode": "mobile",
+    "status": 200,
+    "horizontal_overflow_px": 0,
+    "js_errors": 0,
+    "file": "before-chromium-serverlist-mobile.png"
+  },
+  {
+    "side": "before",
+    "engine": "chromium",
+    "page": "serverlist",
+    "mode": "reduced-motion",
+    "status": 200,
+    "horizontal_overflow_px": 0,
+    "js_errors": 0,
+    "file": "before-chromium-serverlist-reduced-motion.png"
+  },
+  {
+    "side": "before",
+    "engine": "chromium",
+    "page": "serverlist",
+    "mode": "nojs",
+    "status": 200,
+    "horizontal_overflow_px": 0,
+    "js_errors": 0,
+    "file": "before-chromium-serverlist-nojs.png"
+  },
+  {
+    "side": "before",
+    "engine": "chromium",
+    "page": "order",
+    "mode": "desktop",
+    "status": 200,
+    "horizontal_overflow_px": 0,
+    "js_errors": 0,
+    "file": "before-chromium-order-desktop.png"
+  },
+  {
+    "side": "before",
+    "engine": "chromium",
+    "page": "order",
+    "mode": "mobile",
+    "status": 200,
+    "horizontal_overflow_px": 0,
+    "js_errors": 0,
+    "file": "before-chromium-order-mobile.png"
+  },
+  {
+    "side": "before",
+    "engine": "chromium",
+    "page": "order",
+    "mode": "reduced-motion",
+    "status": 200,
+    "horizontal_overflow_px": 0,
+    "js_errors": 0,
+    "file": "before-chromium-order-reduced-motion.png"
+  },
+  {
+    "side": "before",
+    "engine": "chromium",
+    "page": "order",
+    "mode": "nojs",
+    "status": 200,
+    "horizontal_overflow_px": 0,
+    "js_errors": 0,
+    "file": "before-chromium-order-nojs.png"
+  },
+  {
+    "side": "before",
+    "engine": "chromium",
+    "page": "cart",
+    "mode": "desktop",
+    "status": 200,
+    "horizontal_overflow_px": 0,
+    "js_errors": 0,
+    "file": "before-chromium-cart-desktop.png"
+  },
+  {
+    "side": "before",
+    "engine": "chromium",
+    "page": "cart",
+    "mode": "mobile",
+    "status": 200,
+    "horizontal_overflow_px": 0,
+    "js_errors": 0,
+    "file": "before-chromium-cart-mobile.png"
+  },
+  {
+    "side": "before",
+    "engine": "chromium",
+    "page": "cart",
+    "mode": "reduced-motion",
+    "status": 200,
+    "horizontal_overflow_px": 0,
+    "js_errors": 0,
+    "file": "before-chromium-cart-reduced-motion.png"
+  },
+  {
+    "side": "before",
+    "engine": "chromium",
+    "page": "cart",
+    "mode": "nojs",
+    "status": 200,
+    "horizontal_overflow_px": 0,
+    "js_errors": 0,
+    "file": "before-chromium-cart-nojs.png"
+  },
+  {
+    "side": "before",
+    "engine": "chromium",
+    "page": "login",
+    "mode": "desktop",
+    "status": 200,
+    "horizontal_overflow_px": 0,
+    "js_errors": 0,
+    "file": "before-chromium-login-desktop.png"
+  },
+  {
+    "side": "before",
+    "engine": "chromium",
+    "page": "login",
+    "mode": "mobile",
+    "status": 200,
+    "horizontal_overflow_px": 0,
+    "js_errors": 0,
+    "file": "before-chromium-login-mobile.png"
+  },
+  {
+    "side": "before",
+    "engine": "chromium",
+    "page": "login",
+    "mode": "reduced-motion",
+    "status": 200,
+    "horizontal_overflow_px": 0,
+    "js_errors": 0,
+    "file": "before-chromium-login-reduced-motion.png"
+  },
+  {
+    "side": "before",
+    "engine": "chromium",
+    "page": "login",
+    "mode": "nojs",
+    "status": 200,
+    "horizontal_overflow_px": 0,
+    "js_errors": 0,
+    "file": "before-chromium-login-nojs.png"
+  },
+  {
+    "side": "after",
+    "engine": "chromium",
+    "page": "home",
+    "mode": "desktop",
+    "status": 200,
+    "horizontal_overflow_px": 0,
+    "js_errors": 0,
+    "file": "after-chromium-home-desktop.png"
+  },
+  {
+    "side": "after",
+    "engine": "chromium",
+    "page": "home",
+    "mode": "mobile",
+    "status": 200,
+    "horizontal_overflow_px": 0,
+    "js_errors": 0,
+    "file": "after-chromium-home-mobile.png"
+  },
+  {
+    "side": "after",
+    "engine": "chromium",
+    "page": "home",
+    "mode": "reduced-motion",
+    "status": 200,
+    "horizontal_overflow_px": 0,
+    "js_errors": 0,
+    "file": "after-chromium-home-reduced-motion.png"
+  },
+  {
+    "side": "after",
+    "engine": "chromium",
+    "page": "home",
+    "mode": "nojs",
+    "status": 200,
+    "horizontal_overflow_px": 0,
+    "js_errors": 0,
+    "file": "after-chromium-home-nojs.png"
+  },
+  {
+    "side": "after",
+    "engine": "chromium",
+    "page": "serverlist",
+    "mode": "desktop",
+    "status": 200,
+    "horizontal_overflow_px": 0,
+    "js_errors": 0,
+    "file": "after-chromium-serverlist-desktop.png"
+  },
+  {
+    "side": "after",
+    "engine": "chromium",
+    "page": "serverlist",
+    "mode": "mobile",
+    "status": 200,
+    "horizontal_overflow_px": 0,
+    "js_errors": 0,
+    "file": "after-chromium-serverlist-mobile.png"
+  },
+  {
+    "side": "after",
+    "engine": "chromium",
+    "page": "serverlist",
+    "mode": "reduced-motion",
+    "status": 200,
+    "horizontal_overflow_px": 0,
+    "js_errors": 0,
+    "file": "after-chromium-serverlist-reduced-motion.png"
+  },
+  {
+    "side": "after",
+    "engine": "chromium",
+    "page": "serverlist",
+    "mode": "nojs",
+    "status": 200,
+    "horizontal_overflow_px": 0,
+    "js_errors": 0,
+    "file": "after-chromium-serverlist-nojs.png"
+  },
+  {
+    "side": "after",
+    "engine": "chromium",
+    "page": "order",
+    "mode": "desktop",
+    "status": 200,
+    "horizontal_overflow_px": 0,
+    "js_errors": 0,
+    "file": "after-chromium-order-desktop.png"
+  },
+  {
+    "side": "after",
+    "engine": "chromium",
+    "page": "order",
+    "mode": "mobile",
+    "status": 200,
+    "horizontal_overflow_px": 0,
+    "js_errors": 0,
+    "file": "after-chromium-order-mobile.png"
+  },
+  {
+    "side": "after",
+    "engine": "chromium",
+    "page": "order",
+    "mode": "reduced-motion",
+    "status": 200,
+    "horizontal_overflow_px": 0,
+    "js_errors": 0,
+    "file": "after-chromium-order-reduced-motion.png"
+  },
+  {
+    "side": "after",
+    "engine": "chromium",
+    "page": "order",
+    "mode": "nojs",
+    "status": 200,
+    "horizontal_overflow_px": 0,
+    "js_errors": 0,
+    "file": "after-chromium-order-nojs.png"
+  },
+  {
+    "side": "after",
+    "engine": "chromium",
+    "page": "cart",
+    "mode": "desktop",
+    "status": 200,
+    "horizontal_overflow_px": 0,
+    "js_errors": 0,
+    "file": "after-chromium-cart-desktop.png"
+  },
+  {
+    "side": "after",
+    "engine": "chromium",
+    "page": "cart",
+    "mode": "mobile",
+    "status": 200,
+    "horizontal_overflow_px": 0,
+    "js_errors": 0,
+    "file": "after-chromium-cart-mobile.png"
+  },
+  {
+    "side": "after",
+    "engine": "chromium",
+    "page": "cart",
+    "mode": "reduced-motion",
+    "status": 200,
+    "horizontal_overflow_px": 0,
+    "js_errors": 0,
+    "file": "after-chromium-cart-reduced-motion.png"
+  },
+  {
+    "side": "after",
+    "engine": "chromium",
+    "page": "cart",
+    "mode": "nojs",
+    "status": 200,
+    "horizontal_overflow_px": 0,
+    "js_errors": 0,
+    "file": "after-chromium-cart-nojs.png"
+  },
+  {
+    "side": "after",
+    "engine": "chromium",
+    "page": "login",
+    "mode": "desktop",
+    "status": 200,
+    "horizontal_overflow_px": 0,
+    "js_errors": 0,
+    "file": "after-chromium-login-desktop.png"
+  },
+  {
+    "side": "after",
+    "engine": "chromium",
+    "page": "login",
+    "mode": "mobile",
+    "status": 200,
+    "horizontal_overflow_px": 0,
+    "js_errors": 0,
+    "file": "after-chromium-login-mobile.png"
+  },
+  {
+    "side": "after",
+    "engine": "chromium",
+    "page": "login",
+    "mode": "reduced-motion",
+    "status": 200,
+    "horizontal_overflow_px": 0,
+    "js_errors": 0,
+    "file": "after-chromium-login-reduced-motion.png"
+  },
+  {
+    "side": "after",
+    "engine": "chromium",
+    "page": "login",
+    "mode": "nojs",
+    "status": 200,
+    "horizontal_overflow_px": 0,
+    "js_errors": 0,
+    "file": "after-chromium-login-nojs.png"
+  }
+]

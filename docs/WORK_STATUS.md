@@ -1,11 +1,12 @@
 # Active work status
 
-Updated: 2026-11-29 UTC. See project TODO and permanent engineering history for additional detail.
+Updated: 2026-12-01 UTC. See project TODO and permanent engineering history for additional detail.
 
-Selected feature: ntfy redesign.
+Selected feature: storefront website (Billing > Website).
 
 | Feature | Status | Checkout | Next action |
 |---|---|---|---|
+| [Storefront website: Billing > Website, settings storage, placeholders, media, cinematic homepage](features/storefront-website.md) | Phases s1, s3 (media), s4 (cinematic homepage), s5 (product integration) and plan phase 6 (publishing, SEO, preview, revisions, import/export, setup) done on `working` (Claude); MySQL storage test and browser checks pending; not pushed | working | Run WebsiteStorageMysqlTest.php on a test database; browser check of preview, SEO and setup on the demo copy; phase s2 tabs; plan: docs/plans/STOREFRONT_WEBSITE.md |
 | [ntfy redesign: optional, panel-only publishing, customer read tokens, admin levels](features/ntfy-redesign.md) | Code and tests done on `working` (Claude); live switch-over not done | working | Owner/Claude: follow the live steps in docs/NTFY.md on core |
 | [Agent parity: events, lifecycle audit, old stats database, old code](features/agent-parity.md) | In progress (Claude) | working in all three repos, not pushed | Open old-code items in docs/TODO.md (diag RPCs, Windows lock_additional_files, addons rsync_progress, agent RPCs without a caller); the sweep is committed on `working` |
 | [Resource Intelligence and placement](features/resource-intelligence.md) | Panel 2.34.0 deployed; limited pilot availability correction implemented; real calibration pending | working/testing | Agent updates, calibration, profile approval and live order validation |
@@ -14,5 +15,7 @@ Selected feature: ntfy redesign.
 
 Resource allocation (spec docs/plans/RESOURCE_ALLOCATION_SPEC.md), phases 1-2 done on `working` 2026-11-30 (Claude): one decision, effective requirements, scoped allowances. Next: phase 3 Game Catalog screens. Notes: docs/plans/RESOURCE_ALLOCATION_PROGRESS.md.
 
+
+Storefront s4 (cinematic homepage), 2026-12-01 (Claude): homepage layout, section manager, `js/homepage_motion.js`, network-first `sw.js`, nine `shot_*` slots and two test files built and passing. Pending: the Playwright browser check on the demo copy after commit. Details: WORKLOG and features/storefront-website.md.
 
 Codex selected feature: game catalog and configuration synchronization in the isolated worktree, rebased on `4528c7e5`. No merge into working, release, testing push or deployment is authorized/performed. Details: [audit results](audits/game-catalog-2026-11-30.md).

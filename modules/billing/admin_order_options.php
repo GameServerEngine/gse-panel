@@ -61,6 +61,15 @@ if ($db && $_SERVER['REQUEST_METHOD'] === 'POST') {
                     $stmt->close();
                     $status = 'Option added.';
                 }
+            } elseif ($do === 'save_discounts') {
+                // The global config row may not exist yet on a new panel.
+                $db->query("INSERT INTO `{$prefix}billing_config` (game_key) SELECT '__global__' FROM DUAL
+                            WHERE NOT EXISTS (SELECT 1 FROM `{$prefix}billing_config` WHERE game_key = '__global__')");
+                foreach (ORDER_DISCOUNT_MONTHS as $months) {
+                    $pct = max(0, min(90, (int)($_POST['discount_' . $months] ?? 0)));
+                    $db->query("UPDATE `{$prefix}billing_config` SET discount_{$months}m_pct = {$pct} WHERE game_key = '__global__'");
+                }
+                $status = 'Discounts saved.';
             } elseif ($do === 'delete_option') {
                 $id = (int)($_POST['option_id'] ?? 0);
                 $stmt = $db->prepare("DELETE FROM `{$prefix}billing_order_options` WHERE option_id=?");
@@ -99,6 +108,18 @@ $optionForm = function (array $o) use ($csrf) { ?>
 ?>
 <?php if ($error !== ''): ?><div class="failure"><?php echo h($error); ?></div><?php endif; ?>
 <?php if ($status !== ''): ?><div class="success"><?php echo h($status); ?></div><?php endif; ?>
+
+<h3>Months discount</h3>
+<p class="muted">Percent taken off the slot price when a customer orders 3, 6 or 12 months at once. 0 means no discount. Extras are never discounted.</p>
+<?php $discounts = $db ? order_period_discounts($db, $prefix) : array(); ?>
+<form method="POST" class="coupon-form" style="margin-bottom:18px;">
+  <input type="hidden" name="csrf" value="<?php echo h($csrf); ?>">
+  <input type="hidden" name="do" value="save_discounts">
+<?php foreach ($discounts as $months => $pct): ?>
+  <label><?php echo (int)$months; ?> months (%) <input type="number" name="discount_<?php echo (int)$months; ?>" min="0" max="90" value="<?php echo (int)$pct; ?>" style="width:80px;"></label>
+<?php endforeach; ?>
+  <button type="submit">Save discounts</button>
+</form>
 
 <h3>Order options</h3>
 <p class="muted">One-time extras a customer can tick while ordering a game server, such as Server Setup. Each ticked option is added to that order's first invoice. Renewals do not repeat it. Things a customer asks for separately, such as a support request or custom work, are on the Services tab.</p>

@@ -12,19 +12,12 @@ return array(
     'home' => array(
         'title_suffix' => 'Game Server Hosting',
         'meta_description' => 'Rent a game server from {name}. Pick a game, choose a size and manage it from one control panel.',
-        'games' => array(
-            array('name' => 'DayZ', 'image' => '/images/games/day_z.jpg'),
-            array('name' => 'Rust', 'image' => '/images/games/rust_header.jpg'),
-            array('name' => 'Minecraft', 'image' => '/images/games/minecraft.jpg'),
-            array('name' => 'Counter-Strike Source', 'image' => '/images/games/cstrikesource.jpg'),
-            array('name' => 'Arma 2', 'image' => '/images/games/arma2.jpg'),
-        ),
         'hero' => array(
             'eyebrow' => 'Game Server Hosting',
-            'title' => 'Your own game server, ready in minutes.',
-            'lede' => 'Pick a game, choose how many players you need, and manage everything from one control panel.',
-            'primary' => 'Browse Game Servers',
-            'secondary' => 'Get Help',
+            'title' => "Your Game.\nYour Rules.\nYour World.",
+            'lede' => 'Create your own multiplayer experience. Customize your gameplay, build your community and manage everything from one powerful control panel.',
+            'primary' => 'Explore Game Servers',
+            'secondary' => 'Explore the Control Panel',
         ),
         'trust' => array(
             array('title' => 'Ready after payment', 'text' => 'Your server is created automatically when your payment clears.'),

@@ -13,10 +13,18 @@
 
 // The panel settings helpers live in panel_bridge.php, which normal storefront pages do not load.
 require_once __DIR__ . '/panel_bridge.php';
+require_once __DIR__ . '/website_settings.php';
 
 if (!function_exists('billing_brand')) {
     function billing_brand(string $key): string
     {
+        // A value the administrator published on Billing > Website wins over everything below.
+        $websiteFields = array('name' => 'site_name', 'company' => 'company_name', 'tagline' => 'tagline', 'email' => 'support_email');
+        $general = billing_website_published()['general'] ?? array();
+        if (isset($websiteFields[$key]) && (string)($general[$websiteFields[$key]] ?? '') !== '') {
+            return (string)$general[$websiteFields[$key]];
+        }
+
         static $panelName = null;
         if ($key === 'name') {
             if ($panelName === null) {

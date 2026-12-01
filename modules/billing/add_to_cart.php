@@ -283,6 +283,9 @@ $max_players = max(1, $max_players);
 // $priceResult['total_price'] is already the authoritative, catalog-computed total
 // (unit price for the chosen slots/tier, multiplied by $qty periods).
 $subtotal = billing_cents_to_money(max(0, billing_money_to_cents((float)$priceResult['total_price'])));
+// Discount for ordering several months at once; the percent comes from the Order Options admin page.
+$discount_pct = ($period === 'monthly') ? order_period_discount_pct(order_period_discounts($db, $table_prefix), $qty) : 0;
+$subtotal = billing_cents_to_money((int)round(billing_money_to_cents($subtotal) * (100 - $discount_pct) / 100));
 // One-time extras (Server Setup and similar) ticked on the order page; prices come from the database.
 $option_rows = order_options_selected($db, $table_prefix, $_POST['options'] ?? array());
 $subtotal = billing_cents_to_money(billing_money_to_cents($subtotal + order_options_total($option_rows)));

@@ -74,8 +74,8 @@ function assistant_catalog()
 			'description' => 'Send a push notification (ntfy) to each administrator (it shows on their Notifications page and on their phone). Use it for anything the administrators should see on their phones.',
 			'props' => array('title' => array('type' => 'string', 'description' => 'A few words, no line breaks.'), 'message' => array('type' => 'string', 'description' => 'What was found and what to do (up to 500 characters).'),
 				'priority' => array('type' => 'string', 'enum' => array('low', 'default', 'high'), 'description' => 'high only for real problems.')), 'required' => array('title', 'message')),
-		array('name' => 'list_servers', 'group' => 'admin', 'per_server' => false, 'scopes' => array('admin'),
-			'description' => 'List every game server with its id, name, owner and address.', 'props' => array(), 'required' => array()),
+		array('name' => 'list_servers', 'group' => 'admin', 'per_server' => false, 'scopes' => array('admin', 'user'),
+			'description' => 'List the game servers you may use (every one for an administrator) with id, name and address.', 'props' => array(), 'required' => array()),
 		array('name' => 'panel_health', 'group' => 'admin', 'per_server' => false, 'scopes' => array('admin'),
 			'description' => 'Read-only. Panel version, PHP version, disk space, user and server counts, recent PHP errors.', 'props' => array(), 'required' => array()),
 		array('name' => 'mysql_health', 'group' => 'admin', 'per_server' => false, 'scopes' => array('admin'),
@@ -119,11 +119,17 @@ function assistant_group_allowed($group, $cfg)
 	return isset($switch[$group]) && $cfg[$switch[$group]] === '1';
 }
 
+// The 'user' scope (a customer on the dashboard) gets the same tools as the 'server' scope.
+function assistant_tool_in_scope($tool, $scope_type)
+{
+	return in_array($scope_type, $tool['scopes'], true) || ($scope_type === 'user' && in_array('server', $tool['scopes'], true));
+}
+
 function assistant_allowed_tools($scope_type, $cfg = null)
 {
 	$names = array();
 	foreach (assistant_catalog() as $tool) {
-		if (in_array($scope_type, $tool['scopes'], true) && assistant_group_allowed($tool['group'], $scope_type === 'admin' ? null : $cfg)) {
+		if (assistant_tool_in_scope($tool, $scope_type) && assistant_group_allowed($tool['group'], $scope_type === 'admin' ? null : $cfg)) {
 			$names[] = $tool['name'];
 		}
 	}
@@ -134,7 +140,7 @@ function assistant_tool_definitions($scope_type = 'server', $cfg = null)
 {
 	$defs = array();
 	foreach (assistant_catalog() as $tool) {
-		if (!in_array($scope_type, $tool['scopes'], true) || !assistant_group_allowed($tool['group'], $scope_type === 'admin' ? null : $cfg)) {
+		if (!assistant_tool_in_scope($tool, $scope_type) || !assistant_group_allowed($tool['group'], $scope_type === 'admin' ? null : $cfg)) {
 			continue;
 		}
 		$props = $tool['props'];
@@ -142,6 +148,10 @@ function assistant_tool_definitions($scope_type = 'server', $cfg = null)
 		if ($scope_type === 'admin' && $tool['per_server']) {
 			$props = array_merge(array('home_id' => array('type' => 'integer', 'description' => 'The server id (home_id) from list_servers.')), $props);
 			array_unshift($required, 'home_id');
+		}
+		if ($scope_type === 'user' && $tool['per_server']) {
+			// Not required: with one server the panel picks it, with several it asks the customer which one.
+			$props = array_merge(array('home_id' => array('type' => 'integer', 'description' => 'The server id (home_id) from list_servers. Leave it out when the customer has only one server.')), $props);
 		}
 		$schema = array('type' => 'object', 'properties' => $props ? $props : new stdClass());
 		if ($required) {

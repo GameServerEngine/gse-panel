@@ -1,4 +1,10 @@
-<?php require_once __DIR__ . '/includes/brand.php'; ?>
+<?php
+// Session and login setup must run before any HTML is sent.
+require_once(__DIR__ . '/includes/login_required.php');
+require_once(__DIR__ . '/bootstrap.php');
+require_once(__DIR__ . '/includes/configuration_quote.php');
+require_once __DIR__ . '/includes/brand.php';
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -9,13 +15,13 @@
     <style>
         /* Order-only rules. Page, button, form and panel styles come from css/header.css. */
         .order-layout { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
-        .order-media { flex: 0 1 310px; max-width: 100%; }
-        .order-media img { width: 100%; max-width: 280px; height: auto; border-radius: var(--radius); display: block; }
+        .order-media { flex: 0 1 420px; max-width: 100%; }
+        .order-media img { width: 100%; height: auto; aspect-ratio: 460 / 215; object-fit: contain; background: #0b0f14; border-radius: var(--radius); display: block; }
         .order-media-title { margin: 10px 0 6px; text-align: center; }
         .order-media-desc { color: var(--muted); max-width: 100%; word-break: break-word; }
-        .order-form-card { flex: 1 1 500px; max-width: 100%; background: var(--page); }
+        .order-form-card { flex: 1 1 500px; max-width: 100%; }
         .order-form-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-        .order-form-table td { padding: 8px 6px; vertical-align: top; }
+        .order-form-table td { padding: 8px 6px; vertical-align: middle; }
         .order-form-table td:first-child { width: 34%; font-weight: 650; }
         .order-form-table input[type="text"],
         .order-form-table input[type="number"],
@@ -27,8 +33,11 @@
         .content-picker summary { cursor: pointer; font-weight: 600; }
         .content-list { margin: 8px 0 0; padding-left: 18px; }
         .content-list li { margin-bottom: 6px; }
-        .slidecontainer { max-width: 100%; }
-        .slidecontainer .slider { width: 100%; }
+        .order-pick { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+        .order-pick select, .order-form-table .order-pick input[type="number"] { width: auto; min-width: 90px; }
+        .order-toggle { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+        .order-toggle button { min-height: 40px; padding: 0 14px; border: 1px solid var(--line, #444); border-radius: var(--radius); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+        .order-toggle button.active { background: var(--orange-strong); border-color: var(--orange-strong); color: #101215; font-weight: 850; }
         .order-pricing { line-height: 1.5; word-break: break-word; }
         .order-actions { display: flex; gap: 10px; flex-wrap: wrap; }
         .order-back-form { margin: 0; }
@@ -37,8 +46,7 @@
         .offer-pricing-fields.offer-pricing-active { display: block; }
         @media (max-width: 768px) {
             .order-layout { gap: 12px; }
-            .order-media { flex: 1 1 100%; display: flex; flex-direction: column; align-items: center; }
-            .order-media img { max-width: min(100%, 260px); }
+            .order-media { flex: 1 1 100%; }
             .order-form-card { flex: 1 1 100%; padding: 10px; }
             .order-form-table,
             .order-form-table tbody,
@@ -64,10 +72,6 @@ Every price shown here is informational only — add_to_cart.php recomputes the 
 on the server from the live catalog offer before creating the invoice. The browser never sets a
 price; it only sends offer_id, period, quantity, and (depending on pricing mode) slots or a tier key.
 */
-
-require_once(__DIR__ . '/includes/login_required.php');
-require_once(__DIR__ . '/bootstrap.php');
-require_once(__DIR__ . '/includes/configuration_quote.php');
 
 /** @var string $table_prefix Table prefix for database tables */
 
@@ -143,6 +147,18 @@ $cities = storefront_load_cities($db, $table_prefix);
 $minimums = array_filter(array_map(fn($o) => storefront_min_slots($db, $table_prefix, $o), $offers));
 $minSlots = $minimums ? min($minimums) : 1;
 $maxSlots = max(array_column($offers, 'slot_max_qty'));
+require_once __DIR__ . '/includes/order_options.php';
+$periodDiscounts = order_period_discounts($db, $table_prefix);
+// Slot dropdown: the smallest slot count, common steps inside the range, and the largest. Any value can still be typed.
+$slotChoices = array($minSlots);
+foreach (array(8, 10, 12, 16, 20, 24, 32, 40, 50, 64, 100) as $step) {
+    if ($step > $minSlots && $step < $maxSlots) {
+        $slotChoices[] = $step;
+    }
+}
+if ($maxSlots > $minSlots) {
+    $slotChoices[] = $maxSlots;
+}
 $quote = storefront_quote($db, $table_prefix, $offers, $minSlots, $cities);
 ?>
 <div class="order-shell">
@@ -238,9 +254,24 @@ foreach (storefront_build_location_groups($offers, $cities) as $group): ?>
 <tr>
   <td align="right"><b>Configure</b></td>
   <td align="left">
-     <label>Player slots <input type="number" name="slots" min="<?php echo $minSlots; ?>" max="<?php echo $maxSlots; ?>" value="<?php echo $minSlots; ?>" required></label>
-     <center><b>Months</b></center>
-     <input type="range" name="qty" min="1" max="24" value="1" class="slider" id="invoiceRange">
+     <div class="order-pick">
+       <b>Player slots</b>
+       <select id="slotChoice" aria-label="Player slots">
+<?php foreach ($slotChoices as $choice): ?>
+         <option value="<?php echo $choice; ?>"><?php echo $choice; ?></option>
+<?php endforeach; ?>
+       </select>
+       <input type="number" name="slots" min="<?php echo $minSlots; ?>" max="<?php echo $maxSlots; ?>" value="<?php echo $minSlots; ?>" required aria-label="Type a number of slots">
+     </div>
+     <div class="order-pick">
+       <b>Months</b>
+       <input type="hidden" name="qty" value="1">
+       <div class="order-toggle" id="monthToggle">
+<?php foreach (array(1, 3, 6, 12) as $m): ?>
+         <button type="button" data-months="<?php echo $m; ?>"<?php echo $m === 1 ? ' class="active"' : ''; ?>><?php echo $m; ?> <?php echo $m === 1 ? 'month' : 'months'; ?><?php echo !empty($periodDiscounts[$m]) ? ' -' . (int)$periodDiscounts[$m] . '%' : ''; ?></button>
+<?php endforeach; ?>
+       </div>
+     </div>
 
 <p class="order-pricing" id="orderPricingSummary">Duration: <span id="invoiceDuration">1 month</span><br>
 <span id="totalPrice">Calculating price…</span></p>
@@ -283,7 +314,7 @@ if ($orderOptions):
 </div>
 </div>
 <script src="configuration.js"></script>
-<script>initConfiguration(document.getElementById('configuration'), <?php echo json_encode($quote, JSON_HEX_TAG); ?>);</script>
+<script>initConfiguration(document.getElementById('configuration'), <?php echo json_encode($quote, JSON_HEX_TAG); ?>, <?php echo json_encode($periodDiscounts); ?>);</script>
 <?php
 billing_maybe_close_db($db);
 ?>

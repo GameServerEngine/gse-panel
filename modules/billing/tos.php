@@ -14,6 +14,11 @@
 <main class="container-wide pad-40">
   <p class="gsw-section-eyebrow"><?php echo billing_brand_e('name'); ?></p>
   <h1>Terms of Service</h1>
+  <?php /* Text written in Billing > Website > Legal Pages replaces the built-in terms below. */ ?>
+  <?php require_once __DIR__ . '/includes/website_pages.php'; $billingTerms = billing_pages_markdown_html(billing_pages_published_text('terms')); ?>
+  <?php if ($billingTerms !== ''): ?>
+    <?php echo $billingTerms; ?>
+  <?php else: ?>
   <p class="muted">Last updated: July 2026</p>
 
   <p>These terms apply to the <?php echo billing_brand_e('name'); ?> storefront and game-server hosting services operated by <?php echo billing_brand_e('company'); ?>.</p>
@@ -52,6 +57,7 @@
     Phone: <a href="tel:13307868223">330-786-8223</a><br>
     Email: <a href="mailto:runlevelsystems@gmail.com">runlevelsystems@gmail.com</a>
   </p>
+  <?php endif; ?>
 </main>
 <?php include(__DIR__ . '/includes/footer.php'); ?>
 </body>

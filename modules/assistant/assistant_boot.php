@@ -6,6 +6,7 @@
  * stores the server in the PHP session under a random token after checking the customer owns it,
  * and the browser only ever sends the token back. The model never chooses the server.
  * The admin chat uses the fixed token 'admin' and is accepted only for administrators.
+ * The dashboard chat uses 'admin' (administrators) or the fixed token 'user' (customers; each tool checks the server).
  * The product chat (questions about GameServer Engine, no tools) uses the fixed token 'product'.
  */
 
@@ -63,6 +64,10 @@ function assistant_scope_open_server($db, $user_id, $home_id)
 	list($home, $why) = assistant_open_home($db, $user_id, $home_id);
 	if ($home === null) {
 		return '';
+	}
+	// The dashboard chat for customers: all their own servers. Every tool checks the server it is given.
+	if ($token === 'user') {
+		return array('type' => 'user', 'key' => 'user');
 	}
 	if (empty($_SESSION['assistant_scopes']) || !is_array($_SESSION['assistant_scopes'])) {
 		$_SESSION['assistant_scopes'] = array();

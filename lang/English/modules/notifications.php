@@ -62,3 +62,8 @@ define('LANG_notifications_new_token', "Make a new token");
 define('LANG_notifications_new_token_confirm', "Make a new token? The old token and password stop working and you must sign in again in the app.");
 define('LANG_notifications_token_made', "Your access is ready.");
 define('LANG_notifications_page_expired', "The page expired. Reload it and try again.");
+define('LANG_notifications_mark_marked', "Mark read");
+define('LANG_notifications_delete_marked', "Delete marked");
+define('LANG_notifications_delete_confirm', "Delete the marked notifications?");
+define('LANG_notifications_check_all', "Check all");
+define('LANG_notifications_level', "Level");

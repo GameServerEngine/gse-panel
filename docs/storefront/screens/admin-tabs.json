@@ -1,0 +1,62 @@
+[
+  {
+    "tab": "setup",
+    "heading": "",
+    "file": "admin-website-setup.png"
+  },
+  {
+    "tab": "general",
+    "heading": "",
+    "file": "admin-website-general.png"
+  },
+  {
+    "tab": "homepage",
+    "heading": "",
+    "file": "admin-website-homepage.png"
+  },
+  {
+    "tab": "media",
+    "heading": "",
+    "file": "admin-website-media.png"
+  },
+  {
+    "tab": "featured",
+    "heading": "",
+    "file": "admin-website-featured.png"
+  },
+  {
+    "tab": "customer",
+    "heading": "",
+    "file": "admin-website-customer.png"
+  },
+  {
+    "tab": "navigation",
+    "heading": "",
+    "file": "admin-website-navigation.png"
+  },
+  {
+    "tab": "company",
+    "heading": "",
+    "file": "admin-website-company.png"
+  },
+  {
+    "tab": "legal",
+    "heading": "",
+    "file": "admin-website-legal.png"
+  },
+  {
+    "tab": "seo",
+    "heading": "",
+    "file": "admin-website-seo.png"
+  },
+  {
+    "tab": "publish",
+    "heading": "",
+    "file": "admin-website-publish.png"
+  },
+  {
+    "tab": "transfer",
+    "heading": "",
+    "file": "admin-website-transfer.png"
+  }
+]

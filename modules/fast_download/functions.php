@@ -191,4 +191,54 @@ function set_fastdl_settings($remote_server_id, $settings)
 	}
 	return TRUE;
 }
+
+// Delivery choice for one remote server: "daemon" (default) or "fileserver".
+function fastdl_uses_fileserver($settings)
+{
+	return is_array($settings) and isset($settings['delivery']) and $settings['delivery'] == 'fileserver';
+}
+
+// "https://fastdl.example.com/" -> "https://fastdl.example.com/<home_id>/"
+function fastdl_download_url($settings, $home_id)
+{
+	$base = isset($settings['public_base_url']) ? trim($settings['public_base_url']) : '';
+	if ($base == '' or !is_numeric($home_id)) return '';
+	return rtrim($base, '/') . '/' . intval($home_id) . '/';
+}
+
+// "user@host:/var/www/fastdl/" -> "user@host:/var/www/fastdl/<home_id>/"
+function fastdl_rsync_target($settings, $home_id)
+{
+	$base = isset($settings['rsync_base']) ? trim($settings['rsync_base']) : '';
+	if ($base == '' or !is_numeric($home_id)) return '';
+	return rtrim($base, '/') . '/' . intval($home_id) . '/';
+}
+
+// The agent knows three kinds of game: source, gmod, goldsrc. Others return ''.
+function fastdl_game_type($game_key, $exe_name)
+{
+	if (strpos($game_key, 'garrysmod') === 0) return 'gmod';
+	if ($exe_name == 'srcds_run' or $exe_name == 'srcds.exe') return 'source';
+	if ($exe_name == 'hlds_run' or $exe_name == 'hlds.exe') return 'goldsrc';
+	return '';
+}
+
+// The two server.cfg lines that tell players where to download from.
+function fastdl_cfg_lines($url)
+{
+	return array('sv_downloadurl "' . $url . '"', 'sv_allowdownload 1');
+}
+
+// Returns the config text with any missing fastdl line added at the end.
+function fastdl_add_cfg_lines($cfg_text, $url)
+{
+	$existing = array_map('trim', preg_split('/\r\n|\n/', $cfg_text));
+	foreach (fastdl_cfg_lines($url) as $wanted)
+	{
+		if (in_array($wanted, $existing)) continue;
+		if ($cfg_text != '' and substr($cfg_text, -1) != "\n") $cfg_text .= "\n";
+		$cfg_text .= $wanted . "\n";
+	}
+	return $cfg_text;
+}
 ?>

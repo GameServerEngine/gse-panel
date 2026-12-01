@@ -7,6 +7,7 @@
  */
 require_once __DIR__ . '/brand.php';
 require_once __DIR__ . '/content.php';
+require_once __DIR__ . '/website_pages.php';
 require_once dirname(__DIR__) . '/billing_bootstrap.php';
 
 if (!function_exists('billing_footer_link')) {
@@ -35,8 +36,19 @@ if (!function_exists('billing_footer_link')) {
       <?php echo billing_footer_link('contact.php', 'Contact'); ?>
       <?php echo billing_footer_link('privacy.php', 'Privacy'); ?>
       <?php echo billing_footer_link('tos.php', 'Terms'); ?>
+      <?php // Policy pages appear only once the administrator has written them. ?>
+      <?php if (billing_pages_published_text('refund') !== '') { echo billing_footer_link('policy.php?p=refund', 'Refund Policy'); } ?>
+      <?php if (billing_pages_published_text('acceptable_use') !== '') { echo billing_footer_link('policy.php?p=acceptable_use', 'Acceptable Use'); } ?>
       <?php if (billing_text('careers.enabled') !== '') { echo billing_footer_link('careers.php', 'Careers'); } ?>
     </nav>
+    <?php $billing_social = billing_website_published()['navigation']['footer_social'] ?? array(); ?>
+    <?php if ($billing_social !== array()): ?>
+    <nav class="gsw-footer-links" aria-label="Social links">
+      <?php foreach ($billing_social as $billing_link): ?>
+      <a href="<?php echo billing_pages_e($billing_link['url']); ?>" rel="noopener"><?php echo billing_pages_e($billing_link['label']); ?></a>
+      <?php endforeach; ?>
+    </nav>
+    <?php endif; ?>
     <address class="gsw-footer-contact">
       <?php echo billing_brand_e('company'); ?><br>
 <?php foreach (billing_text_list('contact.address_lines') as $billing_line): ?>

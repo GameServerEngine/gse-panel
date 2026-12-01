@@ -25,6 +25,62 @@
 require_once("modules/config_games/server_config_parser.php");
 require_once('includes/lib_remote.php');
 require_once('modules/fast_download/functions.php');
+// File server delivery: sync button, download URL and the server.cfg lines.
+// $server_home was already checked to belong to the logged in user (or an admin).
+function show_fileserver_fastdl($remote, $server_home, $settings)
+{
+	$server_xml = read_server_config(SERVER_CONFIG_LOCATION."/".$server_home['home_cfg_file'], os_for_install_row($server_home));
+	$game_type = $server_xml ? fastdl_game_type((string)$server_xml->game_key, (string)$server_xml->server_exec_name) : '';
+	$url = fastdl_download_url($settings, $server_home['home_id']);
+	$target = fastdl_rsync_target($settings, $server_home['home_id']);
+	if ($game_type == '' or $url == '' or $target == '')
+	{
+		print_failure(get_lang("failure"));
+		return;
+	}
+
+	if (isset($_POST['sync_fastdl']))
+	{
+		$result = $remote->fastdl_sync($server_home['home_id'], $game_type, $target, array());
+		if (is_array($result))
+			echo "<p>".htmlspecialchars(json_encode($result))."</p>";
+		else
+			print_failure(get_lang("failure"));
+	}
+	if (isset($_POST['add_cfg_lines']))
+		add_fastdl_lines_to_server_cfg($remote, $server_home, $server_xml, $url);
+
+	echo "<p>".get_lang("fastdl_download_url").": <b>".htmlspecialchars($url)."</b></p>";
+	echo "<p>".get_lang("fastdl_server_cfg").":</p><pre>".htmlspecialchars(implode("\n", fastdl_cfg_lines($url)))."</pre>";
+	echo "<form method=POST ><input type=submit name=sync_fastdl value='".get_lang("sync_fastdl")."' /> ".
+		 "<input type=submit name=add_cfg_lines value='".get_lang("fastdl_add_to_cfg")."' /></form>";
+}
+
+// Appends the missing lines using the same read/write calls as the config editor.
+function add_fastdl_lines_to_server_cfg($remote, $server_home, $server_xml, $url)
+{
+	$cfg_file = '';
+	foreach ($server_xml->configuration_files->file as $file)
+		if (basename((string)$file) == 'server.cfg') { $cfg_file = (string)$file; break; }
+	if ($cfg_file == '')
+	{
+		print_failure(get_lang("failure"));
+		return;
+	}
+	$path = clean_path($server_home['home_path']."/".$cfg_file);
+	$text = '';
+	$read = $remote->remote_readfile($path, $text);
+	if ($read !== 1 and $read !== 0)
+	{
+		print_failure(get_lang("failure"));
+		return;
+	}
+	if ($remote->remote_writefile($path, fastdl_add_cfg_lines($text, $url)) === 1)
+		print_success(get_lang("success"));
+	else
+		print_failure(get_lang("failure"));
+}
+
 function exec_module()
 {
 	global $db,$view;
@@ -75,6 +131,13 @@ function exec_module()
 									   $server_home['agent_port'],
 									   $server_home['encryption_key'],
 									   $server_home['timeout']);
+		$fastdl_settings = get_fastdl_settings($server_home['remote_server_id']);
+		if( fastdl_uses_fileserver($fastdl_settings) )
+		{
+			show_fileserver_fastdl($remote, $server_home, $fastdl_settings);
+			echo "<br><a href='?m=gamemanager&p=game_monitor&home_id-mod_id-ip-port=".$_GET['home_id-mod_id-ip-port']."'>".get_lang('back')."</a>";
+			return;
+		}
 		$fastdl_info = $remote->fastdl_get_info();
 		if( preg_match("/^(127|0)/",$fastdl_info['ip']) )
 			$fastdl_info['ip'] = $server_home['agent_ip'];

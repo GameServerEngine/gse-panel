@@ -12,7 +12,13 @@
  *
  * Use billing_text('home.hero.title') in a page. {name}, {company} and {email} in the text are filled
  * from the brand settings. Lists (numbered arrays) replace the whole list; other arrays merge by key.
+ *
+ * Order, lowest first: default, profile, 'content' in site_config.local.php, then the content the
+ * administrator published on Billing > Website (see website_settings.php).
  */
+
+require_once __DIR__ . '/website_settings.php';
+require_once __DIR__ . '/website_placeholders.php';
 
 if (!function_exists('billing_content_is_list')) {
     function billing_content_is_list($value): bool
@@ -56,6 +62,39 @@ if (!function_exists('billing_content_profile_name')) {
     }
 }
 
+if (!function_exists('billing_content_stack')) {
+    /** Merge the layers in order: each later layer wins over the ones before it. */
+    function billing_content_stack(array $layers): array
+    {
+        $merged = array();
+        foreach ($layers as $layer) {
+            if (is_array($layer)) {
+                $merged = billing_content_merge($merged, $layer);
+            }
+        }
+        return $merged;
+    }
+}
+
+if (!function_exists('billing_content_layers')) {
+    /** The four layers of text, lowest precedence first. */
+    function billing_content_layers(): array
+    {
+        $dir = dirname(__DIR__) . '/content';
+        $default = is_file($dir . '/default.php') ? include $dir . '/default.php' : array();
+        $profile = array();
+        $profileName = billing_content_profile_name();
+        if ($profileName !== '' && $profileName !== 'default' && is_file($dir . '/' . $profileName . '.php')) {
+            $profile = include $dir . '/' . $profileName . '.php';
+        }
+        $cfg = isset($GLOBALS['billing_runtime_site_config']) && is_array($GLOBALS['billing_runtime_site_config'])
+            ? $GLOBALS['billing_runtime_site_config'] : array();
+        $localContent = isset($cfg['content']) && is_array($cfg['content']) ? $cfg['content'] : array();
+        $published = billing_website_published()['content'] ?? array();
+        return array($default, $profile, $localContent, $published);
+    }
+}
+
 if (!function_exists('billing_content_load')) {
     /** All text, merged. Pass $reset = true in tests to read the files again. */
     function billing_content_load(bool $reset = false): array
@@ -64,26 +103,8 @@ if (!function_exists('billing_content_load')) {
         if ($reset) {
             $merged = null;
         }
-        if ($merged !== null) {
-            return $merged;
-        }
-        $dir = dirname(__DIR__) . '/content';
-        $merged = array();
-        $default = is_file($dir . '/default.php') ? include $dir . '/default.php' : array();
-        if (is_array($default)) {
-            $merged = $default;
-        }
-        $profile = billing_content_profile_name();
-        if ($profile !== '' && $profile !== 'default' && is_file($dir . '/' . $profile . '.php')) {
-            $over = include $dir . '/' . $profile . '.php';
-            if (is_array($over)) {
-                $merged = billing_content_merge($merged, $over);
-            }
-        }
-        $cfg = isset($GLOBALS['billing_runtime_site_config']) && is_array($GLOBALS['billing_runtime_site_config'])
-            ? $GLOBALS['billing_runtime_site_config'] : array();
-        if (isset($cfg['content']) && is_array($cfg['content'])) {
-            $merged = billing_content_merge($merged, $cfg['content']);
+        if ($merged === null) {
+            $merged = billing_content_stack(billing_content_layers());
         }
         return $merged;
     }
@@ -105,17 +126,10 @@ if (!function_exists('billing_content_get')) {
 }
 
 if (!function_exists('billing_content_fill')) {
-    /** Replace {name}, {company} and {email} in a text. */
+    /** Replace the allowlisted placeholders such as {name} or {support_email} in a text (website_placeholders.php). */
     function billing_content_fill(string $text): string
     {
-        if (strpos($text, '{') === false || !function_exists('billing_brand')) {
-            return $text;
-        }
-        return strtr($text, array(
-            '{name}' => billing_brand('name'),
-            '{company}' => billing_brand('company'),
-            '{email}' => billing_brand('email'),
-        ));
+        return billing_placeholder_fill($text);
     }
 }
 

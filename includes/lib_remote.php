@@ -1447,6 +1447,15 @@ class RemoteLibrary
 		return $this->sendRequest($request);
 	}
 
+	/// Pushes a home's fastdl files to the file server. $target is "user@host:/path/" or empty.
+	public function fastdl_sync($home_id, $game_type, $target, $excludes)
+	{
+		$params_array = $this->encrypt_params($home_id, $game_type, $target, $excludes);
+		$this->add_enc_chk($params_array);
+		$request = xmlrpc_encode_request("fastdl_sync", $params_array);
+		return $this->sendRequest($request);
+	}
+
 	public function agent_restart()
 	{
 		$args = $this->encryptParam('restart');

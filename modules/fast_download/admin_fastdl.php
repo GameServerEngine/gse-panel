@@ -171,6 +171,12 @@ function exec_module()
 			$ft1->add_field('on_off','listing',$fastdl_info['listing']);
 			$ft1->add_field('on_off','autostart_on_agent_startup',$fastdl_info['autostart_on_agent_startup']);
 			$ft1->add_field('on_off','port_forwarded_to_80',@$fastdl_settings['port_forwarded_to_80']);
+			$is_fileserver = fastdl_uses_fileserver($fastdl_settings);
+			$ft1->add_custom_field('delivery', "<select name='delivery'>".
+				"<option value='daemon'".($is_fileserver ? "" : " selected").">".get_lang('fastdl_delivery_daemon')."</option>".
+				"<option value='fileserver'".($is_fileserver ? " selected" : "").">".get_lang('fastdl_delivery_fileserver')."</option></select>");
+			$ft1->add_field('string','public_base_url',@$fastdl_settings['public_base_url']);
+			$ft1->add_field('string','rsync_base',@$fastdl_settings['rsync_base']);
 			$ft1->add_field_hidden("conf_fastdl", '');
 			$ft1->end_table();
 			$ft1->add_button("submit","conf_fastdl",get_lang("apply_settings_and_restart_fastdl"));

@@ -3,7 +3,8 @@
  * Panel dispatcher for the Billing administration page (Administration > Billing).
  *
  * One page with a tab for each billing admin screen:
- *   Invoices, Orders, Payments, Cancellations, Game Catalog, Locations, Coupons, Settings.
+ *   Invoices, Orders, Payments, Cancellations, Game Catalog, Locations, Order Options, Website, Services,
+ *   Coupons, Settings.
  * The tab is chosen with &s=<key>. The older page keys billing_setup and billing_operations
  * still open this page (on Settings and Invoices) so saved links keep working.
  */
@@ -18,6 +19,7 @@ if (!function_exists('exec_module')) {
             'game_catalog' => array('Game Catalog', 'admin_catalog.php'),
             'locations' => array('Locations', 'admin_locations.php'),
             'order_options' => array('Order Options', 'admin_order_options.php'),
+            'website' => array('Website', 'admin_website.php'),
             'services' => array('Services', 'admin_services.php'),
             'coupons' => array('Coupons', 'admin_coupons.php'),
             'config' => array('Settings (PayPal, Stripe)', 'admin_config.php'),

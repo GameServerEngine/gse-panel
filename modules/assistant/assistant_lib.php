@@ -17,7 +17,7 @@ if (!defined('ASSISTANT_LOG_LINES'))          define('ASSISTANT_LOG_LINES', 60);
 if (!defined('ASSISTANT_LOG_LINE_CHARS'))     define('ASSISTANT_LOG_LINE_CHARS', 300);
 if (!defined('ASSISTANT_LOG_CHARS'))          define('ASSISTANT_LOG_CHARS', 6000);
 
-// $scope_type is 'server' (a customer inside one server's Game Monitor) or 'admin' (the Admin menu).
+// $scope_type is 'server' (a customer inside one server's Game Monitor) 'user' (a customer on the dashboard) or 'admin' (the Admin menu).
 function assistant_system_prompt($scope_type = 'server', $name = '')
 {
 	$called = $name === '' || $name === 'AI' ? '' : "Your name is " . $name . ". Customers know you as " . $name . ", so answer to that name and never say you are called anything else.\n";
@@ -53,7 +53,11 @@ function assistant_system_prompt($scope_type = 'server', $name = '')
 			. "- Keep answers short and plain. Lead with what you found, then what it means, then what you propose.\n"
 			. "- You cannot change anything yourself. You can only propose; the administrator applies.\n";
 	}
-	return $called . "You are the assistant inside a game server hosting panel. You help ONE customer with ONE game server: the one they have open. You cannot see or talk about any other server.\n"
+	$who = "You help ONE customer with ONE game server: the one they have open. You cannot see or talk about any other server.\n";
+	if ($scope_type === 'user') {
+		$who = "You help ONE customer with their own game servers, and nobody else's. If the customer does not say which server and they have more than one, ask which one before you use any tool (list_servers shows them). A tool that answers needs_server means you must ask. If they have exactly one, use it. Never use a server id that did not come from list_servers.\n";
+	}
+	return $called . "You are the assistant inside a game server hosting panel. " . $who
 		. "Your main job is to find out what is happening on this server and tell the customer plainly.\n"
 		. "How to work:\n"
 		. "- Errors and crashes: server_log with filter errors, then read the config or script the error names (read_file). Say which line or setting is wrong.\n"
