@@ -15,6 +15,7 @@ require_once __DIR__ . '/bootstrap.php';
 require_once __DIR__ . '/includes/action_security.php';
 require_once __DIR__ . '/includes/allocation_alerts.php';
 require_once __DIR__ . '/includes/allocation_view.php';
+require_once __DIR__ . '/includes/bulk_post.php';
 require_once __DIR__ . '/includes/catalog_admin.php';
 require_once __DIR__ . '/includes/competitor_prices.php';
 require_once __DIR__ . '/includes/cost_view.php';
@@ -287,6 +288,42 @@ function cat_save_grid(mysqli $db, string $prefix): string
     return cat_url($params);
 }
 
+/** Shows the review page of a bulk action. The review is drawn by cat_render_list() from the 'bulk' key. */
+function cat_bulk_preview(mysqli $db, string $prefix): array
+{
+    $csrf = billing_action_csrf_token(CAT_CSRF_KEY);
+    $result = bulk_post_preview($db, $prefix, $csrf, $_POST);
+    if ($result['flash'] !== null) {
+        cat_set_flash($result['flash'][0], $result['flash'][1]);
+        return array('redirect' => cat_url(), 'preview' => null);
+    }
+    return array('redirect' => null, 'preview' => null, 'bulk' => $result['html']);
+}
+
+/** Applies the ticked changes of a review page and goes back to the list with the outcome. */
+function cat_bulk_apply(mysqli $db, string $prefix): string
+{
+    $result = bulk_post_apply($db, $prefix, $_POST, (string)($_SESSION['users_login'] ?? ''));
+    cat_set_flash($result['flash'][0], $result['flash'][1]);
+    $params = array();
+    if (trim((string)($_POST['q'] ?? '')) !== '') {
+        $params['q'] = trim((string)$_POST['q']);
+    }
+    if (in_array($_POST['status'] ?? '', array('published', 'draft'), true)) {
+        $params['status'] = (string)$_POST['status'];
+    }
+    return cat_url($params);
+}
+
+/** Saves, restores or deletes a pricing group, or puts a game in one. Returns the address to go to. */
+function cat_price_group_action(mysqli $db, string $prefix, string $action): string
+{
+    $flash = bulk_post_group($db, $prefix, $action, $_POST);
+    cat_set_flash($flash[0], $flash[1]);
+    $home = (int)($_POST['home_cfg_id'] ?? 0);
+    return $action === 'assign_game_group' && $home > 0 ? cat_url(array('home_cfg_id' => $home)) : cat_url();
+}
+
 /** Handles any form post. Same return value as cat_import(). */
 function cat_handle_post(mysqli $db, string $prefix): array
 {
@@ -313,6 +350,12 @@ function cat_handle_post(mysqli $db, string $prefix): array
         $result = array('redirect' => cat_save_measured($db, $prefix, $action), 'preview' => null);
     } elseif ($action === 'accept_restriction') {
         return array('redirect' => cat_accept_restriction($db, $prefix), 'preview' => null);
+    } elseif ($action === 'bulk_preview') {
+        return cat_bulk_preview($db, $prefix);
+    } elseif ($action === 'bulk_apply') {
+        $result = array('redirect' => cat_bulk_apply($db, $prefix), 'preview' => null);
+    } elseif (in_array($action, array('save_price_group', 'restore_price_group', 'delete_price_group', 'assign_game_group'), true)) {
+        return array('redirect' => cat_price_group_action($db, $prefix, $action), 'preview' => null);
     }
     if ($result !== $none) {
         // Offers, requirements, allowances or permissions may have changed: look for restrictions again now, not at the next poll.
@@ -630,6 +673,7 @@ function cat_render_grid(mysqli $db, string $prefix, string $csrf, string $searc
     $games = $data['games'];
     ?>
     <p class="cat-muted"><?php echo count($games); ?> game(s) shown.</p>
+    <?php bulk_view_render_bar($csrf, $search, $status, array_column($games, 'home_cfg_id')); ?>
     <form method="post" action="<?php echo cat_url(); ?>" id="cat-grid-form">
       <input type="hidden" name="csrf" value="<?php echo cat_h($csrf); ?>">
       <input type="hidden" name="action" value="save_grid">
@@ -839,7 +883,7 @@ function cat_render_grid(mysqli $db, string $prefix, string $csrf, string $searc
     <?php
 }
 
-function cat_render_list(mysqli $db, string $prefix, string $csrf, ?array $preview): void
+function cat_render_list(mysqli $db, string $prefix, string $csrf, ?array $preview, string $bulkReview = ''): void
 {
     $search = trim((string)($_GET['q'] ?? ''));
     $status = in_array($_GET['status'] ?? '', array('published', 'draft'), true) ? (string)$_GET['status'] : '';
@@ -854,6 +898,10 @@ function cat_render_list(mysqli $db, string $prefix, string $csrf, ?array $previ
     alloc_render_dashboard($db, $prefix, $agents);
     alloc_render_global_and_agents($db, $prefix, $csrf, $agents);
     cost_view_render_form($db, $prefix, $csrf, 'global');
+    bulk_view_render_groups($db, $prefix, $csrf);
+    if ($bulkReview !== '') {
+        bulk_view_render_review($bulkReview);
+    }
     cat_render_filter($search, $status);
     cat_render_grid($db, $prefix, $csrf, $search, $status);
 }
@@ -1034,6 +1082,7 @@ function cat_render_edit(mysqli $db, string $prefix, string $csrf, array $game):
     <?php
     alloc_render_game($db, $prefix, $csrf, $game);
     cost_view_render_form($db, $prefix, $csrf, 'game', (string)($game['game_key'] ?? ''), (int)$game['home_cfg_id']);
+    bulk_view_render_game_group($db, $prefix, $csrf, $game);
     cat_render_script();
 }
 
@@ -1147,6 +1196,7 @@ function billing_admin_catalog_render(): void
     }
 
     $preview = null;
+    $bulkReview = '';
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $result = cat_handle_post($db, $prefix);
         if ($result['redirect'] !== null) {
@@ -1154,6 +1204,7 @@ function billing_admin_catalog_render(): void
             return;
         }
         $preview = $result['preview'];
+        $bulkReview = (string)($result['bulk'] ?? '');
     }
 
     $csrf = billing_action_csrf_token(CAT_CSRF_KEY);
@@ -1164,7 +1215,7 @@ function billing_admin_catalog_render(): void
     if ($game !== null) {
         cat_render_edit($db, $prefix, $csrf, $game);
     } else {
-        cat_render_list($db, $prefix, $csrf, $preview);
+        cat_render_list($db, $prefix, $csrf, $preview, $bulkReview);
     }
     billing_maybe_close_db($db);
 }
