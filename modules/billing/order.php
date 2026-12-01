@@ -1,4 +1,10 @@
-<?php require_once __DIR__ . '/includes/brand.php'; ?>
+<?php
+// Session and login setup must run before any HTML is sent.
+require_once(__DIR__ . '/includes/login_required.php');
+require_once(__DIR__ . '/bootstrap.php');
+require_once(__DIR__ . '/includes/configuration_quote.php');
+require_once __DIR__ . '/includes/brand.php';
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -66,10 +72,6 @@ Every price shown here is informational only — add_to_cart.php recomputes the 
 on the server from the live catalog offer before creating the invoice. The browser never sets a
 price; it only sends offer_id, period, quantity, and (depending on pricing mode) slots or a tier key.
 */
-
-require_once(__DIR__ . '/includes/login_required.php');
-require_once(__DIR__ . '/bootstrap.php');
-require_once(__DIR__ . '/includes/configuration_quote.php');
 
 /** @var string $table_prefix Table prefix for database tables */
 

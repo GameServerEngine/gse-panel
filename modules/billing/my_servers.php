@@ -1,4 +1,13 @@
-<?php require_once __DIR__ . '/includes/brand.php'; ?>
+<?php
+require_once __DIR__ . '/includes/brand.php';
+// Require login for this page
+require_once(__DIR__ . '/includes/login_required.php');
+
+// Include billing bootstrap (loads config and DB helper)
+require_once(__DIR__ . '/bootstrap.php');
+require_once(__DIR__ . '/includes/action_security.php');
+require_once(__DIR__ . '/classes/BillingRepository.php');
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -9,13 +18,6 @@
 </head>
 <body>
 <?php
-// Require login for this page
-require_once(__DIR__ . '/includes/login_required.php');
-
-// Include billing bootstrap (loads config and DB helper)
-require_once(__DIR__ . '/bootstrap.php');
-require_once(__DIR__ . '/includes/action_security.php');
-require_once(__DIR__ . '/classes/BillingRepository.php');
 
 // Variables from config.inc.php (helps IDEs understand scope)
 /** @var string $db_host Database host */
