@@ -1,5 +1,13 @@
 # Engineering work log
 
+## 2026-12-01 — Claude — storefront website phase s1 (Billing > Website)
+
+Started the storefront website job on `working` (baseline 05542976). Designed the storage in docs/plans/STOREFRONT_WEBSITE.md: two JSON rows per website (draft and published) in billing_website_documents, revisions in billing_website_revisions, media to go under uploads/ (protected by the updater). Added migration step 20 (`db_version` 20) and the two tables to install/gse_panel.sql. The schema build script could not run here (the demo account cannot create a scratch database), so the table blocks were written by hand in dump format and checked on gse_resource_validation_demo.
+
+New code: includes/website_settings.php (schema 1, validation, three approved themes, draft and publish with rollback and the newest 20 revisions, theme colour block), includes/website_placeholders.php (fixed allowlist, single-pass fill, warnings for unknown tokens), admin_website.php (Billing > Website tab: General & Branding, colour pickers, preview, placeholder list, publish). Precedence: content.php (billing_content_stack) and brand.php. The MySQL test found that PHP mysqli exceptions escaped the publish rollback; the database helpers now catch them, so a missing table falls back to the defaults on the storefront.
+
+Tests: WebsitePlaceholdersTest and WebsiteSettingsTest (no database) pass; WebsiteStorageMysqlTest passes on gse_resource_validation_demo and drops its tables. Not done: browser check on the demo copy, uploads, the other Website subsections, import and export.
+
 ## 2026-11-30 — Codex — game catalog and configuration synchronization
 
 Resumed the isolated feature worktree after the owner completed the allocation work and rebased this branch onto `4528c7e5`. The `working` checkout was not edited. No release, deployment, push to testing, production database write or remote installation was performed.

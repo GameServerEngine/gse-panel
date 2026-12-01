@@ -25,7 +25,7 @@
 // Module general information
 $module_title = "billing";
 $module_version = "3.9";
-$db_version = 19;
+$db_version = 20;
 $module_required = TRUE;
 // Module description
 $module_description = "Billing storefront / provisioning integration.";
@@ -812,6 +812,31 @@ $install_queries[19] = array(
     function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXbilling_config', 'discount_3m_pct', 'TINYINT NOT NULL DEFAULT 0'); },
     function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXbilling_config', 'discount_6m_pct', 'TINYINT NOT NULL DEFAULT 0'); },
     function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXbilling_config', 'discount_12m_pct', 'TINYINT NOT NULL DEFAULT 0'); }
+);
+
+// db_version 20 - Billing > Website storage. One row per state in billing_website_documents: 'draft' (what the
+// administrator is editing) and 'published' (what the public site shows). Each body is one JSON document with a
+// schema_version. billing_website_revisions keeps a copy of each published document for restore. Idempotent.
+$install_queries[20] = array(
+    "CREATE TABLE IF NOT EXISTS `".DB_PREFIX."billing_website_documents` (
+        `doc_id` INT(11) NOT NULL AUTO_INCREMENT,
+        `doc_state` VARCHAR(12) NOT NULL,
+        `schema_version` INT(11) NOT NULL DEFAULT 1,
+        `body` MEDIUMTEXT NOT NULL,
+        `updated_at` DATETIME NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        `updated_by` INT(11) NOT NULL DEFAULT 0,
+        PRIMARY KEY (`doc_id`),
+        UNIQUE KEY `doc_state` (`doc_state`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+    "CREATE TABLE IF NOT EXISTS `".DB_PREFIX."billing_website_revisions` (
+        `revision_id` INT(11) NOT NULL AUTO_INCREMENT,
+        `schema_version` INT(11) NOT NULL DEFAULT 1,
+        `body` MEDIUMTEXT NOT NULL,
+        `note` VARCHAR(120) NOT NULL DEFAULT '',
+        `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        `created_by` INT(11) NOT NULL DEFAULT 0,
+        PRIMARY KEY (`revision_id`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
 );
 
 ?>

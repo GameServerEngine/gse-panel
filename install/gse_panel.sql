@@ -424,6 +424,32 @@ CREATE TABLE `DB_PREFIXbilling_order_options` (
 ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4;
 /*!40101 SET character_set_client = @saved_cs_client */;
 INSERT INTO `DB_PREFIXbilling_order_options` (`option_id`, `title`, `description`, `price`, `enabled`, `sort_order`, `created_at`) VALUES (1,'Server Setup','Server will be installed immediately but allow up to 24 hours for the configuration to be performed.',5.00,1,10,'2026-11-28 22:20:24');
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `DB_PREFIXbilling_website_documents` (
+  `doc_id` int NOT NULL AUTO_INCREMENT,
+  `doc_state` varchar(12) NOT NULL,
+  `schema_version` int NOT NULL DEFAULT '1',
+  `body` mediumtext NOT NULL,
+  `updated_at` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `updated_by` int NOT NULL DEFAULT '0',
+  PRIMARY KEY (`doc_id`),
+  UNIQUE KEY `doc_state` (`doc_state`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `DB_PREFIXbilling_website_revisions` (
+  `revision_id` int NOT NULL AUTO_INCREMENT,
+  `schema_version` int NOT NULL DEFAULT '1',
+  `body` mediumtext NOT NULL,
+  `note` varchar(120) NOT NULL DEFAULT '',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `created_by` int NOT NULL DEFAULT '0',
+  PRIMARY KEY (`revision_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+/*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE `DB_PREFIXbilling_orders` (

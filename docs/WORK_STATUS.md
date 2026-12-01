@@ -1,11 +1,12 @@
 # Active work status
 
-Updated: 2026-11-29 UTC. See project TODO and permanent engineering history for additional detail.
+Updated: 2026-12-01 UTC. See project TODO and permanent engineering history for additional detail.
 
-Selected feature: ntfy redesign.
+Selected feature: storefront website (Billing > Website).
 
 | Feature | Status | Checkout | Next action |
 |---|---|---|---|
+| [Storefront website: Billing > Website, settings storage, placeholders, media, cinematic homepage](features/storefront-website.md) | Phase s1 done on `working` (Claude): plan, storage, General & Branding, placeholders, tests; not pushed | working | Phase s2: finish the Website tabs (plan: docs/plans/STOREFRONT_WEBSITE.md) |
 | [ntfy redesign: optional, panel-only publishing, customer read tokens, admin levels](features/ntfy-redesign.md) | Code and tests done on `working` (Claude); live switch-over not done | working | Owner/Claude: follow the live steps in docs/NTFY.md on core |
 | [Agent parity: events, lifecycle audit, old stats database, old code](features/agent-parity.md) | In progress (Claude) | working in all three repos, not pushed | Open old-code items in docs/TODO.md (diag RPCs, Windows lock_additional_files, addons rsync_progress, agent RPCs without a caller); the sweep is committed on `working` |
 | [Resource Intelligence and placement](features/resource-intelligence.md) | Panel 2.34.0 deployed; limited pilot availability correction implemented; real calibration pending | working/testing | Agent updates, calibration, profile approval and live order validation |

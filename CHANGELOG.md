@@ -2,6 +2,9 @@
 
 Each fixed issue gets an entry under the version that shipped it: a one-line title, then the cause and the fix in plain language, written so a customer can follow it.
 
+## Unreleased
+- **Storefront text and brand could only be changed in PHP config files:** the storefront had no admin page for its name, contact details or colours. Billing > Website now has a General & Branding page (company and contact fields, three approved themes with colour pickers, a preview), saves a draft, and publishes it with revisions (new billing_website tables, migration 20); the storefront reads placeholders such as {support_email} from a fixed list and warns about unknown ones. Plan in docs/plans/STOREFRONT_WEBSITE.md.
+
 ## 2.38.0 (2026-11-30)
 - **Dashboard had no AI Assist:** added a chat box beside Notifications that uses the AI Assist endpoint, models and limits. Administrators reach all servers; customers get a new "user" scope where every tool checks the server is theirs, one server is used automatically and several make the assistant ask which one. Hidden when AI Assist is off or closed to customers.
 - **FastDL could only be served by a web daemon on each agent:** there was no central option. Fast Download settings now have a Delivery choice per remote server (agent daemon stays the default, or a file server with a public URL and an rsync target); on the file server the user page has a Sync FastDL button (calls the new `fastdl_sync` agent RPC), shows the download URL and can add `sv_downloadurl` and `sv_allowdownload 1` to server.cfg if missing. Setup guide: docs/plans/FASTDL_FILESERVER.md.

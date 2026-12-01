@@ -1,0 +1,47 @@
+# Feature: storefront website and Billing > Website
+
+## Original request
+Redesign the public hosting storefront (order.gameserverengine.com) with cinematic imagery and scroll effects, and make the whole site customizable from Billing without PHP, HTML, CSS or database edits. Full spec: `/home/dev/projects/handoffs/STOREFRONT_WEBSITE_HANDOFF.txt` (kept outside the repo).
+
+## Scope
+Billing > Website admin section (11 subsections), settings storage with draft and publish, placeholders, brand and theme colours, media library, cinematic homepage, product integration, import and export. Work is split into phases s1 to s6 in `docs/plans/STOREFRONT_WEBSITE.md`.
+
+## Acceptance criteria
+The 66 acceptance tests in handoff section 37. Phase mapping is in `docs/plans/STOREFRONT_WEBSITE.md` section 9.
+
+## Owner and branch
+- Owner: Claude (storefront job). Branch `working`. Not pushed. No deployment.
+- Baseline commit: `05542976` (Release 2.38.1).
+
+## Dependencies and constraints
+- Extend the existing billing content and brand system. No second configuration engine.
+- Schema changes only through `module.php` migrations and `install/gse_panel.sql`.
+- Uploaded media goes under `uploads/` (protected by the updater). Never overwrite `config.inc.php` or `site_config.local.php`.
+- No cron jobs. No GSE/GSP/OGP prefixes in new names.
+- Do not change resource allocation, placement or catalog sync logic.
+
+## Ordered next steps
+1. s2: finish the Website tabs (homepage text, section order and visibility, featured games, navigation, company, legal, SEO, per-field reset, Insert Placeholder control).
+2. s3: media library (`billing_website_media`, `uploads/website/`, public `website_media.php` route, default placeholders).
+3. s4: cinematic homepage, scroll effects, reduced motion, JS-off fallback.
+4. s5: featured games, locations and customer features from the real catalog.
+5. s6: preview of drafts, revision restore, export and import without secrets, update checks.
+6. Phase 7 and 8: validation on fresh and existing installs, documentation.
+
+## Log
+- 2026-12-01 04:37 UTC — Claude — phase s1 start. Read handoff sections 1-7, 24, 25, 35, 36, 38 and the billing content, brand, module migrations, updater protected paths and admin tabs. Read AGENTS.md coding standards.
+- 2026-12-01 — Claude — wrote `docs/plans/STOREFRONT_WEBSITE.md`. Storage: `billing_website_documents` (draft and published JSON rows) and `billing_website_revisions`. Media planned under `uploads/website/`.
+- 2026-12-01 — Claude — implemented: migration step 20 in `modules/billing/module.php` (`db_version` 20); `includes/website_settings.php` (schema, validation, presets, draft, publish with revisions and rollback, theme variables); `includes/website_placeholders.php` (allowlist, single-pass fill, unknown-token warnings); precedence in `includes/content.php` (`billing_content_stack`) and `includes/brand.php`; theme block in `includes/theme_head.php`; `admin_website.php` as the Website tab in `panel_admin.php` (General & Branding built, other subsections listed).
+- 2026-12-01 — Claude — `install/gse_panel.sql`: added the two table blocks by hand in dump format. `scripts/build-schema.sh` could not run: the demo account cannot create a scratch database (only `gse_resource_validation_demo` is allowed). The tables were checked on that database instead (see test below).
+- 2026-12-01 — Claude — tests run:
+  - `timeout 120 php modules/billing/tests/WebsitePlaceholdersTest.php` — OK
+  - `timeout 120 php modules/billing/tests/WebsiteSettingsTest.php` — OK
+  - `timeout 120 php modules/billing/tests/WebsiteStorageMysqlTest.php` with the demo DB (`gse_resource_validation_demo`, prefix `wst_`, tables dropped after) — OK. This found a bug (mysqli exceptions escaped the publish rollback); fixed with try/catch in `website_settings.php`.
+- 2026-12-01 — Claude — admin page render check (CLI harness outside the repo, `gse_resource_validation_demo`, prefix `wsr_`, tables dropped after): GET renders the form and preview; save draft works and shows the `{nope}` warning; a bad CSRF token is rejected; publish works. The harness found that `billing_get_db()` is not loaded on the admin page path, so the page and storefront now use `billing_website_connection()` (reuses the page connection, otherwise opens one from the panel database settings).
+- Not done in s1: browser check on the demo copy (not run, to save budget); image upload; per-field reset; Insert Placeholder control; import and export; draft preview route.
+
+## Uncommitted or pending
+- Commit on `working` at the end of s1 (see Git below).
+
+## Git
+Commit `working` only; not pushed; no deployment.
