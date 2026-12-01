@@ -3,6 +3,8 @@
 Each fixed issue gets an entry under the version that shipped it: a one-line title, then the cause and the fix in plain language, written so a customer can follow it.
 
 ## Unreleased
+
+## 2.39.0 (2026-12-01, storefront website phases s1-s6 and review fixes)
 - **A hand-edited website import could switch on the legal review flag:** the import kept `legal_reviewed` as sent, so the publish check passed without a review. The import now always sets it to false.
 - **Default homepage made claims the platform cannot support:** it said "Start in minutes", always showed the AI Assist section, and said crash recovery keeps your community playing. It now says "Start after payment", shows the AI section only when AI Assist is on, and says the server restarts after a crash.
 - **The gameservers.world content profile promised 24/7 support and a money-back guarantee:** no such policy is documented. Both cards are removed.
