@@ -106,7 +106,7 @@ if (!function_exists('billing_homepage_default_sections')) {
 
         $benefits = billing_homepage_blank_section('benefits', 'cards');
         $benefits['items'] = array(
-            billing_homepage_item('Start in minutes', 'Your server is created automatically when your payment clears.'),
+            billing_homepage_item('Start after payment', 'Your server is created automatically when your payment clears.'),
             billing_homepage_item('Manage from one panel', 'Start, stop, restart and back up your server from one control panel.'),
             billing_homepage_item('Help when you need it', 'Get help from the team that runs the servers.'),
         );
@@ -151,7 +151,11 @@ if (!function_exists('billing_homepage_default_sections')) {
         $ai['text'] = 'Investigate errors, understand configurations and get help creating scripts and server settings. You review every proposed change before it is applied.';
         $ai['image'] = 'section_ai_assist';
         $ai['animation'] = 'parallax';
-        $sections[] = $ai;
+        // The AI section is only shown when the AI Assist capability is on for this site.
+        $capabilities = function_exists('billing_product_capabilities') ? billing_product_capabilities() : array('ai_assist' => false);
+        if (!empty($capabilities['ai_assist'])) {
+            $sections[] = $ai;
+        }
 
         $modes = billing_homepage_blank_section('modes', 'story');
         $modes['title'] = 'Easy to start. Powerful when you need it.';
@@ -170,7 +174,7 @@ if (!function_exists('billing_homepage_default_sections')) {
 
         $backup = billing_homepage_blank_section('backup', 'story');
         $backup['title'] = 'Protect what you build.';
-        $backup['text'] = 'Create backups before making changes and restore supported backups when an experiment does not go to plan. Scheduled operations and crash recovery keep your community playing when you are away.';
+        $backup['text'] = 'Create backups before making changes and restore supported backups when an experiment does not go to plan. Scheduled operations and automatic restarts after a crash mean less for you to do while you are away.';
         $backup['image'] = 'section_backup';
         $backup['align'] = 'right';
         $backup['animation'] = 'parallax';

@@ -28,7 +28,7 @@ None in this phase. The website tables came from earlier phases: billing module 
 
 **Upgrade check (demo database `gse_resource_validation_demo`, MySQL 8.0.46):**
 - Demo code refreshed from `working` (`modules/billing`, `sql/migrations`).
-- Pending migrations 0019-0025 applied: OK.
+- Pending migrations applied: OK. The storefront tables are created by the module's `install_queries[20]` and `[21]` (db_version 21) and by `install/gse_panel.sql`, not by the numbered files in `sql/migrations`.
 - Panel module update (`updateAllPanelModules()`): billing `18 -> 21`. The three website tables now exist.
 - The demo copy lacked `includes/resource_model.php`, so the storefront pages `serverlist.php` and `order.php` returned HTTP 500. The file was copied in from `working`. This was a stale demo copy, not a branch defect.
 - Customized content: the demo had no website content before the upgrade, so keeping customized content was not demonstrated on this database.
@@ -98,7 +98,7 @@ None among the tests that ran. Not run: the three MySQL tests and the JS test (s
 
 ## 7. Upgrade compatibility
 
-- Demo database upgraded from billing db_version 18 to 21 by the panel's own module update. Migrations 0019-0025 applied.
+- Demo database upgraded from billing db_version 18 to 21 by the panel's own module update. The storefront tables came from the module update (`install_queries[20]` and `[21]`); the numbered migrations 0019-0025 are older allocation and agent migrations.
 - No existing table was dropped or altered in this phase.
 - The website storage tables use `CREATE TABLE IF NOT EXISTS`, so re-running the upgrade is safe.
 - Not verified: fresh install, and upgrade of a database with customized website content.

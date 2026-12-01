@@ -31,11 +31,48 @@ if (!function_exists('billing_transfer_admin_upload_text')) {
     }
 }
 
+if (!function_exists('billing_transfer_pending_save')) {
+    /** Keep the checked file in a temp file outside the web root; the session holds only its random name. */
+    function billing_transfer_pending_save(string $json): void
+    {
+        billing_transfer_pending_clear();
+        $name = 'gse_import_' . bin2hex(random_bytes(16)) . '.json';
+        if (file_put_contents(sys_get_temp_dir() . '/' . $name, $json) !== false) {
+            $_SESSION['website_import_file'] = $name;
+        }
+    }
+}
+
+if (!function_exists('billing_transfer_pending_load')) {
+    /** The waiting file's text, or an empty string when none waits. */
+    function billing_transfer_pending_load(): string
+    {
+        $name = (string)($_SESSION['website_import_file'] ?? '');
+        if (!preg_match('/^gse_import_[0-9a-f]{32}\\.json$/', $name)) {
+            return '';
+        }
+        $text = @file_get_contents(sys_get_temp_dir() . '/' . $name);
+        return $text === false ? '' : $text;
+    }
+}
+
+if (!function_exists('billing_transfer_pending_clear')) {
+    /** Delete the waiting file and forget it. */
+    function billing_transfer_pending_clear(): void
+    {
+        $name = (string)($_SESSION['website_import_file'] ?? '');
+        if (preg_match('/^gse_import_[0-9a-f]{32}\\.json$/', $name)) {
+            @unlink(sys_get_temp_dir() . '/' . $name);
+        }
+        unset($_SESSION['website_import_file']);
+    }
+}
+
 if (!function_exists('billing_transfer_pending_plan')) {
     /** The plan for the file waiting in the session, checked against this installation now. Null when none waits. */
     function billing_transfer_pending_plan(mysqli $db, string $prefix): ?array
     {
-        $json = (string)($_SESSION['website_import_json'] ?? '');
+        $json = billing_transfer_pending_load();
         if ($json === '') {
             return null;
         }
@@ -70,7 +107,7 @@ if (!function_exists('billing_transfer_admin_post')) {
             if ($read['error'] !== '') {
                 return billing_publish_admin_result('', array($read['error']), $draft);
             }
-            $_SESSION['website_import_json'] = $json;
+            billing_transfer_pending_save($json);
             return billing_publish_admin_result('The file was checked. Read the preview below, then confirm the import.', array(), $draft);
         }
         // import_apply: nothing is written unless the confirmation box is ticked and a checked file is waiting.
@@ -82,7 +119,7 @@ if (!function_exists('billing_transfer_admin_post')) {
             return billing_publish_admin_result('', array('There is no checked file to import. Upload the export again.'), $draft);
         }
         $result = billing_transfer_apply($db, $prefix, $plan, $userId);
-        unset($_SESSION['website_import_json']);
+        billing_transfer_pending_clear();
         $message = 'Imported into the draft. Publish to show it to visitors.';
         if ($result['skipped'] !== array()) {
             $message .= ' These images were refused and were not imported: ' . implode(', ', $result['skipped']) . '.';

@@ -105,4 +105,10 @@ $corrected = billing_transfer_plan($badColour, $catalog, array(5));
 assertTrueValue(strpos(implode(' ', $corrected['notes']), 'Corrected on import') !== false, 'a bad colour is corrected and listed');
 assertSameValue('#ff8a00', $corrected['settings']['theme']['colors']['primary'], 'a bad colour falls back to the theme colour');
 
+// A hand-edited file that says the legal pages were reviewed must not skip the review here.
+$edited = $document;
+$edited['settings']['pages']['legal_reviewed'] = true;
+$editedPlan = billing_transfer_plan($edited, $catalog, array(5));
+assertSameValue(false, $editedPlan['settings']['pages']['legal_reviewed'], 'an edited file cannot switch the legal review flag on');
+
 echo "WebsiteTransferTest OK\n";

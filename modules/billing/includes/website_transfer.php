@@ -148,6 +148,8 @@ if (!function_exists('billing_transfer_plan')) {
             $notes[] = 'Corrected on import: ' . $error;
         }
         $settings = $cleaned['settings'];
+        // An imported file can never mark the legal pages as reviewed; the admin reviews them here.
+        $settings['pages']['legal_reviewed'] = false;
         $catalogKeys = billing_transfer_catalog_keys($catalogRows);
         foreach ($settings['featured']['games'] as $gameKey => $game) {
             if (!isset($catalogKeys[$gameKey])) {

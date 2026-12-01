@@ -164,10 +164,10 @@ if (!$db) {
             $errors[] = 'Invalid CSRF token.';
         } else {
             $userId = (int)$_SESSION['user_id'];
-            if ($subsection === 'media') {
-                $result = billing_media_admin_post($db, $prefix, $_POST, $_FILES, $userId);
-            } elseif (billing_transfer_admin_is_action((string)($_POST['do'] ?? ''))) {
+            if (billing_transfer_admin_is_action((string)($_POST['do'] ?? ''))) {
                 $result = billing_transfer_admin_post($db, $prefix, (string)$_POST['do'], $_POST, $_FILES, $userId);
+            } elseif ($subsection === 'media') {
+                $result = billing_media_admin_post($db, $prefix, $_POST, $_FILES, $userId);
             } else {
                 $result = billing_website_admin_post($db, $prefix, $_POST, $userId);
             }
