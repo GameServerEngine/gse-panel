@@ -42,7 +42,7 @@ The 66 acceptance tests in handoff section 37. Phase mapping is in `docs/plans/S
 
 - 2026-12-01 — Claude — phase s4 (cinematic homepage). Billing > Website > Homepage: hero (headline, buttons, picture alignment, focal point, overlay, text alignment, intensity, restore default), animation switches, section manager (order by Move Up/Down, show or hide, text, pictures, alignment, background, animation, buttons, add from five templates, remove added sections, restore default). Stored in the website settings JSON as `homepage` (no migration). Public page: `includes/website_homepage_render.php`; motion: `js/homepage_motion.js`; default 14-part homepage with sections A to I; sticky screenshot showcase with nine `shot_*` slots. `sw.js` is network-first for shared files, version `gsw-pwa-2`.
 - Tests (no database): `HomepageSettingsTest.php` (validation, defaults, list actions) and `HomepageRenderTest.php` (tests 38-44 as static checks of the HTML, CSS and JS). Both pass.
-- Not done in s4: browser check (Playwright, demo copy), drag and drop, live draft preview (s6), theme button and text colour mapping.
+- Browser check (Playwright, demo copy): 11 of 11 pass (desktop, mobile, reduced motion, no-JS). Not done in s4: admin form clicked through in a browser, drag and drop, live draft preview (s6), theme button and text colour mapping.
 
 ## Uncommitted or pending
 - Commit on `working` at the end of s4 (see Git below).
