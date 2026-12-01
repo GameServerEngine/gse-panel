@@ -25,7 +25,7 @@
 // Module general information
 $module_title = "billing";
 $module_version = "3.9";
-$db_version = 21;
+$db_version = 23;
 $module_required = TRUE;
 // Module description
 $module_description = "Billing storefront / provisioning integration.";
@@ -862,6 +862,98 @@ $install_queries[21] = array(
         PRIMARY KEY (`media_id`),
         UNIQUE KEY `stored_name` (`stored_name`),
         KEY `category` (`category`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
+);
+
+// db_version 22 - private hosting costs (agent_costs, one row per Remote Agent) and financial settings on billing_config
+// (the '__global__' row = defaults, a game's row = overrides; NULL inherits). Same as sql/migrations/0026. Idempotent.
+$install_queries[22] = array(
+    "CREATE TABLE IF NOT EXISTS `".DB_PREFIX."agent_costs` (
+        `remote_server_id` INT(11) NOT NULL,
+        `monthly_cost` DECIMAL(10,2) NULL,
+        `hardware_cost` DECIMAL(10,2) NULL,
+        `licensing_cost` DECIMAL(10,2) NULL,
+        `backup_cost` DECIMAL(10,2) NULL,
+        `other_cost` DECIMAL(10,2) NULL,
+        `currency` CHAR(3) NULL,
+        `occupancy_pct` DECIMAL(5,2) NULL,
+        `updated_at` BIGINT NOT NULL DEFAULT 0,
+        PRIMARY KEY (`remote_server_id`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXbilling_config', 'fin_margin_pct', 'DECIMAL(5,2) NULL'); },
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXbilling_config', 'fin_occupancy_pct', 'DECIMAL(5,2) NULL'); },
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXbilling_config', 'fin_currency', 'CHAR(3) NULL'); },
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXbilling_config', 'fin_fee_pct', 'DECIMAL(5,2) NULL'); },
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXbilling_config', 'fin_fixed_fee', 'DECIMAL(10,2) NULL'); },
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXbilling_config', 'fin_support_allowance', 'DECIMAL(10,2) NULL'); },
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXbilling_config', 'fin_extra_cost', 'DECIMAL(10,2) NULL'); }
+);
+
+// db_version 23 - pricing groups, manual game assignments and the price change log. Same as sql/migrations/0027. Idempotent.
+$install_queries[23] = array(
+    "CREATE TABLE IF NOT EXISTS `".DB_PREFIX."price_group` (
+        `group_id` INT(11) NOT NULL AUTO_INCREMENT,
+        `name` VARCHAR(60) NOT NULL,
+        `sort_order` INT(11) NOT NULL DEFAULT 0,
+        `ram_base_mb` DECIMAL(10,1) NOT NULL DEFAULT 0,
+        `ram_slot_mb` DECIMAL(10,2) NOT NULL DEFAULT 0,
+        `cpu_base` DECIMAL(6,3) NOT NULL DEFAULT 0,
+        `cpu_slot` DECIMAL(6,3) NOT NULL DEFAULT 0,
+        `disk_gb` DECIMAL(8,1) NOT NULL DEFAULT 0,
+        `margin_pct` DECIMAL(5,2) NULL,
+        `per_slot_price` DECIMAL(10,4) NULL,
+        `base_slots` INT(11) NULL,
+        `base_price` DECIMAL(10,2) NULL,
+        `extra_price` DECIMAL(10,4) NULL,
+        `tier_small` DECIMAL(10,2) NULL,
+        `tier_medium` DECIMAL(10,2) NULL,
+        `tier_large` DECIMAL(10,2) NULL,
+        `tier_full` DECIMAL(10,2) NULL,
+        `updated_at` BIGINT NOT NULL DEFAULT 0,
+        PRIMARY KEY (`group_id`),
+        UNIQUE KEY `price_group_name` (`name`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+    "CREATE TABLE IF NOT EXISTS `".DB_PREFIX."price_group_game` (
+        `game_key` VARCHAR(100) NOT NULL,
+        `group_id` INT(11) NOT NULL,
+        `updated_at` BIGINT NOT NULL DEFAULT 0,
+        PRIMARY KEY (`game_key`),
+        KEY `price_group_game_group` (`group_id`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+    "CREATE TABLE IF NOT EXISTS `".DB_PREFIX."price_change_log` (
+        `change_id` INT(11) NOT NULL AUTO_INCREMENT,
+        `batch` VARCHAR(32) NOT NULL,
+        `changed_at` BIGINT NOT NULL,
+        `admin_user` VARCHAR(100) NOT NULL DEFAULT '',
+        `home_cfg_id` INT(11) NOT NULL,
+        `remote_server_id` INT(11) NOT NULL,
+        `field` VARCHAR(60) NOT NULL,
+        `old_value` VARCHAR(40) NULL,
+        `new_value` VARCHAR(40) NULL,
+        `reason` VARCHAR(200) NOT NULL DEFAULT '',
+        PRIMARY KEY (`change_id`),
+        KEY `price_change_batch` (`batch`),
+        KEY `price_change_game` (`home_cfg_id`, `remote_server_id`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+    "CREATE TABLE IF NOT EXISTS `".DB_PREFIX."competitor_price` (
+        `price_id` INT(11) NOT NULL AUTO_INCREMENT,
+        `home_cfg_id` INT(11) NOT NULL,
+        `provider` VARCHAR(100) NOT NULL,
+        `game` VARCHAR(100) NOT NULL DEFAULT '',
+        `platform` VARCHAR(20) NOT NULL DEFAULT '',
+        `configuration` VARCHAR(120) NOT NULL DEFAULT '',
+        `slots_min` INT(11) NOT NULL DEFAULT 0,
+        `slots_max` INT(11) NOT NULL DEFAULT 0,
+        `ram_gb` DECIMAL(8,2) NULL,
+        `location` VARCHAR(100) NOT NULL DEFAULT '',
+        `price` DECIMAL(10,4) NOT NULL,
+        `currency` CHAR(3) NOT NULL,
+        `per` VARCHAR(10) NOT NULL DEFAULT 'SLOT',
+        `period` VARCHAR(10) NOT NULL DEFAULT 'monthly',
+        `source` VARCHAR(255) NOT NULL DEFAULT '',
+        `collected_at` BIGINT NOT NULL DEFAULT 0,
+        PRIMARY KEY (`price_id`),
+        KEY `competitor_price_game` (`home_cfg_id`)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
 );
 

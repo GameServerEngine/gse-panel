@@ -364,7 +364,7 @@ if (!function_exists('billing_product_clean_navigation')) {
                 'id' => $id,
                 'label' => $label !== '' ? $label : $base['label'],
                 'target' => $base['target'],
-                'enabled' => !empty($row['enabled']),
+                'enabled' => array_key_exists('enabled', $row) ? !empty($row['enabled']) : $base['enabled'],
                 'order' => (int)($row['order'] ?? $base['order']),
                 'custom' => false,
             );
@@ -382,7 +382,7 @@ if (!function_exists('billing_product_clean_navigation')) {
                 'enabled' => !empty($row['enabled']), 'order' => (int)($row['order'] ?? 100), 'custom' => true);
             $custom++;
         }
-        return array('items' => $items, 'footer_social' => billing_product_clean_social($input['social'] ?? array()));
+        return array('items' => $items, 'footer_social' => billing_product_clean_social($input['social'] ?? $input['footer_social'] ?? array()));
     }
 }
 

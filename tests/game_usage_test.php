@@ -66,5 +66,11 @@ gu_check($d['cpu_cores_max'] == 4.0 && $d['cpu_max_at'] === 3700 && $d['ram_max_
 // 5. Series key separates game servers and containers on the same agent.
 gu_check(gu_series_key($rows[0]) !== gu_series_key($rows[2]) && gu_series_key($rows[0]) === '7|52|', 'series keys are server|home|label');
 
+// 6. Population labels. A missing player or slot count is unknown, never idle.
+gu_check(gu_population_state('RUNNING', 0, 32) === 'idle' && gu_population_state('RUNNING', 4, 32) === 'low', 'no players is idle, 4 of 32 is low');
+gu_check(gu_population_state('RUNNING', 8, 32) === 'typical' && gu_population_state('RUNNING', 19, 32) === 'typical' && gu_population_state('RUNNING', 20, 32) === 'busy', '25% to under 60% is typical, 60% and more is busy');
+gu_check(gu_population_state('RUNNING', null, 32) === 'unknown' && gu_population_state('RUNNING', 5, null) === 'unknown' && gu_population_state('RUNNING', 5, 0) === 'unknown', 'a missing player or slot count is unknown');
+gu_check(gu_population_state('STARTING', 0, 32) === 'startup' && gu_population_state('STOPPED', 0, 32) === 'stopped', 'starting and stopped servers are labelled by state');
+
 echo $failures ? "\n$failures FAILED\n" : "\nall game usage tests passed\n";
 exit($failures ? 1 : 0);

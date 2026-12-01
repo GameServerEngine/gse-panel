@@ -19,3 +19,17 @@ Resource allocation (spec docs/plans/RESOURCE_ALLOCATION_SPEC.md), phases 1-2 do
 Storefront s4 (cinematic homepage), 2026-12-01 (Claude): homepage layout, section manager, `js/homepage_motion.js`, network-first `sw.js`, nine `shot_*` slots and two test files built and passing. Pending: the Playwright browser check on the demo copy after commit. Details: WORKLOG and features/storefront-website.md.
 
 Codex selected feature: game catalog and configuration synchronization in the isolated worktree, rebased on `4528c7e5`. No merge into working, release, testing push or deployment is authorized/performed. Details: [audit results](audits/game-catalog-2026-11-30.md).
+
+Commercial Intelligence phase 1 (inventory), 2026-12-01 (Claude, branch working): docs/plans/COMMERCIAL_INTELLIGENCE_PROGRESS.md and two audit scripts in tools/. No behaviour change. Next: phase 2.
+
+Commercial Intelligence phase 2 (profiles, CPU normalization), 2026-12-01 (Claude, branch working): bundled dataset `modules/billing/includes/data/game_resource_profiles.php`, `game_profiles.php`, CPU functions in `includes/resource_model.php`, tests GameProfilesTest.php and tests/resource_cpu_test.php. No agent change needed. Local commits only. Next: phase 3.
+
+Commercial Intelligence phase 3 (capacity calculation, simplified planner), 2026-12-01 (Claude, branch working): includes/capacity_calc.php, Resource Planner capacity form, tools/export_public_resources.php, shared fixtures; website capacity calculator committed in gameserverengine.com. See docs/CAPACITY_CALCULATION.md. Next: phase 4 (costs, margins).
+
+Commercial Intelligence phase 4 (costs, margins), 2026-12-01 (Claude, branch working): modules/billing/includes/cost_model.php, cost_store.php, cost_view.php, migration 0026, Remote Agents Costs form, Game Catalog financial settings, planner connected. Local commits only. Next: phase 5.
+
+Storefront review fixes, 2026-12-01 (Claude, branch working): review findings 1-5 were already fixed in e5a372d7; re-verified, docs updated. Open: check_schema_drift.php fails on this HEAD (checker/schema naming mismatch).
+
+Storefront imagery: 27 bundled defaults populated by ChatGPT/Leroy; no changes to active commercial intelligence work. Real sanitized screenshots pending.
+
+Storefront navigation (2026-12-01 09:07 UTC): source fix tested on working; production rollout and existing navigation settings review pending. No AI worker launched.

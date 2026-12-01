@@ -341,8 +341,7 @@ function measured_approve(mysqli $db, string $prefix, int $homeCfgId, string $ga
  */
 function measured_current_fields(string $gameKey, ?array $requirementRow, ?array $generalRow): array
 {
-    $family = placement_game_family($gameKey);
-    $fields = $family === null ? placement_general_fallback($generalRow) : placement_family_requirement($family);
+    $fields = placement_base_requirement($gameKey, $generalRow)['fields'];
     if (($requirementRow['mode'] ?? '') === 'manual') {
         foreach ($fields as $name => $value) {
             if (isset($requirementRow[$name]) && is_numeric($requirementRow[$name])) {

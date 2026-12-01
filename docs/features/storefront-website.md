@@ -58,3 +58,12 @@ The 66 acceptance tests in handoff section 37. Phase mapping is in `docs/plans/S
 
 ## Git
 Commit `working` only; not pushed; no deployment.
+
+## Review fixes (REVIEW_sc.md, 2026-12-01)
+- Code fixes landed in e5a372d7 and were checked again in this pass: import forces `legal_reviewed` false (`website_transfer.php` in `billing_transfer_plan()`, test in WebsiteTransferTest.php), "Start after payment" heading, AI Assist section only when the assistant module is present, crash-recovery wording, REPORT.md migration source.
+- Content profile claims: the "24/7 support" and "Money-back guarantee" cards were restored in 2.39.1 after the owner confirmed them, and the profile file was then removed in 2.39.2. Nothing is left to decide there.
+- Open: `tests/check_schema_drift.php` exits non-zero on this HEAD (90 "missing" tables; it looks for bare names while install/gse_panel.sql uses `DB_PREFIX` names). Not changed here.
+
+- 2026-12-01 UTC — ChatGPT/Leroy direct commands: replaced 27 bundled default slot images; WebsiteMediaTest passed. Existing uploads preserved. Real authenticated screenshot capture remains pending. See docs/storefront/DEFAULT_ARTWORK.md.
+
+- 2026-12-01 09:07 UTC — ChatGPT/Leroy: live primary navigation absent; fixed default enable inheritance, explicit unchecked POST values and footer social round-trip. Four billing tests and PHP lint passed. Production not changed; existing stored false values require admin review.

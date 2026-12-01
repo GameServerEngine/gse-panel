@@ -45,14 +45,14 @@ check('blank input uses the default without an error', $errors === array() && $v
 list($v, $errors) = resource_read(array('occupancy' => '0'), bandwidth_spec(resource_profile('generic')));
 check('occupancy of 0 is out of range (min 1)', count($errors) === 1);
 check('all calculator results are finite numbers', is_finite(bandwidth_calculate(resource_read(array('servers' => '1000', 'players' => '1000', 'kbps' => '5000', 'overhead' => '200', 'hours' => '24', 'days' => '31'), bandwidth_spec(resource_profile('generic')))[0])['monthly_total_gb']));
-foreach (resource_profiles() as $key => $profile) {
+foreach (planner_profiles() as $key => $profile) {
 	check("profile $key is complete and positive", $profile['kbps'] > 0 && $profile['install_gb'] > 0 && $profile['players'] > 0 && $profile['label'] !== '');
 }
 
 // --- the page
 $cmd = 'php -r ' . escapeshellarg('
 chdir(' . var_export(dirname(__DIR__, 3), true) . ');
-class D { function getGameCfgs() { return array(array("game_key" => "cstrike", "game_name" => "Counter-Strike"), array("game_key" => "odd<game>", "game_name" => "Odd <b>Game</b>")); } }
+class D { function resultQuery($sql) { return array(); } function getMysqli() { return null; } function getGameCfgs() { return array(array("game_key" => "cstrike", "game_name" => "Counter-Strike"), array("game_key" => "odd<game>", "game_name" => "Odd <b>Game</b>")); } }
 $db = new D;
 $_GET = array("m" => "administration", "p" => "resource_planner", "calc" => "bandwidth", "game" => "cstrike", "players" => "10", "kbps" => "20", "hours" => "abc");
 include "modules/administration/resource_planner.php";
