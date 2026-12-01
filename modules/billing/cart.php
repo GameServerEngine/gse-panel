@@ -52,7 +52,8 @@ if ($user_id <= 0) {
 }
 
 // Connect to database (non-fatal)
-$db = @mysqli_connect($db_host, $db_user, $db_pass, $db_name);
+// The port matters: a panel whose database is not on 3306 would otherwise show an empty cart with a database error.
+$db = @mysqli_connect($db_host, $db_user, $db_pass, $db_name, isset($db_port) ? (int)$db_port : null);
 $db_error = '';
 
 // Initialize variables

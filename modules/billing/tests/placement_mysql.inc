@@ -23,8 +23,8 @@ function placement_test_wanted(): bool
 function placement_test_connect(): mysqli
 {
     $dbName = getenv('GSE_PLACEMENT_TEST_DB') ?: 'placement_test';
-    if (!preg_match('/^(placement_test|gse_resource_validation)[A-Za-z0-9_]*$/', $dbName)) {
-        fwrite(STDERR, "Refusing database '$dbName': the name must start with placement_test or gse_resource_validation\n");
+    if (!preg_match('/^(placement_test|gse_resource_validation|gse_storefront_test)[A-Za-z0-9_]*$/', $dbName)) {
+        fwrite(STDERR, "Refusing database '$dbName': the name must start with placement_test, gse_resource_validation or gse_storefront_test\n");
         exit(2);
     }
     $socket = getenv('GSE_PLACEMENT_TEST_SOCKET') ?: null;
@@ -55,6 +55,8 @@ function placement_test_definitions(): array
         'game_mods'=>'home_id INT, max_players INT',
         'game_sample'=>'id INT, remote_server_id INT, home_id INT, label VARCHAR(64), sampled_at INT, state VARCHAR(16), ram_b BIGINT, cpu_cores DOUBLE',
         'billing_invoices'=>'invoice_id INT, home_id INT',
+        // Read by the game OS check (catalog_offer_os_reason): a missing table is an error on a real MySQL server.
+        'configuration_import'=>'xml_file VARCHAR(190) PRIMARY KEY, game_key VARCHAR(64), content_hash VARCHAR(64), variants_json LONGTEXT, database_json LONGTEXT, imported_xml LONGTEXT, imported_at BIGINT, attempted_at BIGINT, last_error TEXT, retired_at BIGINT',
     ];
 }
 

@@ -74,6 +74,15 @@ if (!function_exists('catalog_load_game_details')) {
     }
 }
 
+if (!function_exists('storefront_default_slots')) {
+    /** Where the order page slider starts: half of the largest size, never below the smallest or above the largest. */
+    function storefront_default_slots(int $minSlots, int $maxSlots): int
+    {
+        $half = (int)round($maxSlots / 2);
+        return max($minSlots, min($maxSlots, $half));
+    }
+}
+
 if (!function_exists('catalog_load_offers_for_game')) {
     /**
      * All enabled offers for one game that a customer can order, one row per server, with remote server name.

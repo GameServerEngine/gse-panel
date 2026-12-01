@@ -49,7 +49,7 @@ body {
 }
 
 a {
-    color: #b45f00;
+    color: #a65700;
 }
 
 a:hover {
@@ -323,7 +323,7 @@ p {
 .gsw-section-eyebrow {
     display: inline-flex;
     margin: 0 0 10px;
-    color: #b45f00;
+    color: #a65700;
     font-size: 0.8rem;
     font-weight: 900;
     letter-spacing: 0.08em;
@@ -439,7 +439,7 @@ p {
 .gsw-btn-secondary:hover,
 .btn-secondary:hover {
     border-color: var(--orange);
-    color: #b45f00 !important;
+    color: #a65700 !important;
     text-decoration: none;
 }
 
@@ -522,10 +522,13 @@ p {
     margin: 20px 0;
 }
 
+/* These headings sit on white cards. The colour is set here because a card inside a dark homepage block
+   would otherwise inherit the block's light text colour and disappear. */
 .gsw-feature-card h3,
 .gsw-catalog-card h2,
 .gsw-catalog-card h3 {
     margin: 0 0 8px;
+    color: var(--ink);
 }
 
 .gsw-feature-card p,
@@ -537,7 +540,7 @@ p {
 .gsw-card-kicker {
     display: inline-flex;
     margin-bottom: 10px;
-    color: #b45f00;
+    color: #a65700;
     font-size: 0.8rem;
     font-weight: 900;
     letter-spacing: 0.06em;
@@ -667,6 +670,19 @@ p {
 
 .gsw-block[data-bg="dark"] h2 {
     color: var(--white);
+}
+
+.gsw-block[data-bg="dark"] .gsw-section-copy {
+    color: var(--mist);
+}
+
+/* The closing call-to-action is a white card inside the dark block: its text must stay dark. */
+.gsw-block[data-bg="dark"] .gsw-callout-panel h2 {
+    color: var(--ink);
+}
+
+.gsw-block[data-bg="dark"] .gsw-callout-panel .gsw-section-copy {
+    color: var(--muted);
 }
 
 .gsw-block[data-bg="light"] {
@@ -1241,7 +1257,7 @@ p {
 
 .gsw-last-updated {
     margin-left: 8px;
-    color: #6d7787;
+    color: #8a94a5;
 }
 
 /* ---- Small screens ---- */

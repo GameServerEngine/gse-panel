@@ -15,6 +15,18 @@ function placement_offer(mysqli $db, string $prefix, int $id): ?array
         WHERE co.offer_id=$id")->fetch_assoc() ?: null;
 }
 
+/**
+ * Makes sure the machine has a placement_host row. The cart locks that row (the only InnoDB row that belongs to one
+ * machine) so two customers cannot take the last room together. A machine nobody has benchmarked has no row yet:
+ * it gets one with the purpose "bootstrap", which means "judge by the live readings and what the game needs".
+ * A machine that already has a row is left exactly as it is.
+ */
+function placement_host_ensure(mysqli $db, string $prefix, int $agentId): void
+{
+    $db->query("INSERT IGNORE INTO `{$prefix}placement_host` (remote_server_id, purpose, calibration_json)
+        VALUES (" . (int)$agentId . ", 'bootstrap', '{}')");
+}
+
 /** A decision that says no for one plain reason, in the same shape placement_allocation_decide() returns. */
 function placement_refused(string $code, string $text): array
 {

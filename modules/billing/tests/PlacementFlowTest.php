@@ -15,6 +15,7 @@ require_once __DIR__ . '/../includes/configuration_quote.php';
 
 $db = $realMysql ? placement_test_connect() : new mysqli();
 $p = placement_test_prefix($realMysql);
+$table_prefix = $p; // the game OS check reads {prefix}configuration_import through this global
 if ($realMysql) register_shutdown_function(fn() => placement_test_drop($db, $p));
 placement_test_create($db, $p, $realMysql);
 $now = time();

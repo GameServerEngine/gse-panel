@@ -67,7 +67,14 @@ function cat_render_flash(): void
 /** The panel has already sent its page header, so a redirect has to be done by the browser. */
 function cat_redirect(string $url): void
 {
-    echo '<script>location.href = ' . json_encode(html_entity_decode($url, ENT_QUOTES, 'UTF-8')) . ';</script>';
+    $url = html_entity_decode($url, ENT_QUOTES, 'UTF-8');
+    // An address that differs from the current one only by its #fragment does not reload the page: the browser just
+    // scrolls, and the administrator would stare at the empty answer to the POST. A changing query value forces the reload.
+    if (strpos($url, '#') !== false) {
+        list($path, $fragment) = explode('#', $url, 2);
+        $url = $path . (strpos($path, '?') === false ? '?' : '&') . 'done=' . time() . '#' . $fragment;
+    }
+    echo '<script>location.href = ' . json_encode($url) . ';</script>';
 }
 
 /* ---------------------------------------------------------------------------
@@ -348,7 +355,7 @@ function cat_render_styles(): void
     .cat-grid input[type=number].cat-price, .cat-bulk input[type=number] { display: inline-block; width: 84px; height: auto; margin: 0; padding: 3px 6px; }
     .cat-grid input[type=checkbox], .cat-locs-panel input[type=checkbox] { margin: 0; }
     .cat-changed { background: rgba(255,193,7,0.22); }
-    .cat-red { color: #e53935; font-weight: 600; }
+    .cat-red { color: #ff7b72; font-weight: 600; }
     .cat-ok { color: #2e9e5b; font-weight: 600; }
     .cat-savebar { margin: 10px 0; }
     .cat-bulk select, .cat-bulk .cat-button { display: inline-block; width: auto; margin: 0 4px; }

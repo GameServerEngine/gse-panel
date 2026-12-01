@@ -54,7 +54,8 @@ function billing_cents_to_money(int $cents): float
 function billing_fail_add_to_cart(string $message, array $context = [], ?string $redirect = null): void
 {
     site_log_error('add_to_cart_failed', array_merge(['message' => $message], $context));
-    $target = $redirect ?? '/cart.php?error=add_to_cart';
+    // billing_url() keeps the storefront's own folder; a bare "/cart.php" is a 404 when the site is not at the web root.
+    $target = $redirect ?? billing_url('cart.php') . '?error=add_to_cart';
     header('Location: ' . $target);
     exit;
 }
@@ -234,6 +235,7 @@ $lockedDescription = "Locked catalog order: {$service_name} ({$offer['pricing_mo
 
 $why = placement_evaluate($db, $table_prefix, $offer_id, $resolved_slots, 0, 0, $remote_server_id, $home_cfg_id);
 if ($why !== '') billing_fail_add_to_cart('Location unavailable', ['placement' => $why]);
+placement_host_ensure($db, $table_prefix, $remote_server_id);
 $db->begin_transaction();
 // Serialize before creating legacy MyISAM billing rows, whose writes cannot roll back.
 $lock = $db->query("SELECT remote_server_id FROM `{$table_prefix}placement_host` WHERE remote_server_id=$remote_server_id FOR UPDATE");

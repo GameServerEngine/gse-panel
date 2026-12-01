@@ -160,7 +160,8 @@ $minSlots = $minimums ? min($minimums) : 1;
 $maxSlots = max(array_column($offers, 'slot_max_qty'));
 require_once __DIR__ . '/includes/order_options.php';
 $periodDiscounts = order_period_discounts($db, $table_prefix);
-$quote = storefront_quote($db, $table_prefix, $offers, $minSlots, $cities);
+$defaultSlots = storefront_default_slots($minSlots, $maxSlots);
+$quote = storefront_quote($db, $table_prefix, $offers, $defaultSlots, $cities);
 $locationGroups = storefront_visible_location_groups(storefront_build_location_groups($offers, $cities));
 if ($requestedRegion !== '') {
     $locationGroups = array_values(array_filter($locationGroups, function ($group) use ($requestedRegion) {
@@ -266,8 +267,8 @@ foreach ($locationGroups as $group): ?>
   <td align="left">
      <div class="order-pick">
        <b>Player slots</b>
-       <input type="range" id="slotRange" name="slots" min="<?php echo $minSlots; ?>" max="<?php echo $maxSlots; ?>" value="<?php echo $minSlots; ?>" required aria-label="Player slots">
-       <output id="slotValue" for="slotRange"><?php echo $minSlots; ?></output>
+       <input type="range" id="slotRange" name="slots" min="<?php echo $minSlots; ?>" max="<?php echo $maxSlots; ?>" value="<?php echo $defaultSlots; ?>" required aria-label="Player slots">
+       <output id="slotValue" for="slotRange"><?php echo $defaultSlots; ?></output>
        <span class="muted">(<span id="slotMin"><?php echo $minSlots; ?></span>–<span id="slotMax"><?php echo $maxSlots; ?></span>)</span>
      </div>
      <div class="order-pick">
