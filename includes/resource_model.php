@@ -226,3 +226,112 @@ function resource_profiles(iterable $rows, int $now): array
     }
     return array_values($groups);
 }
+
+// ---------------------------------------------------------------------------------------------
+// CPU normalization. A CPU percentage means nothing across machines, so game CPU is kept in
+// REFERENCE CORES: one reference core is one thread that scores resource_cpu_reference_events()
+// in the sysbench "cpu, prime limit 20000" test of tools/host_benchmark.sh. The bundled game
+// numbers (cpu_base, cpu_slot) are in reference cores. A host rating says how many reference
+// cores one thread of that host is worth. A missing benchmark gives NO rating (never "unlimited").
+// ---------------------------------------------------------------------------------------------
+
+/** Single-thread sysbench events per second of one reference core. */
+function resource_cpu_reference_events(): float
+{
+    return 600.0;
+}
+
+/**
+ * Share of the host CPU that shared virtualization may take away when no steal figure was measured.
+ * Bare metal loses nothing. Unknown virtualization counts as shared, the cautious choice.
+ */
+function resource_cpu_assumed_contention(string $virtualization): float
+{
+    $name = strtolower(trim($virtualization));
+    if ($name === 'none' || $name === 'baremetal' || $name === 'bare metal') return 0.0;
+    if (in_array($name, ['lxc', 'openvz', 'docker', 'container'], true)) return 0.25;
+    return 0.15;
+}
+
+/**
+ * The host rating from a benchmark report (the JSON of tools/host_benchmark.sh, schema gse-benchmark-v1).
+ * $stealFraction is the measured CPU steal (0 to 1) or null when not measured.
+ * Returns known (false when the benchmark is missing or unusable), single_ratio (reference cores one thread is worth
+ * when only one thread runs), thread_ratio (the same with all threads busy, which includes the hyperthreading loss),
+ * threads, cpu_model, virtualization, contention (0 to 1), contention_measured and confidence (none, medium, high).
+ */
+function resource_cpu_host_rating(array $benchmark, ?float $stealFraction = null): array
+{
+    $unknown = ['known' => false, 'single_ratio' => 0.0, 'thread_ratio' => 0.0, 'threads' => 0, 'cpu_model' => '',
+        'virtualization' => '', 'contention' => 0.0, 'contention_measured' => false, 'confidence' => 'none'];
+    $single = $benchmark['cpu']['single_thread_events_per_s'] ?? null;
+    $all = $benchmark['cpu']['all_threads_events_per_s'] ?? null;
+    $threads = $benchmark['host']['threads'] ?? ($benchmark['cpu']['threads'] ?? null);
+    if (!resource_number($single) || $single <= 0 || !resource_number($all) || $all <= 0
+        || !resource_number($threads) || $threads < 1) return $unknown;
+    $virtualization = (string)($benchmark['host']['virtualization'] ?? '');
+    $measured = $stealFraction !== null && $stealFraction >= 0 && $stealFraction <= 1;
+    $bareMetal = resource_cpu_assumed_contention($virtualization) === 0.0;
+    return [
+        'known' => true,
+        'single_ratio' => $single / resource_cpu_reference_events(),
+        // Total throughput shared by all threads. This already contains the hyperthreading effect.
+        'thread_ratio' => ($all / (int)$threads) / resource_cpu_reference_events(),
+        'threads' => (int)$threads,
+        'cpu_model' => (string)($benchmark['host']['cpu_model'] ?? ''),
+        'virtualization' => $virtualization,
+        'contention' => $measured ? (float)$stealFraction : resource_cpu_assumed_contention($virtualization),
+        'contention_measured' => $measured,
+        'confidence' => ($measured || $bareMetal) ? 'high' : 'medium',
+    ];
+}
+
+/**
+ * What a game workload costs on one host.
+ * $referenceCores: the game's CPU need in reference cores (placement_effective_demand cpu_cores).
+ * $mainThreadShare: share of that work on one thread (dataset main_thread, 0 to 1).
+ * $tickFactor: 1.0 for the normal tick rate, 2.0 for a server run at double the usual tick rate.
+ * Returns known, host_threads_used (busy thread equivalents on this host), host_percent (of all threads, after
+ * contention), main_thread_percent (of one thread of the host: over 100 can never be run), confidence and reason.
+ * Without a rating nothing is calculated: percentages are null.
+ */
+function resource_cpu_estimate(float $referenceCores, float $mainThreadShare, array $rating, float $tickFactor = 1.0): array
+{
+    if (empty($rating['known']) || $referenceCores < 0) {
+        return ['known' => false, 'host_threads_used' => null, 'host_percent' => null, 'main_thread_percent' => null,
+            'confidence' => 'none', 'reason' => 'no usable benchmark for this host'];
+    }
+    $share = min(1.0, max(0.0, $mainThreadShare));
+    $work = $referenceCores * max(0.0, $tickFactor);
+    $mainThreads = $work * $share / $rating['single_ratio'];
+    $otherThreads = $work * (1.0 - $share) / $rating['thread_ratio'];
+    $usable = 1.0 - min(0.95, $rating['contention']);
+    $threadsUsed = ($mainThreads + $otherThreads) / $usable;
+    return ['known' => true, 'host_threads_used' => round($threadsUsed, 4),
+        'host_percent' => round($threadsUsed / $rating['threads'] * 100, 2),
+        'main_thread_percent' => round($mainThreads / $usable * 100, 2),
+        'confidence' => $rating['confidence'], 'reason' => ''];
+}
+
+/**
+ * How many identical servers fit on a host before $limitPercent of the CPU is used (and no main thread passes 100%).
+ * A host without a rating fits 0, never an unlimited number.
+ */
+function resource_cpu_servers_that_fit(float $referenceCores, float $mainThreadShare, array $rating, float $limitPercent, float $tickFactor = 1.0): int
+{
+    $one = resource_cpu_estimate($referenceCores, $mainThreadShare, $rating, $tickFactor);
+    if (!$one['known'] || $one['host_percent'] <= 0 || $one['main_thread_percent'] > 100) return 0;
+    return (int)floor($limitPercent / $one['host_percent']);
+}
+
+/**
+ * Turn a CPU use MEASURED on a host into reference cores, so hosts can be compared.
+ * $cpuCores: busy thread equivalents (game_sample cpu_cores). $mainThreadCores: the busiest thread's share of that.
+ * Returns null when the host has no rating: such a sample must not be mixed with others.
+ */
+function resource_cpu_measured_to_reference(float $cpuCores, float $mainThreadCores, array $rating): ?float
+{
+    if (empty($rating['known']) || $cpuCores < 0 || $mainThreadCores < 0) return null;
+    $main = min($mainThreadCores, $cpuCores);
+    return round($main * $rating['single_ratio'] + ($cpuCores - $main) * $rating['thread_ratio'], 4);
+}

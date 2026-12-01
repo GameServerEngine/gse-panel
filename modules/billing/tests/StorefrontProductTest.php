@@ -171,6 +171,18 @@ $visibleCustom = billing_features_visible($cleanCards, array('ai_assist' => true
 assertTrueValue(!in_array('File Manager', array_column($visibleCustom, 'title'), true), 'test 55: a turned-off card is not shown');
 assertTrueValue(in_array('Discord bot', array_column($visibleCustom, 'title'), true), 'test 55: a custom card is shown');
 
+// Missing navigation settings inherit the built-in menu; explicit off stays off.
+$defaultNav = billing_website_defaults()['navigation'];
+assertTrueValue(array_column(billing_nav_items($defaultNav), 'id') === array('home', 'games', 'development', 'docs', 'support', 'contact'), 'fresh storefront has its default primary menu');
+$partialNav = billing_product_clean_navigation(array('items' => array('docs' => array('enabled' => 0)), 'social' => array(array('label' => 'Community', 'url' => 'https://example.com'))));
+assertTrueValue($partialNav['items']['home']['enabled'] && !$partialNav['items']['docs']['enabled'] && !$partialNav['items']['status']['enabled'], 'missing values inherit while explicit disabled links stay disabled');
+$storedNav = billing_product_clean_navigation(json_decode(json_encode($partialNav), true));
+assertTrueValue($storedNav === $partialNav, 'navigation and footer social links survive a stored-settings round trip');
+$navForm = billing_product_admin_navigation_page($defaultNav, 'test-token');
+assertTrueValue(strpos($navForm, 'type="hidden" name="items[docs][enabled]" value="0"') !== false, 'unchecked admin controls submit an explicit off value');
+$postedNav = billing_product_clean_navigation(billing_product_admin_nav_input(array('items' => array('home' => array('enabled' => '0'), 'games' => array('enabled' => '1')))));
+assertTrueValue(!$postedNav['items']['home']['enabled'] && $postedNav['items']['games']['enabled'], 'admin may deliberately disable a link and enable another');
+
 // Extra checks for the same work: a saved custom link survives a save and reload, safe links and escaped text.
 $nav = billing_product_clean_navigation(array('items' => array('link_abc' => array('label' => 'Forum', 'target' => 'https://example.com/f', 'enabled' => 1))));
 $reloaded = billing_product_clean_navigation(json_decode(json_encode($nav), true));

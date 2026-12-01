@@ -15,8 +15,10 @@ require_once __DIR__ . '/bootstrap.php';
 require_once __DIR__ . '/includes/action_security.php';
 require_once __DIR__ . '/includes/allocation_alerts.php';
 require_once __DIR__ . '/includes/allocation_view.php';
+require_once __DIR__ . '/includes/bulk_post.php';
 require_once __DIR__ . '/includes/catalog_admin.php';
 require_once __DIR__ . '/includes/competitor_prices.php';
+require_once __DIR__ . '/includes/cost_view.php';
 require_once __DIR__ . '/includes/storefront_locations.php';
 
 const CAT_CSRF_KEY = 'billing_admin_catalog_csrf';
@@ -184,6 +186,26 @@ function cat_save_global(mysqli $db, string $prefix): ?string
     return cat_url();
 }
 
+/** Saves the financial settings of the global row or of one game (private data). Returns the address to go to, or null to show the page again. */
+function cat_save_financial(mysqli $db, string $prefix, string $scope): ?string
+{
+    $gameKey = '__global__';
+    $back = cat_url();
+    if ($scope === 'game') {
+        $game = catalog_admin_game($db, $prefix, (int)($_POST['home_cfg_id'] ?? 0));
+        if ($game === null) {
+            cat_set_flash('err', array('That game was not found.'));
+            return $back;
+        }
+        $gameKey = (string)$game['game_key'];
+        $back = cat_url(array('home_cfg_id' => (int)$game['home_cfg_id']));
+    }
+    list($values, $error) = cost_store_read_settings_post($_POST, 'fin_');
+    $error = $error !== '' ? $error : cost_store_save_settings($db, $prefix, $gameKey, $values);
+    cat_set_flash($error === '' ? 'ok' : 'err', array($error === '' ? 'Financial settings saved.' : $error));
+    return $error === '' ? $back : null;
+}
+
 /** Saves one game's requirements and allowances, or resets its requirements (game page). */
 function cat_save_allocation(mysqli $db, string $prefix, string $action): ?string
 {
@@ -266,6 +288,42 @@ function cat_save_grid(mysqli $db, string $prefix): string
     return cat_url($params);
 }
 
+/** Shows the review page of a bulk action. The review is drawn by cat_render_list() from the 'bulk' key. */
+function cat_bulk_preview(mysqli $db, string $prefix): array
+{
+    $csrf = billing_action_csrf_token(CAT_CSRF_KEY);
+    $result = bulk_post_preview($db, $prefix, $csrf, $_POST);
+    if ($result['flash'] !== null) {
+        cat_set_flash($result['flash'][0], $result['flash'][1]);
+        return array('redirect' => cat_url(), 'preview' => null);
+    }
+    return array('redirect' => null, 'preview' => null, 'bulk' => $result['html']);
+}
+
+/** Applies the ticked changes of a review page and goes back to the list with the outcome. */
+function cat_bulk_apply(mysqli $db, string $prefix): string
+{
+    $result = bulk_post_apply($db, $prefix, $_POST, (string)($_SESSION['users_login'] ?? ''));
+    cat_set_flash($result['flash'][0], $result['flash'][1]);
+    $params = array();
+    if (trim((string)($_POST['q'] ?? '')) !== '') {
+        $params['q'] = trim((string)$_POST['q']);
+    }
+    if (in_array($_POST['status'] ?? '', array('published', 'draft'), true)) {
+        $params['status'] = (string)$_POST['status'];
+    }
+    return cat_url($params);
+}
+
+/** Saves, restores or deletes a pricing group, or puts a game in one. Returns the address to go to. */
+function cat_price_group_action(mysqli $db, string $prefix, string $action): string
+{
+    $flash = bulk_post_group($db, $prefix, $action, $_POST);
+    cat_set_flash($flash[0], $flash[1]);
+    $home = (int)($_POST['home_cfg_id'] ?? 0);
+    return $action === 'assign_game_group' && $home > 0 ? cat_url(array('home_cfg_id' => $home)) : cat_url();
+}
+
 /** Handles any form post. Same return value as cat_import(). */
 function cat_handle_post(mysqli $db, string $prefix): array
 {
@@ -284,12 +342,20 @@ function cat_handle_post(mysqli $db, string $prefix): array
         $result = array('redirect' => cat_save_grid($db, $prefix), 'preview' => null);
     } elseif ($action === 'save_global') {
         $result = array('redirect' => cat_save_global($db, $prefix), 'preview' => null);
+    } elseif ($action === 'save_financial_global' || $action === 'save_financial_game') {
+        return array('redirect' => cat_save_financial($db, $prefix, $action === 'save_financial_game' ? 'game' : 'global'), 'preview' => null);
     } elseif ($action === 'save_allocation' || $action === 'reset_requirements') {
         $result = array('redirect' => cat_save_allocation($db, $prefix, $action), 'preview' => null);
     } elseif ($action === 'save_build' || $action === 'approve_measured') {
         $result = array('redirect' => cat_save_measured($db, $prefix, $action), 'preview' => null);
     } elseif ($action === 'accept_restriction') {
         return array('redirect' => cat_accept_restriction($db, $prefix), 'preview' => null);
+    } elseif ($action === 'bulk_preview') {
+        return cat_bulk_preview($db, $prefix);
+    } elseif ($action === 'bulk_apply') {
+        $result = array('redirect' => cat_bulk_apply($db, $prefix), 'preview' => null);
+    } elseif (in_array($action, array('save_price_group', 'restore_price_group', 'delete_price_group', 'assign_game_group'), true)) {
+        return array('redirect' => cat_price_group_action($db, $prefix, $action), 'preview' => null);
     }
     if ($result !== $none) {
         // Offers, requirements, allowances or permissions may have changed: look for restrictions again now, not at the next poll.
@@ -607,6 +673,7 @@ function cat_render_grid(mysqli $db, string $prefix, string $csrf, string $searc
     $games = $data['games'];
     ?>
     <p class="cat-muted"><?php echo count($games); ?> game(s) shown.</p>
+    <?php bulk_view_render_bar($csrf, $search, $status, array_column($games, 'home_cfg_id')); ?>
     <form method="post" action="<?php echo cat_url(); ?>" id="cat-grid-form">
       <input type="hidden" name="csrf" value="<?php echo cat_h($csrf); ?>">
       <input type="hidden" name="action" value="save_grid">
@@ -816,7 +883,7 @@ function cat_render_grid(mysqli $db, string $prefix, string $csrf, string $searc
     <?php
 }
 
-function cat_render_list(mysqli $db, string $prefix, string $csrf, ?array $preview): void
+function cat_render_list(mysqli $db, string $prefix, string $csrf, ?array $preview, string $bulkReview = ''): void
 {
     $search = trim((string)($_GET['q'] ?? ''));
     $status = in_array($_GET['status'] ?? '', array('published', 'draft'), true) ? (string)$_GET['status'] : '';
@@ -830,6 +897,11 @@ function cat_render_list(mysqli $db, string $prefix, string $csrf, ?array $previ
     $agents = catalog_admin_agents($db, $prefix);
     alloc_render_dashboard($db, $prefix, $agents);
     alloc_render_global_and_agents($db, $prefix, $csrf, $agents);
+    cost_view_render_form($db, $prefix, $csrf, 'global');
+    bulk_view_render_groups($db, $prefix, $csrf);
+    if ($bulkReview !== '') {
+        bulk_view_render_review($bulkReview);
+    }
     cat_render_filter($search, $status);
     cat_render_grid($db, $prefix, $csrf, $search, $status);
 }
@@ -1009,13 +1081,15 @@ function cat_render_edit(mysqli $db, string $prefix, string $csrf, array $game):
     </form>
     <?php
     alloc_render_game($db, $prefix, $csrf, $game);
+    cost_view_render_form($db, $prefix, $csrf, 'game', (string)($game['game_key'] ?? ''), (int)$game['home_cfg_id']);
+    bulk_view_render_game_group($db, $prefix, $csrf, $game);
     cat_render_script();
 }
 
 /**
  * The competitor price search at the top of the page. It looks the game up on gameservercheck.com
- * and lists what each hoster charges, so a price can be set 10% under the lowest one.
- * On a game's edit page the box starts with that game's name and a button copies the suggested price.
+ * and lists what each hoster charges. It is information only: no price is suggested from it.
+ * On a game's edit page the box starts with that game's name.
  */
 function cat_render_price_search(?array $game): void
 {
@@ -1062,40 +1136,38 @@ function cat_render_price_search(?array $game): void
     }
     if ($slug !== '') {
         $page = competitor_fetch('/en/gameserver/' . $slug);
-        $summary = competitor_summary(competitor_parse_offers($page));
+        $summary = competitor_summary(competitor_parse_offers($page, $slug, COMPETITOR_BASE_URL . '/en/gameserver/' . $slug));
         $sourceUrl = COMPETITOR_BASE_URL . '/en/gameserver/' . $slug;
         if (!$summary['rows']) {
             echo '<p class="cat-muted">No prices found. <a href="' . cat_h($sourceUrl) . '" target="_blank" rel="noopener">Open the page</a>.</p>';
         } else {
-            echo '<table class="cat-table"><thead><tr><th>Hoster</th><th>Platform</th><th>Slots</th><th>Price</th><th>Per</th><th>About USD per slot</th></tr></thead><tbody>';
+            echo '<table class="cat-table"><thead><tr><th>Hoster</th><th>Platform</th><th>Slots</th><th>RAM</th><th>Location</th><th>Price</th><th>Per</th><th>Period</th><th>About USD per slot</th><th>Collected</th></tr></thead><tbody>';
             foreach ($summary['rows'] as $row) {
                 $perSlot = $row['per'] === 'SLOT';
                 echo '<tr><td>' . cat_h($row['hoster']) . '</td><td>' . cat_h($row['platform']) . '</td><td>'
                     . ($row['slots_max'] > 0 ? (int)$row['slots_min'] . '-' . (int)$row['slots_max'] : '<span class="cat-muted">n/a</span>') . '</td><td>'
+                    . ($row['ram_gb'] !== null ? cat_h($row['ram_gb']) . ' GB' : '<span class="cat-muted">unknown</span>') . '</td><td>'
+                    . ($row['location'] !== '' ? cat_h($row['location']) : '<span class="cat-muted">unknown</span>') . '</td><td>'
                     . cat_h($row['currency']) . ' ' . cat_money($row['price']) . '</td><td>' . ($perSlot ? 'slot' : cat_h(strtolower($row['per']))) . '</td><td>'
-                    . ($perSlot && $row['currency'] === 'EUR' ? '$' . number_format($row['price'] * COMPETITOR_EUR_TO_USD, 2) : '<span class="cat-muted">not comparable</span>') . '</td></tr>';
+                    . cat_h($row['period']) . '</td><td>'
+                    . (competitor_is_comparable($row) ? '$' . number_format(competitor_to_usd((float)$row['price'], $row['currency']), 2) : '<span class="cat-muted">not comparable</span>') . '</td><td>'
+                    . cat_h($row['collected']) . '</td></tr>';
             }
             echo '</tbody></table>';
-            if ($summary['lowest']) {
-                echo '<p>Lowest per-slot price: <strong>' . cat_h($summary['lowest']['hoster']) . '</strong>, about $' . number_format($summary['lowest_usd'], 2)
-                    . '. Suggested price for us (10% lower, to the nearest 5 cents): <strong>$' . cat_money($summary['suggested']) . '</strong> per slot per month.';
-                if ($game) {
-                    echo ' <button type="button" class="cat-button" id="cat-use-price" data-price="' . cat_h(cat_money($summary['suggested'])) . '">Use this price</button>';
-                }
-                echo '</p>';
+            $range = $summary['range'];
+            if ($range['count'] > 0) {
+                echo '<p>Comparable PC per-slot prices (' . (int)$range['count'] . ' offers): lowest <strong>$' . number_format($range['lowest'], 2)
+                    . '</strong> (' . cat_h($summary['lowest']['hoster']) . '), typical <strong>$' . number_format($range['typical'], 2)
+                    . '</strong>, highest <strong>$' . number_format($range['highest'], 2) . '</strong> per slot per month. '
+                    . 'This is information only. Use Assign Prices to see our own cost and target-margin price next to it.</p>';
             } else {
-                echo '<p class="cat-muted">Nobody lists a per-slot price for this game, so there is no suggestion.</p>';
+                echo '<p class="cat-muted">Nobody lists a comparable PC per-slot price for this game.</p>';
             }
-            echo '<p class="cat-muted">Euro prices are shown as dollars at a rough rate of ' . COMPETITOR_EUR_TO_USD . '. Source: <a href="'
+            echo '<p class="cat-muted">Euro prices are shown as dollars at a rough rate of ' . COMPETITOR_EUR_TO_USD . ' (dated ' . cat_h($summary['rate_date']) . '). Source: <a href="'
                 . cat_h($sourceUrl) . '" target="_blank" rel="noopener">gameservercheck.com</a>. Copies are kept for a few hours.</p>';
         }
     }
     echo '</div>';
-    if ($slug !== '' && $game) {
-        echo '<script>(function () { var b = document.getElementById("cat-use-price"); if (!b) { return; } b.addEventListener("click", function () {'
-            . ' var box = document.querySelector("[name=per_slot_price_monthly]"); if (!box) { b.textContent = "Set the pricing mode to Per slot first"; return; }'
-            . ' box.value = b.getAttribute("data-price"); box.dispatchEvent(new Event("input", { bubbles: true })); b.textContent = "Filled in. Press Save game."; }); })();</script>';
-    }
 }
 
 /* ---------------------------------------------------------------------------
@@ -1124,6 +1196,7 @@ function billing_admin_catalog_render(): void
     }
 
     $preview = null;
+    $bulkReview = '';
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $result = cat_handle_post($db, $prefix);
         if ($result['redirect'] !== null) {
@@ -1131,6 +1204,7 @@ function billing_admin_catalog_render(): void
             return;
         }
         $preview = $result['preview'];
+        $bulkReview = (string)($result['bulk'] ?? '');
     }
 
     $csrf = billing_action_csrf_token(CAT_CSRF_KEY);
@@ -1141,7 +1215,7 @@ function billing_admin_catalog_render(): void
     if ($game !== null) {
         cat_render_edit($db, $prefix, $csrf, $game);
     } else {
-        cat_render_list($db, $prefix, $csrf, $preview);
+        cat_render_list($db, $prefix, $csrf, $preview, $bulkReview);
     }
     billing_maybe_close_db($db);
 }

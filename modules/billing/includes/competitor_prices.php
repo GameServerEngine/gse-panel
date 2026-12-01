@@ -11,8 +11,10 @@
 const COMPETITOR_BASE_URL = 'https://gameservercheck.com';
 const COMPETITOR_INDEX_PATH = '/en/gameserver';
 const COMPETITOR_CACHE_SECONDS = 21600;
-// Euros to dollars. A rough rate is fine: the result is only a starting point for our price.
+// Conversion to dollars. Competitor prices are information only, so a rough dated rate is enough.
+// Change the rate and the date here; every comparison shows the date it used.
 const COMPETITOR_EUR_TO_USD = 1.08;
+const COMPETITOR_RATE_DATE = '2026-12-01';
 
 /** Download a page of the price site, from the cache when it is fresh. Returns '' on failure. */
 function competitor_fetch(string $path): string
@@ -85,9 +87,11 @@ function competitor_find_games(array $index, string $query): array
 /**
  * The hoster offers on a game page. The page carries its data as escaped JSON, so each offer
  * is found by its "hosterSlug" key and the fields after it are read until the next offer starts.
- * Returns rows of array('hoster', 'slots_min', 'slots_max', 'price', 'sale_price', 'currency', 'per', 'platform').
+ * Returns rows of array('hoster', 'game', 'slots_min', 'slots_max', 'price', 'sale_price', 'currency', 'per', 'platform',
+ * 'period', 'ram_gb', 'location', 'source', 'collected'). $game, $source and $collected describe the page the rows came from.
+ * The site lists monthly prices only, so the period is always monthly; RAM and location are kept only when the page gives them.
  */
-function competitor_parse_offers(string $html): array
+function competitor_parse_offers(string $html, string $game = '', string $source = '', string $collected = ''): array
 {
     $text = str_replace('\\"', '"', $html);
     $rows = array();
@@ -116,6 +120,12 @@ function competitor_parse_offers(string $html): array
             'currency' => (string)($field('currency', '"([A-Z]+)"') ?? 'EUR'),
             'per' => strtoupper($per),
             'platform' => (string)$field('platform', '"([^"]*)"'),
+            'game' => $game,
+            'period' => 'monthly',
+            'ram_gb' => $field('ram', '([0-9.]+)') !== null ? (float)$field('ram', '([0-9.]+)') : null,
+            'location' => (string)$field('location', '"([^"]*)"'),
+            'source' => $source,
+            'collected' => $collected !== '' ? $collected : date('Y-m-d'),
         );
     }
     usort($rows, function ($a, $b) {
@@ -124,46 +134,71 @@ function competitor_parse_offers(string $html): array
     return $rows;
 }
 
-/** Our price from the lowest per-slot competitor price: 10% lower, rounded to $0.05, never equal to theirs. */
-function competitor_suggest_price(float $lowestUsdPerSlot): float
+/** An amount in dollars, or null when we have no rate for the currency. */
+function competitor_to_usd(float $amount, string $currency): ?float
 {
-    if ($lowestUsdPerSlot <= 0) {
-        return 0.50;
+    if ($currency === 'USD') {
+        return $amount;
     }
-    $price = round($lowestUsdPerSlot * 0.9 / 0.05) * 0.05;
-    if ($price >= $lowestUsdPerSlot) {
-        $price -= 0.05;
+    if ($currency === 'EUR') {
+        return round($amount * COMPETITOR_EUR_TO_USD, 4);
     }
-    return round(max(0.05, $price), 2);
+    return null;
+}
+
+/** True when a competitor row can be compared with a PC per-slot monthly price of ours (spec section 17). */
+function competitor_is_comparable(array $row): bool
+{
+    return $row['per'] === 'SLOT'
+        && strtoupper($row['platform']) === 'PC'
+        && ($row['period'] ?? 'monthly') === 'monthly'
+        && competitor_to_usd(1.0, (string)$row['currency']) !== null;
 }
 
 /**
- * Everything the admin page shows for one game page: the rows, the lowest per-slot price and our suggestion.
- * Console offers (PS4, Xbox) are ignored for the suggestion when a PC offer exists, because we sell PC servers.
+ * The comparable rows with their dollar price added as usd, cheapest first. Console, per-RAM and
+ * unknown-currency offers are left out because they are not the same product as ours.
+ */
+function competitor_comparable_rows(array $rows): array
+{
+    $out = array();
+    foreach ($rows as $row) {
+        if (competitor_is_comparable($row)) {
+            $row['usd'] = competitor_to_usd((float)$row['price'], (string)$row['currency']);
+            $out[] = $row;
+        }
+    }
+    usort($out, function ($a, $b) {
+        return $a['usd'] <=> $b['usd'];
+    });
+    return $out;
+}
+
+/** Lowest, typical (median) and highest comparable price in dollars; null for each when nothing is comparable. */
+function competitor_range(array $rows): array
+{
+    $prices = array_column(competitor_comparable_rows($rows), 'usd');
+    $count = count($prices);
+    if ($count === 0) {
+        return array('count' => 0, 'lowest' => null, 'typical' => null, 'highest' => null);
+    }
+    $middle = intdiv($count, 2);
+    $typical = $count % 2 === 1 ? $prices[$middle] : ($prices[$middle - 1] + $prices[$middle]) / 2;
+    return array('count' => $count, 'lowest' => $prices[0], 'typical' => round($typical, 4), 'highest' => $prices[$count - 1]);
+}
+
+/**
+ * Everything the admin page shows for one game page: the rows, the cheapest comparable offer and the price range.
+ * This is information only. There is no suggested price here: the suggested price comes from our own cost and
+ * margin, and the administrator decides whether to compete.
  */
 function competitor_summary(array $rows): array
 {
-    $perSlot = array();
-    foreach ($rows as $row) {
-        if ($row['per'] === 'SLOT' && $row['currency'] === 'EUR') {
-            $perSlot[] = $row;
-        }
-    }
-    $pc = array_values(array_filter($perSlot, function ($row) {
-        return strtoupper($row['platform']) === 'PC';
-    }));
-    $candidates = $pc ? $pc : $perSlot;
-    $lowest = null;
-    foreach ($candidates as $row) {
-        if ($lowest === null || $row['price'] < $lowest['price']) {
-            $lowest = $row;
-        }
-    }
-    $lowestUsd = $lowest ? round($lowest['price'] * COMPETITOR_EUR_TO_USD, 4) : 0.0;
+    $comparable = competitor_comparable_rows($rows);
     return array(
         'rows' => $rows,
-        'lowest' => $lowest,
-        'lowest_usd' => $lowestUsd,
-        'suggested' => $lowest ? competitor_suggest_price($lowestUsd) : 0.0,
+        'lowest' => $comparable ? $comparable[0] : null,
+        'range' => competitor_range($rows),
+        'rate_date' => COMPETITOR_RATE_DATE,
     );
 }

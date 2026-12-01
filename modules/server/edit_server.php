@@ -197,6 +197,23 @@ function exec_module() {
         }
         $view->refresh('?m=server&amp;p=edit&amp;rhost_id=' . $rhost_id . '&amp;edit');
     }
+    if ( isset($_POST['save_costs']) )
+    {
+        global $table_prefix;
+        require_once(dirname(__DIR__) . '/billing/includes/cost_view.php');
+        $token = isset($_SESSION['placement_csrf']) ? (string)$_SESSION['placement_csrf'] : '';
+        $given = isset($_POST['placement_csrf']) ? (string)$_POST['placement_csrf'] : '';
+        list($costValues, $costError) = cost_store_read_agent_post($_POST);
+        if ( $token === '' || !hash_equals($token, $given) )
+            $costError = 'Invalid security token. Reload the page and try again.';
+        if ( $costError === '' )
+            $costError = cost_store_save_agent_costs($db->getMysqli(), $table_prefix, (int)$rhost_id, $costValues);
+        if ( $costError === '' )
+            print_success('Costs saved.');
+        else
+            print_failure($costError);
+        $view->refresh('?m=server&amp;p=edit&amp;rhost_id=' . $rhost_id . '&amp;edit');
+    }
     if ( isset($_REQUEST['edit']) )
     {
 		$remote_server = $db->getRemoteServer($rhost_id);
@@ -238,6 +255,8 @@ function exec_module() {
         foreach (array('linux', 'windows', 'any') as $o) { echo '<option value="' . $o . '"' . ($o === $curOs ? ' selected' : '') . '>' . $o . '</option>'; }
         echo '</select> <label><input type="checkbox" name="install_enabled" value="1"' . ($curInstall === 1 ? ' checked' : '') . '> Accept new installs</label> ';
         echo '<input type="submit" value="Save placement"></form>';
+        require_once(dirname(__DIR__) . '/billing/includes/cost_view.php');
+        cost_view_render_agent_form($db->getMysqli(), $table_prefix, (int)$rhost_id, (string)$_SESSION['placement_csrf'], '?m=server&p=edit&rhost_id=' . $rhost_id . '&edit');
 
         echo "<h2>".get_lang_f('remote_ips_for',$remote_server['remote_server_name'])."</h2>";
         echo "<p class='info'>". get_lang("hint") .": ". get_lang("add_more_ips") ."</p>";

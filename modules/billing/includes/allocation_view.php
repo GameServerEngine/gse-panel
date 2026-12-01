@@ -18,7 +18,16 @@ function alloc_source_text(string $source): string
     if (strpos($source, 'family:') === 0) {
         return 'game family ' . substr($source, 7);
     }
-    $words = array('general' => 'general fallback', 'manual' => 'set by an administrator', 'measured' => 'approved measurement',
+    if (strpos($source, 'guess:') === 0) {
+        return 'game family ' . substr($source, 6);
+    }
+    if (strpos($source, 'bundled:') === 0) {
+        return 'bundled estimate for ' . substr($source, 8);
+    }
+    if (strpos($source, 'researched:') === 0) {
+        return 'researched profile for ' . substr($source, 11);
+    }
+    $words = array('general' =>'general fallback', 'manual' => 'set by an administrator', 'measured' => 'approved measurement',
         'mixed' => 'mixed sources');
     return $words[$source] ?? $source;
 }
@@ -59,7 +68,7 @@ function alloc_requirement_boxes(string $field, ?array $row, string $gameKey, bo
 {
     $default = placement_effective_demand($gameKey, 0, null, $generalRow, null);
     $family = placement_game_family($gameKey);
-    $base = $family === null ? placement_general_fallback($generalRow) : placement_family_requirement($family);
+    $base = placement_base_requirement($gameKey, $generalRow)['fields'];
     $mode = (string)($row['mode'] ?? 'default');
     ?>
     <table class="cat-form">
@@ -70,7 +79,7 @@ function alloc_requirement_boxes(string $field, ?array $row, string $gameKey, bo
           <option value="manual" <?php echo $mode === 'manual' ? 'selected' : ''; ?>>MANUAL: the numbers below</option>
           <option value="measured" <?php echo $mode === 'measured' ? 'selected' : ''; ?>>MEASURED: the approved measurements below (defaults apply until you approve some)</option>
         </select>
-        <span class="cat-muted"><?php echo cat_h($default['source'] === 'general' ? 'Default source: ' . alloc_source_text('general') : 'Default source: ' . alloc_source_text('family:' . $family)); ?></span>
+        <span class="cat-muted"><?php echo cat_h('Default source: ' . alloc_source_text($default['source'] === 'general' || $family === null ? 'general' : $default['source'])); ?></span>
       </td></tr>
       <?php } ?>
       <?php foreach (ALLOCATION_REQUIREMENT_FIELDS as $key => $label) {

@@ -23,6 +23,23 @@ require_once(dirname(__DIR__, 2) . '/includes/game_ip.php');
  *
  */
 
+/**
+ * A new agent inherits the games that are on sale in the Billing module (Game Catalog rules: disabled and unpriced
+ * games, other operating systems and agents with installs switched off get nothing). Never stops adding the agent.
+ */
+function inherit_games_for_new_agent($db, $agentId) {
+	$file = dirname(__DIR__) . '/billing/includes/bulk_actions_store.php';
+	if (!is_file($file) || !method_exists($db, 'getMysqli')) {
+		return;
+	}
+	try {
+		require_once $file;
+		catalog_inherit_new_agent($db->getMysqli(), $db->getTablePrefix(), (int)$agentId);
+	} catch (Throwable $e) {
+		// the Billing module may not be installed or up to date; the administrator can use Assign All Agents later
+	}
+}
+
 function exec_module() {
 
 	global $view;
@@ -108,6 +125,7 @@ function exec_module() {
 		}
 
 		print_success( get_lang("added_server") ." $rhost_ip ". get_lang("with_port") ." $rhost_port ". get_lang("to_db_succesfully") );
+		inherit_games_for_new_agent($db, $rhost_id);
 
 		$iplist = $remote->discover_ips();
 
