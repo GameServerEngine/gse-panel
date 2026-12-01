@@ -16,6 +16,8 @@ SET @ddl = IF(@old_layout = 0, 'SELECT 1',
 PREPARE stmt FROM @ddl;
 EXECUTE stmt;
 DEALLOCATE PREPARE stmt;
+-- A row with neither percentage (an agent that only had a CPU allowance) now means nothing; "no row" says the same.
+DELETE FROM DB_PREFIXplacement_limits WHERE ram_pct IS NULL AND disk_pct IS NULL;
 -- The "approve measured requirements" flow is gone. A game that was on MEASURED keeps its approved numbers as its own saved
 -- numbers (mode manual), so it is not suddenly judged on the defaults. Then the measured table is dropped.
 -- Measured usage is still collected in game_measurement_day and shown as a hint.
