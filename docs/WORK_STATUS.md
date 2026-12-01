@@ -27,3 +27,5 @@ Commercial Intelligence phase 2 (profiles, CPU normalization), 2026-12-01 (Claud
 Commercial Intelligence phase 3 (capacity calculation, simplified planner), 2026-12-01 (Claude, branch working): includes/capacity_calc.php, Resource Planner capacity form, tools/export_public_resources.php, shared fixtures; website capacity calculator committed in gameserverengine.com. See docs/CAPACITY_CALCULATION.md. Next: phase 4 (costs, margins).
 
 Commercial Intelligence phase 4 (costs, margins), 2026-12-01 (Claude, branch working): modules/billing/includes/cost_model.php, cost_store.php, cost_view.php, migration 0026, Remote Agents Costs form, Game Catalog financial settings, planner connected. Local commits only. Next: phase 5.
+
+Storefront review fixes, 2026-12-01 (Claude, branch working): review findings 1-5 were already fixed in e5a372d7; re-verified, docs updated. Open: check_schema_drift.php fails on this HEAD (checker/schema naming mismatch).
