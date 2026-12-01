@@ -65,3 +65,5 @@ Commit `working` only; not pushed; no deployment.
 - Open: `tests/check_schema_drift.php` exits non-zero on this HEAD (90 "missing" tables; it looks for bare names while install/gse_panel.sql uses `DB_PREFIX` names). Not changed here.
 
 - 2026-12-01 UTC — ChatGPT/Leroy direct commands: replaced 27 bundled default slot images; WebsiteMediaTest passed. Existing uploads preserved. Real authenticated screenshot capture remains pending. See docs/storefront/DEFAULT_ARTWORK.md.
+
+- 2026-12-01 09:07 UTC — ChatGPT/Leroy: live primary navigation absent; fixed default enable inheritance, explicit unchecked POST values and footer social round-trip. Four billing tests and PHP lint passed. Production not changed; existing stored false values require admin review.

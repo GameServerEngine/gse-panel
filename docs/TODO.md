@@ -339,3 +339,5 @@
 | need | tests/check_schema_drift.php exits 1 on working (90 tables reported missing: it checks bare names, the schema file uses DB_PREFIX names). Check whether a schema fix is pending on another branch. | open | Claude | 2026-12-01 |
 
 - 2026-12-01 UTC — ChatGPT/Leroy: replaced 27 bundled storefront media placeholders with usable credited art and clearly labeled feature illustrations; see docs/storefront/DEFAULT_ARTWORK.md. Real authenticated product screenshots remain open.
+
+| done | Storefront navigation: correct missing enabled defaults and explicit off controls; regression tests pass. Live rollout and existing published disabled-link review pending. | ChatGPT/Leroy |
