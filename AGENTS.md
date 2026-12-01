@@ -18,7 +18,7 @@ GSE is a multi-repository system. Treat the repositories below as one product wi
 
 - Workspace root: `/home/dev/Projects` (multi-repository container; not itself a Git repository).
 - Panel/control-plane repository: `/home/dev/Projects/GSE-Panel`.
-- Gameservers.World storefront: `/home/dev/Projects/GSE-Panel/modules/billing`.
+- GameServer Engine storefront: `/home/dev/Projects/GSE-Panel/modules/billing`.
 - Linux agent repository: `/home/dev/Projects/GSE-Agent-Linux`.
 - Windows agent repository: `/home/dev/Projects/GSE-Agent-Windows`.
 
@@ -53,7 +53,7 @@ Rules:
 
 | Repository | Ownership | Primary runtime role | Important notes |
 | --- | --- | --- | --- |
-| `Panel` | GameServer Engine management console, shared docs, admin tools, and Gameservers.World storefront module | Control plane | The Panel is authoritative for user actions and business logic. Gameservers.World lives under `modules/billing`; it is not a separate top-level repository and is not the whole Panel. |
+| `Panel` | GameServer Engine management console, shared docs, admin tools, and the GameServer Engine storefront module | Control plane | The Panel is authoritative for user actions and business logic. The GameServer Engine storefront lives under `modules/billing`; it is not a separate top-level repository and is not the whole Panel. |
 | `GSE-Agent-Linux` | Linux agent and Linux runtime layer | Execution engine | Uses Linux-native process management and aligns with panel RPC expectations. |
 | `GSE-Agent-Windows` | Windows agent and Cygwin runtime layer | Execution engine | Uses Cygwin to mirror Linux behavior as closely as practical. |
 

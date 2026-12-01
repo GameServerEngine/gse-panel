@@ -1,4 +1,4 @@
-# GameServers.World storefront root
+# GameServer Engine storefront root
 # This directory is intended to be served as its own virtual host.
 
 Options -Indexes

@@ -3,10 +3,10 @@
  * Getting Started Documentation
  */
 ?>
-<h1>Getting Started with GameServers.World</h1>
+<h1>Getting Started with GameServer Engine</h1>
 
 <h2>Welcome!</h2>
-<p>Thank you for choosing GameServers.World for your game server hosting needs. This guide will help you get started with your new server.</p>
+<p>Thank you for choosing GameServer Engine for your game server hosting needs. This guide will help you get started with your new server.</p>
 
 <h2>After Purchase</h2>
 <p>Once your payment is processed, you'll receive:</p>

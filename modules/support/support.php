@@ -23,7 +23,7 @@
 */
 
 if (!defined('WEBSITE_DOCS_BASE_URL')) {
-	define('WEBSITE_DOCS_BASE_URL', 'https://gameservers.world/docs/');
+	define('WEBSITE_DOCS_BASE_URL', 'https://order.gameserverengine.com/docs/');
 }
 
 function support_docs_url_for_game_key($game_key)

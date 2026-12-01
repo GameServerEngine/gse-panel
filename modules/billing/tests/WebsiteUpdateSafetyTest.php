@@ -56,8 +56,8 @@ foreach ($profiles as $profile) {
     $content = include $profile;
     assertTrueValue(is_array($content), basename($profile) . ' still returns its content');
 }
-$gameserversWorld = include __DIR__ . '/../content/gameservers-world.php';
-$stacked = billing_content_stack(array(include __DIR__ . '/../content/default.php', $gameserversWorld, array(), array()));
+$gameserverEngine = include __DIR__ . '/../content/gameserverengine.php';
+$stacked = billing_content_stack(array(include __DIR__ . '/../content/default.php', $gameserverEngine, array(), array()));
 assertTrueValue(is_array($stacked) && $stacked !== array(), 'a customized profile stacks on the default');
 
 echo "WebsiteUpdateSafetyTest OK\n";

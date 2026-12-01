@@ -1623,7 +1623,7 @@ $name = strtolower((string)$filename);
 if (strpos($name, 'panel.') === 0) {
 return PANEL_DIR;
 }
-if (strpos($name, 'gameservers.world') !== false) {
+if (strpos($name, 'order.') === 0) {
 return WEBSITE_DIR;
 }
 return null;
@@ -2071,7 +2071,7 @@ $apache_fix = fix_apache_paths(true, true);
 if ($apache_fix['success']) {
 if (!empty($apache_fix['warning'])) {
 print_success(htmlspecialchars($apache_fix['warning']) . ' Updated files: ' . intval(count($apache_fix['changed_files'])) . '.');
-echo "<p style='color:#8a6d3b;'><strong>Renew SSL certificate:</strong> <code>certbot --apache -d gameservers.world -d www.gameservers.world</code></p>\n";
+echo "<p style='color:#8a6d3b;'><strong>Renew SSL certificate:</strong> <code>certbot --apache -d order.gameserverengine.com</code></p>\n";
 } else {
 print_success('Apache paths fixed successfully. Updated files: ' . intval(count($apache_fix['changed_files'])) . '.');
 }

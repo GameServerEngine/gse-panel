@@ -1,5 +1,5 @@
 <?php
-// Remote diagnostic helper for GameServers.World (_website)
+// Remote diagnostic helper for the GameServer Engine storefront (_website)
 // Upload this file to the remote server and open it in the browser to collect environment info.
 header('Content-Type: text/plain; charset=utf-8');
 echo "GSP _website remote diagnostic\n";
