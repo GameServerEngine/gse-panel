@@ -4,10 +4,12 @@ Each fixed issue gets an entry under the version that shipped it: a one-line tit
 
 ## Unreleased
 
+## 2.39.1 (2026-12-01)
+- **The gameservers.world content profile lost its "24/7 support" and "Money-back guarantee" cards in 2.39.0:** a review flagged them as unsupported, but the owner confirmed both are true. The two cards are back exactly as they were.
+
 ## 2.39.0 (2026-12-01, storefront website phases s1-s6 and review fixes)
 - **A hand-edited website import could switch on the legal review flag:** the import kept `legal_reviewed` as sent, so the publish check passed without a review. The import now always sets it to false.
 - **Default homepage made claims the platform cannot support:** it said "Start in minutes", always showed the AI Assist section, and said crash recovery keeps your community playing. It now says "Start after payment", shows the AI section only when AI Assist is on, and says the server restarts after a crash.
-- **The gameservers.world content profile promised 24/7 support and a money-back guarantee:** no such policy is documented. Both cards are removed.
 - **A pending website import was kept in the session:** a file up to 20 MB made every request slower until applied. It is now a temporary file outside the web root, deleted when applied or replaced.
 - **An import confirmation sent from the Images & Media tab went to the media handler:** import actions are now checked first.
 - **Storefront report named the wrong migration source:** the storefront tables come from the module update (`install_queries[20]` and `[21]`), not the numbered migrations.
