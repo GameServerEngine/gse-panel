@@ -7,6 +7,7 @@ require_once(__DIR__ . '/includes/login_required.php');
 require_once(__DIR__ . '/bootstrap.php');
 require_once(__DIR__ . '/includes/action_security.php');
 require_once(__DIR__ . '/classes/BillingRepository.php');
+require_once(__DIR__ . '/includes/cancellation_flow.php');
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -62,10 +63,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'reque
     } else {
         $homeId=(int)($_POST['home_id']??0); $orderId=(int)($_POST['order_id']??0); $mode=$_POST['mode']??'';
         if (in_array($mode,['immediate','end_of_term'],true) && $homeId>0 && $orderId>0) {
-            $stmt=$db->prepare("SELECT request_id FROM {$table_prefix}billing_cancellation_requests WHERE home_id=? AND user_id=? AND status='pending' LIMIT 1");
+            // The server and the order must both be this customer's, and the order must be for this server.
+            // A request can now refund automatically, so this check matters.
+            $stmt=$db->prepare("SELECT o.order_id FROM {$table_prefix}billing_orders o JOIN {$table_prefix}server_homes h ON h.home_id=? AND h.user_id_main=? WHERE o.order_id=? AND o.user_id=? AND o.home_id=CAST(h.home_id AS CHAR) LIMIT 1");
+            $stmt->bind_param('iiii',$homeId,$user_id,$orderId,$user_id); $stmt->execute(); $owned=$stmt->get_result()->fetch_assoc(); $stmt->close();
+            $stmt=$db->prepare("SELECT request_id FROM {$table_prefix}billing_cancellation_requests WHERE home_id=? AND user_id=? AND status IN ('pending','approved') LIMIT 1");
             $stmt->bind_param('ii',$homeId,$user_id); $stmt->execute(); $exists=$stmt->get_result()->fetch_assoc(); $stmt->close();
-            if ($exists) $_SESSION['billing_cancel_error']='A cancellation request is already pending.';
-            else { $stmt=$db->prepare("INSERT INTO {$table_prefix}billing_cancellation_requests (home_id,order_id,user_id,mode) VALUES (?,?,?,?)"); $stmt->bind_param('iiis',$homeId,$orderId,$user_id,$mode); $stmt->execute(); $stmt->close(); $_SESSION['billing_cancel_message']='Cancellation request submitted for admin approval.'; }
+            if (!$owned) $_SESSION['billing_cancel_error']='That server could not be found on your account.';
+            elseif ($exists) $_SESSION['billing_cancel_error']='A cancellation request is already pending.';
+            else {
+                $stmt=$db->prepare("INSERT INTO {$table_prefix}billing_cancellation_requests (home_id,order_id,user_id,mode) VALUES (?,?,?,?)"); $stmt->bind_param('iiis',$homeId,$orderId,$user_id,$mode); $stmt->execute(); $requestId=(int)$stmt->insert_id; $stmt->close();
+                // The refund policy the customer agreed to may pay a refund at once. Anything else waits for an administrator.
+                $outcome = cancellation_try_automatic($db, $table_prefix, $requestId);
+                if ($outcome === 'completed') $_SESSION['billing_cancel_message']='Your service was cancelled and the refund was sent back to your PayPal payment.';
+                elseif ($outcome === 'failed') $_SESSION['billing_cancel_message']='Your cancellation request was received. The automatic refund did not go through, so an administrator will finish it.';
+                else $_SESSION['billing_cancel_message']='Cancellation request submitted for admin approval.';
+            }
         }
     }
     header('Location: my_servers.php'); exit;
@@ -88,6 +101,7 @@ $query = "SELECT
             bs.service_name,
             bs.price_monthly,
             o.price,
+            o.policy_snapshot,
             o.discount_amount,
             o.coupon_id,
             bc.code AS coupon_code,
@@ -187,6 +201,9 @@ if ($pending_result) while ($pending = mysqli_fetch_assoc($pending_result)) $pen
                             <?php elseif ($server['order_id'] && in_array($billing_status, ['Active','Invoiced'], true)): ?>
                                 <form method="post" style="margin-top:10px;padding-top:8px;border-top:1px solid #ddd">
                                     <strong>Cancel service</strong><br>
+                                    <?php foreach (policy_text_sections(policy_snapshot_read($server['policy_snapshot'] ?? null)) as $policyHeading => $policyLines): ?>
+                                        <div class="muted"><strong>Your <?php echo htmlspecialchars(strtolower($policyHeading), ENT_QUOTES, 'UTF-8'); ?> terms:</strong> <?php echo htmlspecialchars(implode(' ', $policyLines), ENT_QUOTES, 'UTF-8'); ?></div>
+                                    <?php endforeach; ?>
                                     <label><input type="radio" name="mode" value="immediate" required> Cancel now and request a refund</label><br>
                                     <label><input type="radio" name="mode" value="end_of_term"> Cancel at the end of the current term</label><br>
                                     <label><input type="checkbox" name="confirm" value="1" required> I confirm this cancellation request</label><br>
