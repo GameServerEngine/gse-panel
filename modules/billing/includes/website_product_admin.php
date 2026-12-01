@@ -175,7 +175,7 @@ if (!function_exists('billing_product_admin_navigation_page')) {
         $html .= '<form method="POST" class="coupon-form"><table><thead><tr><th>On</th><th>Order</th><th>Label</th><th>Goes to</th></tr></thead><tbody>';
         foreach ($navigation['items'] as $id => $item) {
             $name = 'items[' . $id . ']';
-            $html .= '<tr><td><input type="checkbox" name="' . $name . '[enabled]" value="1"' . ($item['enabled'] ? ' checked' : '') . '></td>'
+            $html .= '<tr><td><input type="hidden" name="' . $name . '[enabled]" value="0"><input type="checkbox" name="' . $name . '[enabled]" value="1"' . ($item['enabled'] ? ' checked' : '') . '></td>'
                 . '<td><input type="number" name="' . $name . '[order]" value="' . $e($item['order']) . '" style="width:60px;"></td>'
                 . '<td><input type="text" name="' . $name . '[label]" maxlength="40" value="' . $e($item['label']) . '"></td>'
                 . '<td>' . $e($item['target']) . ($item['custom'] ? '<input type="hidden" name="' . $name . '[target]" value="' . $e($item['target']) . '">' : '') . '</td></tr>';
