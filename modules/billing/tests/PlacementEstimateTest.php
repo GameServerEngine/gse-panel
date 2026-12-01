@@ -137,6 +137,6 @@ pe_assert(placement_game_family('7daystodie') === 'survival' && placement_game_f
 pe_assert(placement_game_family('totally_new_game') === null, 'an unknown game has no family (so it uses the general fallback)');
 pe_assert(placement_guess_demand('rust', 50)['ram_bytes'] > placement_guess_demand('rust', 10)['ram_bytes'], 'more player slots need more RAM');
 foreach (placement_guess_families() as $name => $f) {
-    pe_assert(count($f) === 5 && $f[0] > 0 && $f[3] > 0, "the guess for \"$name\" is complete");
+    pe_assert($f["ram_base_mb"] > 0 && $f["cpu_base"] > 0 && $f["disk_gb"] > 0, "the guess for \"$name\" is complete");
 }
 echo "All placement estimate tests passed.\n";

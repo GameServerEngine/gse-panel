@@ -64,40 +64,20 @@ function audit_load_website_rows(string $assetsDir): array
     return $rows;
 }
 
-// The family rules are written inside placement_game_family(). Read them from the source text so the
-// audit always shows the rules that are really in the file. Returns family => words and whether the rule is anchored at the end.
+// The bundled dataset rows (exact game key => row). The old key-prefix rules no longer exist.
 function audit_family_rules(): array
 {
-    $text = file_get_contents(audit_panel_root() . '/modules/billing/includes/placement_estimate.php');
-    $rules = array();
-    preg_match_all("/'([a-z0-9_]+)' => '\\/\\^\\(?([^']*?)\\)?(\\\$?)\\/'/", $text, $found, PREG_SET_ORDER);
-    foreach ($found as $match) {
-        $rules[$match[1]] = array('words' => explode('|', $match[2]), 'exact' => $match[3] === '$');
-    }
-    return $rules;
+    require_once audit_panel_root() . '/modules/billing/includes/game_profiles.php';
+    return game_profiles_dataset()['games'];
 }
 
-// Same cleaning as placement_game_family(): lower case and no _win/_lin/_linux suffix.
-function audit_clean_key(string $key): string
-{
-    return preg_replace('/_(win|lin|linux)(32|64)?$/', '', strtolower($key));
-}
-
-// The family the panel uses today (placement_game_family), plus which word matched and
-// whether the whole key equals the word (exact) or the key only starts with it (prefix).
+// The family the panel uses (exact key lookup in the bundled dataset). null = general fallback.
+// 'exact' is always true now: a key that is not listed has no match at all, there is no prefix matching.
 function audit_panel_family(string $key, array $rules): array
 {
-    $clean = audit_clean_key($key);
-    foreach ($rules as $family => $rule) {
-        foreach ($rule['words'] as $word) {
-            $isExact = ($clean === $word);
-            $isPrefix = !$rule['exact'] && $word !== '' && strpos($clean, $word) === 0;
-            if ($isExact || $isPrefix) {
-                return array('family' => $family, 'word' => $word, 'exact' => $isExact);
-            }
-        }
-    }
-    return array('family' => null, 'word' => '', 'exact' => false);
+    $row = game_profile_find($key);
+    $family = ($row === null || $row['family'] === 'general') ? null : $row['family'];
+    return array('family' => $family, 'word' => $key, 'exact' => true);
 }
 
 // Names compared without punctuation, case, brackets or the words "server" and "dedicated".

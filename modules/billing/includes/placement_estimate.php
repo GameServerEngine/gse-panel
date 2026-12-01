@@ -6,8 +6,8 @@
  * placement_allocation_decide() below. It is plain logic with no database, so it is unit tested directly.
  *
  * What a game needs (placement_effective_demand), most trusted first, field by field:
- *   approved measured numbers (hook for phase 5) -> manual numbers an administrator typed ->
- *   the guess for the game's family -> the general fallback for a game of unknown family.
+ *   manual numbers an administrator typed -> approved measured numbers -> researched or bundled numbers of the
+ *   exact game -> the guess for the game's family -> the general fallback (all bundled numbers: data/game_resource_profiles.php).
  *   Nothing is ever zero: an unknown game uses the general fallback.
  * What a machine may be used for (placement_resolve_limits), per resource, most specific first:
  *   game on this agent -> this agent -> this game -> global (billing_config '__global__').
@@ -16,6 +16,7 @@
  *   versus ram_limit, cpu_limit, disk_limit (allowance used up) and disk_physical (the disk is really full).
  * Disk is physical: install size plus staging space must fit in the free space, whatever the allowance says.
  */
+require_once __DIR__ . '/game_profiles.php';
 // A reading older than this (30 minutes, three poll rounds) is "stale". Storefront and placement use the same value.
 if (!defined('PLACEMENT_SAMPLE_FRESH_SECONDS')) {
     define('PLACEMENT_SAMPLE_FRESH_SECONDS', 1800);
@@ -23,65 +24,22 @@ if (!defined('PLACEMENT_SAMPLE_FRESH_SECONDS')) {
 
 if (!function_exists('placement_guess_families')) {
     /**
-     * INITIAL GUESSES of what a game server needs, by kind of game. They are expectations, not measurements, and
-     * exist so capacity is not oversold while there is no data. Per family: RAM in MB (base, then per player
-     * slot), install size in GB, CPU cores (base, then per player slot). One place to edit.
+     * INITIAL GUESSES of what a game server needs, by kind of game: the 'families' of the bundled dataset
+     * (data/game_resource_profiles.php, the one place to edit). They are expectations, not measurements, and exist so
+     * capacity is not oversold while there is no data. Per family: ram_base_mb, ram_slot_mb, disk_gb, cpu_base, cpu_slot.
      */
     function placement_guess_families(): array
     {
-        return array(
-            //               ram_mb  per_slot  disk_gb  cpu    per_slot
-            'goldsrc'    => array(256,    8,      2.0,   0.25,  0.01),  // CS 1.6, DoD, Half-Life mods
-            'quake3'     => array(256,    6,      2.0,   0.25,  0.01),  // Urban Terror, Quake 3 and friends
-            'cod'        => array(512,   12,      4.0,   0.50,  0.02),  // Call of Duty 1 to 4
-            'source'     => array(1024,  24,     15.0,   1.00,  0.03),  // CS:S, TF2, HL2DM, L4D, DoD:S, ...
-            'garrysmod'  => array(1536,  32,      8.0,   1.00,  0.04),
-            'csgo'       => array(1536,  24,     35.0,   1.00,  0.04),
-            'cs2'        => array(3072,  40,     66.2,   2.00,  0.05),  // 71,106,011,864 bytes installed
-            'minecraft'  => array(2048,  64,      2.0,   1.00,  0.05),
-            'modpack'    => array(4096,  64,      4.0,   2.00,  0.05),  // Feed The Beast and other modpacks
-            'arma2'      => array(2048,  30,      8.0,   1.50,  0.03),  // Arma 2, OA, CO, DayZ mod
-            'arma3'      => array(4096,  40,     20.0,   2.00,  0.04),
-            'dayz'       => array(6144,  40,     20.0,   2.00,  0.04),  // DayZ standalone
-            'rust'       => array(6144,  30,     15.0,   2.00,  0.04),
-            'ark'        => array(8192,  80,     60.0,   2.00,  0.05),  // ARK, Atlas
-            'survival'   => array(4096,  70,     15.0,   2.00,  0.05),  // 7 Days to Die, Eco, Empyrion, Conan Exiles
-            'light_misc' => array(1024,  16,      4.0,   1.00,  0.03),  // Battlefield 2, AvP, Assetto Corsa, FiveM, ...
-            'voice'      => array(128,    0,      0.2,   0.10,  0.00),  // TeamSpeak, Mumble
-        );
+        return game_profiles_dataset()['families'];
     }
 }
 
 if (!function_exists('placement_game_family')) {
-    /** The family of a game key (platform suffixes like _win32 are ignored), or null when nothing is known. */
+    /** The family of exactly this game key, or null when the game uses the general fallback (not listed, or listed as general). */
     function placement_game_family(string $gameKey): ?string
     {
-        $k = preg_replace('/_(win|lin|linux)(32|64)?$/', '', strtolower($gameKey));
-        $rules = array(
-            'cs2' => '/^cs2$/',
-            'csgo' => '/^csgo/',
-            'garrysmod' => '/^garrysmod/',
-            'goldsrc' => '/^(cstrike|czero|cspromod|cs16|cs2d|dod|hldm|hl1|tfc|valve|ricochet|svencoop|brainbread)$/',
-            'quake3' => '/^(urban_terror|ut4|quake|q3|et|etqw|wolfet|nexuiz|xonotic|openarena|warsow|alienarena)/',
-            'cod' => '/^(callofduty|cod)/',
-            'source' => '/^(css|dods|hl2dm|tf2|l4d|left4dead|insurgency|doi|brainbread2|nmrih|zps|fof|synergy|dystopia|pvkii|hidden|ageofchivalry|bmdm|obsidian|cstrike_source)/',
-            'modpack' => '/^(feedthebeast|ftb|tekkit)/',
-            'minecraft' => '/^(minecraft|bukkit|spigot|craftbukkit|paper|mc)/',
-            'arma3' => '/^arma3/',
-            'arma2' => '/^(arma2|dayzmod|dayzepoch|arma2oa|arma2co)/',
-            'dayz' => '/^dayz/',
-            'rust' => '/^rust/',
-            'ark' => '/^(ark|atlas)/',
-            'survival' => '/^(7daystodie|eco|empyrion|conanexiles|valheim|colonysurvival|projectzomboid|unturned|stationeers)/',
-            'voice' => '/^(ts3|teamspeak|mumble|ventrilo)/',
-            'light_misc' => '/^(bf2|bfbc2|aliensvspredator|avp|assettocorsa|fivem|citadelfwf|bf1942|bfv)/',
-        );
-        foreach ($rules as $family => $regex) {
-            if (preg_match($regex, $k)) {
-                return $family;
-            }
-        }
-        return null;
+        $family = game_profile_family_name($gameKey);
+        return $family === 'general' ? null : $family;
     }
 }
 
@@ -89,14 +47,15 @@ if (!function_exists('placement_game_family')) {
 if (!function_exists('placement_general_fallback')) {
     /**
      * What a game of unknown family is expected to need. Nonzero on purpose. An administrator can change
-     * these in placement_requirements (row home_cfg_id 0); a field left empty there uses the number here.
+     * these in placement_requirements (row home_cfg_id 0); a field left empty there uses the dataset number.
      * Keys: ram_base_mb, ram_slot_mb, cpu_base, cpu_slot, disk_gb, staging_gb.
      */
     function placement_general_fallback(?array $generalRow = null): array
     {
-        $out = array('ram_base_mb' => 2048, 'ram_slot_mb' => 32, 'cpu_base' => 1.0, 'cpu_slot' => 0.03,
-            'disk_gb' => 10.0, 'staging_gb' => 2.5);
-        foreach ($out as $field => $value) {
+        $general = game_profiles_dataset()['general'];
+        $out = array();
+        foreach (placement_requirement_fields() as $field) {
+            $out[$field] = (float)$general[$field];
             if ($generalRow !== null && isset($generalRow[$field]) && is_numeric($generalRow[$field])) {
                 $out[$field] = (float)$generalRow[$field];
             }
@@ -105,60 +64,102 @@ if (!function_exists('placement_general_fallback')) {
     }
 }
 
+if (!function_exists('placement_requirement_fields')) {
+    /** The six numbers every requirement has. */
+    function placement_requirement_fields(): array
+    {
+        return array('ram_base_mb', 'ram_slot_mb', 'cpu_base', 'cpu_slot', 'disk_gb', 'staging_gb');
+    }
+}
+
 if (!function_exists('placement_family_requirement')) {
     /** The guess for a family as the same six fields as the general fallback. Staging space is a quarter of the install (at least 1 GB). */
     function placement_family_requirement(string $family): array
     {
-        list($ramMb, $ramSlotMb, $diskGb, $cpu, $cpuSlot) = placement_guess_families()[$family];
-        return array('ram_base_mb' => $ramMb, 'ram_slot_mb' => $ramSlotMb, 'cpu_base' => $cpu, 'cpu_slot' => $cpuSlot,
-            'disk_gb' => $diskGb, 'staging_gb' => max(1.0, round($diskGb / 4, 1)));
+        $f = placement_guess_families()[$family];
+        return array('ram_base_mb' => $f['ram_base_mb'], 'ram_slot_mb' => $f['ram_slot_mb'], 'cpu_base' => $f['cpu_base'],
+            'cpu_slot' => $f['cpu_slot'], 'disk_gb' => $f['disk_gb'], 'staging_gb' => max(1.0, round($f['disk_gb'] / 4, 1)));
+    }
+}
+
+if (!function_exists('placement_base_requirement')) {
+    /**
+     * The numbers of a game before any administrator or measured numbers: the family (or general fallback) numbers,
+     * with the game's own numbers from the dataset on top (a researched row beats a bundled estimate).
+     * Returns fields, sources (field => family:<name>, general, bundled:<key> or researched:<key>),
+     * base_source (family:<name> or general), family (or null), disk_bytes (exact install size or null),
+     * level (researched, bundled, family or general: the most specific layer used) and evidence.
+     */
+    function placement_base_requirement(string $gameKey, ?array $generalRow = null): array
+    {
+        $family = placement_game_family($gameKey);
+        $fields = $family === null ? placement_general_fallback($generalRow) : placement_family_requirement($family);
+        $baseSource = $family === null ? 'general' : 'family:' . $family;
+        $evidence = game_profile_evidence($gameKey);
+        $row = game_profile_find($gameKey);
+        $gameLevel = $evidence['class'] === 'researched' ? 'researched' : 'bundled';
+        $sources = array();
+        foreach ($fields as $field => $value) {
+            $sources[$field] = $baseSource;
+            if (isset($row[$field]) && is_numeric($row[$field])) {
+                $fields[$field] = (float)$row[$field];
+                $sources[$field] = $gameLevel . ':' . strtolower($gameKey);
+            }
+        }
+        $diskBytes = null;
+        if ($family !== null && $sources['disk_gb'] === $baseSource) {
+            $diskBytes = placement_guess_families()[$family]['disk_bytes'] ?? null;
+        }
+        $level = $family === null ? 'general' : 'family';
+        if (count(array_unique($sources)) > 1 || $sources['disk_gb'] !== $baseSource) {
+            $level = $gameLevel;
+        }
+        return array('fields' => $fields, 'sources' => $sources, 'base_source' => $baseSource, 'family' => $family,
+            'disk_bytes' => $diskBytes, 'level' => $level, 'evidence' => $evidence);
     }
 }
 
 if (!function_exists('placement_effective_demand')) {
     /**
      * What a game server with $slots player slots is expected to need, and where each number came from.
+     * Precedence per field, most trusted first: administrator manual numbers, approved measured numbers (mode measured),
+     * researched game numbers, bundled game numbers, family numbers, general fallback.
      * $manualRow is the game's placement_requirements row (mode, ram_base_mb, ... ; an empty field inherits) or null.
-     * $generalRow is the row for home_cfg_id 0 or null. $measured is the approved measured numbers (same six fields)
-     * or null: phase 5 fills it in.
+     * $generalRow is the row for home_cfg_id 0 or null. $measured is the approved measured numbers (same six fields) or null.
      * Returns ram_bytes, disk_bytes (installed), staging_bytes, cpu_cores, source (one word for the whole game:
-     * guess:<family>, general, manual, measured or mixed) and sources (field => family:<name>, general, manual or measured).
+     * guess:<family>, general, manual, measured, bundled:<key>, researched:<key> or mixed), sources (field => the
+     * same words per field), level (manual, measured, researched, bundled, family or general: the most trusted layer
+     * used) and evidence (class, source, date, confidence, samples, approval of the bundled numbers).
      */
     function placement_effective_demand(string $gameKey, int $slots, ?array $manualRow = null, ?array $generalRow = null, ?array $measured = null): array
     {
-        $family = placement_game_family($gameKey);
-        if ($family === null) {
-            $base = placement_general_fallback($generalRow);
-            $baseSource = 'general';
-        } else {
-            $base = placement_family_requirement($family);
-            $baseSource = 'family:' . $family;
-        }
+        $base = placement_base_requirement($gameKey, $generalRow);
         $mode = (string)($manualRow['mode'] ?? 'default');
-        $fields = array();
-        $sources = array();
-        foreach ($base as $field => $value) {
-            $fields[$field] = $value;
-            $sources[$field] = $baseSource;
+        $fields = $base['fields'];
+        $sources = $base['sources'];
+        $level = $base['level'];
+        foreach ($fields as $field => $value) {
             if ($mode === 'manual' && isset($manualRow[$field]) && is_numeric($manualRow[$field])) {
                 $fields[$field] = (float)$manualRow[$field];
                 $sources[$field] = 'manual';
+                $level = 'manual';
             }
             if ($mode === 'measured' && $measured !== null && isset($measured[$field]) && is_numeric($measured[$field])) {
                 $fields[$field] = (float)$measured[$field];
                 $sources[$field] = 'measured';
+                $level = $level === 'manual' ? 'manual' : 'measured';
             }
         }
         $slots = max(0, $slots);
         $diskBytes = (int)round($fields['disk_gb'] * 1073741824);
-        if ($family === 'cs2' && $sources['disk_gb'] === $baseSource) {
-            $diskBytes = 71106011864; // CS2: the measured install size in bytes
+        if ($base['disk_bytes'] !== null && $sources['disk_gb'] === $base['base_source']) {
+            $diskBytes = (int)$base['disk_bytes']; // a known exact install size (CS2)
         }
         $distinct = array_values(array_unique($sources));
         if (count($distinct) > 1) {
             $source = 'mixed';
-        } elseif ($distinct[0] === $baseSource) {
-            $source = $family === null ? 'general' : 'guess:' . $family;
+        } elseif ($distinct[0] === $base['base_source']) {
+            $source = $base['family'] === null ? 'general' : 'guess:' . $base['family'];
         } else {
             $source = $distinct[0];
         }
@@ -169,6 +170,8 @@ if (!function_exists('placement_effective_demand')) {
             'cpu_cores' => round($fields['cpu_base'] + $fields['cpu_slot'] * $slots, 3),
             'source' => $source,
             'sources' => $sources,
+            'level' => $level,
+            'evidence' => $base['evidence'],
         );
     }
 }

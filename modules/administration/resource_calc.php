@@ -9,7 +9,7 @@
 // Starting assumptions per game_key (the game_key of config_games). The admin can overwrite each number.
 // kbps = typical server upload per connected player. install/mods in GB. These are rough planning
 // values chosen for the form's defaults; they are not read from the game files.
-function resource_profiles()
+function planner_profiles()
 {
 	$p = function ($label, $kbps, $install, $mods, $players) {
 		return array('label' => $label, 'kbps' => $kbps, 'install_gb' => $install, 'mods_gb' => $mods, 'players' => $players);
@@ -30,12 +30,12 @@ function resource_profiles()
 
 function resource_profile($game_key)
 {
-	$profiles = resource_profiles();
+	$profiles = planner_profiles();
 	return isset($profiles[$game_key]) ? $profiles[$game_key] : $profiles['generic'];
 }
 
 // Reads one number from the form with limits. Returns array(value, error message or '').
-function resource_number($raw, $name, $min, $max, $default)
+function planner_number($raw, $name, $min, $max, $default)
 {
 	if ($raw === null || trim((string)$raw) === '') {
 		return array($default, '');
@@ -52,7 +52,7 @@ function resource_read($post, $spec)
 	$values = array();
 	$errors = array();
 	foreach ($spec as $name => $rule) {
-		list($values[$name], $error) = resource_number(isset($post[$name]) ? $post[$name] : null, $rule[0], $rule[1], $rule[2], $rule[3]);
+		list($values[$name], $error) = planner_number(isset($post[$name]) ? $post[$name] : null, $rule[0], $rule[1], $rule[2], $rule[3]);
 		if ($error !== '') {
 			$errors[] = $error;
 		}

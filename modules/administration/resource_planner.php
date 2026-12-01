@@ -27,7 +27,7 @@ function planner_game_select($games, $selected)
 {
 	echo '<div class="planner-field"><label for="game">Game type</label><select id="game" name="game">';
 	foreach ($games as $key => $name) {
-		$note = isset(resource_profiles()[$key]) ? '' : ' (generic values)';
+		$note = isset(planner_profiles()[$key]) ? '' : ' (generic values)';
 		echo '<option value="' . planner_h($key) . '"' . ($key === $selected ? ' selected' : '') . '>' . planner_h($name . $note) . '</option>';
 	}
 	echo '</select><small>Picking a game fills in starting values. Change any number to match your servers.</small></div>';
