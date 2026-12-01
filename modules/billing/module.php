@@ -488,6 +488,11 @@ $install_queries[8] = array(
         if ($r && isset($r[0]['cnt']) && (int)$r[0]['cnt'] > 0) return true;
         return (bool)$db->query("ALTER TABLE `DB_PREFIXbilling_invoices` ADD INDEX `idx_billing_invoices_home_id` (`home_id`)");
     },
+    // Columns used by the two indexes below. Live installs already have them
+    // from earlier manual changes, but no install step created them, so a fresh
+    // build failed. Add them first so the index steps can run.
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXserver_homes', 'billing_enabled', 'TINYINT(1) NOT NULL DEFAULT 0'); },
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXserver_homes', 'last_invoice_id', 'INT NOT NULL DEFAULT 0'); },
     function($db) {
         $r = $db->resultQuery("SELECT COUNT(*) AS cnt FROM INFORMATION_SCHEMA.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'DB_PREFIXserver_homes' AND INDEX_NAME = 'idx_server_homes_billing_cron'");
         if ($r && isset($r[0]['cnt']) && (int)$r[0]['cnt'] > 0) return true;
