@@ -4,6 +4,8 @@ Updated: 2026-12-01 UTC. See project TODO and permanent engineering history for 
 
 Selected feature: resource allocation simplification (2026-12-01, Claude, branch `working`): [features/resource-allocation-simplification.md](features/resource-allocation-simplification.md). Only RAM and disk decide, allowances are global plus per agent, one review table on Billing > Game Catalog, OS from the game XML, Resource Planner removed (migration 0028, administration db_version 3). Code and SQLite-stand-in tests done and committed on `working`; MySQL, migration 0028 and browser checks not run. Round 2 (2026-12-01): hidden fallback row no longer read, games with no saved numbers listed as "guess" rows, last CPU refusals removed from the approved-profile gate. Next action: run the update on a MySQL copy and the MySQL tests (docs/TODO.md).
 
+Refund and performance policies (2026-12-01, Claude, branch `working`, part A): [features/refund-performance-policies.md](features/refund-performance-policies.md). Presets, order snapshot, one-refund-per-payment ledger, automatic PayPal refund (off by default), outage compensation and generated storefront text are built and committed with SQLite-stand-in tests; MySQL, browser and PayPal sandbox are not run (part B). Next action: run migration 0029 on a MySQL copy, then the browser check and one sandbox refund (docs/TODO.md).
+
 Previously selected feature: storefront website (Billing > Website).
 
 | Feature | Status | Checkout | Next action |
