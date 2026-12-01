@@ -56,6 +56,8 @@ The 66 acceptance tests in handoff section 37. Phase mapping is in `docs/plans/S
 ## Uncommitted or pending
 - s6 is committed on `working` with the message "Storefront s6: publishing and portability" (see Git below). Open items: docs/TODO.md rows for s6.
 
+- 2026-12-01 UTC — Codex — implemented the focused storefront review pass on `working`: Billing Website branding in the header, three-card featured selection with session last-view priority, compact homepage defaults, Contact redirect, and the single accessible order slot slider. Updated homepage regression expectations. PHP/JS focused tests pass; MySQL and browser/screenshot checks remain pending. No production deployment.
+
 ## Git
 Commit `working` only; not pushed; no deployment.
 

@@ -106,43 +106,20 @@ if (!function_exists('billing_homepage_default_sections')) {
 
         $benefits = billing_homepage_blank_section('benefits', 'cards');
         $benefits['items'] = array(
-            billing_homepage_item('Start after payment', 'Your server is created automatically when your payment clears.'),
-            billing_homepage_item('Manage from one panel', 'Start, stop, restart and back up your server from one control panel.'),
-            billing_homepage_item('Help when you need it', 'Get help from the team that runs the servers.'),
+            billing_homepage_item('30-DAY MONEY-BACK GUARANTEE', 'Love your server or receive a full refund within 30 days.'),
+            billing_homepage_item('REAL HELP. SMARTER TOOLS.', 'Get help configuring your server, plus AI assistance directly in your control panel.'),
+            billing_homepage_item('AFFORDABLE. NEVER OVERCROWDED.', 'Monitored servers, responsible resource allocation and performance without premium prices.'),
         );
         $sections[] = $benefits;
 
-        $build = billing_homepage_blank_section('build', 'story');
-        $build['title'] = 'Build something extraordinary.';
-        $build['text'] = 'Create your own worlds, adventures and communities. Your server is the foundation for whatever you want to build.';
-        $build['image'] = 'section_build';
-        $build['animation'] = 'zoom';
-        $sections[] = $build;
-
-        $customize = billing_homepage_blank_section('customize', 'story');
-        $customize['title'] = 'Play your way.';
-        $customize['text'] = 'Change gameplay settings, install supported mods and create the experience your community wants.';
-        $customize['image'] = 'section_customize';
-        $customize['align'] = 'right';
-        $customize['animation'] = 'reveal';
-        $sections[] = $customize;
-
-        $management = billing_homepage_blank_section('management', 'showcase');
-        $management['subtitle'] = 'Your server. Your control.';
+        $management = billing_homepage_blank_section('management', 'cards');
         $management['title'] = 'Everything you need to run your community.';
-        $management['text'] = 'Start, stop, restart and manage your game from one control panel.';
-        $management['animation'] = 'sticky';
+        $management['text'] = 'Clear controls for the work that keeps your server moving.';
         $management['items'] = array(
-            billing_homepage_item('Game Monitor', 'Watch your game run and act on it from one screen.', 'section_management'),
-            billing_homepage_item('AI Assist', 'Ask about errors and settings in plain language.', 'shot_ai'),
-            billing_homepage_item('File Manager', 'Edit files, maps and scripts with the built-in file manager and FTP.', 'shot_files'),
-            billing_homepage_item('Configuration Editor', 'Change server settings in a form instead of a text file.', 'shot_config'),
-            billing_homepage_item('Easy and Expert settings', 'Simple settings for beginners, full options for experts.', 'shot_modes'),
-            billing_homepage_item('Server Content', 'Manage maps, mods and supported custom content.', 'shot_content'),
-            billing_homepage_item('Backups', 'Back up before a change and restore when you need to.', 'shot_backups'),
-            billing_homepage_item('Scheduled Tasks', 'Run restarts and backups on a schedule.', 'shot_schedule'),
-            billing_homepage_item('Sub-Users', 'Give friends and staff access to only what they need.', 'shot_subusers'),
-            billing_homepage_item('Resource Monitoring', 'See CPU, memory and disk use at a glance.', 'shot_resources'),
+            billing_homepage_item('Easy and Expert Controls', 'Start simple, then open the advanced controls when you need them.'),
+            billing_homepage_item('Mods and Custom Content', 'Install supported maps, mods and content for your game.'),
+            billing_homepage_item('Files and FTP', 'Manage configuration, scripts and files in the panel or over FTP.'),
+            billing_homepage_item('Backups and Automation', 'Protect your world and schedule routine server tasks.'),
         );
         $sections[] = $management;
 
@@ -157,29 +134,6 @@ if (!function_exists('billing_homepage_default_sections')) {
             $sections[] = $ai;
         }
 
-        $modes = billing_homepage_blank_section('modes', 'story');
-        $modes['title'] = 'Easy to start. Powerful when you need it.';
-        $modes['text'] = 'Simple settings for beginners and advanced tools for experienced game administrators.';
-        $modes['image'] = 'section_modes';
-        $modes['align'] = 'right';
-        $sections[] = $modes;
-
-        $files = billing_homepage_blank_section('files', 'story');
-        $files['title'] = 'Make the game your own.';
-        $files['text'] = 'Manage configurations, scripts, maps and supported custom content with integrated file management and FTP.';
-        $files['image'] = 'section_files';
-        $files['align'] = 'left';
-        $files['animation'] = 'layered';
-        $sections[] = $files;
-
-        $backup = billing_homepage_blank_section('backup', 'story');
-        $backup['title'] = 'Protect what you build.';
-        $backup['text'] = 'Create backups before making changes and restore supported backups when an experiment does not go to plan. Scheduled operations and automatic restarts after a crash mean less for you to do while you are away.';
-        $backup['image'] = 'section_backup';
-        $backup['align'] = 'right';
-        $backup['animation'] = 'parallax';
-        $sections[] = $backup;
-
         $community = billing_homepage_blank_section('community', 'story');
         $community['title'] = 'Better together.';
         $community['text'] = 'Invite your friends, delegate administration and create a multiplayer community that is truly your own.';
@@ -189,15 +143,6 @@ if (!function_exists('billing_homepage_default_sections')) {
         $sections[] = $community;
 
         $sections[] = billing_homepage_blank_section('locations', 'locations');
-
-        $ordering = billing_homepage_blank_section('ordering', 'cards');
-        $ordering['title'] = 'Simple ordering process';
-        $ordering['items'] = array(
-            billing_homepage_item('1. Choose a game', 'Pick the game and the server size that fits your players.'),
-            billing_homepage_item('2. Pay for your server', 'Your server is created automatically when your payment clears.'),
-            billing_homepage_item('3. Start playing', 'Invite your friends and build your community.'),
-        );
-        $sections[] = $ordering;
 
         $closing = billing_homepage_blank_section('closing', 'cta');
         $closing['title'] = 'Your next adventure starts here.';

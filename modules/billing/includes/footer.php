@@ -33,7 +33,6 @@ if (!function_exists('billing_footer_link')) {
       <?php if (is_file(dirname(__DIR__) . '/development.php')) { echo billing_footer_link('development.php', 'Development'); } ?>
       <?php echo billing_footer_link('docs.php', 'Docs'); ?>
       <?php echo billing_footer_link('company.php', 'Company'); ?>
-      <?php echo billing_footer_link('contact.php', 'Contact'); ?>
       <?php echo billing_footer_link('privacy.php', 'Privacy'); ?>
       <?php echo billing_footer_link('tos.php', 'Terms'); ?>
       <?php // Policy pages appear only once the administrator has written them. ?>

@@ -71,14 +71,7 @@ if (!function_exists('billing_header_site_name')) {
      */
     function billing_header_site_name(): string
     {
-        $settings = function_exists('billing_get_panel_settings') ? @billing_get_panel_settings() : array();
-        if (!is_array($settings)) {
-            return '';
-        }
-        if (isset($settings['panel_show_site_name']) && (string)$settings['panel_show_site_name'] === '0') {
-            return '';
-        }
-        return trim((string)($settings['panel_name'] ?? ''));
+        return trim(billing_brand('name'));
     }
 }
 
@@ -98,7 +91,7 @@ if (!function_exists('billing_logo_html')) {
             $size = isset($settings['panel_logo_size']) ? (int)$settings['panel_logo_size'] : 100;
             $zoom = max(10, min(300, $size)) / 100;
         } else {
-            $src = billing_url('images/brand/gse-icon-mark.png');
+            $src = billing_url('images/brand/gse-logo-full.png');
         }
         return '<img src="' . htmlspecialchars($src, ENT_QUOTES, 'UTF-8') . '" alt="" class="' . $class . '" width="' . $width . '" height="' . $height . '" style="zoom:' . $zoom . '">';
     }

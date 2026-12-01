@@ -150,7 +150,6 @@ if (!function_exists('billing_homepage_hero_html')) {
         $html .= '  </picture>' . "\n";
         $html .= '  <div class="gsw-hero-overlay" aria-hidden="true"></div>' . "\n";
         $html .= '  <div class="gsw-hero-content gsw-align-' . $textAlign . '">' . "\n";
-        $html .= '    <p class="gsw-section-eyebrow">' . billing_text_e('home.hero.eyebrow') . '</p>' . "\n";
         $html .= '    <h1 id="home-title">' . nl2br(billing_homepage_e(billing_placeholder_fill(billing_homepage_hero_text($hero, 'headline')))) . '</h1>' . "\n";
         $html .= '    <p class="gsw-hero-lede">' . billing_homepage_text(billing_homepage_hero_text($hero, 'lede')) . '</p>' . "\n";
         $html .= '    ' . billing_homepage_buttons(
@@ -280,7 +279,7 @@ if (!function_exists('billing_homepage_games_html')) {
     /** The featured games row. It uses the games list from the content layers. */
     function billing_homepage_games_html(array $settings): string
     {
-        $cards = billing_homepage_featured_cards($settings);
+        $cards = array_slice(billing_homepage_featured_cards($settings), 0, 3);
         if ($cards === array()) {
             return '';
         }
