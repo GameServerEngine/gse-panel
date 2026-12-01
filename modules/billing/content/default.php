@@ -21,10 +21,10 @@ return array(
         ),
         'hero' => array(
             'eyebrow' => 'Game Server Hosting',
-            'title' => 'Your own game server, ready in minutes.',
-            'lede' => 'Pick a game, choose how many players you need, and manage everything from one control panel.',
-            'primary' => 'Browse Game Servers',
-            'secondary' => 'Get Help',
+            'title' => "Your Game.\nYour Rules.\nYour World.",
+            'lede' => 'Create your own multiplayer experience. Customize your gameplay, build your community and manage everything from one powerful control panel.',
+            'primary' => 'Explore Game Servers',
+            'secondary' => 'Explore the Control Panel',
         ),
         'trust' => array(
             array('title' => 'Ready after payment', 'text' => 'Your server is created automatically when your payment clears.'),

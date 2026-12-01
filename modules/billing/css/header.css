@@ -592,34 +592,157 @@ p {
 
 /* ---- Home hero ---- */
 
-.gsw-hero-shell {
+/* The full-width hero: the picture fills the box, and a dark layer (--gsw-overlay, set per site) sits over it. */
+.gsw-hero-cinematic {
     position: relative;
+    display: flex;
+    align-items: center;
+    min-height: clamp(460px, 72vh, 760px);
     overflow: hidden;
-    margin-bottom: 20px;
-    border-radius: var(--radius);
     color: var(--white);
-    background: var(--midnight) url("../images/brand/gse-hero-artwork.webp") center / cover no-repeat;
+    background: var(--midnight);
 }
 
-.gsw-hero-shell::before {
-    content: "";
+.gsw-hero-media,
+.gsw-hero-media img {
     position: absolute;
     inset: 0;
-    background: linear-gradient(100deg, rgba(7, 8, 12, 0.92) 0%, rgba(7, 8, 12, 0.7) 55%, rgba(7, 8, 12, 0.35) 100%);
+    width: 100%;
+    height: 100%;
 }
 
-.gsw-hero {
+.gsw-hero-media img {
+    object-fit: cover;
+}
+
+.gsw-hero-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(7, 8, 12, var(--gsw-overlay, 0.55));
+}
+
+.gsw-hero-content {
     position: relative;
     max-width: 780px;
     padding: clamp(34px, 6vw, 68px) clamp(20px, 4vw, 44px);
 }
 
-.gsw-hero h1 {
+.gsw-hero-content.gsw-align-center {
+    margin: 0 auto;
+    text-align: center;
+}
+
+.gsw-hero-content.gsw-align-right {
+    margin-left: auto;
+    text-align: right;
+}
+
+.gsw-hero-cinematic h1 {
     color: var(--white);
 }
 
-.gsw-hero .gsw-section-eyebrow {
+.gsw-hero-cinematic .gsw-section-eyebrow {
     color: var(--orange-strong);
+}
+
+.gsw-align-center .gsw-hero-actions {
+    justify-content: center;
+}
+
+.gsw-align-right .gsw-hero-actions {
+    justify-content: flex-end;
+}
+
+/* Homepage sections. Every section wrapper has class gsw-block; its background is set by data-bg. */
+.gsw-block {
+    margin: 20px 0 0;
+    padding: clamp(40px, 6vw, 80px) clamp(20px, 4vw, 44px);
+    border-radius: var(--radius);
+}
+
+.gsw-block[data-bg="dark"] {
+    color: var(--mist);
+    background: var(--ink);
+}
+
+.gsw-block[data-bg="dark"] h2 {
+    color: var(--white);
+}
+
+.gsw-block[data-bg="light"] {
+    background: var(--page);
+}
+
+.gsw-block[data-bg="accent"] {
+    color: var(--white);
+    background: var(--orange-strong);
+}
+
+.gsw-block[data-bg="accent"] h2,
+.gsw-block[data-bg="accent"] .gsw-section-eyebrow {
+    color: var(--white);
+}
+
+.gsw-story-inner,
+.gsw-showcase-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: clamp(24px, 4vw, 56px);
+    align-items: center;
+}
+
+.gsw-story-media {
+    margin: 0;
+    overflow: hidden;
+    border-radius: var(--radius);
+}
+
+.gsw-story[data-align="right"] .gsw-story-media {
+    order: 2;
+}
+
+.gsw-story-media img,
+.gsw-gallery-item img,
+.gsw-shot img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+}
+
+.gsw-gallery-item,
+.gsw-shot {
+    margin: 0 0 clamp(24px, 4vw, 40px);
+}
+
+.gsw-gallery-item figcaption,
+.gsw-shot figcaption {
+    margin-top: 10px;
+    font-weight: 650;
+}
+
+/* Sticky heading: only with motion allowed, and only on wider screens, so small screens and reduced-motion show it plain. */
+@media (min-width: 761px) and (prefers-reduced-motion: no-preference) {
+    .gsw-showcase:not([data-anim="none"]) .gsw-showcase-head {
+        position: sticky;
+        top: 96px;
+    }
+}
+
+@media (max-width: 760px) {
+    .gsw-story-inner,
+    .gsw-showcase-inner {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .gsw-story[data-align="right"] .gsw-story-media {
+        order: 0;
+    }
+
+    .gsw-hero-cinematic {
+        min-height: 0;
+    }
 }
 
 .gsw-hero-lede {
@@ -641,7 +764,7 @@ p {
     justify-content: center;
 }
 
-.gsw-hero .gsw-btn-secondary {
+.gsw-hero-cinematic .gsw-btn-secondary {
     color: var(--white) !important;
     background: rgba(255, 255, 255, 0.08);
     border-color: rgba(255, 255, 255, 0.3);
@@ -1170,21 +1293,6 @@ p {
 .gsw-spacer {
     height: 28px;
     background: var(--gsw-spacer-bg);
-}
-
-/* Home: the game row and the hero sit on one black band, flush, outside the white card. */
-.gsw-home-band {
-    background: #000;
-}
-
-.gsw-home-band-inner {
-    width: min(1180px, calc(100% - 32px));
-    margin: 0 auto;
-}
-
-.gsw-home-band .gsw-hero-shell {
-    margin: 0;
-    border-radius: 0;
 }
 
 /* Page header: the same size on every page except home. */

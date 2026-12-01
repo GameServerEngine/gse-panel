@@ -34,6 +34,15 @@ if (!function_exists('billing_media_slots')) {
             'section_backup' => array('Section G: Backup and Restore', '1600 x 1200 (4:3)'),
             'section_automation' => array('Section H: Automation', '1600 x 1200 (4:3)'),
             'section_community' => array('Section I: Community', '1600 x 1200 (4:3)'),
+            'shot_ai' => array('Screenshot: AI Assist', '1600 x 1000 (16:10), real product screenshot'),
+            'shot_files' => array('Screenshot: File Manager', '1600 x 1000 (16:10), real product screenshot'),
+            'shot_config' => array('Screenshot: Configuration Editor', '1600 x 1000 (16:10), real product screenshot'),
+            'shot_modes' => array('Screenshot: Easy and Expert settings', '1600 x 1000 (16:10), real product screenshot'),
+            'shot_content' => array('Screenshot: Server Content', '1600 x 1000 (16:10), real product screenshot'),
+            'shot_backups' => array('Screenshot: Backups', '1600 x 1000 (16:10), real product screenshot'),
+            'shot_schedule' => array('Screenshot: Scheduled Tasks', '1600 x 1000 (16:10), real product screenshot'),
+            'shot_subusers' => array('Screenshot: Sub-Users', '1600 x 1000 (16:10), real product screenshot'),
+            'shot_resources' => array('Screenshot: Resource Monitoring', '1600 x 1000 (16:10), real product screenshot'),
         );
     }
 }

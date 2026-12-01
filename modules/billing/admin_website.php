@@ -6,6 +6,7 @@ require_once(__DIR__ . '/includes/config_loader.php');
 require_once(__DIR__ . '/includes/website_settings.php');
 require_once(__DIR__ . '/includes/website_placeholders.php');
 require_once(__DIR__ . '/includes/website_media_admin.php');
+require_once(__DIR__ . '/includes/website_homepage_admin.php');
 
 if (session_status() === PHP_SESSION_NONE) session_start();
 if (empty($_SESSION['admin_csrf'])) {
@@ -71,12 +72,21 @@ function billing_website_admin_post(mysqli $db, string $prefix, array $post, int
     }
     // The General form does not send page content. Keep the draft's content instead of erasing it.
     $draft = billing_website_load($db, $prefix, 'draft');
+    // The homepage actions change only the homepage: everything else is kept from the draft.
+    if (billing_homepage_admin_is_action($do)) {
+        $input = $draft;
+        $input['homepage'] = billing_homepage_admin_input($do, $post, $draft['homepage']);
+    }
     if (!isset($input['content'])) {
         $input['content'] = $draft['content'];
     }
     // Nor does it send the image slots.
     if (!isset($input['images'])) {
         $input['images'] = $draft['images'];
+    }
+    // Nor does the General form send the homepage layout.
+    if (!isset($input['homepage'])) {
+        $input['homepage'] = $draft['homepage'];
     }
     $clean = billing_website_clean($input);
     if ($clean['errors'] !== array()) {
@@ -170,7 +180,7 @@ $colorLabels = array(
 <?php foreach ($subsections as $key => $label): ?>
   <?php if ($key === $subsection): ?>
     <a class="billing-admin-tab is-active" aria-current="page" href="home.php?m=billing&amp;p=billing&amp;s=website&amp;w=<?php echo h($key); ?>"><?php echo h($label); ?></a>
-  <?php elseif ($key === 'general' || $key === 'media'): ?>
+  <?php elseif ($key === 'general' || $key === 'media' || $key === 'homepage'): ?>
     <a class="billing-admin-tab" href="home.php?m=billing&amp;p=billing&amp;s=website&amp;w=<?php echo h($key); ?>"><?php echo h($label); ?></a>
   <?php else: ?>
     <span class="billing-admin-tab muted" title="Built in a later step"><?php echo h($label); ?> (later)</span>
@@ -187,6 +197,9 @@ $colorLabels = array(
 
 <?php if ($subsection === 'media'): ?>
   <?php echo $db ? billing_media_admin_page($db, $prefix, $settings, $csrf, trim((string)($_GET['q'] ?? '')), (string)($_GET['cat'] ?? '')) : ''; ?>
+<?php elseif ($subsection === 'homepage'): ?>
+  <?php echo billing_homepage_admin_page($settings['homepage'], $csrf); ?>
+  <?php echo billing_homepage_admin_small_form($csrf, 'publish', array(), 'Publish draft'); ?>
 <?php elseif ($subsection !== 'general'): ?>
   <p>This section is built in a later step. Its settings are listed in docs/plans/STOREFRONT_WEBSITE.md.</p>
 <?php else: ?>

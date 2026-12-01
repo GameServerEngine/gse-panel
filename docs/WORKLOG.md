@@ -25,3 +25,11 @@ The 09:36 UTC independently retrieved LinuxGSM website list has 148 identifiers,
 Production counts, live URL serving and Luanti's exact storefront omission could not be established: DNS requests to both public hosts fail, and database access is unavailable. Luanti validates and imports in the harness, but has no verified local artwork. No pricing or commercial offer was invented to make it appear.
 
 Details: [implementation and workflow](GAME_CONFIGURATION_MANAGEMENT.md), [actual audit results and unresolved titles](audits/game-catalog-2026-11-30.md), [feature checkpoints](features/game-catalog-sync.md).
+
+## 2026-12-01 — Claude — storefront phase s4: cinematic homepage
+
+Billing > Website > Homepage now edits the hero, the scroll animation switches and the section list, saved as a draft in the existing website settings JSON (new `homepage` key, schema version 1 unchanged, no migration). The public page is drawn by `includes/website_homepage_render.php`: a full-width hero (priority-loaded picture, mobile picture, overlay and focal point settings), and sections A to I inside the 14-part default homepage, plus image gallery, feature cards, the sticky product screenshot showcase, call to action, featured games and locations. Scroll motion is in `js/homepage_motion.js` (IntersectionObserver and requestAnimationFrame, transform and opacity only, reversed by position on scroll up, off for reduced motion and small screens unless allowed). `sw.js` is network-first for shared files and version `gsw-pwa-2`.
+
+Decisions: hero text left empty falls back to the content layers, so profile text still works; the default hero copy in `content/default.php` now follows the handoff. Sections A and G/H are story sections; the 14-part structure merges G and H into part 10. The showcase is placed as part 6 (Game Server Management) with nine new `shot_*` slots. Move Up/Down replaces drag and drop (the handoff allows that). The label in the task said s3; the cinematic homepage is plan phase s4.
+
+Tests: `HomepageSettingsTest.php` and `HomepageRenderTest.php` (tests 38-44 as static checks). Not run yet: the browser check on the demo copy (Playwright), and the admin form in a browser.

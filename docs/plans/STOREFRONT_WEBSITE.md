@@ -141,8 +141,11 @@ fills the colour fields in the draft. Light presets need header text rules, hand
   SEO (18); per-field and per-section reset (24); Insert Placeholder control.
 - [x] **s3 Media management:** upload, selection, thumbnails, default artwork package, update protection
   (5, 8, 9, 25-30, 58, 62, 65).
-- [ ] **s4 Cinematic homepage:** redesigned default homepage, alternating images, scroll zoom and parallax, reduced
-  motion, JS-off readability, mobile (2, 38-44). Theme button and text variables mapped here.
+- [x] **s4 Cinematic homepage:** Billing > Website > Homepage (hero, animation switches, section manager with Move Up/Down,
+  add from five templates, restore defaults); default 14-part homepage with sections A to I; sticky product screenshot
+  showcase; `js/homepage_motion.js`; reduced motion, JS-off and mobile; `sw.js` network-first (2, 17, 28-31, 34, 38-44).
+  Tests: `HomepageSettingsTest.php`, `HomepageRenderTest.php`. Open: browser check (Playwright), drag and drop (not built;
+  Move Up/Down is in place), mapping the theme button and text colours to CSS (still to do), live draft preview (s6).
 - [ ] **s5 Product integration:** featured games from the real catalog and prices, live locations, customer features
   that match real services, AI marketing respects availability (45-55).
 - [ ] **s6 Publishing and portability:** preview of drafts (32, 64), publish with transaction (31, 33, 34), revision restore

@@ -8,7 +8,10 @@
  *
  * Only validated values are stored. Anything the form sends that is not on the list below is dropped.
  * Precedence for the public site is in content.php (billing_content_stack) and brand.php.
+ * The homepage layout (hero, sections, animation) is the 'homepage' key, checked by website_homepage.php.
  */
+
+require_once __DIR__ . '/website_homepage.php';
 
 if (!function_exists('billing_website_schema_version')) {
     function billing_website_schema_version(): int
@@ -82,6 +85,7 @@ if (!function_exists('billing_website_defaults')) {
             'general' => $general,
             'theme' => array('preset' => 'cinematic_dark', 'colors' => $presets['cinematic_dark']['colors']),
             'images' => array(),
+            'homepage' => billing_homepage_defaults(),
             'content' => array(),
         );
     }
@@ -159,6 +163,9 @@ if (!function_exists('billing_website_clean')) {
         $theme = is_array($input['theme'] ?? null) ? $input['theme'] : array();
         $errors = array_merge($errors, billing_website_clean_theme($theme, $settings));
         $settings['images'] = billing_website_clean_images($input['images'] ?? array());
+        $homepage = billing_homepage_clean($input['homepage'] ?? null);
+        $settings['homepage'] = $homepage['homepage'];
+        $errors = array_merge($errors, $homepage['errors']);
         $settings['content'] = is_array($input['content'] ?? null) ? billing_website_clean_content($input['content']) : array();
         return array('settings' => $settings, 'errors' => $errors);
     }
