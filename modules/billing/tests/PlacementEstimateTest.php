@@ -33,8 +33,8 @@ pe_assert($cs['source'] === 'guess:goldsrc' && $cs['ram_bytes'] === (256 + 8 * 1
 $unknown = placement_guess_demand('some_game_nobody_knows', 32);
 pe_assert($unknown['source'] === 'general' && $unknown['ram_bytes'] > 0 && $unknown['disk_bytes'] > 0 && $unknown['cpu_cores'] > 0 && $unknown['staging_bytes'] > 0,
     'T2 an unidentified game family uses nonzero fallback requirements (RAM, CPU, disk and staging)');
-$changed = placement_effective_demand('some_game_nobody_knows', 0, null, array('ram_base_mb' => 5000, 'disk_gb' => 30));
-pe_assert($changed['ram_bytes'] === 5000 * 1048576 && $changed['disk_bytes'] === 30 * $GB && $changed['cpu_cores'] > 0, 'T2 the general fallback is configurable and an empty field keeps the built-in number');
+$bundled = game_profiles_dataset()['general'];
+pe_assert($unknown['ram_bytes'] === (int)round(($bundled['ram_base_mb'] + $bundled['ram_slot_mb'] * 32) * 1048576), 'T2 the unknown-game fallback is exactly the bundled general numbers (no saved setting)');
 
 /* ---------- 3: a manual requirement beats the default, field by field ---------- */
 $manual = array('mode' => 'manual', 'ram_base_mb' => 9000, 'ram_slot_mb' => null, 'cpu_base' => null, 'cpu_slot' => null, 'disk_gb' => null, 'staging_gb' => null);
@@ -43,7 +43,7 @@ pe_assert($m['sources']['ram_base_mb'] === 'manual' && $m['sources']['ram_slot_m
     && $m['ram_bytes'] === (9000 + 30 * 10) * 1048576, 'T3 a manual requirement takes precedence over the default; empty fields inherit');
 $default = placement_effective_demand('rust', 10, array_merge($manual, array('mode' => 'default')));
 pe_assert($default['source'] === 'guess:rust', 'T3 mode DEFAULT ignores the manual numbers');
-$measuredOff = placement_effective_demand('rust', 10, array_merge($manual, array('mode' => 'measured')), null);
+$measuredOff = placement_effective_demand('rust', 10, array_merge($manual, array('mode' => 'measured')));
 pe_assert($measuredOff['source'] === 'guess:rust', 'T3 an old mode MEASURED row is read as the default, never as zero');
 
 /* ---------- 4 to 6: allowances are global and per agent only ---------- */

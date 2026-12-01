@@ -51,7 +51,8 @@ function resource_disk_need(array $profile, int $measuredFloor, int $verifiedSha
 
 function resource_metrics(): array
 {
-    return ['cpu_t','ram_bytes','disk_bytes','read_bps','write_bps','iops'];
+    // No CPU here: CPU is collected but never reserved, compared or refused on.
+    return ['ram_bytes','disk_bytes','read_bps','write_bps','iops'];
 }
 
 // All quantities are for one instance at its highest approved slot count.
@@ -99,11 +100,6 @@ function resource_decision(array $h, array $c, array $p, array $held, array $lim
     $pct = ['ram_bytes'=>$limits['ram'], 'disk_bytes'=>$limits['disk']];
     $demand = [];
     foreach (resource_metrics() as $k) {
-        if ($k === 'cpu_t') { // kept in the reservation record, never compared with the machine
-            if (!resource_number($need[$k] ?? null)) return $reject('unknown ' . $k);
-            $demand[$k] = $need[$k];
-            continue;
-        }
         $budget = $pct[$k] ?? ($c['io_headroom_pct'] ?? 0);
         if (!resource_number($need[$k] ?? null) || !resource_number($total[$k]) || $total[$k] <= 0 ||
             !resource_number($used[$k]) || !resource_number($budget) || $budget <= 0 || $budget > 100 ||
@@ -111,7 +107,7 @@ function resource_decision(array $h, array $c, array $p, array $held, array $lim
         if ($used[$k] + $need[$k] + ($held[$k] ?? 0) > $total[$k] * $budget / 100) return $reject('insufficient ' . $k);
         $demand[$k] = $need[$k];
     }
-    if ($demand['cpu_t'] <= 0 || $demand['ram_bytes'] <= 0) return $reject('empty operating envelope');
+    if ($demand['ram_bytes'] <= 0) return $reject('empty operating envelope');
     return ['reason'=>'', 'demand'=>$demand];
 }
 

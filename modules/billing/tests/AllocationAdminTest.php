@@ -90,7 +90,7 @@ aa_assert(round($numbers[0] + $numbers[1] * 10, 3) === 4096.0, 'saving a differe
 $numbers = allocation_requirement_from_boxes(0.5, 20.0, 100.0, 10);
 aa_assert($numbers[0] === 0.0 && round($numbers[1] * 10, 3) === 512.0, 'a box smaller than the per-player part shrinks the per-player part');
 $saved = array('mode' => 'manual', 'ram_base_mb' => $numbers[0], 'ram_slot_mb' => $numbers[1], 'disk_gb' => 20.0);
-aa_assert(placement_effective_demand('dayz', 10, $saved, null)['ram_bytes'] === 512 * 1048576, 'the saved numbers give the typed RAM for the smallest order');
+aa_assert(placement_effective_demand('dayz', 10, $saved)['ram_bytes'] === 512 * 1048576, 'the saved numbers give the typed RAM for the smallest order');
 list($rows, $error) = allocation_read_review(array('ram' => array(7 => '6,5'), 'disk' => array(7 => '20'), 'servers' => array(7 => array('3', '4', '4'))), array(7));
 aa_assert($error === '' && $rows[7]['ram_gb'] === 6.5 && $rows[7]['servers'] === array(3, 4), 'the review form is read: a comma is a decimal point and servers are unique ids');
 list($rows, $error) = allocation_read_review(array('ram' => array(7 => 'abc'), 'disk' => array(7 => '20')), array(7));
@@ -105,7 +105,7 @@ aa_assert(allocation_game_min_slots(array(array('enabled' => 1, 'slot_min_qty' =
 /* ---------- drawing ---------- */
 $server = array('agent_id' => 3, 'name' => 'game3', 'location' => 'Dallas', 'ticked' => true, 'reason' => 'not enough RAM left', 'cpu_seen' => 41.2);
 ob_start();
-alloc_render_review_row(array('home_cfg_id' => 7, 'game_name' => 'DayZ', 'ram_gb' => 6.51, 'disk_gb' => 20.0, 'seen_ram' => '2.1 GB', 'servers' => array($server)));
+alloc_render_review_row(array('home_cfg_id' => 7, 'game_name' => 'DayZ', 'guess' => true, 'ram_gb' => 6.51, 'disk_gb' => 20.0, 'seen_ram' => '2.1 GB', 'servers' => array($server)));
 $html = ob_get_clean();
 aa_assert(strpos($html, 'name="ram[7]"') !== false && strpos($html, 'value="6.51"') !== false && strpos($html, 'seen: 2.1 GB') !== false, 'the RAM box is filled in and shows what was seen');
 aa_assert(strpos($html, 'name="servers[7][]"') !== false && strpos($html, ' checked') !== false && strpos($html, 'Unavailable: not enough RAM left') !== false, 'a ticked server that does not fit says Unavailable');

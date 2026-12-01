@@ -33,7 +33,8 @@ function alloc_render_review_row(array $row): void
     ?>
     <tr>
       <td><input type="checkbox" name="selected[]" value="<?php echo $home; ?>" class="alloc-pick"></td>
-      <td><a href="<?php echo cat_url(array('home_cfg_id' => $home)); ?>"><?php echo cat_h($row['game_name']); ?></a></td>
+      <td><a href="<?php echo cat_url(array('home_cfg_id' => $home)); ?>"><?php echo cat_h($row['game_name']); ?></a>
+          <?php if ($row['guess']) { ?><small class="cat-muted" title="No numbers saved yet: these are the expected numbers for this kind of game">guess</small><?php } ?></td>
       <td>
         <input type="text" name="ram[<?php echo $home; ?>]" value="<?php echo cat_h(number_format($row['ram_gb'], 2, '.', '')); ?>" size="7">
         <?php if ($row['seen_ram'] !== '') { ?><small class="cat-muted">seen: <?php echo cat_h($row['seen_ram']); ?></small><?php } ?>
@@ -46,7 +47,7 @@ function alloc_render_review_row(array $row): void
     <?php
 }
 
-/** The review table. Empty when every ticked server has room (or the restriction was accepted). */
+/** The review table. Empty when every sold game has saved numbers and every ticked server has room (or the restriction was accepted). */
 function alloc_render_review(mysqli $db, string $prefix, string $csrf): void
 {
     $rows = allocation_review_rows($db, $prefix, time());
@@ -54,9 +55,9 @@ function alloc_render_review(mysqli $db, string $prefix, string $csrf): void
     <div class="cat-box" id="allocation-review">
       <h3>Review</h3>
       <?php if (!$rows) { ?>
-        <p>Nothing to review. Every game fits the servers it is ticked on.</p>
+        <p>Nothing to review. Every game that is sold has saved numbers and fits the servers it is ticked on.</p>
       <?php } else { ?>
-        <p class="cat-muted">These games do not fit a server they are ticked on. Check the RAM and disk each game needs, tick the servers it may be sold on
+        <p class="cat-muted">These games do not fit a server they are ticked on, or have no saved numbers yet (marked "guess"). Check the RAM and disk each game needs, tick the servers it may be sold on
            (a ticked server that does not fit stays Unavailable until there is room), then accept the row with the check mark.
            Only RAM and disk decide; the CPU is shown for information.</p>
         <form method="post" action="<?php echo cat_url(); ?>">

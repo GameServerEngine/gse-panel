@@ -69,8 +69,8 @@ function bulk_actions_evaluate_games(mysqli $db, string $prefix, array $games): 
     $manual = allocation_all_requirement_rows($db, $prefix);
     foreach ($games as $id => $game) {
         $key = $game['game_key'];
-        $demand = placement_effective_demand($key, PRICE_GROUP_TYPICAL_SLOTS, $manual[$id] ?? null, $manual[0] ?? null);
-        $groupDemand = price_group_demand_of_game($key, $manual[$id] ?? null, $manual[0] ?? null);
+        $demand = placement_effective_demand($key, PRICE_GROUP_TYPICAL_SLOTS, $manual[$id] ?? null);
+        $groupDemand = price_group_demand_of_game($key, $manual[$id] ?? null);
         $auto = price_group_classify($groupDemand, $groups);
         $found = price_group_for_game($key, $groupDemand, $groups, $assignments);
         $games[$id]['profile_text'] = $demand['level'] . ' (' . $demand['source'] . '), ' . $demand['evidence']['class'] . ', confidence ' . $demand['evidence']['confidence'];

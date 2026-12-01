@@ -57,8 +57,8 @@ check($merged['active_samples'] === 40 && $merged['max_players'] === 12 && count
 check($merged['ram_p95_b'] === $big['ram_p95_b'], 'merged P95 is never lower than either part');
 
 // The measured numbers never reach the requirement: the demand has no measured source and no measured mode.
-$default = placement_effective_demand('dayz', 1, null, null);
-$oldMode = placement_effective_demand('dayz', 1, array('mode' => 'measured', 'ram_base_mb' => 9000.0), null);
+$default = placement_effective_demand('dayz', 1);
+$oldMode = placement_effective_demand('dayz', 1, array('mode' => 'measured', 'ram_base_mb' => 9000.0));
 check($oldMode['ram_bytes'] === $default['ram_bytes'] && $oldMode['source'] !== 'measured', 'an old MEASURED mode row is read as the default');
 check(!function_exists('measured_approve') && !function_exists('measured_review'), 'there is no approve measured requirements flow');
 

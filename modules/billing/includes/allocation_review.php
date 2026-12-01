@@ -2,8 +2,8 @@
 /**
  * The review table of the Game Catalog: what to show and how to save it. No HTML here (see allocation_view.php).
  *
- * A game is in the table while it has a pending restriction, which means it does not fit one of the servers it is
- * ticked on. Each row has the game's RAM and disk (GB), the servers whose OS the game's XML supports, and a check mark.
+ * A game is in the table while it has a pending restriction (it does not fit one of the servers it is ticked on) or
+ * while it is ticked on a server but has no saved numbers (a "guess" row). Each row has the game's RAM and disk (GB), the servers whose OS the game's XML supports, and a check mark.
  * Accepting a row saves the RAM and disk as the game's requirement, saves the ticked servers (the same data as the game
  * page's "Available on" list), looks at availability again, and accepts what still does not fit. Ticking a server never
  * overrides RAM or disk: a game that does not fit stays Unavailable on the order page.
@@ -36,22 +36,46 @@ function allocation_pending_reasons(mysqli $db, string $prefix): array
     return $pending;
 }
 
+/** Ids of the games ticked on at least one server (a game sold nowhere is not reviewed). */
+function allocation_sold_game_ids(mysqli $db, string $prefix): array
+{
+    $ids = array();
+    foreach (catalog_admin_rows($db, "SELECT DISTINCT home_cfg_id FROM `{$prefix}catalog_offer` WHERE enabled = 1") as $row) {
+        $ids[] = (int)$row['home_cfg_id'];
+    }
+    return $ids;
+}
+
+/** True when an administrator has saved this game's numbers (mode manual), so it is not a guess any more. */
+function allocation_has_saved_numbers(?array $requirementRow): bool
+{
+    return $requirementRow !== null && (string)($requirementRow['mode'] ?? '') === 'manual';
+}
+
 /**
- * The rows of the review table, one per game with a pending restriction:
- * home_cfg_id, game_name, ram_gb, disk_gb, seen_ram (text or ''), servers (list of agent_id, name, location, ticked,
- * reason (why it does not fit, or ''), cpu_seen (percent or null)).
+ * The rows of the review table: every game with a pending restriction, and every game that is ticked on a server but
+ * has no saved numbers yet (its row starts from the guess and is marked "guess"). Each row:
+ * home_cfg_id, game_name, guess (true when no numbers are saved), ram_gb, disk_gb, seen_ram (text or ''),
+ * servers (list of agent_id, name, location, ticked, reason (why it does not fit, or ''), cpu_seen (percent or null)).
  */
 function allocation_review_rows(mysqli $db, string $prefix, int $now): array
 {
     $pending = allocation_pending_reasons($db, $prefix);
-    if (!$pending) {
+    $requirements = allocation_all_requirement_rows($db, $prefix);
+    $listed = array_keys($pending);
+    foreach (allocation_sold_game_ids($db, $prefix) as $soldId) {
+        if (!allocation_has_saved_numbers($requirements[$soldId] ?? null)) {
+            $listed[] = $soldId;
+        }
+    }
+    $listed = array_values(array_unique($listed));
+    if (!$listed) {
         return array();
     }
-    $ids = implode(',', array_map('intval', array_keys($pending)));
+    $ids = implode(',', array_map('intval', $listed));
     $games = catalog_admin_rows($db, "SELECT home_cfg_id, game_key, game_name, home_cfg_file FROM `{$prefix}config_homes`
         WHERE home_cfg_id IN ({$ids}) ORDER BY game_name");
-    $offersByGame = catalog_admin_offers_for_games($db, $prefix, array_keys($pending));
-    $requirements = allocation_all_requirement_rows($db, $prefix);
+    $offersByGame = catalog_admin_offers_for_games($db, $prefix, $listed);
     $seenRam = measured_seen_ram_by_game($db, $prefix, $now);
     $cpuSeen = array();
 
@@ -60,7 +84,7 @@ function allocation_review_rows(mysqli $db, string $prefix, int $now): array
         $homeCfgId = (int)$game['home_cfg_id'];
         $offers = $offersByGame[$homeCfgId] ?? array();
         $demand = placement_effective_demand((string)$game['game_key'], allocation_game_min_slots($offers),
-            $requirements[$homeCfgId] ?? null, $requirements[0] ?? null);
+            $requirements[$homeCfgId] ?? null);
         $gameOs = catalog_game_os_list((string)$game['home_cfg_file']);
         $servers = array();
         foreach (catalog_admin_agents($db, $prefix) as $agent) {
@@ -77,6 +101,7 @@ function allocation_review_rows(mysqli $db, string $prefix, int $now): array
                 'reason' => (string)($pending[$homeCfgId][$agentId] ?? ''), 'cpu_seen' => $cpuSeen[$agentId]);
         }
         $rows[] = array('home_cfg_id' => $homeCfgId, 'game_name' => (string)$game['game_name'],
+            'guess' => !allocation_has_saved_numbers($requirements[$homeCfgId] ?? null),
             'ram_gb' => $demand['ram_bytes'] / 1073741824, 'disk_gb' => $demand['disk_bytes'] / 1073741824,
             'seen_ram' => isset($seenRam[$game['game_key']]) ? measured_gb_text($seenRam[$game['game_key']]) : '',
             'servers' => $servers);
@@ -123,7 +148,7 @@ function allocation_review_save_row(mysqli $db, string $prefix, int $homeCfgId, 
     }
     $requirements = allocation_all_requirement_rows($db, $prefix);
     $slots = allocation_game_min_slots(catalog_admin_offers($db, $prefix, $homeCfgId));
-    $slotMb = allocation_ram_slot_mb((string)$game['game_key'], $requirements[$homeCfgId] ?? null, $requirements[0] ?? null);
+    $slotMb = allocation_ram_slot_mb((string)$game['game_key'], $requirements[$homeCfgId] ?? null);
     allocation_save_requirement($db, $prefix, $homeCfgId, allocation_requirement_from_boxes($row['ram_gb'], $row['disk_gb'], $slotMb, $slots));
     catalog_admin_set_servers($db, $prefix, $homeCfgId, $row['servers'], $allAgentIds);
 }

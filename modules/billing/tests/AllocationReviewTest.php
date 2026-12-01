@@ -170,7 +170,7 @@ $error = allocation_review_accept($db, '', array(10 => array('ram_gb' => 7.0, 'd
 ar_assert($error === '', 'the row is saved');
 $saved = $db->query("SELECT * FROM placement_requirements WHERE home_cfg_id = 10")->fetch_assoc();
 ar_assert($saved['mode'] === 'manual' && (float)$saved['disk_gb'] === 12.5, 'whatever was in the boxes is saved as the game requirement');
-$demand = placement_effective_demand('rust', 10, $saved, null);
+$demand = placement_effective_demand('rust', 10, $saved);
 ar_assert(abs($demand['ram_bytes'] - 7 * $GB) < 1048576, 'the saved RAM is what the smallest order (10 slots) needs');
 ar_assert($db->count("SELECT COUNT(*) FROM catalog_offer WHERE home_cfg_id = 10 AND remote_server_id = 4 AND enabled = 1") === 1, 'ticking game4 sells the game there');
 ar_assert((float)$db->query("SELECT per_slot_price_monthly FROM catalog_offer WHERE remote_server_id = 4")->fetch_assoc()['per_slot_price_monthly'] === 3.0, 'the new offer gets the game\'s price');
@@ -222,6 +222,30 @@ $error = allocation_review_accept($db, '', array(
     11 => array('ram_gb' => 6.0, 'disk_gb' => 30.0, 'servers' => array(5)),
 ), 1);
 ar_assert($error === '' && allocation_review_rows($db, '', $now) === array(), 'Accept selected saves every ticked row and clears them all');
+
+/* ---------- a sold game with no saved numbers is listed as a guess ---------- */
+$db->db->exec("INSERT INTO config_homes VALUES (12, 'some_game_nobody_knows', 'Mystery Game', 'rust.xml'), (13, 'another_unknown', 'Unsold Game', 'rust.xml')");
+// An old saved fallback row (home_cfg_id 0) must be ignored completely.
+$db->db->exec("INSERT INTO placement_requirements (home_cfg_id, mode, ram_base_mb, ram_slot_mb, disk_gb) VALUES (0, 'manual', 60000, 500, 900)");
+$offer(12, 4); // sold on the empty game4: it fits, so there is no restriction
+allocation_recheck($db, '');
+$rows = allocation_review_rows($db, '', $now);
+ar_assert(count($rows) === 1 && $rows[0]['home_cfg_id'] === 12 && $rows[0]['guess'] === true,
+    'a game ticked on a server with no saved numbers is listed even though it fits, marked as a guess');
+ar_assert($db->count("SELECT COUNT(*) FROM placement_alert WHERE state = 'pending'") === 0, 'the guess row is not a restriction');
+$bundled = game_profiles_dataset()['general'];
+ar_assert(abs($rows[0]['ram_gb'] - ($bundled['ram_base_mb'] + $bundled['ram_slot_mb'] * 10) / 1024) < 0.001 && abs($rows[0]['disk_gb'] - $bundled['disk_gb']) < 0.001,
+    'the row starts from the bundled general numbers; the old saved fallback row (home_cfg_id 0) is not read');
+ob_start();
+alloc_render_review($db, '', 'token');
+$html = ob_get_clean();
+ar_assert(strpos($html, '>guess</small>') !== false && strpos($html, 'id="alloc-pick-all"') !== false && strpos($html, 'name="accept_one"') !== false,
+    'the page shows the guess label, select-all and the accept buttons');
+ar_assert(strpos($html, 'Unsold Game') === false, 'a game that is sold nowhere is not listed');
+$error = allocation_review_accept($db, '', array(12 => array('ram_gb' => 3.0, 'disk_gb' => 11.0, 'servers' => array(4))), 1);
+$saved = $db->query("SELECT * FROM placement_requirements WHERE home_cfg_id = 12")->fetch_assoc();
+ar_assert($error === '' && $saved['mode'] === 'manual' && (float)$saved['disk_gb'] === 11.0, 'accepting a guess row saves the numbers as the game\'s own (manual)');
+ar_assert(allocation_review_rows($db, '', $now) === array(), 'the accepted guess row is gone');
 
 /* ---------- allowances are saved per agent and globally ---------- */
 list($global, $agents, $error) = allocation_read_allowances(array('headroom_ram_pct' => '80', 'headroom_disk_pct' => '90', 'agent3_ram' => '95', 'agent3_disk' => ''), array(3, 4));

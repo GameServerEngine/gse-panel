@@ -47,19 +47,16 @@ if (!function_exists('placement_game_family')) {
 
 if (!function_exists('placement_general_fallback')) {
     /**
-     * What a game of unknown family is expected to need. Nonzero on purpose. An administrator can change
-     * these in placement_requirements (row home_cfg_id 0); a field left empty there uses the dataset number.
+     * What a game of unknown family is expected to need. Nonzero on purpose. These are the bundled numbers of
+     * data/game_resource_profiles.php; there is no saved setting for them.
      * Keys: ram_base_mb, ram_slot_mb, cpu_base, cpu_slot, disk_gb, staging_gb.
      */
-    function placement_general_fallback(?array $generalRow = null): array
+    function placement_general_fallback(): array
     {
         $general = game_profiles_dataset()['general'];
         $out = array();
         foreach (placement_requirement_fields() as $field) {
             $out[$field] = (float)$general[$field];
-            if ($generalRow !== null && isset($generalRow[$field]) && is_numeric($generalRow[$field])) {
-                $out[$field] = (float)$generalRow[$field];
-            }
         }
         return $out;
     }
@@ -91,10 +88,10 @@ if (!function_exists('placement_base_requirement')) {
      * base_source (family:<name> or general), family (or null), disk_bytes (exact install size or null),
      * level (researched, bundled, family or general: the most specific layer used) and evidence.
      */
-    function placement_base_requirement(string $gameKey, ?array $generalRow = null): array
+    function placement_base_requirement(string $gameKey): array
     {
         $family = placement_game_family($gameKey);
-        $fields = $family === null ? placement_general_fallback($generalRow) : placement_family_requirement($family);
+        $fields = $family === null ? placement_general_fallback() : placement_family_requirement($family);
         $baseSource = $family === null ? 'general' : 'family:' . $family;
         $evidence = game_profile_evidence($gameKey);
         $row = game_profile_find($gameKey);
@@ -126,15 +123,14 @@ if (!function_exists('placement_effective_demand')) {
      * Precedence per field, most trusted first: administrator manual numbers, researched game numbers, bundled game
      * numbers, family numbers, general fallback.
      * $manualRow is the game's placement_requirements row (mode, ram_base_mb, ... ; an empty field inherits) or null.
-     * $generalRow is the row for home_cfg_id 0 or null.
      * Returns ram_bytes, disk_bytes (installed), staging_bytes, cpu_cores (information only), source (one word for the
      * whole game: guess:<family>, general, manual, bundled:<key>, researched:<key> or mixed), sources (field => the
      * same words per field), level (manual, researched, bundled, family or general: the most trusted layer
      * used) and evidence (class, source, date, confidence, samples, approval of the bundled numbers).
      */
-    function placement_effective_demand(string $gameKey, int $slots, ?array $manualRow = null, ?array $generalRow = null): array
+    function placement_effective_demand(string $gameKey, int $slots, ?array $manualRow = null): array
     {
-        $base = placement_base_requirement($gameKey, $generalRow);
+        $base = placement_base_requirement($gameKey);
         $mode = (string)($manualRow['mode'] ?? 'default');
         $fields = $base['fields'];
         $sources = $base['sources'];
@@ -384,30 +380,27 @@ if (!function_exists('placement_load_limits')) {
     }
 }
 
-if (!function_exists('placement_load_requirement_rows')) {
-    /** The saved requirement rows: array(game => the game's row or null, general => the fallback row (home_cfg_id 0) or null). */
-    function placement_load_requirement_rows(mysqli $db, string $prefix, int $homeCfgId): array
+if (!function_exists('placement_load_requirement_row')) {
+    /** The game's saved requirement row, or null when none is saved. */
+    function placement_load_requirement_row(mysqli $db, string $prefix, int $homeCfgId): ?array
     {
-        $rows = array();
+        $row = null;
         try {
             $res = $db->query("SELECT home_cfg_id, mode, ram_base_mb, ram_slot_mb, cpu_base, cpu_slot, disk_gb, staging_gb
-                FROM `{$prefix}placement_requirements` WHERE home_cfg_id IN (0, $homeCfgId)");
-            while ($res && ($row = $res->fetch_assoc())) {
-                $rows[(int)$row['home_cfg_id']] = $row;
-            }
+                FROM `{$prefix}placement_requirements` WHERE home_cfg_id = " . (int)$homeCfgId);
+            $row = $res ? $res->fetch_assoc() : null;
         } catch (Throwable $e) {
             // no requirements table yet: family guesses and the general fallback apply
         }
-        return array('game' => $rows[$homeCfgId] ?? null, 'general' => $rows[0] ?? null);
+        return $row ?: null;
     }
 }
 
 if (!function_exists('placement_load_demand')) {
-    /** What the game needs: its requirement row and the general fallback row, on top of the bundled numbers. */
+    /** What the game needs: its saved requirement row on top of the bundled numbers. */
     function placement_load_demand(mysqli $db, string $prefix, int $homeCfgId, string $gameKey, int $slots): array
     {
-        $rows = placement_load_requirement_rows($db, $prefix, $homeCfgId);
-        return placement_effective_demand($gameKey, $slots, $rows['game'], $rows['general']);
+        return placement_effective_demand($gameKey, $slots, placement_load_requirement_row($db, $prefix, $homeCfgId));
     }
 }
 

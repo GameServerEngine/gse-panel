@@ -28,7 +28,7 @@ Disk is capped at 100. Values are validated on the server (1 to 100). There is n
 
 ## Requirements
 
-Most trusted first, field by field: the administrator's saved numbers (mode manual) > researched or bundled numbers of the exact game > family guess > general fallback. Empty fields inherit. A game with no known family uses the general fallback, which is never zero: 2048 MB + 32 MB per slot, 10 GB disk, 2.5 GB staging (still editable in `placement_requirements`, row 0, but no screen edits it).
+Most trusted first, field by field: the administrator's saved numbers (mode manual) > researched or bundled numbers of the exact game > family guess > general fallback. Empty fields inherit. A game with no known family uses the general fallback, which is never zero: 2048 MB + 32 MB per slot, 10 GB disk, 2.5 GB staging (the bundled `general` numbers in `data/game_resource_profiles.php`; no saved setting exists and an old `placement_requirements` row 0 is never read).
 
 The review table has one RAM box and one disk box per game. The RAM box is what the smallest order needs, so saving it sets the base RAM to the box minus the per-player part (the per-player part stays; it shrinks when the box is smaller than it). Saving sets the mode to manual.
 
@@ -36,7 +36,7 @@ Measured usage: the poller rolls each hour of `game_sample` up into `game_measur
 
 ## The review table and accepting
 
-After every agent report the poller re-checks that agent (`allocation_recheck`). A game that does not fit a server it is ticked on becomes a pending restriction in `placement_alert` (once per game and agent) and one Yellow notice is sent. The Game Catalog lists those games, one row each (`allocation_review.php`).
+After every agent report the poller re-checks that agent (`allocation_recheck`). A game that does not fit a server it is ticked on becomes a pending restriction in `placement_alert` (once per game and agent) and one Yellow notice is sent. The Game Catalog lists those games, one row each (`allocation_review.php`). It also lists every game that is ticked on at least one server but has no saved numbers, prefilled with its guess and marked "guess"; accepting saves the numbers as the game's own (manual) and removes the row. Games sold nowhere are not listed.
 
 Accepting a row (check mark, or "Accept selected") does this in order, all rows or none:
 

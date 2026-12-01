@@ -44,8 +44,7 @@ return array(
         'light_misc' => array('ram_base_mb' => 1024, 'ram_slot_mb' => 16, 'disk_gb' => 4.0,  'cpu_base' => 1.00, 'cpu_slot' => 0.03, 'main_thread' => 0.8, 'difficulty' => 'normal'), // Battlefield 2, AvP, Assetto Corsa, FiveM
         'voice'      => array('ram_base_mb' => 128,  'ram_slot_mb' => 0,  'disk_gb' => 0.2,  'cpu_base' => 0.10, 'cpu_slot' => 0.00, 'main_thread' => 0.5, 'difficulty' => 'easy'),   // TeamSpeak, Mumble
     ),
-    // The conservative general fallback (a game with family 'general'). An administrator can change it in the
-    // general requirement row (placement_requirements, home_cfg_id 0).
+    // The conservative general fallback (a game with family 'general' or an unknown game). Edit it here; there is no saved setting.
     'general' => array('ram_base_mb' => 2048, 'ram_slot_mb' => 32, 'disk_gb' => 10.0, 'cpu_base' => 1.0, 'cpu_slot' => 0.03,
         'staging_gb' => 2.5, 'main_thread' => 0.7, 'difficulty' => 'normal'),
     'games' => array(

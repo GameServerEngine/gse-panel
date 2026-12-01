@@ -60,9 +60,9 @@ gp_assert(placement_effective_demand('rust', 10)['level'] === 'family', 'a game 
 
 /* precedence: manual > researched > bundled > family > general (measured usage is only a hint on the review table) */
 $manual = array('mode' => 'manual', 'ram_base_mb' => 9000, 'ram_slot_mb' => null, 'cpu_base' => null, 'cpu_slot' => null, 'disk_gb' => null, 'staging_gb' => null);
-$both = placement_effective_demand('rust', 0, $manual, null);
+$both = placement_effective_demand('rust', 0, $manual);
 gp_assert($both['level'] === 'manual' && $both['ram_bytes'] === 9000 * 1048576, 'an administrator override beats everything');
-$oldMeasured = placement_effective_demand('rust', 0, array('mode' => 'measured', 'ram_base_mb' => 5000), null);
+$oldMeasured = placement_effective_demand('rust', 0, array('mode' => 'measured', 'ram_base_mb' => 5000));
 gp_assert($oldMeasured['level'] === 'family' && $oldMeasured['sources']['disk_gb'] !== 'measured', 'there is no measured layer: an old MEASURED row is read as the default');
 
 $withGame = $original;
@@ -73,7 +73,7 @@ $res = placement_effective_demand('rust', 0);
 gp_assert($res['level'] === 'researched' && $res['ram_bytes'] === 7000 * 1048576 && $res['sources']['ram_slot_mb'] === 'family:rust' && $res['evidence']['class'] === 'researched', 'a researched game row beats the family, field by field');
 $bun = placement_effective_demand('arma3', 0);
 gp_assert($bun['level'] === 'bundled' && $bun['sources']['ram_base_mb'] === 'bundled:arma3', 'a bundled game row beats the family and is marked bundled');
-gp_assert(placement_effective_demand('rust', 0, $manual, null)['ram_bytes'] === 9000 * 1048576, 'an administrator override still beats a researched row');
+gp_assert(placement_effective_demand('rust', 0, $manual)['ram_bytes'] === 9000 * 1048576, 'an administrator override still beats a researched row');
 game_profiles_dataset($original);
 gp_assert(placement_effective_demand('rust', 0)['ram_bytes'] === 6144 * 1048576, 'the bundled data is never changed by a lookup');
 

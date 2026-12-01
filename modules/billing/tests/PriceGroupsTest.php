@@ -37,7 +37,7 @@ pg_check($names === array('Classic', 'Lightweight', 'Standard', 'Advanced', 'Hea
 // ---- classification from the effective resource profile
 function pg_group_of(string $gameKey, array $groups, ?array $manual = null): string
 {
-    $demand = price_group_demand_of_game($gameKey, $manual, null, null);
+    $demand = price_group_demand_of_game($gameKey, $manual);
     return price_group_classify($demand, $groups)['name'];
 }
 pg_check(pg_group_of('teamspeak3', $groups) === 'Classic', 'a voice server is Classic');
@@ -54,7 +54,7 @@ $small = array('ram_mb' => 100, 'cpu' => 0.1, 'disk_gb' => 6);
 pg_check(price_group_classify($small, $groups)['name'] === 'Lightweight', 'every resource must fit: 6 GB disk does not fit Classic');
 
 // ---- manual assignment wins, an unknown group id is ignored
-$demand = price_group_demand_of_game('teamspeak3', null, null, null);
+$demand = price_group_demand_of_game('teamspeak3', null);
 $found = price_group_for_game('teamspeak3', $demand, $groups, array('teamspeak3' => 5));
 pg_check($found['manual'] && $found['group']['name'] === 'Heavy', 'a manual assignment wins over the profile');
 $found = price_group_for_game('teamspeak3', $demand, $groups, array('teamspeak3' => 99));
