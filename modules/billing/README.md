@@ -33,6 +33,16 @@ Anything not set falls back to the defaults in `includes/brand.php`. The logo co
 
 All storefront wording is content. `content/default.php` is the neutral text every new install gets. To use your own wording, copy it to `content/<name>.php` (it only needs the keys you change), then set `'content_profile' => '<name>'` in `site_config.local.php`. Single texts can also be changed with `'content' => [...]` in `site_config.local.php`. Lists replace, keyed arrays merge, and `{name}`, `{company}` and `{email}` are filled from the brand settings. Address lines, phone and the Careers page are part of the content (`contact.address_lines`, `contact.phone`, `careers.enabled`).
 
+## Website (Billing > Website)
+
+The home page, navigation, company and legal pages, SEO and images are edited in **Billing > Website** (twelve tabs: Setup, General, Homepage, Media, Featured, Customer, Navigation, Company, Legal, SEO, Publish, Transfer). Edits are saved as a draft in `billing_website_documents`. Publishing copies the draft to the live state in one transaction and keeps the last 20 revisions in `billing_website_revisions`. Uploaded images are in `billing_website_media` and stored outside the program folder, so updates do not replace them. Bundled defaults are labelled placeholders in `images/website/defaults/` (`placeholder-<slot>.webp`) and are only used when no upload exists.
+
+- Provider guide with the admin screenshots: `../../docs/storefront/CUSTOMIZING_YOUR_HOSTING_WEBSITE.md`
+- Image slots (id, size, suggested subject): `../../docs/storefront/IMAGE_SLOTS.md`
+- Plan, phase status and acceptance test mapping: `../../docs/plans/STOREFRONT_WEBSITE.md`; validation results: `../../docs/storefront/REPORT.md`
+
+Schema: billing module `db_version` 20 (documents, revisions) and 21 (media). The same tables are in `install/gse_panel.sql`.
+
 ## Services
 
 Administration > Billing > Services edits what customers can order besides game servers. A service is a paid service (order form, ticket and invoice) or a support type (ticket only), with a fixed price or a quote, payment steps like `Deposit | 50` and `Payment on delivery | 50`, and the questions asked. An order creates a row in `billing_service_requests`, a support ticket named `[Service] title`, and an invoice (`invoice_kind = 'service'`, with `request_id`, `stage_no`, `stage_label`) for the first step. Paying a service invoice moves the request on and writes to the ticket; it never creates a server order. For a quote, send the price on the Requests table; use Bill next step for later steps.
@@ -70,4 +80,6 @@ The storefront is installable: `manifest.php` (not .json, which `.htaccess` bloc
 
 ## Tests
 
-`tests/BillingLifecycleServiceTest.php` covers the lifecycle service. Run it with the PHP CLI.
+`tests/BillingLifecycleServiceTest.php` covers the lifecycle service. Run each file in `tests/` with the PHP CLI, one at a time, for example `timeout 120 php modules/billing/tests/WebsitePublishingTest.php`.
+
+The website tests are `WebsiteSettingsTest`, `WebsitePlaceholdersTest`, `WebsiteMediaTest`, `WebsitePublishingTest`, `WebsiteTransferTest`, `WebsiteAccessTest`, `WebsiteUpdateSafetyTest`, `HomepageSettingsTest`, `HomepageRenderTest` and `StorefrontProductTest`. The `*MysqlTest.php` files need a real MySQL database: set `GSE_PLACEMENT_TEST_HOST` (or `GSE_PLACEMENT_TEST_SOCKET`), `GSE_PLACEMENT_TEST_USER`, `GSE_PLACEMENT_TEST_PASSWORD` and `GSE_PLACEMENT_TEST_DB`. The database name must start with `placement_test` or `gse_resource_validation`; otherwise the test refuses to run. Without those variables they skip.

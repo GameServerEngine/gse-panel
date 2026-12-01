@@ -161,6 +161,9 @@ fills the colour fields in the draft. Light presets need header text rules, hand
   `WebsiteStorageMysqlTest.php` (not run in this session; see docs/TODO.md). Open: SEO tags on pages other than the homepage,
   browser checks, expiring preview token (not built; admin session only).
 - [ ] **Phase 7 validation and phase 8 docs:** fresh and existing installs, mobile and reduced motion. Documentation.
+  Done: docs (`CUSTOMIZING_YOUR_HOSTING_WEBSITE.md`, `REPORT.md`, README), browser matrix (120 captures, 0 flagged),
+  existing-install upgrade on the demo. Open: fresh install (no CREATE rights on the demo account), the three MySQL tests
+  and `ConfigurationViewTest.js` (not run; see REPORT.md section 3).
 
 ## 10. Decisions and open points
 
