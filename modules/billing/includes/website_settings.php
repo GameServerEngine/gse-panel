@@ -13,6 +13,8 @@
 
 require_once __DIR__ . '/website_homepage.php';
 require_once __DIR__ . '/website_product.php';
+require_once __DIR__ . '/website_seo.php';
+require_once __DIR__ . '/website_publish.php';
 
 if (!function_exists('billing_website_schema_version')) {
     function billing_website_schema_version(): int
@@ -88,6 +90,8 @@ if (!function_exists('billing_website_defaults')) {
             'images' => array(),
             'homepage' => billing_homepage_defaults(),
             'content' => array(),
+            'seo' => billing_seo_defaults(),
+            'publishing' => billing_publishing_defaults(),
         ), billing_product_clean_all(array()));
     }
 }
@@ -170,6 +174,8 @@ if (!function_exists('billing_website_clean')) {
         $settings['content'] = is_array($input['content'] ?? null) ? billing_website_clean_content($input['content']) : array();
         // Product sections (featured games, features, navigation, pages, locations) are in website_product.php.
         $settings = array_merge($settings, billing_product_clean_all($input));
+        $settings['seo'] = billing_seo_clean($input['seo'] ?? array());
+        $settings['publishing'] = billing_publishing_clean($input['publishing'] ?? array());
         return array('settings' => $settings, 'errors' => $errors);
     }
 }
@@ -302,13 +308,18 @@ if (!function_exists('billing_website_publish')) {
      */
     function billing_website_publish(mysqli $db, string $prefix, int $userId, string $note = 'Published'): string
     {
-        $failed = 'The website could not be published. The previous version is still live.';
         $draft = billing_website_load($db, $prefix, 'draft');
+        // The checks run before anything is written, so a refused publish leaves the live site untouched.
+        $problems = billing_website_publish_problems($db, $prefix, $draft);
+        if ($problems !== array()) {
+            return 'The website was not published. ' . implode(' ', $problems) . ' The previous version is still live.';
+        }
+        $failed = 'The website could not be published. The previous version is still live.';
         try {
             $db->begin_transaction();
             billing_website_write_or_fail($db, $prefix, 'published', $draft, $userId);
             billing_website_add_revision($db, $prefix, $draft, $userId, $note);
-            billing_website_keep_newest_revisions($db, $prefix, 20);
+            billing_website_keep_newest_revisions($db, $prefix, $draft['publishing']['revisions_keep']);
             $db->commit();
             return '';
         } catch (Throwable $e) {
@@ -382,6 +393,10 @@ if (!function_exists('billing_website_published')) {
      */
     function billing_website_published(): array
     {
+        // The administrator's preview shows the draft through the same templates (see website_preview.php).
+        if (isset($GLOBALS['billing_website_preview_settings'])) {
+            return $GLOBALS['billing_website_preview_settings'];
+        }
         static $published = null;
         if ($published !== null) {
             return $published;
@@ -390,6 +405,14 @@ if (!function_exists('billing_website_published')) {
         $prefix = (string)($GLOBALS['table_prefix'] ?? '');
         $published = ($db instanceof mysqli) ? billing_website_load($db, $prefix, 'published') : billing_website_defaults();
         return $published;
+    }
+}
+
+if (!function_exists('billing_website_use_for_preview')) {
+    /** Make every storefront part read these settings instead of the published ones. Only the preview page calls this. */
+    function billing_website_use_for_preview(array $settings): void
+    {
+        $GLOBALS['billing_website_preview_settings'] = $settings;
     }
 }
 

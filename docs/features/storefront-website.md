@@ -25,7 +25,7 @@ The 66 acceptance tests in handoff section 37. Phase mapping is in `docs/plans/S
 2. s3: media library (`billing_website_media`, `uploads/website/`, public `website_media.php` route, default placeholders).
 3. s4: cinematic homepage, scroll effects, reduced motion, JS-off fallback.
 4. s5: featured games, locations and customer features from the real catalog.
-5. s6: preview of drafts, revision restore, export and import without secrets, update checks.
+5. s6: preview of drafts, revision restore, export and import without secrets, update checks (done in code; see the s6 log entry).
 6. Phase 7 and 8: validation on fresh and existing installs, documentation.
 
 ## Log
@@ -49,8 +49,12 @@ The 66 acceptance tests in handoff section 37. Phase mapping is in `docs/plans/S
 - Tests: `StorefrontProductTest.php` (tests 45-55 and extra round-trip and safe-link checks) passes. Existing `HomepageRenderTest`, `HomepageSettingsTest`, `WebsiteSettingsTest`, `WebsitePlaceholdersTest`, `WebsiteMediaTest`, `StorefrontLocationTest`, `PageHeaderTest` and `session_before_output_test` pass.
 - Not done: browser check of serverlist, homepage and admin forms on the demo copy (not run); featured-game banner image; per-game feature inclusion on order.php; footer support links; Services and Server Status in navigation.
 
+- 2026-12-01 — Claude — phase s6 (publishing and portability, handoff sections 21-23, 26, 7; plan phase 6). The task message called this "s5"; the plan calls it s6. No schema change: `seo` and `publishing` are new keys in the existing website JSON (schema 1), read with defaults when missing. Publish now runs `billing_website_publish_problems()` before writing (section settings, unknown placeholders in any text, chosen images present in the library and on disk); a refused publish leaves the live site and adds no revision. Revision limit is `publishing.revisions_keep` (5 to 100, default 20). Restore copies a revision to the draft and publishes it. Preview: `website_preview.php` (admin session, `X-Robots-Tag: noindex`, desktop or mobile frame) sets the draft through `billing_website_use_for_preview()`, so the real `index.php` and shared parts render the draft. SEO: `billing_seo_head_html()` (used on the homepage), `billing_seo_title()`, canonical from `website_url`, `sitemap.php` with public pages only. Export: `website_export.php` (POST, admin, CSRF) builds JSON of the draft's presentation keys plus the images those slots use; import checks the file, reconciles featured games and location text to this install, re-encodes images through `billing_media_upload()`, and writes the draft only. Setup: seven optional steps read from the draft.
+- Tests passed: `WebsitePublishingTest.php`, `WebsiteTransferTest.php`, `WebsiteAccessTest.php`, `WebsiteUpdateSafetyTest.php`; existing `WebsiteSettingsTest.php`, `WebsitePlaceholdersTest.php`, `HomepageSettingsTest.php`, `HomepageRenderTest.php`, `WebsiteMediaTest.php`, `StorefrontProductTest.php`.
+- Not run: `WebsiteStorageMysqlTest.php` (extended for restore, discard, limit and refused publish). The MySQL run was refused by the approval gate in this session. Browser checks of the preview, SEO and setup pages not run.
+
 ## Uncommitted or pending
-- Commit on `working` at the end of s5 (see Git below).
+- s6 is committed on `working` with the message "Storefront s6: publishing and portability" (see Git below). Open items: docs/TODO.md rows for s6.
 
 ## Git
 Commit `working` only; not pushed; no deployment.

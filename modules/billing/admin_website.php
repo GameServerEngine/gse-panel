@@ -8,6 +8,11 @@ require_once(__DIR__ . '/includes/website_placeholders.php');
 require_once(__DIR__ . '/includes/website_media_admin.php');
 require_once(__DIR__ . '/includes/website_homepage_admin.php');
 require_once(__DIR__ . '/includes/website_product_admin.php');
+require_once(__DIR__ . '/includes/website_seo_admin.php');
+require_once(__DIR__ . '/includes/website_publish_admin.php');
+require_once(__DIR__ . '/includes/website_transfer.php');
+require_once(__DIR__ . '/includes/website_transfer_admin.php');
+require_once(__DIR__ . '/includes/website_setup_admin.php');
 require_once(__DIR__ . '/includes/catalog_storefront.php');
 require_once(__DIR__ . '/includes/storefront_locations.php');
 
@@ -22,6 +27,7 @@ if (!function_exists('h')) {
 
 // Second row of subsections (handoff section 4). General & Branding and Images & Media have pages so far.
 $subsections = array(
+    'setup' => 'First-time setup',
     'general' => 'General & Branding',
     'homepage' => 'Homepage',
     'media' => 'Images & Media',
@@ -34,8 +40,6 @@ $subsections = array(
     'publish' => 'Preview & Publish',
     'transfer' => 'Import & Export',
 );
-// The subsections that have a page built so far. The others are listed as "(later)".
-$builtSubsections = array('general', 'homepage', 'media', 'featured', 'customer', 'navigation', 'company', 'legal');
 $subsection = (string)($_GET['w'] ?? 'general');
 if (!isset($subsections[$subsection])) {
     $subsection = 'general';
@@ -61,18 +65,11 @@ $generalLabels = array(
 function billing_website_admin_post(mysqli $db, string $prefix, array $post, int $userId): array
 {
     $do = (string)($post['do'] ?? '');
-    if ($do === 'publish') {
-        $draft = billing_website_load($db, $prefix, 'draft');
-        $error = billing_website_publish($db, $prefix, $userId);
-        $status = 'Published. The public website now shows the saved draft.';
-        if (empty($draft['pages']['legal_reviewed'])) {
-            $status .= ' ' . billing_pages_review_notice();
-        }
-        return array(
-            'status' => $error === '' ? $status : '',
-            'errors' => $error === '' ? array() : array($error),
-            'settings' => $draft,
-        );
+    if (billing_publish_admin_is_action($do)) {
+        return billing_publish_admin_post($db, $prefix, $do, $post, $userId);
+    }
+    if ($do === 'save_seo') {
+        return billing_seo_admin_post($db, $prefix, $post, $userId);
     }
     $input = $post;
     // Apply theme: throw away the typed colours so the chosen theme's colours are used.
@@ -102,9 +99,11 @@ function billing_website_admin_post(mysqli $db, string $prefix, array $post, int
     if (!isset($input['images'])) {
         $input['images'] = $draft['images'];
     }
-    // Nor does the General form send the homepage layout.
-    if (!isset($input['homepage'])) {
-        $input['homepage'] = $draft['homepage'];
+    // Nor does the General form send the homepage layout, the SEO settings or the revision limit.
+    foreach (array('homepage', 'seo', 'publishing') as $key) {
+        if (!isset($input[$key])) {
+            $input[$key] = $draft[$key];
+        }
     }
     $clean = billing_website_clean($input);
     if ($clean['errors'] !== array()) {
@@ -165,9 +164,13 @@ if (!$db) {
             $errors[] = 'Invalid CSRF token.';
         } else {
             $userId = (int)$_SESSION['user_id'];
-            $result = $subsection === 'media'
-                ? billing_media_admin_post($db, $prefix, $_POST, $_FILES, $userId)
-                : billing_website_admin_post($db, $prefix, $_POST, $userId);
+            if ($subsection === 'media') {
+                $result = billing_media_admin_post($db, $prefix, $_POST, $_FILES, $userId);
+            } elseif (billing_transfer_admin_is_action((string)($_POST['do'] ?? ''))) {
+                $result = billing_transfer_admin_post($db, $prefix, (string)$_POST['do'], $_POST, $_FILES, $userId);
+            } else {
+                $result = billing_website_admin_post($db, $prefix, $_POST, $userId);
+            }
             $result += array('settings' => billing_website_load($db, $prefix, 'draft'));
             $status = $result['status'];
             $errors = $result['errors'];
@@ -189,6 +192,10 @@ if ($db && $subsection === 'featured') {
 if ($db && $subsection === 'company') {
     $cities = storefront_load_enabled_cities($db, $prefix);
 }
+// The checked import waiting in the session, shown on the Import & Export page until it is applied.
+$pendingImport = ($db && $subsection === 'transfer') ? billing_transfer_pending_plan($db, $prefix) : null;
+$revisions = ($db && $subsection === 'publish') ? billing_website_revision_list($db, $prefix) : array();
+$hasPublished = ($db && $subsection === 'setup') ? billing_setup_has_published($db, $prefix) : false;
 $colorLabels = array(
     'primary' => 'Primary brand colour',
     'secondary' => 'Secondary brand colour',
@@ -207,12 +214,8 @@ $colorLabels = array(
 <?php foreach ($subsections as $key => $label): ?>
   <?php if ($key === $subsection): ?>
     <a class="billing-admin-tab is-active" aria-current="page" href="home.php?m=billing&amp;p=billing&amp;s=website&amp;w=<?php echo h($key); ?>"><?php echo h($label); ?></a>
-  <?php elseif ($key === 'general' || $key === 'media' || $key === 'homepage'): ?>
-    <a class="billing-admin-tab" href="home.php?m=billing&amp;p=billing&amp;s=website&amp;w=<?php echo h($key); ?>"><?php echo h($label); ?></a>
-  <?php elseif (in_array($key, $builtSubsections, true)): ?>
-    <a class="billing-admin-tab" href="home.php?m=billing&amp;p=billing&amp;s=website&amp;w=<?php echo h($key); ?>"><?php echo h($label); ?></a>
   <?php else: ?>
-    <span class="billing-admin-tab muted" title="Built in a later step"><?php echo h($label); ?> (later)</span>
+    <a class="billing-admin-tab" href="home.php?m=billing&amp;p=billing&amp;s=website&amp;w=<?php echo h($key); ?>"><?php echo h($label); ?></a>
   <?php endif; ?>
 <?php endforeach; ?>
 </nav>
@@ -239,6 +242,14 @@ $colorLabels = array(
   <?php echo billing_product_admin_company_page($settings['pages'], $settings['locations'], $cities, $csrf); ?>
 <?php elseif ($subsection === 'legal'): ?>
   <?php echo billing_product_admin_legal_page($settings['pages'], $csrf); ?>
+<?php elseif ($subsection === 'seo'): ?>
+  <?php echo billing_seo_admin_page($settings, $csrf); ?>
+<?php elseif ($subsection === 'publish'): ?>
+  <?php echo billing_publish_admin_page($settings, $hasUnpublished, $revisions, $csrf); ?>
+<?php elseif ($subsection === 'transfer'): ?>
+  <?php echo billing_transfer_admin_page($pendingImport, $csrf); ?>
+<?php elseif ($subsection === 'setup'): ?>
+  <?php echo billing_setup_page($settings, $hasPublished); ?>
 <?php elseif ($subsection !== 'general'): ?>
   <p>This section is built in a later step. Its settings are listed in docs/plans/STOREFRONT_WEBSITE.md.</p>
 <?php else: ?>

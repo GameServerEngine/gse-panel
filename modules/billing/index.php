@@ -7,14 +7,16 @@ require_once(__DIR__ . '/includes/website_homepage_render.php');
 // The home page is drawn from the published website settings (Billing > Website > Homepage).
 $published = billing_website_published();
 $homepage = $published['homepage'];
+require_once(__DIR__ . '/includes/website_seo.php');
+$homeTitle = billing_brand('name') . ' - ' . billing_text('home.title_suffix');
 ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="<?php echo billing_text_e('home.meta_description'); ?>">
-    <title><?php echo billing_brand_e('name'); ?> - <?php echo billing_text_e('home.title_suffix'); ?></title>
+    <?php echo billing_seo_head_html($published, 'home', '', billing_text('home.meta_description'), !empty($GLOBALS['billing_seo_preview'])); ?>
+    <title><?php echo billing_seo_e(billing_seo_title($published, 'home', $homeTitle)); ?></title>
     <link rel="icon" type="image/png" sizes="16x16" href="<?php echo billing_homepage_e(billing_url('images/brand/favicon-16x16.png')); ?>">
     <link rel="icon" type="image/png" sizes="32x32" href="<?php echo billing_homepage_e(billing_url('images/brand/favicon-32x32.png')); ?>">
 <?php include(__DIR__ . '/includes/theme_head.php'); ?>

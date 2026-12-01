@@ -89,6 +89,44 @@ try {
         assertTrueValue(billing_website_publish($db, $prefix, $userId) === '', 'publish ' . $i . ' succeeds');
     }
     assertTrueValue(countRevisions($db, $prefix) === 20, 'only the newest 20 revisions are kept');
+
+    // The revision limit set in the draft is used at the next publish (5 here).
+    $draft = billing_website_load($db, $prefix, 'draft');
+    $draft['publishing']['revisions_keep'] = 5;
+    billing_website_save_draft($db, $prefix, $draft, $userId);
+    for ($i = 0; $i < 7; $i++) {
+        assertTrueValue(billing_website_publish($db, $prefix, $userId) === '', 'publish with limit 5 succeeds');
+    }
+    assertTrueValue(countRevisions($db, $prefix) === 5, 'the revision limit of 5 is applied');
+
+    // A publish refused by a check (an unknown placeholder) keeps the live website and adds no revision.
+    $before = countRevisions($db, $prefix);
+    $draft = billing_website_load($db, $prefix, 'draft');
+    $draft['general']['tagline'] = 'Hello {no_such_token}';
+    billing_website_save_draft($db, $prefix, $draft, $userId);
+    $live = billing_website_load($db, $prefix, 'published')['general']['site_name'];
+    $error = billing_website_publish($db, $prefix, $userId);
+    assertTrueValue(strpos($error, 'no_such_token') !== false, 'a refused publish names the unknown placeholder');
+    assertTrueValue(billing_website_load($db, $prefix, 'published')['general']['site_name'] === $live, 'a refused publish keeps the live website');
+    assertTrueValue(countRevisions($db, $prefix) === $before, 'a refused publish adds no revision');
+
+    // Discard: the draft goes back to the live website.
+    $draft = billing_website_load($db, $prefix, 'draft');
+    $draft['general']['site_name'] = 'Discard me';
+    billing_website_save_draft($db, $prefix, $draft, $userId);
+    assertTrueValue(billing_website_discard_draft($db, $prefix, $userId), 'the draft can be discarded');
+    assertTrueValue(billing_website_load($db, $prefix, 'draft')['general']['site_name'] === $live, 'discarding copies the live website to the draft');
+
+    // Restore a revision: publish a new name, then restore the oldest revision and check its name is live again.
+    $draft = billing_website_load($db, $prefix, 'draft');
+    $draft['general']['site_name'] = 'Newest name';
+    billing_website_save_draft($db, $prefix, $draft, $userId);
+    assertTrueValue(billing_website_publish($db, $prefix, $userId) === '', 'publish before the restore succeeds');
+    $oldest = (int)$db->query("SELECT MIN(revision_id) AS id FROM `{$prefix}billing_website_revisions`")->fetch_assoc()['id'];
+    assertTrueValue(billing_website_restore_revision($db, $prefix, $oldest, $userId) === '', 'an old revision can be restored');
+    assertTrueValue(billing_website_load($db, $prefix, 'published')['general']['site_name'] === $live, 'the restored revision is live');
+    assertTrueValue(billing_website_load($db, $prefix, 'draft')['general']['site_name'] === $live, 'the restored revision is the draft too');
+    assertTrueValue(billing_website_restore_revision($db, $prefix, 999999, $userId) !== '', 'a revision that does not exist is refused');
     echo "WebsiteStorageMysqlTest OK\n";
 } finally {
     dropWebsiteTables($db, $prefix);

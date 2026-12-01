@@ -152,8 +152,14 @@ fills the colour fields in the draft. Light presets need header text rules, hand
   Company & Contact and Legal Pages (`website_pages.php`, escaped Markdown, review notice, no second agreement system), home
   page locations from Billing Locations, serverlist search and filter, larger order art. Tests: `StorefrontProductTest.php`
   (45-55, static and pure). Open: featured banner image, per-game feature inclusion on the order page, browser check.
-- [ ] **s6 Publishing and portability:** preview of drafts (32, 64), publish with transaction (31, 33, 34), revision restore
-  (35), export without secrets (36, 66), import on another install (37), update checks (56, 57, 59, 60).
+- [x] **s6 Publishing and portability:** preview of drafts (32, 64), publish with transaction (31, 33, 34), revision restore
+  (35), export without secrets (36, 66), import on another install (37), update checks (56, 57, 59, 60). Built: `includes/website_publish.php`
+  (checks, retention, restore, discard), `includes/website_publish_admin.php`, `includes/website_seo.php` and `includes/website_seo_admin.php`
+  (SEO, sitemap, canonical, noindex), `includes/website_transfer.php` and `includes/website_transfer_admin.php` (export and import),
+  `includes/website_setup_admin.php` (seven-step setup), `website_preview.php`, `website_export.php`, `sitemap.php`. Tests:
+  `WebsitePublishingTest.php`, `WebsiteTransferTest.php`, `WebsiteAccessTest.php`, `WebsiteUpdateSafetyTest.php`, and the MySQL test
+  `WebsiteStorageMysqlTest.php` (not run in this session; see docs/TODO.md). Open: SEO tags on pages other than the homepage,
+  browser checks, expiring preview token (not built; admin session only).
 - [ ] **Phase 7 validation and phase 8 docs:** fresh and existing installs, mobile and reduced motion. Documentation.
 
 ## 10. Decisions and open points
