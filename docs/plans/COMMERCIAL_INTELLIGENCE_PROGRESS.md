@@ -111,5 +111,28 @@ See audit output above. Required ones: citadelfwf (website: Source mod, panel: l
 ### Tests run in phase 1
 Both audit scripts run clean (exit 0) and produce the same output twice. No application code changed, so no application tests were needed.
 
-### Left / next
+## Phase 2: profiles, CPU normalization, measurements (2026-12-01, branch working, local commits)
+
+Built:
+- `modules/billing/includes/data/game_resource_profiles.php`: THE versioned dataset (`version` 1). `families` (17 old + `ue_shooter`; fields ram_base_mb, ram_slot_mb, disk_gb, cpu_base, cpu_slot, main_thread, difficulty, optional disk_bytes), `general` fallback, `default_evidence`, `games` = one row per game XML key (236, exact key). Row: family (or `general`), optional number overrides, note, identity, evidence (class estimated/researched/measured/approved, source, date, confidence, samples, approval).
+- `modules/billing/includes/game_profiles.php`: `game_profiles_dataset()` (arg only for tests), `game_profile_find()` (exact key, platform suffix stripped only if the full key is not listed), `game_profile_family_name()`, `game_profile_evidence()`.
+- `placement_estimate.php` edited in place: old regex `placement_game_family` removed; `placement_game_family` (null = general), `placement_guess_families` (now the dataset families, assoc), `placement_general_fallback`, `placement_requirement_fields`, `placement_family_requirement`, NEW `placement_base_requirement()` (family/general + game row layer), `placement_effective_demand()` now also returns `level` (manual, measured, researched, bundled, family, general) and `evidence`. Sources strings new: `bundled:<key>`, `researched:<key>` (old `guess:<family>`, `general`, `manual`, `measured`, `mixed` unchanged). `allocation_view.php` and `allocation_measured.php` use `placement_base_requirement`.
+- CPU (section 9) in `includes/resource_model.php`: reference core = 600 sysbench events/s (one thread); `resource_cpu_host_rating($benchmarkJson, $steal)` (reads tools/host_benchmark.sh JSON: single, all-thread, threads, virtualization; contention assumed 0 bare metal, 0.15 VM, 0.25 container unless steal measured), `resource_cpu_estimate()` (main-thread vs parallel split using dataset `main_thread`, contention, tick factor), `resource_cpu_servers_that_fit()` (0 when no benchmark), `resource_cpu_measured_to_reference()`.
+- `gu_population_state()` in `modules/status_history/includes/game_usage_lib.php` (idle/low/typical/busy/startup/stopped/unknown).
+- Renamed `resource_profiles`/`resource_number` in `modules/administration/resource_calc.php` to `planner_profiles`/`planner_number` (fixes the redeclare clash).
+- `tools/audit_resource_lib.php` now reads the dataset (exact); audit A section is empty, D shows citadelfwf=survival, harsh=ue_shooter.
+
+Decisions:
+- Website rows (`game-requirements-data.js`) were NOT imported: they conflict with the panel numbers and could lower requirements (oversell risk), and the website repo is a separate project. Phase 3 should generate the website file FROM the dataset.
+- No numbers were researched (no network). citadelfwf (survival family) and harsh/insurgencysandstorm (ue_shooter) are identity-corrected but labelled estimated, confidence low. Nothing is marked researched yet.
+- No migration 0026: nothing needed a table yet. A per-agent benchmark rating table is still open (phase 3/4 needs it; the functions take the benchmark JSON). Next free migration stays 0026.
+- Agents: no change. Both Linux (`status_home_lines`) and Windows (`agent_core.pl` ~3597) already send home_id, game_key, backend and build in `usage.<id>`. Slots, sidecar-to-home relation and update/save labels need a design (left). The panel still takes the game key from its own server list (`gu_build_rows`), not the agent's.
+- Approved overrides are untouched: the dataset is read-only code; manual and measured modes still win per field.
+
+Tests (all pass): `modules/billing/tests/GameProfilesTest.php` (every XML has a row, no orphans, exact identity cases, precedence manual > measured > researched > bundled > family > general), `PlacementEstimateTest.php`, `tests/resource_cpu_test.php`, `tests/resource_model_test.php`, `tests/game_usage_test.php`, both audit scripts run. Pre-existing failure: `modules/administration/tests/resource_calc_test.php` "page: both calculators..." (fails before my change too).
+
+Left / blockers: researched numbers; per-agent benchmark storage; population labels not stored (game_sample has no slots column); agent slot/sidecar telemetry; the 6 duplicate-XML pairs still each have their own row (same family).
+Next: phase 3 (shared capacity calc using `placement_effective_demand` + `resource_cpu_*`; website export from the dataset).
+
+### Left / next (phase 1 note)
 - Phase 2: build the exact-key identity table and dataset first (fixes the cases above), then evidence fields. Before editing the website data repo, check its git status (it is a separate concurrent project).

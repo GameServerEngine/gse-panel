@@ -92,6 +92,30 @@ function gu_gru($cores, $cpu_s)
 }
 
 /**
+ * Population label of one sample: stopped, startup, unknown, idle, low, typical or busy.
+ * Low is under 25% of the slots, typical under 60%, busy from 60%. Players or slots not known = unknown,
+ * so a missing figure is never read as "empty". The agent does not report updates or world saves yet,
+ * so those two cases are not labelled.
+ */
+function gu_population_state($state, $players, $slots)
+{
+	if ($state === 'STARTING') {
+		return 'startup';
+	}
+	if ($state !== 'RUNNING') {
+		return 'stopped';
+	}
+	if ($players === null || $slots === null || $slots <= 0 || $players < 0) {
+		return 'unknown';
+	}
+	if ($players == 0) {
+		return 'idle';
+	}
+	$share = $players / $slots;
+	return $share < 0.25 ? 'low' : ($share < 0.60 ? 'typical' : 'busy');
+}
+
+/**
  * The game_sample rows for one agent reply.
  * $game_keys maps home id => game_key, from the panel's server list.
  * $cpu_s is the agent's single-core score (agent_cpu_score), or null when it has not been measured.

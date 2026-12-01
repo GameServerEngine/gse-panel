@@ -21,3 +21,5 @@ Storefront s4 (cinematic homepage), 2026-12-01 (Claude): homepage layout, sectio
 Codex selected feature: game catalog and configuration synchronization in the isolated worktree, rebased on `4528c7e5`. No merge into working, release, testing push or deployment is authorized/performed. Details: [audit results](audits/game-catalog-2026-11-30.md).
 
 Commercial Intelligence phase 1 (inventory), 2026-12-01 (Claude, branch working): docs/plans/COMMERCIAL_INTELLIGENCE_PROGRESS.md and two audit scripts in tools/. No behaviour change. Next: phase 2.
+
+Commercial Intelligence phase 2 (profiles, CPU normalization), 2026-12-01 (Claude, branch working): bundled dataset `modules/billing/includes/data/game_resource_profiles.php`, `game_profiles.php`, CPU functions in `includes/resource_model.php`, tests GameProfilesTest.php and tests/resource_cpu_test.php. No agent change needed. Local commits only. Next: phase 3.

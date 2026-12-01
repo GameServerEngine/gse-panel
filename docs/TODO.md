@@ -3,6 +3,11 @@
 | Type | Item | Status | Owner | GitLab |
 | done | Commercial Intelligence phase 1 (2026-12-01): inventory only, no behaviour change. docs/plans/COMMERCIAL_INTELLIGENCE_PROGRESS.md maps resource data, telemetry, pricing and plan; tools/audit_game_identity.php and tools/audit_resource_coverage.php report wrong game matches (citadelfwf, harsh, ets2, mcvietnam and more). Next: phase 2 (exact-key profile dataset), migration 0026 | done | Claude | |
 | --- | --- | --- | --- | --- |
+| done | Commercial Intelligence phase 2 (2026-12-01): one bundled dataset with exact game identity (citadelfwf, harsh, ets2, mcvietnam, codenamecure, DayZ/Epoch mods fixed), effective-profile level and evidence in placement_effective_demand, CPU normalization in includes/resource_model.php, population labels in game_usage_lib.php, resource_calc function rename. See docs/plans/COMMERCIAL_INTELLIGENCE_PROGRESS.md | done | Claude | |
+| todo | Research real numbers for citadelfwf and harsh (and other family-estimated games) from dedicated-server docs or GSE measurements; they are labelled estimated, low confidence | open | Claude | |
+| todo | Store a per-agent CPU benchmark rating (single, multi, model, threads, virtualization, steal) in a table (migration 0026) and feed resource_cpu_host_rating() from it; today the functions take the benchmark JSON | open | Claude | |
+| issue | tests/../modules/administration/tests/resource_calc_test.php check "page: both calculators and the not-measured warning" fails (also before phase 2) | open | Claude | |
+| need | Agent telemetry: slots per home, sidecar/bot to home relation (no double counting), update and world-save labels. Both agents already send home_id, game_key, backend and build | open | Claude | |
 | todo | Docker game containers: phased plan in docs/plans/DOCKER_CONTAINERS_TODO.md (Phase 0 security first; Hyper-V not needed) | open | owner | |
 | need | Release 2.14.0 is on `testing` (tag testing-2.14.0). Test it on a rebuilt dev panel, then decide on the `stable` release (`v2.14.0`); this needs approval. The live panel is still on 2.13.x. | open | Claude | |
 | done | CHANGELOG now has entries for 2.13.0, 2.13.1 and 2.13.2; BRANCHING.md describes the working, testing and stable flow in use. Entries for 2.12.2 and earlier 2.12.x/2.13.x fixes made without a version note may still be missing. | done | Claude | |
