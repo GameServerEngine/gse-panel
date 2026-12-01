@@ -478,6 +478,10 @@ $install_queries[7] = array(
 // Adds only verified drift needed by centralized billing lifecycle paths.
 // -----------------------------------------------------------------------
 $install_queries[8] = array(
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXserver_homes', 'billing_status', "VARCHAR(16) NOT NULL DEFAULT 'Active'"); },
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXserver_homes', 'next_invoice_date', 'DATETIME NULL DEFAULT NULL'); },
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXserver_homes', 'billing_enabled', 'TINYINT(1) NOT NULL DEFAULT 0'); },
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXserver_homes', 'last_invoice_id', 'INT(11) NOT NULL DEFAULT 0'); },
     function($db) {
         $r = $db->resultQuery("SELECT COUNT(*) AS cnt FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'DB_PREFIXbilling_orders' AND COLUMN_NAME = 'paypal_data'");
         if ($r && isset($r[0]['cnt']) && (int)$r[0]['cnt'] > 0) return true;

@@ -74,7 +74,9 @@ foreach (scandir($modules_dir) as $entry) {
         }
         $checked++;
         $table_name = $table_suffix;
-        if (strpos($schema_sql, '`' . $table_name . '`') === false) {
+        // The installer writes tables as `DB_PREFIX<name>` placeholders; accept that form too.
+        if (stripos($schema_sql, '`' . $table_name . '`') === false
+            && stripos($schema_sql, '`DB_PREFIX' . $table_name . '`') === false) {
             $missing[] = array('module' => $entry, 'table' => $table_name);
         }
     }
