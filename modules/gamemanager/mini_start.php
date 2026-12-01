@@ -643,7 +643,7 @@ elseif($server_home['home_id'] == $_POST['home_id'])
 	}
 
 	// Additional files to lock
-	$lockFiles = $remote->lock_files_text($server_home['home_id'], $server_xml);
+	$lockFiles = $remote->lock_files_text($server_xml);
 	if(!empty($lockFiles)){
 		$lockedFilesStatus = $remote->lock_additional_home_files($server_home['game_root'], $lockFiles, "lock");
 	}
