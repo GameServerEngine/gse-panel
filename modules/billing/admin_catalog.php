@@ -1039,8 +1039,8 @@ function cat_render_edit(mysqli $db, string $prefix, string $csrf, array $game):
 
 /**
  * The competitor price search at the top of the page. It looks the game up on gameservercheck.com
- * and lists what each hoster charges, so a price can be set 10% under the lowest one.
- * On a game's edit page the box starts with that game's name and a button copies the suggested price.
+ * and lists what each hoster charges. It is information only: no price is suggested from it.
+ * On a game's edit page the box starts with that game's name.
  */
 function cat_render_price_search(?array $game): void
 {
@@ -1087,40 +1087,38 @@ function cat_render_price_search(?array $game): void
     }
     if ($slug !== '') {
         $page = competitor_fetch('/en/gameserver/' . $slug);
-        $summary = competitor_summary(competitor_parse_offers($page));
+        $summary = competitor_summary(competitor_parse_offers($page, $slug, COMPETITOR_BASE_URL . '/en/gameserver/' . $slug));
         $sourceUrl = COMPETITOR_BASE_URL . '/en/gameserver/' . $slug;
         if (!$summary['rows']) {
             echo '<p class="cat-muted">No prices found. <a href="' . cat_h($sourceUrl) . '" target="_blank" rel="noopener">Open the page</a>.</p>';
         } else {
-            echo '<table class="cat-table"><thead><tr><th>Hoster</th><th>Platform</th><th>Slots</th><th>Price</th><th>Per</th><th>About USD per slot</th></tr></thead><tbody>';
+            echo '<table class="cat-table"><thead><tr><th>Hoster</th><th>Platform</th><th>Slots</th><th>RAM</th><th>Location</th><th>Price</th><th>Per</th><th>Period</th><th>About USD per slot</th><th>Collected</th></tr></thead><tbody>';
             foreach ($summary['rows'] as $row) {
                 $perSlot = $row['per'] === 'SLOT';
                 echo '<tr><td>' . cat_h($row['hoster']) . '</td><td>' . cat_h($row['platform']) . '</td><td>'
                     . ($row['slots_max'] > 0 ? (int)$row['slots_min'] . '-' . (int)$row['slots_max'] : '<span class="cat-muted">n/a</span>') . '</td><td>'
+                    . ($row['ram_gb'] !== null ? cat_h($row['ram_gb']) . ' GB' : '<span class="cat-muted">unknown</span>') . '</td><td>'
+                    . ($row['location'] !== '' ? cat_h($row['location']) : '<span class="cat-muted">unknown</span>') . '</td><td>'
                     . cat_h($row['currency']) . ' ' . cat_money($row['price']) . '</td><td>' . ($perSlot ? 'slot' : cat_h(strtolower($row['per']))) . '</td><td>'
-                    . ($perSlot && $row['currency'] === 'EUR' ? '$' . number_format($row['price'] * COMPETITOR_EUR_TO_USD, 2) : '<span class="cat-muted">not comparable</span>') . '</td></tr>';
+                    . cat_h($row['period']) . '</td><td>'
+                    . (competitor_is_comparable($row) ? '$' . number_format(competitor_to_usd((float)$row['price'], $row['currency']), 2) : '<span class="cat-muted">not comparable</span>') . '</td><td>'
+                    . cat_h($row['collected']) . '</td></tr>';
             }
             echo '</tbody></table>';
-            if ($summary['lowest']) {
-                echo '<p>Lowest per-slot price: <strong>' . cat_h($summary['lowest']['hoster']) . '</strong>, about $' . number_format($summary['lowest_usd'], 2)
-                    . '. Suggested price for us (10% lower, to the nearest 5 cents): <strong>$' . cat_money($summary['suggested']) . '</strong> per slot per month.';
-                if ($game) {
-                    echo ' <button type="button" class="cat-button" id="cat-use-price" data-price="' . cat_h(cat_money($summary['suggested'])) . '">Use this price</button>';
-                }
-                echo '</p>';
+            $range = $summary['range'];
+            if ($range['count'] > 0) {
+                echo '<p>Comparable PC per-slot prices (' . (int)$range['count'] . ' offers): lowest <strong>$' . number_format($range['lowest'], 2)
+                    . '</strong> (' . cat_h($summary['lowest']['hoster']) . '), typical <strong>$' . number_format($range['typical'], 2)
+                    . '</strong>, highest <strong>$' . number_format($range['highest'], 2) . '</strong> per slot per month. '
+                    . 'This is information only. Use Assign Prices to see our own cost and target-margin price next to it.</p>';
             } else {
-                echo '<p class="cat-muted">Nobody lists a per-slot price for this game, so there is no suggestion.</p>';
+                echo '<p class="cat-muted">Nobody lists a comparable PC per-slot price for this game.</p>';
             }
-            echo '<p class="cat-muted">Euro prices are shown as dollars at a rough rate of ' . COMPETITOR_EUR_TO_USD . '. Source: <a href="'
+            echo '<p class="cat-muted">Euro prices are shown as dollars at a rough rate of ' . COMPETITOR_EUR_TO_USD . ' (dated ' . cat_h($summary['rate_date']) . '). Source: <a href="'
                 . cat_h($sourceUrl) . '" target="_blank" rel="noopener">gameservercheck.com</a>. Copies are kept for a few hours.</p>';
         }
     }
     echo '</div>';
-    if ($slug !== '' && $game) {
-        echo '<script>(function () { var b = document.getElementById("cat-use-price"); if (!b) { return; } b.addEventListener("click", function () {'
-            . ' var box = document.querySelector("[name=per_slot_price_monthly]"); if (!box) { b.textContent = "Set the pricing mode to Per slot first"; return; }'
-            . ' box.value = b.getAttribute("data-price"); box.dispatchEvent(new Event("input", { bubbles: true })); b.textContent = "Filled in. Press Save game."; }); })();</script>';
-    }
 }
 
 /* ---------------------------------------------------------------------------
