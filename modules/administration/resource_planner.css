@@ -6,6 +6,8 @@
 .planner-field input,
 .planner-field select{width:100%; box-sizing:border-box; padding:8px 10px; border:1px solid #888; border-radius:4px;}
 .planner-field small{display:block; margin-top:4px; color:var(--gse-muted, #8b949e);}
+.planner-advanced{margin:24px 0; max-width:900px; text-align:left;}
+.planner-advanced summary{cursor:pointer; padding:6px 0;}
 .planner-table{border-collapse:collapse; margin-top:8px;}
 .planner-table th,
 .planner-table td{padding:4px 16px 4px 0; text-align:left;}

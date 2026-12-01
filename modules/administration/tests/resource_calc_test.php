@@ -52,7 +52,7 @@ foreach (planner_profiles() as $key => $profile) {
 // --- the page
 $cmd = 'php -r ' . escapeshellarg('
 chdir(' . var_export(dirname(__DIR__, 3), true) . ');
-class D { function getGameCfgs() { return array(array("game_key" => "cstrike", "game_name" => "Counter-Strike"), array("game_key" => "odd<game>", "game_name" => "Odd <b>Game</b>")); } }
+class D { function resultQuery($sql) { return array(); } function getMysqli() { return null; } function getGameCfgs() { return array(array("game_key" => "cstrike", "game_name" => "Counter-Strike"), array("game_key" => "odd<game>", "game_name" => "Odd <b>Game</b>")); } }
 $db = new D;
 $_GET = array("m" => "administration", "p" => "resource_planner", "calc" => "bandwidth", "game" => "cstrike", "players" => "10", "kbps" => "20", "hours" => "abc");
 include "modules/administration/resource_planner.php";

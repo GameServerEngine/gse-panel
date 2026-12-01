@@ -23,3 +23,5 @@ Codex selected feature: game catalog and configuration synchronization in the is
 Commercial Intelligence phase 1 (inventory), 2026-12-01 (Claude, branch working): docs/plans/COMMERCIAL_INTELLIGENCE_PROGRESS.md and two audit scripts in tools/. No behaviour change. Next: phase 2.
 
 Commercial Intelligence phase 2 (profiles, CPU normalization), 2026-12-01 (Claude, branch working): bundled dataset `modules/billing/includes/data/game_resource_profiles.php`, `game_profiles.php`, CPU functions in `includes/resource_model.php`, tests GameProfilesTest.php and tests/resource_cpu_test.php. No agent change needed. Local commits only. Next: phase 3.
+
+Commercial Intelligence phase 3 (capacity calculation, simplified planner), 2026-12-01 (Claude, branch working): includes/capacity_calc.php, Resource Planner capacity form, tools/export_public_resources.php, shared fixtures; website capacity calculator committed in gameserverengine.com. See docs/CAPACITY_CALCULATION.md. Next: phase 4 (costs, margins).

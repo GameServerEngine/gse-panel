@@ -1,10 +1,12 @@
 <?php
 /*
- * Administration > Resource Planner: measured usage per game, Bandwidth Calculator and Storage Calculator.
+ * Administration > Resource Planner: capacity calculator (resource_planner_capacity.php) with, under Advanced, measured usage per game,
+ * Bandwidth Calculator and Storage Calculator.
  * Capacity estimates for planning agents and game offers. Read-only: nothing is saved, so the forms use GET.
  * The math is in resource_calc.php. Game names come from the panel's game configs (config_games).
  */
 require_once 'modules/administration/resource_calc.php';
+require_once 'modules/administration/resource_planner_capacity.php';
 
 function planner_h($text)
 {
@@ -172,14 +174,22 @@ function planner_measured_usage($db, $games)
 	echo '</table></div></section>';
 }
 
-function exec_module()
+// The older tools (measured usage, Bandwidth and Storage calculators), shown under Advanced.
+function planner_render_older_tools($db, $games)
 {
-	global $db;
-	$games = planner_games($db);
-	echo '<h2>Resource Planner</h2><p><a href="?m=administration">&laquo; Administration</a></p>';
 	planner_measured_usage($db, $games);
 	echo '<div class="warning"><strong>These are estimates, not measured usage.</strong> The starting numbers are rough planning values for each game. '
 		. 'Replace them with what you measure on your own servers (for example with vnstat for traffic and du for disk space).</div>';
 	planner_section('bandwidth', 'Bandwidth Calculator', 'bandwidth_spec', 'bandwidth_calculate', $games, 'planner_render_bandwidth');
 	planner_section('storage', 'Storage Calculator', 'storage_spec', 'storage_calculate', $games, 'planner_render_storage');
+}
+
+function exec_module()
+{
+	global $db;
+	$games = planner_games($db);
+	echo '<h2>Resource Planner</h2><p><a href="?m=administration">&laquo; Administration</a></p>';
+	planner_capacity_section($db, function () use ($db, $games) {
+		planner_render_older_tools($db, $games);
+	});
 }

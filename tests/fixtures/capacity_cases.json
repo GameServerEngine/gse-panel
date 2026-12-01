@@ -1,0 +1,1251 @@
+{
+    "about": "Shared by tests/capacity_calc_test.php and the website scripts/capacity-calc-test.mjs. expected is checked within the tolerance in docs/CAPACITY_CALCULATION.md.",
+    "tolerance": {
+        "instances": 0,
+        "money": 0.01,
+        "percent": 0.1
+    },
+    "cases": [
+        {
+            "name": "source 20 players on a big machine",
+            "input": {
+                "machine": {
+                    "os": "linux",
+                    "arch": "x86_64",
+                    "ram_mb": 65536,
+                    "disk_gb": 1000,
+                    "cpu_threads": 16,
+                    "cpu_single_ratio": 2.5,
+                    "cpu_contention": 0.1,
+                    "net_mbps": 1000
+                },
+                "profile": {
+                    "ram_base_mb": 1024,
+                    "ram_slot_mb": 24,
+                    "cpu_base": 1,
+                    "cpu_slot": 0.03,
+                    "disk_gb": 15,
+                    "staging_gb": 3.8,
+                    "main_thread": 0.9,
+                    "os": [
+                        "linux",
+                        "windows"
+                    ],
+                    "arch": [
+                        "x86_64"
+                    ],
+                    "level": "family"
+                },
+                "players": 20
+            },
+            "expected": {
+                "state": "estimated",
+                "instances": 16,
+                "limiting": "cpu",
+                "counts": {
+                    "ram": 38,
+                    "cpu": 16,
+                    "disk": 58,
+                    "disk_io": null,
+                    "network": 666,
+                    "ports": null
+                },
+                "money": {
+                    "configured": false,
+                    "occupied": null,
+                    "cost_per_instance": null,
+                    "suggested_price": null,
+                    "price": null,
+                    "revenue": null,
+                    "contribution": null,
+                    "margin_pct": null
+                },
+                "reasons": 0
+            }
+        },
+        {
+            "name": "cpu limits when threads are few",
+            "input": {
+                "machine": {
+                    "os": "linux",
+                    "arch": "x86_64",
+                    "ram_mb": 65536,
+                    "disk_gb": 1000,
+                    "cpu_threads": 4,
+                    "cpu_single_ratio": 2.5,
+                    "cpu_contention": 0.1,
+                    "net_mbps": 1000
+                },
+                "profile": {
+                    "ram_base_mb": 1024,
+                    "ram_slot_mb": 24,
+                    "cpu_base": 1,
+                    "cpu_slot": 0.03,
+                    "disk_gb": 15,
+                    "staging_gb": 3.8,
+                    "main_thread": 0.9,
+                    "os": [
+                        "linux",
+                        "windows"
+                    ],
+                    "arch": [
+                        "x86_64"
+                    ],
+                    "level": "family"
+                },
+                "players": 24
+            },
+            "expected": {
+                "state": "estimated",
+                "instances": 3,
+                "limiting": "cpu",
+                "counts": {
+                    "ram": 36,
+                    "cpu": 3,
+                    "disk": 58,
+                    "disk_io": null,
+                    "network": 555,
+                    "ports": null
+                },
+                "money": {
+                    "configured": false,
+                    "occupied": null,
+                    "cost_per_instance": null,
+                    "suggested_price": null,
+                    "price": null,
+                    "revenue": null,
+                    "contribution": null,
+                    "margin_pct": null
+                },
+                "reasons": 0
+            }
+        },
+        {
+            "name": "ram limits a small machine",
+            "input": {
+                "machine": {
+                    "os": "linux",
+                    "arch": "x86_64",
+                    "ram_mb": 16384,
+                    "disk_gb": 1000,
+                    "cpu_threads": 16,
+                    "cpu_single_ratio": 2.5,
+                    "cpu_contention": 0.1,
+                    "net_mbps": 1000
+                },
+                "profile": {
+                    "ram_base_mb": 2048,
+                    "ram_slot_mb": 64,
+                    "cpu_base": 1,
+                    "cpu_slot": 0.05,
+                    "disk_gb": 2,
+                    "staging_gb": 1,
+                    "main_thread": 0.8,
+                    "os": [
+                        "linux",
+                        "windows"
+                    ],
+                    "arch": [
+                        "x86_64"
+                    ],
+                    "level": "family"
+                },
+                "players": 20
+            },
+            "expected": {
+                "state": "estimated",
+                "instances": 4,
+                "limiting": "ram",
+                "counts": {
+                    "ram": 4,
+                    "cpu": 12,
+                    "disk": 439,
+                    "disk_io": null,
+                    "network": 666,
+                    "ports": null
+                },
+                "money": {
+                    "configured": false,
+                    "occupied": null,
+                    "cost_per_instance": null,
+                    "suggested_price": null,
+                    "price": null,
+                    "revenue": null,
+                    "contribution": null,
+                    "margin_pct": null
+                },
+                "reasons": 0
+            }
+        },
+        {
+            "name": "disk limits a small disk",
+            "input": {
+                "machine": {
+                    "os": "linux",
+                    "arch": "x86_64",
+                    "ram_mb": 65536,
+                    "disk_gb": 100,
+                    "cpu_threads": 16,
+                    "cpu_single_ratio": 2.5,
+                    "cpu_contention": 0.1,
+                    "net_mbps": 1000
+                },
+                "profile": {
+                    "ram_base_mb": 1024,
+                    "ram_slot_mb": 24,
+                    "cpu_base": 1,
+                    "cpu_slot": 0.03,
+                    "disk_gb": 15,
+                    "staging_gb": 3.8,
+                    "main_thread": 0.9,
+                    "os": [
+                        "linux",
+                        "windows"
+                    ],
+                    "arch": [
+                        "x86_64"
+                    ],
+                    "level": "family"
+                },
+                "players": 10
+            },
+            "expected": {
+                "state": "estimated",
+                "instances": 4,
+                "limiting": "disk",
+                "counts": {
+                    "ram": 45,
+                    "cpu": 20,
+                    "disk": 4,
+                    "disk_io": null,
+                    "network": 1333,
+                    "ports": null
+                },
+                "money": {
+                    "configured": false,
+                    "occupied": null,
+                    "cost_per_instance": null,
+                    "suggested_price": null,
+                    "price": null,
+                    "revenue": null,
+                    "contribution": null,
+                    "margin_pct": null
+                },
+                "reasons": 0
+            }
+        },
+        {
+            "name": "network limits a slow port",
+            "input": {
+                "machine": {
+                    "os": "linux",
+                    "arch": "x86_64",
+                    "ram_mb": 65536,
+                    "disk_gb": 1000,
+                    "cpu_threads": 16,
+                    "cpu_single_ratio": 2.5,
+                    "cpu_contention": 0.1,
+                    "net_mbps": 10
+                },
+                "profile": {
+                    "ram_base_mb": 1024,
+                    "ram_slot_mb": 24,
+                    "cpu_base": 1,
+                    "cpu_slot": 0.03,
+                    "disk_gb": 15,
+                    "staging_gb": 3.8,
+                    "main_thread": 0.9,
+                    "os": [
+                        "linux",
+                        "windows"
+                    ],
+                    "arch": [
+                        "x86_64"
+                    ],
+                    "level": "family"
+                },
+                "players": 32
+            },
+            "expected": {
+                "state": "estimated",
+                "instances": 4,
+                "limiting": "network",
+                "counts": {
+                    "ram": 32,
+                    "cpu": 13,
+                    "disk": 58,
+                    "disk_io": null,
+                    "network": 4,
+                    "ports": null
+                },
+                "money": {
+                    "configured": false,
+                    "occupied": null,
+                    "cost_per_instance": null,
+                    "suggested_price": null,
+                    "price": null,
+                    "revenue": null,
+                    "contribution": null,
+                    "margin_pct": null
+                },
+                "reasons": 0
+            }
+        },
+        {
+            "name": "disk io limits when both are known",
+            "input": {
+                "machine": {
+                    "os": "linux",
+                    "arch": "x86_64",
+                    "ram_mb": 65536,
+                    "disk_gb": 1000,
+                    "cpu_threads": 16,
+                    "cpu_single_ratio": 2.5,
+                    "cpu_contention": 0.1,
+                    "net_mbps": 1000,
+                    "disk_iops": 2000
+                },
+                "profile": {
+                    "ram_base_mb": 1024,
+                    "ram_slot_mb": 24,
+                    "cpu_base": 1,
+                    "cpu_slot": 0.03,
+                    "disk_gb": 15,
+                    "staging_gb": 3.8,
+                    "main_thread": 0.9,
+                    "os": [
+                        "linux",
+                        "windows"
+                    ],
+                    "arch": [
+                        "x86_64"
+                    ],
+                    "level": "family",
+                    "disk_iops": 400
+                },
+                "players": 10
+            },
+            "expected": {
+                "state": "estimated",
+                "instances": 4,
+                "limiting": "disk_io",
+                "counts": {
+                    "ram": 45,
+                    "cpu": 20,
+                    "disk": 58,
+                    "disk_io": 4,
+                    "network": 1333,
+                    "ports": null
+                },
+                "money": {
+                    "configured": false,
+                    "occupied": null,
+                    "cost_per_instance": null,
+                    "suggested_price": null,
+                    "price": null,
+                    "revenue": null,
+                    "contribution": null,
+                    "margin_pct": null
+                },
+                "reasons": 0
+            }
+        },
+        {
+            "name": "ports limit",
+            "input": {
+                "machine": {
+                    "os": "linux",
+                    "arch": "x86_64",
+                    "ram_mb": 65536,
+                    "disk_gb": 1000,
+                    "cpu_threads": 16,
+                    "cpu_single_ratio": 2.5,
+                    "cpu_contention": 0.1,
+                    "net_mbps": 1000,
+                    "ports": 10
+                },
+                "profile": {
+                    "ram_base_mb": 1024,
+                    "ram_slot_mb": 24,
+                    "cpu_base": 1,
+                    "cpu_slot": 0.03,
+                    "disk_gb": 15,
+                    "staging_gb": 3.8,
+                    "main_thread": 0.9,
+                    "os": [
+                        "linux",
+                        "windows"
+                    ],
+                    "arch": [
+                        "x86_64"
+                    ],
+                    "level": "family"
+                },
+                "players": 10
+            },
+            "expected": {
+                "state": "estimated",
+                "instances": 5,
+                "limiting": "ports",
+                "counts": {
+                    "ram": 45,
+                    "cpu": 20,
+                    "disk": 58,
+                    "disk_io": null,
+                    "network": 1333,
+                    "ports": 5
+                },
+                "money": {
+                    "configured": false,
+                    "occupied": null,
+                    "cost_per_instance": null,
+                    "suggested_price": null,
+                    "price": null,
+                    "revenue": null,
+                    "contribution": null,
+                    "margin_pct": null
+                },
+                "reasons": 0
+            }
+        },
+        {
+            "name": "partial: cpu speed unknown",
+            "input": {
+                "machine": {
+                    "os": "linux",
+                    "arch": "x86_64",
+                    "ram_mb": 65536,
+                    "disk_gb": 1000,
+                    "cpu_threads": null,
+                    "cpu_single_ratio": null,
+                    "cpu_contention": 0.1,
+                    "net_mbps": 1000
+                },
+                "profile": {
+                    "ram_base_mb": 1024,
+                    "ram_slot_mb": 24,
+                    "cpu_base": 1,
+                    "cpu_slot": 0.03,
+                    "disk_gb": 15,
+                    "staging_gb": 3.8,
+                    "main_thread": 0.9,
+                    "os": [
+                        "linux",
+                        "windows"
+                    ],
+                    "arch": [
+                        "x86_64"
+                    ],
+                    "level": "family"
+                },
+                "players": 20
+            },
+            "expected": {
+                "state": "partial",
+                "instances": 38,
+                "limiting": "ram",
+                "counts": {
+                    "ram": 38,
+                    "cpu": null,
+                    "disk": 58,
+                    "disk_io": null,
+                    "network": 666,
+                    "ports": null
+                },
+                "money": {
+                    "configured": false,
+                    "occupied": null,
+                    "cost_per_instance": null,
+                    "suggested_price": null,
+                    "price": null,
+                    "revenue": null,
+                    "contribution": null,
+                    "margin_pct": null
+                },
+                "reasons": 0
+            }
+        },
+        {
+            "name": "insufficient: nothing known",
+            "input": {
+                "machine": {
+                    "os": "linux"
+                },
+                "profile": {
+                    "ram_base_mb": 1024,
+                    "ram_slot_mb": 24,
+                    "cpu_base": 1,
+                    "cpu_slot": 0.03,
+                    "disk_gb": 15,
+                    "staging_gb": 3.8,
+                    "main_thread": 0.9,
+                    "os": [
+                        "linux",
+                        "windows"
+                    ],
+                    "arch": [
+                        "x86_64"
+                    ],
+                    "level": "family"
+                },
+                "players": 20
+            },
+            "expected": {
+                "state": "insufficient",
+                "instances": null,
+                "limiting": "",
+                "counts": {
+                    "ram": null,
+                    "cpu": null,
+                    "disk": null,
+                    "disk_io": null,
+                    "network": null,
+                    "ports": null
+                },
+                "money": {
+                    "configured": false,
+                    "occupied": null,
+                    "cost_per_instance": null,
+                    "suggested_price": null,
+                    "price": null,
+                    "revenue": null,
+                    "contribution": null,
+                    "margin_pct": null
+                },
+                "reasons": 0
+            }
+        },
+        {
+            "name": "insufficient: no players",
+            "input": {
+                "machine": {
+                    "os": "linux",
+                    "arch": "x86_64",
+                    "ram_mb": 65536,
+                    "disk_gb": 1000,
+                    "cpu_threads": 16,
+                    "cpu_single_ratio": 2.5,
+                    "cpu_contention": 0.1,
+                    "net_mbps": 1000
+                },
+                "profile": {
+                    "ram_base_mb": 1024,
+                    "ram_slot_mb": 24,
+                    "cpu_base": 1,
+                    "cpu_slot": 0.03,
+                    "disk_gb": 15,
+                    "staging_gb": 3.8,
+                    "main_thread": 0.9,
+                    "os": [
+                        "linux",
+                        "windows"
+                    ],
+                    "arch": [
+                        "x86_64"
+                    ],
+                    "level": "family"
+                },
+                "players": 0
+            },
+            "expected": {
+                "state": "insufficient",
+                "instances": null,
+                "limiting": "",
+                "counts": [],
+                "money": {
+                    "configured": false,
+                    "occupied": null,
+                    "cost_per_instance": null,
+                    "suggested_price": null,
+                    "price": null,
+                    "revenue": null,
+                    "contribution": null,
+                    "margin_pct": null
+                },
+                "reasons": 0
+            }
+        },
+        {
+            "name": "incompatible: windows only game on linux",
+            "input": {
+                "machine": {
+                    "os": "linux",
+                    "arch": "x86_64",
+                    "ram_mb": 65536,
+                    "disk_gb": 1000,
+                    "cpu_threads": 16,
+                    "cpu_single_ratio": 2.5,
+                    "cpu_contention": 0.1,
+                    "net_mbps": 1000
+                },
+                "profile": {
+                    "ram_base_mb": 1024,
+                    "ram_slot_mb": 24,
+                    "cpu_base": 1,
+                    "cpu_slot": 0.03,
+                    "disk_gb": 15,
+                    "staging_gb": 3.8,
+                    "main_thread": 0.9,
+                    "os": [
+                        "windows"
+                    ],
+                    "arch": [
+                        "x86_64"
+                    ],
+                    "level": "family"
+                },
+                "players": 20
+            },
+            "expected": {
+                "state": "incompatible",
+                "instances": null,
+                "limiting": "",
+                "counts": [],
+                "money": {
+                    "configured": false,
+                    "occupied": null,
+                    "cost_per_instance": null,
+                    "suggested_price": null,
+                    "price": null,
+                    "revenue": null,
+                    "contribution": null,
+                    "margin_pct": null
+                },
+                "reasons": 1
+            }
+        },
+        {
+            "name": "incompatible: arm cpu",
+            "input": {
+                "machine": {
+                    "os": "linux",
+                    "arch": "arm64",
+                    "ram_mb": 65536,
+                    "disk_gb": 1000,
+                    "cpu_threads": 16,
+                    "cpu_single_ratio": 2.5,
+                    "cpu_contention": 0.1,
+                    "net_mbps": 1000
+                },
+                "profile": {
+                    "ram_base_mb": 1024,
+                    "ram_slot_mb": 24,
+                    "cpu_base": 1,
+                    "cpu_slot": 0.03,
+                    "disk_gb": 15,
+                    "staging_gb": 3.8,
+                    "main_thread": 0.9,
+                    "os": [
+                        "linux",
+                        "windows"
+                    ],
+                    "arch": [
+                        "x86_64"
+                    ],
+                    "level": "family"
+                },
+                "players": 20
+            },
+            "expected": {
+                "state": "incompatible",
+                "instances": null,
+                "limiting": "",
+                "counts": [],
+                "money": {
+                    "configured": false,
+                    "occupied": null,
+                    "cost_per_instance": null,
+                    "suggested_price": null,
+                    "price": null,
+                    "revenue": null,
+                    "contribution": null,
+                    "margin_pct": null
+                },
+                "reasons": 1
+            }
+        },
+        {
+            "name": "incompatible: cpu too slow for one thread",
+            "input": {
+                "machine": {
+                    "os": "linux",
+                    "arch": "x86_64",
+                    "ram_mb": 65536,
+                    "disk_gb": 1000,
+                    "cpu_threads": 16,
+                    "cpu_single_ratio": 0.8,
+                    "cpu_contention": 0.1,
+                    "net_mbps": 1000
+                },
+                "profile": {
+                    "ram_base_mb": 1024,
+                    "ram_slot_mb": 24,
+                    "cpu_base": 1,
+                    "cpu_slot": 0.03,
+                    "disk_gb": 15,
+                    "staging_gb": 3.8,
+                    "main_thread": 0.9,
+                    "os": [
+                        "linux",
+                        "windows"
+                    ],
+                    "arch": [
+                        "x86_64"
+                    ],
+                    "level": "family",
+                    "min_single_ratio": 1.2
+                },
+                "players": 20
+            },
+            "expected": {
+                "state": "incompatible",
+                "instances": null,
+                "limiting": "",
+                "counts": [],
+                "money": {
+                    "configured": false,
+                    "occupied": null,
+                    "cost_per_instance": null,
+                    "suggested_price": null,
+                    "price": null,
+                    "revenue": null,
+                    "contribution": null,
+                    "margin_pct": null
+                },
+                "reasons": 1
+            }
+        },
+        {
+            "name": "incompatible: missing runtime",
+            "input": {
+                "machine": {
+                    "os": "linux",
+                    "arch": "x86_64",
+                    "ram_mb": 65536,
+                    "disk_gb": 1000,
+                    "cpu_threads": 16,
+                    "cpu_single_ratio": 2.5,
+                    "cpu_contention": 0.1,
+                    "net_mbps": 1000,
+                    "runtimes": [
+                        "java"
+                    ]
+                },
+                "profile": {
+                    "ram_base_mb": 1024,
+                    "ram_slot_mb": 24,
+                    "cpu_base": 1,
+                    "cpu_slot": 0.03,
+                    "disk_gb": 15,
+                    "staging_gb": 3.8,
+                    "main_thread": 0.9,
+                    "os": [
+                        "linux",
+                        "windows"
+                    ],
+                    "arch": [
+                        "x86_64"
+                    ],
+                    "level": "family",
+                    "runtime": "wine"
+                },
+                "players": 20
+            },
+            "expected": {
+                "state": "incompatible",
+                "instances": null,
+                "limiting": "",
+                "counts": [],
+                "money": {
+                    "configured": false,
+                    "occupied": null,
+                    "cost_per_instance": null,
+                    "suggested_price": null,
+                    "price": null,
+                    "revenue": null,
+                    "contribution": null,
+                    "margin_pct": null
+                },
+                "reasons": 1
+            }
+        },
+        {
+            "name": "verified: trusted profile on a verified machine",
+            "input": {
+                "machine": {
+                    "os": "linux",
+                    "arch": "x86_64",
+                    "ram_mb": 65536,
+                    "disk_gb": 1000,
+                    "cpu_threads": 16,
+                    "cpu_single_ratio": 2.5,
+                    "cpu_contention": 0.1,
+                    "net_mbps": 1000,
+                    "verified": true
+                },
+                "profile": {
+                    "ram_base_mb": 1024,
+                    "ram_slot_mb": 24,
+                    "cpu_base": 1,
+                    "cpu_slot": 0.03,
+                    "disk_gb": 15,
+                    "staging_gb": 3.8,
+                    "main_thread": 0.9,
+                    "os": [
+                        "linux",
+                        "windows"
+                    ],
+                    "arch": [
+                        "x86_64"
+                    ],
+                    "level": "measured"
+                },
+                "players": 20
+            },
+            "expected": {
+                "state": "verified",
+                "instances": 16,
+                "limiting": "cpu",
+                "counts": {
+                    "ram": 38,
+                    "cpu": 16,
+                    "disk": 58,
+                    "disk_io": null,
+                    "network": 666,
+                    "ports": null
+                },
+                "money": {
+                    "configured": false,
+                    "occupied": null,
+                    "cost_per_instance": null,
+                    "suggested_price": null,
+                    "price": null,
+                    "revenue": null,
+                    "contribution": null,
+                    "margin_pct": null
+                },
+                "reasons": 0
+            }
+        },
+        {
+            "name": "main thread too heavy for a slow cpu gives zero cpu capacity",
+            "input": {
+                "machine": {
+                    "os": "linux",
+                    "arch": "x86_64",
+                    "ram_mb": 65536,
+                    "disk_gb": 1000,
+                    "cpu_threads": 16,
+                    "cpu_single_ratio": 0.3,
+                    "cpu_contention": 0.1,
+                    "net_mbps": 1000
+                },
+                "profile": {
+                    "ram_base_mb": 1024,
+                    "ram_slot_mb": 24,
+                    "cpu_base": 2,
+                    "cpu_slot": 0.03,
+                    "disk_gb": 15,
+                    "staging_gb": 3.8,
+                    "main_thread": 1,
+                    "os": [
+                        "linux",
+                        "windows"
+                    ],
+                    "arch": [
+                        "x86_64"
+                    ],
+                    "level": "family"
+                },
+                "players": 20
+            },
+            "expected": {
+                "state": "estimated",
+                "instances": 0,
+                "limiting": "cpu",
+                "counts": {
+                    "ram": 38,
+                    "cpu": 0,
+                    "disk": 58,
+                    "disk_io": null,
+                    "network": 666,
+                    "ports": null
+                },
+                "money": {
+                    "configured": false,
+                    "occupied": null,
+                    "cost_per_instance": null,
+                    "suggested_price": null,
+                    "price": null,
+                    "revenue": null,
+                    "contribution": null,
+                    "margin_pct": null
+                },
+                "reasons": 0
+            }
+        },
+        {
+            "name": "money: suggested price meets target margin",
+            "input": {
+                "machine": {
+                    "os": "linux",
+                    "arch": "x86_64",
+                    "ram_mb": 65536,
+                    "disk_gb": 1000,
+                    "cpu_threads": 16,
+                    "cpu_single_ratio": 2.5,
+                    "cpu_contention": 0.1,
+                    "net_mbps": 1000
+                },
+                "profile": {
+                    "ram_base_mb": 2048,
+                    "ram_slot_mb": 64,
+                    "cpu_base": 1,
+                    "cpu_slot": 0.05,
+                    "disk_gb": 2,
+                    "staging_gb": 1,
+                    "main_thread": 0.8,
+                    "os": [
+                        "linux",
+                        "windows"
+                    ],
+                    "arch": [
+                        "x86_64"
+                    ],
+                    "level": "family"
+                },
+                "players": 20,
+                "money": {
+                    "monthly_cost": 120,
+                    "occupancy_pct": 70,
+                    "margin_pct": 67
+                }
+            },
+            "expected": {
+                "state": "estimated",
+                "instances": 12,
+                "limiting": "cpu",
+                "counts": {
+                    "ram": 17,
+                    "cpu": 12,
+                    "disk": 439,
+                    "disk_io": null,
+                    "network": 666,
+                    "ports": null
+                },
+                "money": {
+                    "configured": true,
+                    "occupied": 8.4,
+                    "cost_per_instance": 14.29,
+                    "suggested_price": 43.3,
+                    "price": 43.3,
+                    "revenue": 363.72,
+                    "contribution": 243.72,
+                    "margin_pct": 67
+                },
+                "reasons": 0
+            }
+        },
+        {
+            "name": "money: typed price gives its own margin",
+            "input": {
+                "machine": {
+                    "os": "linux",
+                    "arch": "x86_64",
+                    "ram_mb": 65536,
+                    "disk_gb": 1000,
+                    "cpu_threads": 16,
+                    "cpu_single_ratio": 2.5,
+                    "cpu_contention": 0.1,
+                    "net_mbps": 1000
+                },
+                "profile": {
+                    "ram_base_mb": 2048,
+                    "ram_slot_mb": 64,
+                    "cpu_base": 1,
+                    "cpu_slot": 0.05,
+                    "disk_gb": 2,
+                    "staging_gb": 1,
+                    "main_thread": 0.8,
+                    "os": [
+                        "linux",
+                        "windows"
+                    ],
+                    "arch": [
+                        "x86_64"
+                    ],
+                    "level": "family"
+                },
+                "players": 20,
+                "money": {
+                    "monthly_cost": 120,
+                    "occupancy_pct": 100,
+                    "margin_pct": 50,
+                    "price": 9.5
+                }
+            },
+            "expected": {
+                "state": "estimated",
+                "instances": 12,
+                "limiting": "cpu",
+                "counts": {
+                    "ram": 17,
+                    "cpu": 12,
+                    "disk": 439,
+                    "disk_io": null,
+                    "network": 666,
+                    "ports": null
+                },
+                "money": {
+                    "configured": true,
+                    "occupied": 12,
+                    "cost_per_instance": 10,
+                    "suggested_price": 20,
+                    "price": 9.5,
+                    "revenue": 114,
+                    "contribution": -6,
+                    "margin_pct": -5.3
+                },
+                "reasons": 0
+            }
+        },
+        {
+            "name": "money: cost not configured",
+            "input": {
+                "machine": {
+                    "os": "linux",
+                    "arch": "x86_64",
+                    "ram_mb": 65536,
+                    "disk_gb": 1000,
+                    "cpu_threads": 16,
+                    "cpu_single_ratio": 2.5,
+                    "cpu_contention": 0.1,
+                    "net_mbps": 1000
+                },
+                "profile": {
+                    "ram_base_mb": 2048,
+                    "ram_slot_mb": 64,
+                    "cpu_base": 1,
+                    "cpu_slot": 0.05,
+                    "disk_gb": 2,
+                    "staging_gb": 1,
+                    "main_thread": 0.8,
+                    "os": [
+                        "linux",
+                        "windows"
+                    ],
+                    "arch": [
+                        "x86_64"
+                    ],
+                    "level": "family"
+                },
+                "players": 20,
+                "money": {
+                    "occupancy_pct": 70,
+                    "margin_pct": 67
+                }
+            },
+            "expected": {
+                "state": "estimated",
+                "instances": 12,
+                "limiting": "cpu",
+                "counts": {
+                    "ram": 17,
+                    "cpu": 12,
+                    "disk": 439,
+                    "disk_io": null,
+                    "network": 666,
+                    "ports": null
+                },
+                "money": {
+                    "configured": false,
+                    "occupied": null,
+                    "cost_per_instance": null,
+                    "suggested_price": null,
+                    "price": null,
+                    "revenue": null,
+                    "contribution": null,
+                    "margin_pct": null
+                },
+                "reasons": 0
+            }
+        },
+        {
+            "name": "tick factor 2 doubles cpu work",
+            "input": {
+                "machine": {
+                    "os": "linux",
+                    "arch": "x86_64",
+                    "ram_mb": 65536,
+                    "disk_gb": 1000,
+                    "cpu_threads": 8,
+                    "cpu_single_ratio": 4,
+                    "cpu_contention": 0.1,
+                    "net_mbps": 1000
+                },
+                "profile": {
+                    "ram_base_mb": 1024,
+                    "ram_slot_mb": 24,
+                    "cpu_base": 1,
+                    "cpu_slot": 0.03,
+                    "disk_gb": 15,
+                    "staging_gb": 3.8,
+                    "main_thread": 0.9,
+                    "os": [
+                        "linux",
+                        "windows"
+                    ],
+                    "arch": [
+                        "x86_64"
+                    ],
+                    "level": "family"
+                },
+                "players": 20,
+                "tick_factor": 2
+            },
+            "expected": {
+                "state": "estimated",
+                "instances": 6,
+                "limiting": "cpu",
+                "counts": {
+                    "ram": 38,
+                    "cpu": 6,
+                    "disk": 58,
+                    "disk_io": null,
+                    "network": 666,
+                    "ports": null
+                },
+                "money": {
+                    "configured": false,
+                    "occupied": null,
+                    "cost_per_instance": null,
+                    "suggested_price": null,
+                    "price": null,
+                    "revenue": null,
+                    "contribution": null,
+                    "margin_pct": null
+                },
+                "reasons": 0
+            }
+        },
+        {
+            "name": "same machine at normal tick rate",
+            "input": {
+                "machine": {
+                    "os": "linux",
+                    "arch": "x86_64",
+                    "ram_mb": 65536,
+                    "disk_gb": 1000,
+                    "cpu_threads": 8,
+                    "cpu_single_ratio": 4,
+                    "cpu_contention": 0.1,
+                    "net_mbps": 1000
+                },
+                "profile": {
+                    "ram_base_mb": 1024,
+                    "ram_slot_mb": 24,
+                    "cpu_base": 1,
+                    "cpu_slot": 0.03,
+                    "disk_gb": 15,
+                    "staging_gb": 3.8,
+                    "main_thread": 0.9,
+                    "os": [
+                        "linux",
+                        "windows"
+                    ],
+                    "arch": [
+                        "x86_64"
+                    ],
+                    "level": "family"
+                },
+                "players": 20
+            },
+            "expected": {
+                "state": "estimated",
+                "instances": 13,
+                "limiting": "cpu",
+                "counts": {
+                    "ram": 38,
+                    "cpu": 13,
+                    "disk": 58,
+                    "disk_io": null,
+                    "network": 666,
+                    "ports": null
+                },
+                "money": {
+                    "configured": false,
+                    "occupied": null,
+                    "cost_per_instance": null,
+                    "suggested_price": null,
+                    "price": null,
+                    "revenue": null,
+                    "contribution": null,
+                    "margin_pct": null
+                },
+                "reasons": 0
+            }
+        },
+        {
+            "name": "custom headroom and overhead",
+            "input": {
+                "machine": {
+                    "os": "linux",
+                    "arch": "x86_64",
+                    "ram_mb": 65536,
+                    "disk_gb": 1000,
+                    "cpu_threads": 16,
+                    "cpu_single_ratio": 2.5,
+                    "cpu_contention": 0.1,
+                    "net_mbps": 1000
+                },
+                "profile": {
+                    "ram_base_mb": 1024,
+                    "ram_slot_mb": 24,
+                    "cpu_base": 1,
+                    "cpu_slot": 0.03,
+                    "disk_gb": 15,
+                    "staging_gb": 3.8,
+                    "main_thread": 0.9,
+                    "os": [
+                        "linux",
+                        "windows"
+                    ],
+                    "arch": [
+                        "x86_64"
+                    ],
+                    "level": "family"
+                },
+                "players": 20,
+                "settings": {
+                    "headroom_ram_pct": 70,
+                    "overhead_ram_mb": 2048,
+                    "headroom_cpu_pct": 60
+                }
+            },
+            "expected": {
+                "state": "estimated",
+                "instances": 11,
+                "limiting": "cpu",
+                "counts": {
+                    "ram": 29,
+                    "cpu": 11,
+                    "disk": 58,
+                    "disk_io": null,
+                    "network": 666,
+                    "ports": null
+                },
+                "money": {
+                    "configured": false,
+                    "occupied": null,
+                    "cost_per_instance": null,
+                    "suggested_price": null,
+                    "price": null,
+                    "revenue": null,
+                    "contribution": null,
+                    "margin_pct": null
+                },
+                "reasons": 0
+            }
+        }
+    ]
+}

@@ -136,3 +136,24 @@ Next: phase 3 (shared capacity calc using `placement_effective_demand` + `resour
 
 ### Left / next (phase 1 note)
 - Phase 2: build the exact-key identity table and dataset first (fixes the cases above), then evidence fields. Before editing the website data repo, check its git status (it is a separate concurrent project).
+
+## Phase 3: shared capacity calculation and simplified calculators (2026-12-01, branch working, local commits in both repos)
+
+Built (panel):
+- `includes/capacity_calc.php` (pure, no DB): `capacity_settings`, `capacity_requirement`, `capacity_cpu_rating`, `capacity_compatibility`, `capacity_resource_counts`, `capacity_pick_limit`, `capacity_state`, `capacity_money`, `capacity_theoretical` (THEORETICAL), `capacity_mixed`, `capacity_current_additional` (CURRENT ADDITIONAL: loops `placement_allocation_decide`, no second engine), `capacity_profile_from_demand` (administrator/measured numbers from `placement_effective_demand`), `capacity_machine_from_agent` (inventory > status sample; benchmark optional). CPU reuses `resource_cpu_estimate` / `resource_cpu_servers_that_fit`. Rules and tolerance: `docs/CAPACITY_CALCULATION.md`.
+- `modules/administration/resource_planner_capacity.php` (+ `resource_planner.php` now calls `planner_capacity_section`; old measured/bandwidth/storage tools moved under the collapsed Advanced block): basic form (spec 11 BASIC OUTPUT), Advanced: one game across agents, all games on one machine, mixed-game planning. Hooks for phase 4/5: `planner_cap_agent_cost($agentId)` (returns null -> "cost not configured") and `planner_cap_agent_benchmark($agentId)` (null). Panel headroom = `storefront_load_headroom` (the placement allowances).
+- `tools/export_public_resources.php [out] [--check]`: deterministic generator of the website dataset from the dataset + game XMLs (public fields only).
+- Shared fixtures `tests/fixtures/capacity_cases.json` (22 cases, expected values generated from PHP then hand-checked: limiting resource, partial, insufficient, incompatible, money, tick factor, custom headroom).
+- Website (gameserverengine.com, commit 4b7edc3): `capacity-calculator.html`, `assets/capacity-calc.js` (same rules in JS), `capacity-calculator.js` (UI), `capacity-data.js` (GENERATED, 236 games), subnav link on the hardware pages, `scripts/capacity-calc-test.mjs` (`npm run test:capacity`), `scripts/fixtures/capacity_cases.json` (copy; test fails if it differs from the panel's). Existing game-requirements and hardware-capacity tools are untouched. The website has no CHANGELOG.md; a TODO row was added instead.
+
+Decisions:
+- Usable = total x headroom% - OS overhead (once). Staging disk reserved once. Missing RAM/CPU/disk -> partial (upper bound), none -> insufficient; disk I/O, network and ports count only when both sides have a number. Dataset has no network, I/O or port numbers yet: defaults 60 kbit/s per player and 2 ports; I/O not counted.
+- CPU speed of a typed machine is a ratio (1.0 = Xeon E-2236 core = 600 sysbench events/s); website CPU picker uses PassMark/2650. Without a benchmark an agent's CPU is unknown -> every agent shows `partial` until per-agent benchmarks are stored.
+- PHP and JS agree exactly on all 22 fixtures (tolerance documented: instances 0, money 0.01, percent 0.1).
+- Website basic calculator is generic only; mixed-game/compare views are panel-only (Advanced). The older game-requirements calculator stays for multi-game sizing.
+- Fixed the pre-existing failing `modules/administration/tests/resource_calc_test.php` (its fake DB lacked methods).
+
+Tests (all pass): `php tests/capacity_calc_test.php` (fixtures + rules + mixed + placement engine + machine mapping), `php tests/capacity_planner_test.php`, `php modules/administration/tests/resource_calc_test.php`, `php tools/export_public_resources.php --check`, website `node scripts/capacity-calc-test.mjs` and `npm run validate`. The full planner page with a real database and agents was NOT run (no MySQL): `planner_cap_*` loaders are lint-checked only.
+
+Left / blockers: per-agent benchmark storage (needs a table, migration 0026 still free); real agent page run on a live panel; website visual check in a browser not done; dataset has no I/O, network or port numbers; "current additional" ignores pending order holds (passes empty held) and is only shown on the basic form and across-agents table.
+Next: phase 4 (costs): fill `planner_cap_agent_cost`, then pricing phases use `capacity_money`.
