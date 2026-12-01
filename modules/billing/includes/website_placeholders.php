@@ -8,6 +8,7 @@
  */
 
 require_once __DIR__ . '/website_settings.php';
+require_once __DIR__ . '/policy_store.php';
 
 if (!function_exists('billing_placeholder_brand')) {
     /** A brand value (name, company, email, tagline) from brand.php, or '' when brand.php is not loaded. */
@@ -36,6 +37,10 @@ if (!function_exists('billing_placeholder_names')) {
             'current_year' => 'The current year',
             'available_game_count' => 'Number of games customers can order',
             'location_count' => 'Number of locations customers can order in',
+            'refund_headline' => 'Short title of the refund policy chosen in Billing > Settings',
+            'refund_headline_caps' => 'The same title in capital letters',
+            'refund_claim' => 'One sentence about the refund policy chosen in Billing > Settings',
+            'performance_claim' => 'One sentence about the performance policy chosen in Billing > Settings (empty when there is no guarantee)',
         );
     }
 }
@@ -106,6 +111,14 @@ if (!function_exists('billing_placeholder_value')) {
                 return (string)billing_placeholder_db_count('games');
             case 'location_count':
                 return (string)billing_placeholder_db_count('locations');
+            case 'refund_headline':
+                return policy_refund_headline(policy_store_current()['refund']);
+            case 'refund_headline_caps':
+                return strtoupper(policy_refund_headline(policy_store_current()['refund']));
+            case 'refund_claim':
+                return policy_refund_claim(policy_store_current()['refund']);
+            case 'performance_claim':
+                return policy_performance_claim(policy_store_current()['performance']);
         }
         return '';
     }

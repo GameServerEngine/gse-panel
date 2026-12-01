@@ -342,6 +342,18 @@ $repo->invoices[8802] = [
 $blockedTerm = $svc->adminChangeServiceTerm(880, '2026-11-01 00:00:00', ['admin_user_id' => 1]);
 assertSameValue(false, $blockedTerm['success'], 'open renewal invoice blocks service-term edit');
 
+// Compensation adds service time with the same rules: refused while a renewal invoice is open, then it moves the term end.
+$blockedCredit = $svc->applyServiceCredit(880, 3600);
+assertSameValue(false, $blockedCredit['success'], 'service credit is refused while a renewal invoice is open');
+assertSameValue($relativeTerm, $repo->orders[880]['end_date'], 'a refused credit changes nothing');
+$repo->invoices[8802]['billing_status'] = 'Expired';
+$credit = $svc->applyServiceCredit(880, 3600);
+assertTrueValue($credit['success'], 'service credit succeeds when no renewal invoice is open');
+assertSameValue(date('Y-m-d H:i:s', strtotime($relativeTerm) + 3600), $repo->orders[880]['end_date'], 'the credit moves the order end by the credited seconds');
+assertSameValue(date('Y-m-d H:i:s', strtotime($relativeTerm) + 3600), $repo->homes[88]['server_expiration_date'], 'and the server expiration with it');
+assertSameValue(false, $svc->applyServiceCredit(880, 0)['success'], 'a credit of no time is refused');
+$repo->invoices[8802]['billing_status'] = 'Invoiced';
+
 // Cancelled/refunded behavior.
 $repo->invoices[400] = ['invoice_id' => 400, 'payment_status' => 'unpaid', 'status' => 'due'];
 $cancel = $svc->cancelInvoice(400, 'cancelled');
@@ -371,5 +383,21 @@ $failingRepo->invoices[9000] = [
 $failedLink = $failingSvc->processPaidInvoice(9000, ['transaction_external_id' => 'tx-fail', 'amount' => 8.00, 'paid_at' => '2026-07-01 01:00:00']);
 assertSameValue(false, $failedLink['success'], 'invoice/order link failure rejects paid invoice transition');
 assertSameValue('invoice_order_link_failed', $failedLink['error'], 'invoice/order link failure is explicit');
+
+// The policy the customer agreed to travels from the invoice onto the order, as it was written.
+$policyRepo = new FakeLifecycleRepository();
+$policySvc = new BillingLifecycleService($policyRepo);
+$snapshotText = '{"version":1,"taken_at":"2026-07-01 00:00:00","refund":{"preset":"guarantee_14","full_days":30,"auto":0},"performance":{"preset":"none","target_pct":99}}';
+$policyRepo->invoices[9500] = [
+    'invoice_id' => 9500, 'order_id' => 0, 'user_id' => 95, 'service_id' => 9, 'home_id' => 0,
+    'home_name' => 'Policy Case', 'ip' => 1, 'qty' => 1, 'invoice_duration' => 'month',
+    'max_players' => 8, 'amount' => 8.00, 'total_due' => 8.00, 'currency' => 'USD',
+    'payment_status' => 'unpaid', 'status' => 'due', 'billing_status' => 'due',
+    'period_start' => '2026-07-01 00:00:00', 'period_end' => '2026-08-01 00:00:00',
+    'policy_snapshot' => $snapshotText,
+];
+$policyPaid = $policySvc->processPaidInvoice(9500, ['transaction_external_id' => 'tx-policy', 'amount' => 8.00, 'paid_at' => '2026-07-01 01:00:00']);
+assertTrueValue($policyPaid['success'], 'invoice with a policy snapshot is paid');
+assertSameValue($snapshotText, $policyRepo->orders[$policyPaid['order_id']]['policy_snapshot'], 'the new order carries the invoice snapshot unchanged');
 
 echo "BillingLifecycleServiceTest passed\n";

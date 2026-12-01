@@ -265,6 +265,10 @@ class BillingRepository
                 ? (is_array($data['paypal_data']) ? json_encode($data['paypal_data']) : (string)$data['paypal_data'])
                 : null;
         }
+        // The refund and performance policy the customer agreed to, copied from the invoice (see includes/policies.php).
+        if ($this->hasColumn('billing_orders', 'policy_snapshot')) {
+            $fields['policy_snapshot'] = isset($data['policy_snapshot']) ? (string)$data['policy_snapshot'] : null;
+        }
         return $this->insertAssoc('billing_orders', $fields);
     }
 

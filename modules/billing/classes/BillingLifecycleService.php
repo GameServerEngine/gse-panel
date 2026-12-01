@@ -254,6 +254,7 @@ class BillingLifecycleService
                     'paid_ts' => $paidAt,
                     'coupon_id' => (int)($context['coupon_id'] ?? $invoice['coupon_id'] ?? 0),
                     'paypal_data' => $payment['raw_response'] ?? null,
+                    'policy_snapshot' => $invoice['policy_snapshot'] ?? null,
                 ]);
                 if ($orderId <= 0) {
                     throw new RuntimeException('order_create_failed');
@@ -663,6 +664,43 @@ class BillingLifecycleService
         }
     }
 
+    /** When the current paid term ends: the first date found on the server, then the order. Null when none is set. */
+    public static function currentTermEnd(array $home, array $order): ?string
+    {
+        foreach ([
+            $home['next_invoice_date'] ?? null,
+            $home['billing_expires_at'] ?? null,
+            $home['server_expiration_date'] ?? null,
+            $order['end_date'] ?? null,
+        ] as $candidate) {
+            $candidate = self::normalizeDateTime($candidate);
+            if ($candidate !== null) {
+                return $candidate;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Adds service time as compensation for an outage (see includes/compensation.php). It moves the
+     * term end later with the same rules as an administrator changing the term, so it is refused
+     * while a renewal invoice is open (the caller tries again later).
+     */
+    public function applyServiceCredit(int $orderId, int $seconds): array
+    {
+        $order = $this->repo->getOrder($orderId);
+        $homeId = (int)($order['home_id'] ?? 0);
+        $home = $homeId > 0 ? $this->repo->getServerHomeBilling($homeId) : null;
+        if (!$order || !$home || $seconds <= 0) {
+            return ['success' => false, 'error' => 'order_not_creditable'];
+        }
+        $currentEnd = self::currentTermEnd($home, $order);
+        if ($currentEnd === null) {
+            return ['success' => false, 'error' => 'no_term_end'];
+        }
+        return $this->adminChangeServiceTerm($orderId, date('Y-m-d H:i:s', strtotime($currentEnd) + $seconds));
+    }
+
     public function adminChangeServiceTerm(int $orderId, string $newEndDate, array $context = []): array
     {
         $newEndDate = self::normalizeDateTime($newEndDate);
@@ -696,19 +734,7 @@ class BillingLifecycleService
                 throw new RuntimeException('open_invoice_exists');
             }
 
-            $currentEnd = null;
-            foreach ([
-                $home['next_invoice_date'] ?? null,
-                $home['billing_expires_at'] ?? null,
-                $home['server_expiration_date'] ?? null,
-                $order['end_date'] ?? null,
-            ] as $candidate) {
-                $candidate = self::normalizeDateTime($candidate);
-                if ($candidate !== null) {
-                    $currentEnd = $candidate;
-                    break;
-                }
-            }
+            $currentEnd = self::currentTermEnd($home, $order);
 
             if ($currentEnd !== null && $newEndDate === $currentEnd) {
                 $this->commit();

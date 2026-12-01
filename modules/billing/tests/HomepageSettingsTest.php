@@ -47,7 +47,8 @@ foreach ($defaults['sections'] as $section) {
     }
 }
 
-assertSameValue('30-DAY MONEY-BACK GUARANTEE', $defaults['sections'][1]['items'][0]['title'], 'benefit wording is concise and editable');
+assertSameValue('{refund_headline_caps}', $defaults['sections'][1]['items'][0]['title'], 'the refund benefit is written from the configured refund policy, not fixed text');
+assertSameValue('{refund_claim}', $defaults['sections'][1]['items'][0]['text'], 'the refund benefit sentence comes from the configured refund policy');
 
 // Button addresses: pages, anchors and https are allowed; script and other schemes are not.
 assertTrueValue(billing_homepage_url_ok('serverlist.php'), 'a page in this folder is allowed');

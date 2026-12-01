@@ -106,7 +106,8 @@ if (!function_exists('billing_homepage_default_sections')) {
 
         $benefits = billing_homepage_blank_section('benefits', 'cards');
         $benefits['items'] = array(
-            billing_homepage_item('30-DAY MONEY-BACK GUARANTEE', 'Love your server or receive a full refund within 30 days.'),
+            // Written from the refund policy chosen in Billing > Settings, so it can never say more than the policy does.
+            billing_homepage_item('{refund_headline_caps}', '{refund_claim}'),
             billing_homepage_item('REAL HELP. SMARTER TOOLS.', 'Get help configuring your server, plus AI assistance directly in your control panel.'),
             billing_homepage_item('AFFORDABLE. NEVER OVERCROWDED.', 'Monitored servers, responsible resource allocation and performance without premium prices.'),
         );

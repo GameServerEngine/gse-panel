@@ -165,6 +165,7 @@ if (!$offer || (int)$offer['home_cfg_id'] !== $home_cfg_id) {
 // Optional free subdomain: make sure the chosen name is still available before the invoice is created.
 require_once(__DIR__ . '/includes/subdomain_bridge.php');
 require_once(__DIR__ . '/includes/order_options.php');
+require_once(__DIR__ . '/includes/policy_store.php');
 $sd_name = isset($_POST['sd_name']) ? strtolower(trim((string)$_POST['sd_name'])) : '';
 $sd_domain = isset($_POST['sd_domain']) ? strtolower(trim((string)$_POST['sd_domain'])) : '';
 $sd_ctx = null;
@@ -377,6 +378,8 @@ $rowData = [
     'qty' => $esc_qty,
     'coupon_id' => 0,
     'catalog_snapshot' => $catalog_snapshot,
+    // The refund and performance policy this customer is buying under (includes/policies.php).
+    'policy_snapshot' => policy_store_new_snapshot_json($db, $table_prefix, time()),
 ];
 
 $insertColumns = [];

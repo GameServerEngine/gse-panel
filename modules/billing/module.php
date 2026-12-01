@@ -25,7 +25,7 @@
 // Module general information
 $module_title = "billing";
 $module_version = "3.9";
-$db_version = 23;
+$db_version = 24;
 $module_required = TRUE;
 // Module description
 $module_description = "Billing storefront / provisioning integration.";
@@ -954,6 +954,70 @@ $install_queries[23] = array(
         `collected_at` BIGINT NOT NULL DEFAULT 0,
         PRIMARY KEY (`price_id`),
         KEY `competitor_price_game` (`home_cfg_id`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
+);
+
+// db_version 24 - refund and performance policies. Same as sql/migrations/0029. Idempotent.
+// billing_refunds has a UNIQUE key on invoice_id: one refund per paid invoice, ever.
+// billing_compensation has a UNIQUE key on home_id + window_start: one compensation per server and day.
+$install_queries[24] = array(
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXbilling_config', 'refund_policy', "VARCHAR(20) NOT NULL DEFAULT 'prorated'"); },
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXbilling_config', 'refund_auto', 'TINYINT NOT NULL DEFAULT 0'); },
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXbilling_config', 'performance_policy', "VARCHAR(12) NOT NULL DEFAULT 'none'"); },
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXbilling_config', 'performance_target_pct', 'DECIMAL(5,2) NOT NULL DEFAULT 99.00'); },
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXbilling_invoices', 'policy_snapshot', 'TEXT NULL'); },
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXbilling_orders', 'policy_snapshot', 'TEXT NULL'); },
+    "CREATE TABLE IF NOT EXISTS `".DB_PREFIX."billing_refunds` (
+        `refund_id` INT(11) NOT NULL AUTO_INCREMENT,
+        `invoice_id` INT(11) NOT NULL,
+        `request_id` INT(11) NOT NULL DEFAULT 0,
+        `order_id` INT(11) NOT NULL DEFAULT 0,
+        `home_id` INT(11) NOT NULL DEFAULT 0,
+        `gateway` VARCHAR(20) NOT NULL,
+        `capture_id` VARCHAR(80) NOT NULL,
+        `amount` DECIMAL(10,2) NOT NULL,
+        `currency` CHAR(3) NOT NULL,
+        `idempotency_key` VARCHAR(100) NOT NULL,
+        `status` VARCHAR(12) NOT NULL DEFAULT 'queued',
+        `source` VARCHAR(10) NOT NULL DEFAULT 'admin',
+        `refund_txid` VARCHAR(80) NOT NULL DEFAULT '',
+        `error` VARCHAR(255) NOT NULL DEFAULT '',
+        `attempts` INT(11) NOT NULL DEFAULT 0,
+        `created_at` BIGINT NOT NULL DEFAULT 0,
+        `updated_at` BIGINT NOT NULL DEFAULT 0,
+        PRIMARY KEY (`refund_id`),
+        UNIQUE KEY `billing_refunds_invoice` (`invoice_id`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+    "CREATE TABLE IF NOT EXISTS `".DB_PREFIX."billing_refund_attempts` (
+        `attempt_id` INT(11) NOT NULL AUTO_INCREMENT,
+        `refund_id` INT(11) NOT NULL,
+        `attempt_no` INT(11) NOT NULL,
+        `amount` DECIMAL(10,2) NOT NULL,
+        `started_at` BIGINT NOT NULL DEFAULT 0,
+        `finished_at` BIGINT NOT NULL DEFAULT 0,
+        `result` VARCHAR(12) NOT NULL DEFAULT 'started',
+        `error` VARCHAR(255) NOT NULL DEFAULT '',
+        `response_txid` VARCHAR(80) NOT NULL DEFAULT '',
+        `http_code` INT(11) NOT NULL DEFAULT 0,
+        PRIMARY KEY (`attempt_id`),
+        KEY `billing_refund_attempts_refund` (`refund_id`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+    "CREATE TABLE IF NOT EXISTS `".DB_PREFIX."billing_compensation` (
+        `comp_id` INT(11) NOT NULL AUTO_INCREMENT,
+        `home_id` INT(11) NOT NULL,
+        `order_id` INT(11) NOT NULL,
+        `remote_server_id` INT(11) NOT NULL,
+        `window_start` BIGINT NOT NULL,
+        `window_end` BIGINT NOT NULL,
+        `uptime_pct` DECIMAL(5,2) NOT NULL,
+        `seconds` INT(11) NOT NULL DEFAULT 0,
+        `status` VARCHAR(12) NOT NULL,
+        `note` VARCHAR(255) NOT NULL DEFAULT '',
+        `created_at` BIGINT NOT NULL DEFAULT 0,
+        `applied_at` BIGINT NOT NULL DEFAULT 0,
+        PRIMARY KEY (`comp_id`),
+        UNIQUE KEY `billing_compensation_window` (`home_id`, `window_start`),
+        KEY `billing_compensation_status` (`status`)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
 );
 

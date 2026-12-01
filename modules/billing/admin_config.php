@@ -83,8 +83,9 @@ if ($stripeDb) {
     mysqli_set_charset($stripeDb, 'utf8mb4');
 }
 require_once(__DIR__ . '/includes/billing_autopay.php');
+require_once(__DIR__ . '/includes/policy_store.php');
 $stripeWebhookUrl = billing_stripe_site_base() . '/stripe/webhook.php';
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['action'] ?? '', array('save_stripe', 'check_stripe', 'register_stripe_webhook', 'save_schedule'), true)) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['action'] ?? '', array('save_stripe', 'check_stripe', 'register_stripe_webhook', 'save_schedule', 'save_policies'), true)) {
     $pfx = (string)($table_prefix ?? '');
     if (!hash_equals($csrf, (string)($_POST['csrf'] ?? ''))) {
         $stripeMsg = array('error', 'Your session expired. Reload the page and try again.');
@@ -100,6 +101,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['action'] ?? '', ar
     } elseif ($_POST['action'] === 'register_stripe_webhook') {
         list($ok, $text) = billing_stripe_register_webhook($stripeDb, $pfx, $stripeWebhookUrl);
         $stripeMsg = array($ok ? 'success' : 'error', $text);
+    } elseif ($_POST['action'] === 'save_policies') {
+        list($ok, $text) = policy_store_save($stripeDb, $pfx, $_POST);
+        $stripeMsg = array($ok ? 'success' : 'error', $text);
     } elseif ($_POST['action'] === 'save_schedule') {
         list($ok, $text) = billing_schedule_save($stripeDb, $pfx, $_POST);
         $stripeMsg = array($ok ? 'success' : 'error', $text);
@@ -110,6 +114,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['action'] ?? '', ar
 }
 $stripeView = $stripeDb ? billing_stripe_config($stripeDb, (string)($table_prefix ?? '')) : array('configured' => false, 'mode' => 'test', 'publishable_key' => '', 'secret_key' => '', 'webhook_secret' => '', 'automatic_tax' => false, 'checkout_ui' => 'hosted', 'problem' => 'Database connection failed.');
 $scheduleView = $stripeDb ? billing_schedule_settings($stripeDb, (string)($table_prefix ?? '')) : array('invoice_days' => 7, 'autopay_days' => 3, 'delete_days' => 7);
+$policyView = $stripeDb ? policy_store_settings($stripeDb, (string)($table_prefix ?? '')) : policy_defaults();
 
 // ---------------------------------------------------------------------------
 // POST: Save interactive form
@@ -499,6 +504,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_
       <p><label>Charge auto-renew payments from <input type="number" name="autopay_days_before" min="1" max="60" value="<?php echo (int)$scheduleView['autopay_days']; ?>" style="width:70px;"> days before the due date (then once a day until paid)</label></p>
       <p><label>Delete a suspended server <input type="number" name="delete_after_expired_days" min="0" max="365" value="<?php echo (int)$scheduleView['delete_days']; ?>" style="width:70px;"> days after the due date</label></p>
       <button type="submit">Save schedule</button>
+    </form>
+
+    <h2>Refund and performance policies</h2>
+    <p>The storefront text about refunds and uptime is written from these settings, and each new order keeps a copy of them (what the customer agreed to). Changing a preset never changes an existing order.</p>
+    <form method="post" style="margin-bottom:26px;">
+      <input type="hidden" name="csrf" value="<?php echo h($csrf); ?>">
+      <input type="hidden" name="action" value="save_policies">
+      <p><label>Refund policy
+        <select name="refund_preset">
+          <?php foreach (policy_refund_presets() as $presetKey => $preset): ?>
+            <option value="<?php echo h($presetKey); ?>"<?php echo $policyView['refund_preset'] === $presetKey ? ' selected' : ''; ?>><?php echo h($preset['label']); ?></option>
+          <?php endforeach; ?>
+        </select></label></p>
+      <p><label>Prorated refund: full refund in the first <input type="number" name="refund_full_days" min="0" max="365" value="<?php echo (int)$policyView['refund_full_days']; ?>" style="width:70px;"> days, then the unused part of the term (30 is how cancellation worked before)</label></p>
+      <p><label><input type="checkbox" name="refund_auto" value="1"<?php echo !empty($policyView['refund_auto']) ? ' checked' : ''; ?>>
+        Pay refunds automatically when the preset gives an amount and the payment was made with PayPal. Everything else, and every refund while this is off, waits for an administrator under Cancellations.</label></p>
+      <p><label>Performance policy
+        <select name="performance_preset">
+          <?php foreach (policy_performance_presets() as $presetKey => $presetLabel): ?>
+            <option value="<?php echo h($presetKey); ?>"<?php echo $policyView['performance_preset'] === $presetKey ? ' selected' : ''; ?>><?php echo h($presetLabel); ?></option>
+          <?php endforeach; ?>
+        </select></label></p>
+      <p><label>Target: the machine is available at least <input type="number" name="performance_target_pct" min="50" max="99.99" step="0.01" value="<?php echo h($policyView['performance_target_pct']); ?>" style="width:80px;"> % of a day. Below it, the measured downtime is added to the service time (never money). Needs the status history poller; a day without enough samples goes to an administrator.</label></p>
+      <button type="submit">Save policies</button>
     </form>
 
     <h2>Stripe (card payments)</h2>
