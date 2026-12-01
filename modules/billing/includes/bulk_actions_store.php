@@ -267,3 +267,40 @@ function bulk_actions_apply(mysqli $db, string $prefix, string $action, array $p
     }
     return $result;
 }
+
+/**
+ * A new agent inherits the games that are on sale (spec section 19): for every game with an enabled offer, the same
+ * association and pricing is created on the agent, when the rules of Assign All Agents allow it. Games that are
+ * commercially disabled, unpriced, incompatible with the agent's OS, or an agent with installs switched off get nothing.
+ * Existing rows are never changed. Returns how many offers were created.
+ */
+function catalog_inherit_new_agent(mysqli $db, string $prefix, int $agentId): int
+{
+    $agents = array();
+    foreach (catalog_admin_agents($db, $prefix) as $agent) {
+        if ((int)$agent['remote_server_id'] === $agentId) {
+            $agents[] = $agent;
+        }
+    }
+    if (!$agents) {
+        return 0;
+    }
+    $ids = array_column(catalog_admin_rows($db, "SELECT DISTINCT home_cfg_id FROM `{$prefix}catalog_offer` WHERE enabled = 1"), 'home_cfg_id');
+    $created = 0;
+    try {
+        $db->begin_transaction();
+        foreach (bulk_actions_load_games($db, $prefix, $ids) as $game) {
+            foreach (bulk_assign_agent_changes($game, $agents) as $change) {
+                if ($change['status'] === 'will_change') {
+                    bulk_actions_copy_offer($db, $prefix, $game, $agentId);
+                    $created++;
+                }
+            }
+        }
+        $db->commit();
+    } catch (Throwable $e) {
+        $db->rollback();
+        return 0;
+    }
+    return $created;
+}
