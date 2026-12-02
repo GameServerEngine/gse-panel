@@ -265,7 +265,6 @@ return array(
         'ut3'                          => array('family' => 'general'),
         'ut4'                          => array('family' => 'quake3'),
         'valheim'                      => array('family' => 'survival'),
-        'valheim_mods'                 => array('family' => 'survival'),
         'vampireslayer'                => array('family' => 'general'),
         'vbox'                         => array('family' => 'general'),
         'velocity'                     => array('family' => 'general'),

@@ -338,6 +338,7 @@ function removeOldGameConfigs(){ // Wrote this function in-case we rename config
 		'modules/config_games/server_configs/nexuiz_64.xml',
 		'modules/config_games/server_configs/testing_app.xml',
 		'modules/config_games/server_configs/testing_app_linux64.xml.save',
+		'modules/config_games/server_configs/valheim_mods.xml',
 		'modules/config_games/server_configs/warsow.xml',
 		'modules/config_games/server_configs/big_brother_bot.xml',
 		'modules/config_games/server_configs/big_brother_bot_win.xml',
