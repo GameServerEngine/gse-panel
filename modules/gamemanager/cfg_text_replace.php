@@ -187,8 +187,13 @@ foreach ((array)$file_replacements as $filepath => $replacements)
 				$file_content .= "\n$var \"" . str_replace('"', '\"', $info_param) . "\"";
 			elseif ($options == "key-regex")
 			{
-				$var = str_replace("%key%", $info_param, $var);
-				$file_content .= "\n$var";
+				// The var is built from the regex capture groups (${1}, $2...). With no match there is
+				// nothing to fill them from, so appending it would write the raw ${n} text into the file.
+				if (!preg_match('/\$\{?\d/', $var))
+				{
+					$var = str_replace("%key%", $info_param, $var);
+					$file_content .= "\n$var";
+				}
 			}
 			elseif ($options == "")
 				$file_content .= "\n$var$info_param";

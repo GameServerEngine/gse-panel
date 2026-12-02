@@ -42,8 +42,8 @@
           <options>tagValueByName</options>
         </text>
         <text key="home_path">
-          <default>(.*)(property\s+name="SaveGameFolder"\s+value=")(.*)(")(.*&gt;)(.*&lt;.*&gt;.*)</default>
-          <var>  &lt;${2}%key%/Saves${4}/&gt;${6}</var>
+          <default>^\s*(&lt;!--\s*)?&lt;(property\s+name="UserDataFolder"\s+value=")[^"]*("\s*\/&gt;)(\s*--&gt;)?(.*)$</default>
+          <var>  &lt;${2}%key%${3}${5}</var>
           <filepath>serverconfig.xml</filepath>
           <options>key-regex</options>
         </text>
@@ -172,8 +172,8 @@
           <options>tagValueByName</options>
         </text>
         <text key="home_path">
-          <default>(.*)(property\s+name="SaveGameFolder"\s+value=")(.*)(")(.*&gt;)(.*&lt;.*&gt;.*)</default>
-          <var>  &lt;${2}%key%/Saves${4}/&gt;${6}</var>
+          <default>^\s*(&lt;!--\s*)?&lt;(property\s+name="UserDataFolder"\s+value=")[^"]*("\s*\/&gt;)(\s*--&gt;)?(.*)$</default>
+          <var>  &lt;${2}%key%${3}${5}</var>
           <filepath>serverconfig.xml</filepath>
           <options>key-regex</options>
         </text>
