@@ -50,7 +50,6 @@ gp_assert($harsh['ram_bytes'] >= (4096 + 40 * 32) * 1048576 && $harsh['evidence'
 gp_assert(placement_game_family('ets2') === null, 'Euro Truck Simulator 2 does not inherit the Quake 3 family from "et"');
 gp_assert(placement_game_family('mcvietnam') === 'source', 'Military Conflict: Vietnam is not Minecraft');
 gp_assert(placement_game_family('codenamecure') === null, 'Codename CURE is not Call of Duty');
-gp_assert(placement_game_family('dayz_arma2co') === 'arma2' && placement_game_family('dayz_epoch_mod') === 'arma2', 'DayZ Mod and Epoch are Arma 2 mods, not DayZ Standalone');
 gp_assert(placement_game_family('insurgencysandstorm') === 'ue_shooter' && placement_game_family('insurgency') === 'source', 'Insurgency Sandstorm and Insurgency are told apart');
 gp_assert(placement_game_family('citadelfwf_extra') === null && placement_game_family('cs') === null && placement_game_family('etc') === null, 'a key that only starts like a known game gets the general fallback');
 gp_assert(placement_game_family('CSGO_win32') === 'csgo', 'a platform suffix and capital letters are ignored for an exact key');

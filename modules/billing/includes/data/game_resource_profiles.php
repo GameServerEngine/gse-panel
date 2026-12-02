@@ -115,8 +115,6 @@ return array(
         'czero'                        => array('family' => 'goldsrc'),
         'dayofdragons'                 => array('family' => 'general'),
         'dayz'                         => array('family' => 'dayz'),
-        'dayz_arma2co'                 => array('family' => 'arma2', 'note' => 'DayZ Mod runs on Arma 2 Combined Operations, not DayZ Standalone'),
-        'dayz_epoch_mod'               => array('family' => 'arma2', 'note' => 'DayZ Epoch is an Arma 2 mod, not DayZ Standalone'),
         'dmc'                          => array('family' => 'general'),
         'dod'                          => array('family' => 'goldsrc'),
         'dods'                         => array('family' => 'source'),
