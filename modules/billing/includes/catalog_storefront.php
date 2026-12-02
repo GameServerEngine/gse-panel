@@ -15,7 +15,7 @@ if (!function_exists('catalog_load_enabled_games')) {
      * One row per game that has at least one enabled catalog_offer, with the
      * lowest monthly starting price across its enabled offers (for display on
      * the catalog grid). Mirrors the join shape serverlist.php used to build
-     * from billing_services.
+     * from the old services list.
      */
     function catalog_load_enabled_games(mysqli $db, string $prefix): array
     {

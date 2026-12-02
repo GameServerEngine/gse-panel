@@ -140,9 +140,8 @@ $servers_query = "SELECT
                                         o.invoice_duration,
                                         o.home_id,
                                         o.end_date,
-                                        bs.service_name
+                                        o.service_name
                                     FROM {$table_prefix}billing_orders o
-                                    LEFT JOIN {$table_prefix}billing_services bs ON o.service_id = bs.service_id
                                     WHERE o.user_id = $user_id
                                     ORDER BY o.order_id DESC";
 $servers_result = mysqli_query($db, $servers_query);

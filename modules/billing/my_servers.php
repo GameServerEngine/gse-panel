@@ -98,8 +98,7 @@ $query = "SELECT
             o.status,
             o.invoice_duration,
             o.end_date AS expiration_date,
-            bs.service_name,
-            bs.price_monthly,
+            o.service_name,
             o.price,
             o.policy_snapshot,
             o.discount_amount,
@@ -113,7 +112,6 @@ $query = "SELECT
                 SELECT MAX(o2.order_id) FROM {$table_prefix}billing_orders o2
                 WHERE o2.home_id = CAST(h.home_id AS CHAR) AND o2.user_id = h.user_id_main
           )
-          LEFT JOIN {$table_prefix}billing_services bs ON o.service_id = bs.service_id
           LEFT JOIN {$table_prefix}billing_coupons bc ON o.coupon_id = bc.coupon_id
           WHERE h.user_id_main = $user_id
           ORDER BY h.home_id DESC";
@@ -170,7 +168,7 @@ if ($pending_result) while ($pending = mysqli_fetch_assoc($pending_result)) $pen
                         <td><?php echo $exp_date ? date('M d, Y', strtotime($exp_date)) : 'N/A'; ?></td>
                         <td>
                             <?php 
-                            $price = $server['price'] ?? $server['price_monthly'];
+                            $price = $server['price'] ?? 0;
                             $discount = floatval($server['discount_amount'] ?? 0);
                             
                             if ($price) {

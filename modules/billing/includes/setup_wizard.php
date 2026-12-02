@@ -2,7 +2,7 @@
 /**
  * The one-time setup wizard of the Billing administration (Hardware > Setup wizard).
  *
- * Steps: 1 classify agents and games, 2 bring over old services (optional), 3 check the first prices.
+ * Steps: 1 classify agents and games, 2 check the first prices.
  * This file only counts what is done; admin_catalog.php draws the page.
  */
 if (!function_exists('setup_wizard_steps')) {

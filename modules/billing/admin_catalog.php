@@ -153,39 +153,6 @@ function cat_save_game(mysqli $db, string $prefix): string
     return cat_url(array('home_cfg_id' => $homeCfgId));
 }
 
-/**
- * Handles the import form. Preview returns the plan to show on this page.
- * Draft and publish write it and return an address to go to.
- * Returns array('redirect' => address or null, 'preview' => plan or null).
- */
-function cat_import(mysqli $db, string $prefix): array
-{
-    $validIds = array_map('intval', array_column(catalog_admin_agents($db, $prefix), 'remote_server_id'));
-    $agentIds = array_values(array_intersect($validIds, array_map('intval', (array)($_POST['agent_ids'] ?? array()))));
-    $useSaved = !empty($_POST['use_saved_agents']);
-    if (empty($agentIds) && !$useSaved) {
-        cat_set_flash('err', array('Tick at least one agent, or choose to use the agents saved on the old services.'));
-        return array('redirect' => null, 'preview' => null);
-    }
-
-    $plan = catalog_admin_import_plan($db, $prefix, $agentIds, catalog_list_images(cat_image_dir()), $useSaved);
-    $plan['agent_ids'] = $agentIds;
-    $plan['use_saved_agents'] = $useSaved;
-    $mode = (string)($_POST['mode'] ?? 'preview');
-    if ($mode === 'preview') {
-        return array('redirect' => null, 'preview' => $plan);
-    }
-
-    $error = catalog_admin_apply_import($db, $prefix, $plan, $mode === 'publish');
-    if ($error !== '') {
-        cat_set_flash('err', array($error));
-    } else {
-        $what = $mode === 'publish' ? 'published' : 'saved as drafts';
-        cat_set_flash('ok', array('Imported ' . $plan['counts']['games'] . ' game(s), ' . $plan['counts']['offers'] . ' offer(s) ' . $what . '.'));
-    }
-    return array('redirect' => cat_url(), 'preview' => null);
-}
-
 /** Saves the global allowances and the agent allowances (list page). Returns the address to go to, or null to show the page again. */
 function cat_save_allowances(mysqli $db, string $prefix): ?string
 {
@@ -304,7 +271,7 @@ function cat_price_group_action(mysqli $db, string $prefix, string $action): str
     return $action === 'assign_game_group' && $home > 0 ? cat_url(array('home_cfg_id' => $home)) : cat_url();
 }
 
-/** Handles any form post. Same return value as cat_import(). */
+/** Handles any form post. Returns array('redirect' => address or null, 'preview' => plan or null). */
 function cat_handle_post(mysqli $db, string $prefix): array
 {
     $none = array('redirect' => null, 'preview' => null);
@@ -327,8 +294,6 @@ function cat_handle_post(mysqli $db, string $prefix): array
             cat_set_flash('err', array('Could not apply the class: ' . $e->getMessage()));
         }
         $result = array('redirect' => cat_url(), 'preview' => null);
-    } elseif ($action === 'import') {
-        $result = cat_import($db, $prefix);
     } elseif ($action === 'save_grid') {
         $result = array('redirect' => cat_save_grid($db, $prefix), 'preview' => null);
     } elseif ($action === 'save_allowances') {
@@ -401,66 +366,6 @@ function cat_render_styles(): void
     .cat-pick { display: block; padding: 0 2px; cursor: pointer; }
     .cat-locbar > summary { cursor: pointer; }
     </style>
-    <?php
-}
-
-/** The checkboxes for choosing agents. $ticked is a list of agent ids that start ticked. */
-function cat_render_agent_checkboxes(array $agents, array $ticked): void
-{
-    foreach ($agents as $agent) {
-        $id = (int)$agent['remote_server_id'];
-        $checked = in_array($id, $ticked, true) ? ' checked' : '';
-        echo '<label style="display:block;margin:4px 0;"><input type="checkbox" name="agent_ids[]" value="' . $id . '"' . $checked . '> '
-            . cat_h($agent['remote_server_name']) . ' <span class="cat-muted">(' . cat_h($agent['server_os'] ?: 'OS not set') . ')</span></label>';
-    }
-}
-
-function cat_render_import_preview(array $plan): void
-{
-    $counts = $plan['counts'];
-    echo '<div class="cat-box"><strong>Preview</strong><ul>';
-    echo '<li>' . (int)$counts['games'] . ' game(s) would get ' . (int)$counts['offers'] . ' new offer(s).</li>';
-    echo '<li>' . (int)$counts['already_set_up'] . ' offer(s) already exist and stay as they are.</li>';
-    echo '<li>' . (int)$counts['no_price'] . ' old service(s) have no price and are skipped.</li>';
-    echo '<li>' . (int)$counts['no_config'] . ' old service(s) are no longer in the game configs and are skipped.</li>';
-    echo '</ul>';
-    $names = array_slice(array_column($plan['games'], 'name'), 0, 12);
-    if (!empty($names)) {
-        echo '<p class="cat-muted">Includes: ' . cat_h(implode(', ', $names)) . (count($plan['games']) > 12 ? ', and more.' : '.') . '</p>';
-    }
-    echo '</div>';
-}
-
-/** The import tool: copies the old services list into the catalog on the agents you tick. */
-function cat_render_import(mysqli $db, string $prefix, string $csrf, array $agents, ?array $preview): void
-{
-    $oldCount = count(catalog_admin_legacy_rows($db, $prefix));
-    if ($oldCount === 0) {
-        return;
-    }
-    $open = $preview !== null ? ' open' : '';
-    $ticked = $preview !== null ? $preview['agent_ids'] : array();
-    ?>
-    <details class="cat-box"<?php echo $open; ?>>
-      <summary><strong>Import from the old services list</strong> (<?php echo $oldCount; ?> enabled)</summary>
-      <p>Copies each old service's price, slot range and picture into the catalog, on the agents it was saved with and/or the agents you tick below.
-         Games that are already set up are not changed, and old services with no price are skipped.</p>
-      <?php if ($preview !== null) { cat_render_import_preview($preview); } ?>
-      <form method="post" action="<?php echo cat_url(); ?>">
-        <input type="hidden" name="csrf" value="<?php echo cat_h($csrf); ?>">
-        <input type="hidden" name="action" value="import">
-        <p><label><input type="checkbox" name="use_saved_agents" value="1"<?php echo !empty($preview['use_saved_agents']) ? ' checked' : ''; ?>>
-           Also use the agents already saved on each old service</label></p>
-        <p>And put them on these agents:</p>
-        <?php cat_render_agent_checkboxes($agents, $ticked); ?>
-        <p>
-          <button type="submit" name="mode" value="preview" class="cat-button">Preview</button>
-          <button type="submit" name="mode" value="draft" class="cat-button">Import as drafts</button>
-          <button type="submit" name="mode" value="publish" class="cat-button"
-                  onclick="return confirm('This puts the games on the storefront now. Continue?');">Import and publish</button>
-        </p>
-      </form>
-    </details>
     <?php
 }
 
@@ -870,7 +775,7 @@ function cat_render_grid(mysqli $db, string $prefix, string $csrf, string $searc
     <?php
 }
 
-/** The one-time Hardware > Setup wizard: classify agents and games, optionally bring over old services, check prices. */
+/** The one-time Hardware > Setup wizard: classify agents and games, check prices. */
 function cat_render_setup(mysqli $db, string $prefix, string $csrf, ?array $preview): void
 {
     $steps = setup_wizard_steps(setup_wizard_counts($db, $prefix));
@@ -883,9 +788,7 @@ function cat_render_setup(mysqli $db, string $prefix, string $csrf, ?array $prev
        changing day to day. This link leaves the menu bar when steps 1 and 3 are done.</p>
     <h3>Step 1. Classify agents and games<?php echo $mark($steps['classes']); ?></h3>
     <?php hardware_class_render($db, $prefix, $csrf); ?>
-    <h3>Step 2. Bring over old services (optional)</h3>
-    <?php cat_render_import($db, $prefix, $csrf, catalog_admin_agents($db, $prefix), $preview); ?>
-    <h3>Step 3. Check the first prices<?php echo $mark($steps['prices']); ?></h3>
+    <h3>Step 2. Check the first prices<?php echo $mark($steps['prices']); ?></h3>
     <p>Open the <a href="<?php echo cat_url(array('s' => 'game_catalog')); ?>">price grid</a>, set a price and a location for each
        game you want to sell, and press Save all changes.</p>
     <?php

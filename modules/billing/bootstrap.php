@@ -131,7 +131,7 @@ if (!isset($db) || !($db instanceof mysqli)) {
 }
 
 /**
- * Resolve a billing_services.img_url value to a browser-safe URL.
+ * Resolve a stored picture value (catalog_game.img_url) to a browser-safe URL.
  *
  * Rules:
  *  - Empty string → '' (caller should skip the <img> tag).

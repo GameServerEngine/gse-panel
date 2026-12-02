@@ -55,7 +55,7 @@ $db->query("INSERT INTO {$p}status_sample (remote_server_id,sampled_at,is_up,cor
     VALUES (8,$now,1,6,3,8326742016,800000000,154205491200,8200000000)");
 
 // Reservations count against the machine: one CS2 server fits, a second does not.
-$inv = fn(int $id) => ['invoice_id' => $id, 'service_id' => 20, 'ip' => 8, 'max_players' => 16, 'catalog_snapshot' => '{"offer_id":108}'];
+$inv = fn(int $id) => ['invoice_id' => $id, 'home_cfg_id' => 10, 'ip' => 8, 'max_players' => 16, 'catalog_snapshot' => '{"offer_id":108}'];
 expect_resource(placement_reserve_invoices($db, $p, [$inv(12)], $now + 900), 'the first order is reserved');
 $hold = $db->query("SELECT demand_json FROM {$p}placement_hold WHERE invoice_id=12")->fetch_assoc();
 expect_resource(strpos((string)($hold['demand_json'] ?? ''), 'estimate-v1') !== false, 'the reservation records the estimate it used');

@@ -434,6 +434,9 @@ CREATE TABLE `DB_PREFIXbilling_invoices` (
   `request_id` int NOT NULL DEFAULT '0',
   `stage_no` int NOT NULL DEFAULT '0',
   `stage_label` varchar(60) NOT NULL DEFAULT '',
+  `offer_id` int NOT NULL DEFAULT '0',
+  `home_cfg_id` int NOT NULL DEFAULT '0',
+  `service_name` varchar(255) NOT NULL DEFAULT '',
   `policy_snapshot` text,
   PRIMARY KEY (`invoice_id`),
   KEY `order_id` (`order_id`),
@@ -496,6 +499,9 @@ CREATE TABLE `DB_PREFIXbilling_orders` (
   `paypal_data` text,
   `stripe_subscription_id` varchar(64) DEFAULT NULL,
   `stripe_customer_id` varchar(64) DEFAULT NULL,
+  `offer_id` int NOT NULL DEFAULT '0',
+  `home_cfg_id` int NOT NULL DEFAULT '0',
+  `service_name` varchar(255) NOT NULL DEFAULT '',
   `policy_snapshot` text,
   PRIMARY KEY (`order_id`),
   KEY `idx_user_id` (`user_id`),
@@ -643,32 +649,6 @@ INSERT INTO `DB_PREFIXbilling_service_types` (`type_id`, `slug`, `name`, `kind`,
 (3,'custom-development','Custom Development','paid','We build a mod, script or feature for your server. We quote after we read your idea.',NULL,'quote',0.00,'[{\"label\":\"Deposit to start\",\"percent\":50},{\"label\":\"Payment on delivery\",\"percent\":50}]','[{\"label\":\"Game\",\"type\":\"text\",\"required\":true},{\"label\":\"What should it do?\",\"type\":\"textarea\",\"required\":true},{\"label\":\"Deadline, if any\",\"type\":\"text\",\"required\":false}]',1,3);
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE `DB_PREFIXbilling_services` (
-  `service_id` int NOT NULL AUTO_INCREMENT,
-  `home_cfg_id` int NOT NULL,
-  `mod_cfg_id` int NOT NULL,
-  `service_name` varchar(255) NOT NULL,
-  `remote_server_id` varchar(255) NOT NULL,
-  `out_of_stock` varchar(255) NOT NULL,
-  `slot_max_qty` int NOT NULL,
-  `slot_min_qty` int NOT NULL,
-  `price_daily` float(15,4) NOT NULL,
-  `price_monthly` float(15,4) NOT NULL,
-  `price_year` float(15,4) NOT NULL,
-  `description` varchar(1000) NOT NULL,
-  `img_url` varchar(255) NOT NULL,
-  `ftp` varchar(255) NOT NULL,
-  `install_method` varchar(255) NOT NULL,
-  `manual_url` varchar(255) NOT NULL,
-  `access_rights` varchar(255) NOT NULL,
-  `enabled` int NOT NULL,
-  `pricing_mode` varchar(16) NOT NULL DEFAULT 'per_slot',
-  `base_slots` int NOT NULL DEFAULT '0',
-  `per_slot_price_monthly` float(15,4) NOT NULL DEFAULT '0.0000',
-  `base_price_monthly` float(15,4) NOT NULL DEFAULT '0.0000',
-  `extra_price_per_slot_monthly` float(15,4) NOT NULL DEFAULT '0.0000',
-  PRIMARY KEY (`service_id`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -1536,7 +1516,7 @@ INSERT INTO `DB_PREFIXmodules` (`id`, `title`, `folder`, `version`, `db_version`
 (3,'Administration','administration','1.2',3,1),
 (4,'AI Assist','assistant','1.1',2,1),
 (5,'Backup/Restore','backup-restore','1.2',1,1),
-(6,'billing','billing','3.9',25,1),
+(6,'billing','billing','3.9',26,1),
 (7,'Config games','config_games','1.0',0,1),
 (8,'Cron','cron','1.0',0,1),
 (9,'Dashboard','dashboard','1.0',0,1),

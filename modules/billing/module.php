@@ -25,7 +25,7 @@
 // Module general information
 $module_title = "billing";
 $module_version = "3.9";
-$db_version = 25;
+$db_version = 26;
 $module_required = TRUE;
 // Module description
 $module_description = "Billing storefront / provisioning integration.";
@@ -1035,6 +1035,48 @@ $install_queries[25] = array(
     "DROP TABLE IF EXISTS `DB_PREFIXbilling_service_agents`",
     "DROP TABLE IF EXISTS `DB_PREFIXbilling_service_tiers`",
     "DROP TABLE IF EXISTS `DB_PREFIXbilling_service_remote_servers_deprecated_backup`"
+);
+
+// Version 26: orders and invoices carry their own product (offer_id, home_cfg_id, service_name), so the old
+// billing_services list is no longer read. Existing rows are filled from billing_services and the catalog,
+// then the table is renamed billing_services_retired. Drop it in a later release once nothing is missing.
+$install_queries[26] = array(
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXbilling_orders', 'offer_id', 'INT NOT NULL DEFAULT 0'); },
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXbilling_orders', 'home_cfg_id', 'INT NOT NULL DEFAULT 0'); },
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXbilling_orders', 'service_name', "VARCHAR(255) NOT NULL DEFAULT ''"); },
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXbilling_invoices', 'offer_id', 'INT NOT NULL DEFAULT 0'); },
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXbilling_invoices', 'home_cfg_id', 'INT NOT NULL DEFAULT 0'); },
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXbilling_invoices', 'service_name', "VARCHAR(255) NOT NULL DEFAULT ''"); },
+    function($db) {
+        $t = $db->resultQuery("SELECT COUNT(*) AS cnt FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='DB_PREFIXbilling_services'");
+        if ($t && (int)$t[0]['cnt'] > 0) {
+            $db->query("UPDATE `DB_PREFIXbilling_orders` o JOIN `DB_PREFIXbilling_services` s ON s.service_id=o.service_id SET o.home_cfg_id=s.home_cfg_id, o.service_name=s.service_name WHERE o.home_cfg_id=0 AND o.service_id>0");
+            $db->query("UPDATE `DB_PREFIXbilling_invoices` i JOIN `DB_PREFIXbilling_services` s ON s.service_id=i.service_id SET i.home_cfg_id=s.home_cfg_id, i.service_name=s.service_name WHERE i.home_cfg_id=0 AND i.service_id>0");
+        }
+        $o = $db->resultQuery("SELECT COUNT(*) AS cnt FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='DB_PREFIXcatalog_order_price'");
+        if ($o && (int)$o[0]['cnt'] > 0) {
+            $db->query("UPDATE `DB_PREFIXbilling_orders` o JOIN `DB_PREFIXcatalog_order_price` p ON p.order_id=o.order_id SET o.offer_id=p.offer_id WHERE o.offer_id=0");
+        }
+        $db->query("UPDATE `DB_PREFIXbilling_invoices` SET offer_id = CAST(JSON_UNQUOTE(JSON_EXTRACT(catalog_snapshot, '$.offer_id')) AS UNSIGNED) WHERE offer_id=0 AND catalog_snapshot IS NOT NULL AND JSON_VALID(catalog_snapshot)");
+        $c = $db->resultQuery("SELECT COUNT(*) AS cnt FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='DB_PREFIXcatalog_offer'");
+        if ($c && (int)$c[0]['cnt'] > 0) {
+            foreach (array('billing_orders', 'billing_invoices') as $table) {
+                $db->query("UPDATE `DB_PREFIX{$table}` x JOIN `DB_PREFIXcatalog_offer` co ON co.offer_id=x.offer_id SET x.home_cfg_id=co.home_cfg_id WHERE x.home_cfg_id=0 AND x.offer_id>0");
+            }
+        }
+        foreach (array('billing_orders', 'billing_invoices') as $table) {
+            $db->query("UPDATE `DB_PREFIX{$table}` x JOIN `DB_PREFIXconfig_homes` ch ON ch.home_cfg_id=x.home_cfg_id SET x.service_name=ch.game_name WHERE x.service_name='' AND x.home_cfg_id>0");
+        }
+        return true;
+    },
+    function($db) {
+        $s = $db->resultQuery("SELECT COUNT(*) AS cnt FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='DB_PREFIXbilling_services'");
+        $r = $db->resultQuery("SELECT COUNT(*) AS cnt FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='DB_PREFIXbilling_services_retired'");
+        if ($s && (int)$s[0]['cnt'] > 0 && $r && (int)$r[0]['cnt'] === 0) {
+            return (bool)$db->query("RENAME TABLE `DB_PREFIXbilling_services` TO `DB_PREFIXbilling_services_retired`");
+        }
+        return true;
+    }
 );
 
 ?>

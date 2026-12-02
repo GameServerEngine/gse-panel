@@ -11,14 +11,14 @@ function assertCouponSame($expected, $actual, string $message): void
 $invoices = [
     [
         'invoice_id' => 10,
-        'service_id' => 1,
+        'home_cfg_id' => 1,
         'home_name' => 'Alpha',
         'description' => 'Arma 3 Linux server',
         'total_due' => 20.00,
     ],
     [
         'invoice_id' => 11,
-        'service_id' => 2,
+        'home_cfg_id' => 2,
         'home_name' => 'Bravo',
         'description' => 'Minecraft server',
         'total_due' => 10.00,

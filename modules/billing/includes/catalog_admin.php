@@ -6,7 +6,6 @@
  * Tables used:
  *   catalog_game                  name, description and picture of a game
  *   catalog_offer, catalog_tier   what is sold: one offer per game and agent, with its pricing
- *   billing_services              the old services list, only read by the import
  */
 
 require_once __DIR__ . '/catalog_games.php';
@@ -289,91 +288,6 @@ function catalog_admin_set_servers(mysqli $db, string $prefix, int $homeCfgId, a
             }
         }
     }
-}
-
-/* ---------------------------------------------------------------------------
-   Import from the old services list (billing_services)
---------------------------------------------------------------------------- */
-
-/** The old services that were enabled, oldest first. Empty when the old table is gone. */
-function catalog_admin_legacy_rows(mysqli $db, string $prefix): array
-{
-    if (!catalog_admin_table_exists($db, $prefix . 'billing_services')) {
-        return array();
-    }
-    return catalog_admin_rows(
-        $db,
-        "SELECT service_id, home_cfg_id, service_name, img_url, slot_min_qty, slot_max_qty, price_monthly, remote_server_id
-         FROM `{$prefix}billing_services` WHERE enabled = 1 ORDER BY service_id"
-    );
-}
-
-/** Builds the import plan for the ticked agents. Reads the database, changes nothing. */
-function catalog_admin_import_plan(mysqli $db, string $prefix, array $agentIds, array $images, bool $useSavedAgents = false): array
-{
-    $gameIdSet = array();
-    foreach (catalog_admin_rows($db, "SELECT home_cfg_id FROM `{$prefix}config_homes`") as $row) {
-        $gameIdSet[(int)$row['home_cfg_id']] = true;
-    }
-    $existingKeys = array();
-    foreach (catalog_admin_rows($db, "SELECT home_cfg_id, remote_server_id FROM `{$prefix}catalog_offer`") as $row) {
-        $existingKeys[$row['home_cfg_id'] . ':' . $row['remote_server_id']] = true;
-    }
-    $detailIdSet = array();
-    foreach (catalog_admin_rows($db, "SELECT home_cfg_id FROM `{$prefix}catalog_game`") as $row) {
-        $detailIdSet[(int)$row['home_cfg_id']] = true;
-    }
-    $legacyRows = catalog_admin_legacy_rows($db, $prefix);
-    $validAgentIds = array_map('intval', array_column(catalog_admin_agents($db, $prefix), 'remote_server_id'));
-    return catalog_plan_legacy_import(
-        $legacyRows, $gameIdSet, $agentIds, $existingKeys, $detailIdSet, $images, $useSavedAgents, $validAgentIds
-    );
-}
-
-/** Writes one planned game: its picture (if any) and its offers. Existing rows are left alone. */
-function catalog_admin_import_game(mysqli $db, string $prefix, array $game, int $enabled): void
-{
-    if ($game['img_url'] !== '') {
-        catalog_admin_run(
-            $db,
-            "INSERT IGNORE INTO `{$prefix}catalog_game` (home_cfg_id, display_name, description, img_url, updated_at)
-             VALUES (?, '', '', ?, NOW())",
-            'is',
-            array($game['home_cfg_id'], $game['img_url'])
-        );
-    }
-    $price = catalog_period_prices($game['price_monthly']);
-    foreach ($game['agent_ids'] as $agentId) {
-        catalog_admin_run(
-            $db,
-            "INSERT IGNORE INTO `{$prefix}catalog_offer`
-                (home_cfg_id, remote_server_id, enabled, pricing_mode, period_default, currency, slot_min_qty, slot_max_qty,
-                 per_slot_price_daily, per_slot_price_monthly, per_slot_price_year, updated_at)
-             VALUES (?, ?, ?, 'per_slot', 'monthly', 'USD', ?, ?, ?, ?, ?, NOW())",
-            'iiiiiddd',
-            array($game['home_cfg_id'], $agentId, $enabled, $game['slot_min'], $game['slot_max'],
-                  $price['daily'], $price['monthly'], $price['year'])
-        );
-    }
-}
-
-/**
- * Writes a whole import plan. $publish = true makes the new offers visible on the storefront,
- * false creates them as drafts. All or nothing. Returns an empty string on success, or the error text.
- */
-function catalog_admin_apply_import(mysqli $db, string $prefix, array $plan, bool $publish): string
-{
-    $db->begin_transaction();
-    try {
-        foreach ($plan['games'] as $game) {
-            catalog_admin_import_game($db, $prefix, $game, $publish ? 1 : 0);
-        }
-        $db->commit();
-    } catch (Throwable $e) {
-        $db->rollback();
-        return 'Nothing was imported: ' . $e->getMessage();
-    }
-    return '';
 }
 
 /** Tables the Game Catalog page needs that are not in the database yet (a migration has not run). */

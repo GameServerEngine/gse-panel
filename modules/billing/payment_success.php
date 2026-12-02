@@ -70,12 +70,11 @@ function billing_payment_success_banner(array $summary, array $orders): array
 
 if ($db && $user_id > 0) {
     // Get recent orders for this user (just paid)
-    $query = "SELECT o.*, s.service_name,
+    $query = "SELECT o.*,
                      CASE WHEN sh.home_id IS NULL THEN 0 ELSE 1 END AS has_home,
                      (SELECT COUNT(*) FROM {$table_prefix}home_ip_ports hip WHERE hip.home_id = o.home_id) AS ip_port_count,
                      (SELECT COUNT(*) FROM {$table_prefix}game_mods gm WHERE gm.home_id = o.home_id) AS mod_count
               FROM {$table_prefix}billing_orders o
-              LEFT JOIN {$table_prefix}billing_services s ON o.service_id = s.service_id
               LEFT JOIN {$table_prefix}server_homes sh ON sh.home_id = o.home_id
               WHERE o.user_id = $user_id
               AND o.status = 'Active'

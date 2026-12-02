@@ -131,12 +131,14 @@ function placement_invoice(mysqli $db, string $prefix, array $inv, int $expires)
 {
     if (($inv['invoice_kind'] ?? '') === 'service' || (int)($inv['home_id'] ?? 0) > 0) return '';
     $sid = (int)($inv['ip'] ?? 0);
-    $service = (int)($inv['service_id'] ?? 0);
-    $cfg = $db->query("SELECT home_cfg_id FROM `{$prefix}billing_services` WHERE service_id=$service")->fetch_assoc();
-    $game = (int)($cfg['home_cfg_id'] ?? 0);
-    if (!$game || !$sid) return 'unknown game or target on invoice';
     $snapshot = json_decode($inv['catalog_snapshot'] ?? '', true);
-    $offer = (int)($snapshot['offer_id'] ?? 0);
+    $offer = (int)($snapshot['offer_id'] ?? 0) ?: (int)($inv['offer_id'] ?? 0);
+    $game = (int)($inv['home_cfg_id'] ?? 0);
+    if (!$game && $offer) {
+        $row = $db->query("SELECT home_cfg_id FROM `{$prefix}catalog_offer` WHERE offer_id=$offer")->fetch_assoc();
+        $game = (int)($row['home_cfg_id'] ?? 0);
+    }
+    if (!$game || !$sid) return 'unknown game or target on invoice';
     if (!$offer) {
         $old = $db->query("SELECT offer_id FROM `{$prefix}catalog_offer` WHERE home_cfg_id=$game
             AND remote_server_id=$sid AND enabled=1 LIMIT 1")->fetch_assoc();

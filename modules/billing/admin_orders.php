@@ -121,9 +121,8 @@ function billing_admin_orders_exec()
 	echo "</form>";
 
 	// Build query
-	$query = "SELECT o.*, s.service_name, u.users_login, u.users_email
+	$query = "SELECT o.*, u.users_login, u.users_email
 			  FROM DB_PREFIXbilling_orders o
-			  LEFT JOIN DB_PREFIXbilling_services s ON o.service_id = s.service_id
 			  LEFT JOIN DB_PREFIXusers u ON o.user_id = u.user_id
 			  WHERE 1=1";
 
