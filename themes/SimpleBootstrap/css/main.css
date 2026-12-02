@@ -949,7 +949,7 @@ input[type="checkbox"] {
 { content: "\f192"; }
 
 /* Defined */
-.menu ul[id^="submenu"] span:before { display: none; }
+.menu ul.game_homes span:before { content: attr(data-home_id); font-family: inherit; font-size: 11px; opacity: .7; width: auto; min-width: 22px; margin-right: 5px; }
 .menu [href="?m=dashboard&p=dashboard"] > span:before,
 .administration-table [href="?m=dashboard&p=dashboard"]:before { content: "\f0e4"; }
 .menu [href="?m=gamemanager&p=game_monitor"] > span:before,
