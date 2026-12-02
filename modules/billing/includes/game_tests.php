@@ -357,8 +357,10 @@ function gt_remote_collect($remote, string $dir, string $gameFile): array
     $out['json'] = $cat('report.json');
     $out['diff'] = $cat('game.xml.diff');
     $out['fixed_xml'] = $cat('game.fixed.xml');
-    // Console logs and game logs travel as one archive. Files over 500 KB are left behind, and the whole thing is capped.
-    $b64 = gt_exec($remote, 'cd ' . gt_q($dir . '/reports') . ' && find ' . gt_q($gameFile) . ' -type f -size -500k -print0 2>/dev/null'
+    // Console logs and game logs travel as one archive. A file over 1.2 MB is cut to its last 1 MB first (the end of a
+    // log is the part worth reading), and the whole archive is capped.
+    $b64 = gt_exec($remote, 'cd ' . gt_q($dir . '/reports') . ' && find ' . gt_q($gameFile) . ' -type f -size +1200k -exec sh -c \'tail -c 1000000 "$1" > "$1.cut" && mv "$1.cut" "$1"\' _ {} \\; 2>/dev/null;'
+        . ' find ' . gt_q($gameFile) . ' -type f -print0 2>/dev/null'
         . ' | tar czf - --null -T - 2>/dev/null | base64 -w0 | head -c ' . (int)(GT_ARTIFACT_LIMIT * 1.4));
     $bin = $b64 === '' ? '' : (string)base64_decode($b64, true);
     if ($bin !== '' && strlen($bin) <= GT_ARTIFACT_LIMIT) {
@@ -725,6 +727,7 @@ function gt_poll_test(mysqli $db, string $prefix, array $test, $remote = null): 
         $stmt->send_long_data(0, $art['tgz']);
         $stmt->execute();
     }
+    gt_store_result($id, $art);
     $gone = gt_remote_cleanup($remote, (string)$test['remote_dir']);
     gt_set($db, $prefix, $id, array('cleaned' => $gone ? 1 : 0));
 }
@@ -803,4 +806,230 @@ function gt_advance(mysqli $db, string $prefix, int $budgetSeconds = 20): int
         $db->query("SELECT RELEASE_LOCK('gse_gametest_advance')");
     }
     return $touched;
+}
+
+// --------------------------------------------------------------------------- stored reports and logs (a folder in the panel)
+
+/** Where the reports and logs of finished tests are kept: <panel>/logs/game-tests/test<id>/. Never served directly. */
+function gt_store_root(): string
+{
+    return defined('GT_STORE_ROOT') ? GT_STORE_ROOT : dirname(__DIR__, 3) . '/logs/game-tests';
+}
+
+function gt_store_dir(int $id): string
+{
+    return gt_store_root() . '/test' . $id;
+}
+
+/** Creates the root folder with a web server deny rule. Returns false when it cannot be written. */
+function gt_store_prepare_root(): bool
+{
+    $root = gt_store_root();
+    if (!is_dir($root) && !@mkdir($root, 0775, true)) {
+        return false;
+    }
+    if (!is_file($root . '/.htaccess')) {
+        @file_put_contents($root . '/.htaccess', "Require all denied\n<IfModule !mod_authz_core.c>\nDeny from all\n</IfModule>\n");
+    }
+    if (!is_file($root . '/index.html')) {
+        @file_put_contents($root . '/index.html', '');
+    }
+    return is_writable($root);
+}
+
+/** A relative path inside a test folder: plain names, no "..", no leading slash. */
+function gt_safe_rel(string $rel): bool
+{
+    return $rel !== '' && strlen($rel) < 240 && preg_match('~^[A-Za-z0-9_][A-Za-z0-9_.@()+ /-]*$~', $rel) === 1
+        && strpos($rel, '..') === false && strpos($rel, '//') === false && substr($rel, -1) !== '/';
+}
+
+/** Keep a file name from an archive usable: odd characters become "_". Returns '' for a name that must be skipped. */
+function gt_clean_rel(string $rel): string
+{
+    $parts = array();
+    foreach (explode('/', str_replace('\\', '/', $rel)) as $p) {
+        if ($p === '' || $p === '.') {
+            continue;
+        }
+        if ($p === '..' || strpos($p, "\0") !== false) {
+            return '';
+        }
+        $parts[] = preg_replace('/[^A-Za-z0-9_.@()+ -]/', '_', $p);
+    }
+    $clean = implode('/', $parts);
+    return gt_safe_rel($clean) ? $clean : '';
+}
+
+/**
+ * Unpacks the tester's report archive (tar.gz, first folder level is the game) into $dest. Only plain files are written,
+ * names are cleaned, nothing can land outside $dest. Returns the number of files written, or -1 when it cannot unpack.
+ */
+function gt_extract_archive(string $tgz, string $dest): int
+{
+    if (!class_exists('PharData') || $tgz === '') {
+        return -1;
+    }
+    $tmp = tempnam(sys_get_temp_dir(), 'gtx');
+    $arch = $tmp . '.tar.gz';
+    $count = 0;
+    try {
+        rename($tmp, $arch);
+        file_put_contents($arch, $tgz);
+        $phar = new PharData($arch);
+        $prefix = 'phar://' . $arch . '/';
+        foreach (new RecursiveIteratorIterator($phar, RecursiveIteratorIterator::LEAVES_ONLY) as $file) {
+            $path = $file->getPathname();
+            if (strpos($path, $prefix) !== 0 || !$file->isFile() || $file->getSize() > 30000000) {
+                continue;
+            }
+            $parts = explode('/', substr($path, strlen($prefix)));
+            if (count($parts) > 1) {
+                array_shift($parts);
+            }
+            $rel = gt_clean_rel(implode('/', $parts));
+            if ($rel === '') {
+                continue;
+            }
+            $target = rtrim($dest, '/') . '/' . $rel;
+            if (!is_dir(dirname($target)) && !@mkdir(dirname($target), 0775, true)) {
+                continue;
+            }
+            if (@file_put_contents($target, (string)file_get_contents($path)) !== false) {
+                $count++;
+            }
+        }
+    } catch (Throwable $e) {
+        $count = $count > 0 ? $count : -1;
+    }
+    @unlink($arch);
+    @unlink($tmp . '.tar');
+    return $count;
+}
+
+/** Files of a stored test as array(relative path => size), the report first, then the console and game logs. */
+function gt_store_list(string $dir): array
+{
+    $out = array();
+    if (!is_dir($dir)) {
+        return $out;
+    }
+    $base = rtrim($dir, '/') . '/';
+    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS)) as $f) {
+        if ($f->isFile() && !$f->isLink()) {
+            $rel = substr($f->getPathname(), strlen($base));
+            if (gt_safe_rel($rel)) {
+                $out[$rel] = $f->getSize();
+            }
+        }
+    }
+    $rank = function (string $rel): int {
+        if ($rel === 'report.md') return 0;
+        if ($rel === 'report.json') return 1;
+        if (strpos($rel, 'game.xml.diff') === 0 || $rel === 'game.fixed.xml') return 2;
+        if ($rel === 'timeline.log') return 3;
+        if (strpos($rel, 'console_run') === 0) return 4;
+        if (strpos($rel, 'game_logs_run') === 0) return 5;
+        return 6;
+    };
+    uksort($out, function ($a, $b) use ($rank) {
+        return ($rank($a) <=> $rank($b)) ?: strcmp($a, $b);
+    });
+    return $out;
+}
+
+/** The real path of a file inside a test folder, or null for anything that is not a plain file in there. */
+function gt_store_resolve(string $dir, string $rel): ?string
+{
+    if (!gt_safe_rel($rel)) {
+        return null;
+    }
+    $real = realpath(rtrim($dir, '/') . '/' . $rel);
+    $base = realpath($dir);
+    if ($real === false || $base === false || strpos($real, $base . DIRECTORY_SEPARATOR) !== 0 || !is_file($real)) {
+        return null;
+    }
+    return $real;
+}
+
+/** Console and log text for the screen: colour codes and control characters removed, invalid UTF-8 replaced. */
+function gt_clean_text(string $raw): string
+{
+    $raw = preg_replace('/\x1b\[[0-9;?]*[ -\/]*[@-~]/', '', $raw);
+    $raw = preg_replace('/\x1b\][^\x07\x1b]*(\x07|\x1b\\\\)/', '', (string)$raw);
+    $raw = str_replace(array("\r\n", "\r"), "\n", (string)$raw);
+    $raw = preg_replace('/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/', '', $raw);
+    if (function_exists('mb_convert_encoding')) {
+        $raw = mb_convert_encoding($raw, 'UTF-8', 'UTF-8');
+    } elseif (function_exists('iconv')) {
+        $raw = (string)@iconv('UTF-8', 'UTF-8//IGNORE', $raw);
+    }
+    return (string)$raw;
+}
+
+/** The text of a stored file (the last $max bytes of a big one) as array(text, size, truncated), or null. */
+function gt_store_read(string $dir, string $rel, int $max = 1500000): ?array
+{
+    $real = gt_store_resolve($dir, $rel);
+    if ($real === null || ($fh = @fopen($real, 'rb')) === false) {
+        return null;
+    }
+    $size = (int)filesize($real);
+    $cut = $size > $max;
+    if ($cut) {
+        fseek($fh, -$max, SEEK_END);
+    }
+    $raw = (string)stream_get_contents($fh, $max);
+    fclose($fh);
+    return array('text' => gt_clean_text($raw), 'size' => $size, 'truncated' => $cut);
+}
+
+/** Writes a finished test's files into its folder. Returns the number of files, or -1 when the folder cannot be used. */
+function gt_store_result(int $id, array $art): int
+{
+    if (!gt_store_prepare_root()) {
+        return -1;
+    }
+    $dir = gt_store_dir($id);
+    if (!is_dir($dir) && !@mkdir($dir, 0775, true)) {
+        return -1;
+    }
+    $n = max(0, gt_extract_archive((string)($art['tgz'] ?? ''), $dir));
+    foreach (array('report.md' => 'md', 'report.json' => 'json', 'game.xml.diff' => 'diff', 'game.fixed.xml' => 'fixed_xml') as $name => $key) {
+        if (!empty($art[$key]) && !is_file($dir . '/' . $name) && @file_put_contents($dir . '/' . $name, (string)$art[$key]) !== false) {
+            $n++;
+        }
+    }
+    return $n;
+}
+
+/** The folder of a test, filled from the database copy when it is missing (tests from before the folder existed). '' when there is nothing. */
+function gt_store_ensure(array $test): string
+{
+    $id = (int)$test['test_id'];
+    $dir = gt_store_dir($id);
+    if (is_dir($dir) && gt_store_list($dir)) {
+        return $dir;
+    }
+    if (empty($test['report_md']) && empty($test['artifact_tgz'])) {
+        return '';
+    }
+    gt_store_result($id, array('tgz' => (string)($test['artifact_tgz'] ?? ''), 'md' => (string)($test['report_md'] ?? ''),
+        'json' => (string)($test['report_json'] ?? ''), 'diff' => (string)($test['xml_diff'] ?? ''), 'fixed_xml' => (string)($test['fixed_xml'] ?? '')));
+    return gt_store_list($dir) ? $dir : '';
+}
+
+/** Deletes a test's folder (only the one built from its id, only below the store root). */
+function gt_store_remove(int $id): void
+{
+    $dir = gt_store_dir($id);
+    $real = realpath($dir);
+    $root = realpath(gt_store_root());
+    if ($real === false || $root === false || strpos($real, $root . DIRECTORY_SEPARATOR) !== 0) {
+        return;
+    }
+    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($real, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST) as $f) {
+        $f->isDir() && !$f->isLink() ? @rmdir($f->getPathname()) : @unlink($f->getPathname());
+    }
+    @rmdir($real);
 }

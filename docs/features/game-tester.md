@@ -19,6 +19,8 @@ Follow-up: assign the test port like the panel does, from 28000-28100; interact 
 3. Simple blockers (EULA, wrong exe path, exec permission, port clash) are repaired in a copy of the XML and the repaired XML is tested again; the diff is kept.
 4. The tab queues (game x agent) pairs, runs one test at a time per agent, shows progress and verdicts, shows the report, and removes the test folder from the agent.
 5. The same tester file is in the panel and both agent repos.
+6. The game XML names its log in `<console_log>`; a missing or wrong one is a blocker the tester reports (and repairs when exactly one `.log` file was written).
+7. Each finished test keeps its report, console output and game logs in `<panel>/logs/game-tests/test<id>/`; the test page lists the files and shows them (logs scrolled to the end); the files can be downloaded.
 
 ## Design decisions
 - The panel does the database work (ports in use, queue, reports). The tester has no database client and the agent gets no database credentials.
@@ -33,5 +35,6 @@ Follow-up: assign the test port like the panel does, from 28000-28100; interact 
 - rsync/smokinguns installers and the 62 Linux XMLs with no installer or app id are skipped by design (reported as `SKIPPED_*`).
 
 ## Log (append only)
+- 2026-12-03 (Claude) Live check on core: Urban Terror 4 on NYC passed from the panel's queue. Download link fixed (it pointed at the panel root instead of modules/billing/). Added the stored folder, file viewer, per-file download and the `<console_log>` blocker (tester v1.2.0).
 - 2026-12-02 (Claude) Built tester v1.0.0 and ran Urban Terror 4 on game6: PASS (install via post_install 100 s, UDP 28000 joinable, ~100 MB RAM, clean stop, same ports on restart, uninstall).
 - 2026-12-03 (Claude) Tester v1.1.0: panel-style port assignment, `--assigned-port`/`--avoid-ports`, `HOME_PATH` token, autofix with re-test. Panel tab, library, download endpoint, nav entry and tests added. PHP test: 52 checks pass.

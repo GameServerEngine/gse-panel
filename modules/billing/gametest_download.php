@@ -32,6 +32,18 @@ if ($test === null) {
 $name = preg_replace('/[^A-Za-z0-9_.-]/', '_', $test['game_file'] . '-' . $test['agent_name'] . '-test' . $test['test_id']);
 $what = (string)($_POST['what'] ?? 'archive');
 header('X-Content-Type-Options: nosniff');
+if ($what === 'file') {
+    $dir = gt_store_ensure($test);
+    $real = $dir !== '' ? gt_store_resolve($dir, (string)($_POST['file'] ?? '')) : null;
+    if ($real === null) {
+        gt_download_refuse(404, 'No such file in this test.');
+    }
+    header('Content-Type: text/plain; charset=UTF-8');
+    header('Content-Disposition: attachment; filename="' . preg_replace('/[^A-Za-z0-9_.-]/', '_', $name . '-' . basename($real)) . '"');
+    header('Content-Length: ' . filesize($real));
+    readfile($real);
+    exit;
+}
 if ($what === 'json') {
     header('Content-Type: application/json; charset=UTF-8');
     header('Content-Disposition: attachment; filename="' . $name . '.json"');

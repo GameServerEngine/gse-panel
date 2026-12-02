@@ -67,6 +67,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $id = (int)$test['test_id'];
                 $stmt->bind_param('i', $id);
                 $stmt->execute();
+                gt_store_remove($id);
                 $gtStatus = 'Test ' . $id . ' deleted.';
             }
         }
@@ -120,6 +121,33 @@ if ($runId > 0) {
     } else {
         $sum = json_decode((string)$test['summary_json'], true) ?: array();
         $cls = gt_verdict_class((string)$test['verdict']);
+        $storeDir = gt_store_ensure($test);
+        $viewFile = (string)($_GET['file'] ?? '');
+        $testUrl = $gtBase . '&amp;run=' . (int)$test['test_id'];
+        $downloadForm = function (string $what, string $label, string $file = '') use ($csrf, $test) {
+            return '<form method="POST" action="modules/billing/gametest_download.php" style="display:inline"><input type="hidden" name="csrf" value="' . gt_h($csrf) . '">'
+                . '<input type="hidden" name="test_id" value="' . (int)$test['test_id'] . '"><input type="hidden" name="file" value="' . gt_h($file) . '">'
+                . '<button type="submit" name="what" value="' . gt_h($what) . '">' . gt_h($label) . '</button></form> ';
+        };
+        if ($viewFile !== '') {
+            $view = $storeDir !== '' ? gt_store_read($storeDir, $viewFile) : null;
+            echo '<p><a href="' . $testUrl . '">&larr; ' . gt_h($test['game_name']) . ' on ' . gt_h($test['agent_name']) . '</a></p>';
+            if ($view === null) {
+                echo '<div class="failure">That file is not part of this test.</div>';
+                return;
+            }
+            $isReport = in_array($viewFile, array('report.md', 'report.json', 'game.xml.diff', 'game.fixed.xml'), true);
+            echo '<h3>' . gt_h($viewFile) . ' <span class="gt-muted">(' . gt_h(number_format($view['size'] / 1024, 1)) . ' KB)</span></h3>';
+            echo '<p>' . $downloadForm('file', 'Download this file', $viewFile)
+                . '<button type="button" id="gt-top">Top</button> <button type="button" id="gt-bottom">Bottom</button></p>';
+            if ($view['truncated']) {
+                echo '<p class="gt-muted">Showing the last 1.5 MB of this file. Download it for the rest.</p>';
+            }
+            echo '<pre class="gt-pre" id="gt-view" style="max-height:72vh" data-end="' . ($isReport ? '0' : '1') . '">' . gt_h($view['text']) . '</pre>';
+            echo '<script>(function(){var p=document.getElementById("gt-view");if(p.getAttribute("data-end")==="1"){p.scrollTop=p.scrollHeight;}'
+                . 'document.getElementById("gt-top").onclick=function(){p.scrollTop=0;};document.getElementById("gt-bottom").onclick=function(){p.scrollTop=p.scrollHeight;};})();</script>';
+            return;
+        }
         echo '<p><a href="' . $gtBase . '">&larr; All tests</a></p>';
         echo '<h3>' . gt_h($test['game_name']) . ' on ' . gt_h($test['agent_name']) . ' (' . gt_h($test['os']) . ') '
             . '<span class="gt-pill" style="background:' . $statusColors[$cls] . '">' . gt_h($test['verdict'] !== '' ? $test['verdict'] : $test['status']) . '</span></h3>';
@@ -152,10 +180,17 @@ if ($runId > 0) {
             echo '</p>';
         }
         echo '</div>';
-        if ($test['artifact_tgz'] !== null && $test['artifact_tgz'] !== '') {
-            echo '<form method="POST" action="gametest_download.php" style="margin:0 0 12px"><input type="hidden" name="csrf" value="' . gt_h($csrf) . '">'
-                . '<input type="hidden" name="test_id" value="' . (int)$test['test_id'] . '"><button type="submit" name="what" value="archive">Download the full report folder (console and game logs)</button> '
-                . '<button type="submit" name="what" value="json">report.json</button> <button type="submit" name="what" value="md">report.md</button></form>';
+        $storeFiles = $storeDir !== '' ? gt_store_list($storeDir) : array();
+        if ($storeFiles) {
+            echo '<h4>Report and logs</h4><div class="gt-box">';
+            foreach ($storeFiles as $rel => $size) {
+                echo '<div><a href="' . $testUrl . '&amp;file=' . rawurlencode($rel) . '">' . gt_h($rel) . '</a> <span class="gt-muted">' . gt_h(number_format($size / 1024, 1)) . ' KB</span></div>';
+            }
+            echo '<p style="margin-top:10px">' . ($test['artifact_tgz'] !== null && $test['artifact_tgz'] !== '' ? $downloadForm('archive', 'Download everything (.tar.gz)') : '')
+                . $downloadForm('json', 'report.json') . $downloadForm('md', 'report.md') . '</p>'
+                . '<p class="gt-muted">The console output of each start is console_run1.log and console_run2.log. The game log is the file named in the game XML under &lt;console_log&gt;; it is in game_logs_run1 and game_logs_run2.</p></div>';
+        } elseif (in_array($test['status'], array('done', 'error'), true)) {
+            echo '<p class="gt-muted">No report files were kept for this test.</p>';
         }
         if ($test['xml_diff'] !== null && $test['xml_diff'] !== '') {
             echo '<h4>XML change that made it work</h4><pre class="gt-pre">' . gt_h($test['xml_diff']) . '</pre>'

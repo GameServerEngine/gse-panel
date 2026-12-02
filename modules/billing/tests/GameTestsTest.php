@@ -4,6 +4,7 @@
  * No database and no real agent (a fake agent object records what would be sent).
  * Run: php modules/billing/tests/GameTestsTest.php
  */
+define('GT_STORE_ROOT', sys_get_temp_dir() . '/gt_store_' . getmypid());
 require_once __DIR__ . '/../includes/game_tests.php';
 
 $fail = 0;
@@ -203,6 +204,75 @@ $clean = new GtFakeAgent();
 gt_check(gt_remote_cleanup($clean, '/home/agent/gse-gametest-run/test7') === true && strpos($clean->calls[0], "rm -rf '/home/agent/gse-gametest-run/test7'") === 0, 'the test folder is deleted and checked');
 $clean = new GtFakeAgent();
 gt_check(gt_remote_cleanup($clean, '/home/agent') === false && !$clean->calls, 'a folder that is not a test folder is never deleted');
+
+
+// ---- stored reports and logs
+gt_check(gt_safe_rel('console_run1.log') && gt_safe_rel('game_logs_run1/q3ut4__games.log') && gt_safe_rel('a b/c.log'), 'plain relative names are accepted');
+foreach (array('', '../x', 'a/../b', '/etc/passwd', 'a//b', 'dir/', '.hidden', "a\0b", 'a;rm') as $bad) {
+    gt_check(!gt_safe_rel($bad), 'refused as a file name: ' . str_replace("\0", '\0', $bad));
+}
+gt_check(gt_clean_rel('x/../y') === '' && gt_clean_rel('/a/b.log') === 'a/b.log' && gt_clean_rel('a/we$ird name!.log') === 'a/we_ird name_.log', 'archive names are cleaned or refused');
+gt_check(gt_clean_text("\x1b[32mReady\x1b[0m\r\nwaiting for players\rline\x07x\x1b]0;title\x07") === "Ready\nwaiting for players\nlinex", 'colour codes and control characters are removed');
+gt_check(gt_clean_text("ok \xff\xfe bytes") !== '' && mb_check_encoding(gt_clean_text("ok \xff\xfe bytes"), 'UTF-8'), 'invalid UTF-8 is replaced, not lost');
+
+$work = sys_get_temp_dir() . '/gt_arch_' . getmypid();
+@mkdir("$work/urban/game_logs_run1", 0775, true);
+file_put_contents("$work/urban/report.md", "# report\n");
+file_put_contents("$work/urban/console_run1.log", "\x1b[1mServer started\x1b[0m\n");
+file_put_contents("$work/urban/game_logs_run1/q3ut4__games.log", "InitGame\nWaiting for players\n");
+file_put_contents("$work/urban/timeline.log", "t\n");
+file_put_contents("$work/urban/game.xml.diff", "+<console_log>x</console_log>\n");
+file_put_contents("$work/urban/zzz.txt", "other\n");
+$tar = trim((string)shell_exec('command -v tar'));
+if ($tar !== '' && class_exists('PharData')) {
+    exec('cd ' . escapeshellarg($work) . ' && tar czf ../gt_good_' . getmypid() . '.tgz urban', $o, $rc);
+    $good = (string)file_get_contents(sys_get_temp_dir() . '/gt_good_' . getmypid() . '.tgz');
+    $id = 31;
+    gt_check(gt_store_result($id, array('tgz' => $good, 'md' => 'ignored: the archive has it', 'json' => '{"v":1}')) >= 6, 'the report archive is unpacked into the test folder');
+    $dir = gt_store_dir($id);
+    $list = array_keys(gt_store_list($dir));
+    gt_check($list[0] === 'report.md' && $list[1] === 'report.json' && $list[2] === 'game.xml.diff' && $list[3] === 'timeline.log' && $list[4] === 'console_run1.log' && $list[5] === 'game_logs_run1/q3ut4__games.log' && end($list) === 'zzz.txt',
+        'files are listed report first, then console, then game logs (' . implode(',', $list) . ')');
+    $v = gt_store_read($dir, 'game_logs_run1/q3ut4__games.log');
+    gt_check($v !== null && $v['text'] === "InitGame\nWaiting for players\n" && !$v['truncated'], 'a game log can be read back');
+    gt_check(gt_store_read($dir, 'console_run1.log')['text'] === "Server started\n", 'console output is shown without colour codes');
+    gt_check(gt_store_read($dir, '../test31/report.md') === null && gt_store_read($dir, '/etc/passwd') === null && gt_store_read($dir, 'nope.log') === null, 'files outside the test folder cannot be read');
+    file_put_contents("$dir/big.log", str_repeat("0123456789\n", 1000) . "THE END\n");
+    $big = gt_store_read($dir, 'big.log', 100);
+    gt_check($big['truncated'] && substr($big['text'], -8) === "THE END\n" && $big['size'] === 11008, 'a big file shows its end');
+    gt_check(is_file(gt_store_root() . '/.htaccess'), 'the folder has a web server deny rule');
+    // a hostile archive: a file that tries to leave the folder, a symlink, a normal file
+    $evil = "$work/evil";
+    @mkdir("$evil/g", 0775, true);
+    file_put_contents("$evil/g/ok.log", "fine\n");
+    file_put_contents("$evil/escape.txt", "pwned\n");
+    @symlink('/etc/passwd', "$evil/g/link.log");
+    exec('cd ' . escapeshellarg("$evil/g") . ' && tar czf ../../evil.tgz -P --transform ' . escapeshellarg('s,^escape.txt,g/../../escaped.txt,') . ' ok.log link.log ../escape.txt 2>/dev/null', $o, $rc);
+    $evilTgz = (string)@file_get_contents("$work/evil.tgz");
+    $dest = gt_store_dir(32);
+    @mkdir($dest, 0775, true);
+    gt_extract_archive($evilTgz, $dest);
+    gt_check(!file_exists(dirname($dest) . '/escaped.txt') && !file_exists(dirname(dirname($dest)) . '/escaped.txt') && !is_link("$dest/link.log") && strpos((string)@file_get_contents("$dest/link.log"), 'root:') === false && is_file("$dest/ok.log"), 'a hostile archive cannot write outside the folder, plant a link or leak the file a link points to');
+    gt_check(gt_extract_archive('not a tar', gt_store_dir(33)) <= 0, 'a broken archive writes nothing');
+    gt_store_remove(31);
+    gt_store_remove(32);
+    gt_check(!is_dir(gt_store_dir(31)) && is_dir(gt_store_root()), 'removing a test deletes its folder and nothing else');
+    // old tests: the folder is rebuilt from the database copy
+    $ens = gt_store_ensure(array('test_id' => 34, 'report_md' => '# from db', 'artifact_tgz' => $good, 'report_json' => '', 'xml_diff' => '', 'fixed_xml' => ''));
+    gt_check($ens === gt_store_dir(34) && isset(gt_store_list($ens)['console_run1.log']), 'a test saved before the folder existed gets its files from the database copy');
+    gt_check(gt_store_ensure(array('test_id' => 35, 'report_md' => '', 'artifact_tgz' => '')) === '', 'a test with nothing stored has no folder');
+    gt_store_remove(34);
+    @unlink(sys_get_temp_dir() . '/gt_good_' . getmypid() . '.tgz');
+} else {
+    echo "SKIP: tar or PharData not available, archive tests not run\n";
+}
+foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($work, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST) as $f) {
+    $f->isDir() && !$f->isLink() ? @rmdir($f->getPathname()) : @unlink($f->getPathname());
+}
+@rmdir($work);
+foreach (glob(gt_store_root() . '/*') ?: array() as $leftover) { is_dir($leftover) ? gt_store_remove((int)substr(basename($leftover), 4)) : @unlink($leftover); }
+@unlink(gt_store_root() . '/.htaccess');
+@rmdir(gt_store_root());
 
 gt_check(is_file(gt_tool_path()), 'the tester script is part of the panel');
 echo $fail === 0 ? "\nAll game test checks passed.\n" : "\n$fail check(s) FAILED.\n";
