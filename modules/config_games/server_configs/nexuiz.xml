@@ -8,6 +8,9 @@
     <windows>
       <exe>nexuiz-dedicated.exe</exe>
     </windows>
+    <linux arch="x64">
+      <exe>nexuiz-linux-x86_64-dedicated</exe>
+    </linux>
   </os>
   <cli_template>server +set dedicated 2 %IP% %PORT% %PLAYERS%</cli_template>
   <cli_params>
@@ -88,7 +91,4 @@
       <string>sv_cmd kickban # %userid% %input% 4 Banned</string>
     </command>
   </player_commands>
-  <post_start>
-This is a test
-</post_start>
 </game_config>
