@@ -2,6 +2,10 @@
 
 Each fixed issue gets an entry under the version that shipped it: a one-line title, then the cause and the fix in plain language, written so a customer can follow it.
 
+## 2.40.3 (2026-12-02, AI Assist changes were hidden behind a button)
+- **After the assistant proposed a file change, people could not find the button to apply it:** the reply said to press "Review change" and then "Apply", but the Review button was added at the bottom of a short scrolling box and was out of sight on a phone, and Apply needed a second click plus a pop-up. The change and its Apply and Discard buttons now appear straight under the reply, with no extra pop-up, and the reply no longer names a button. The chat box can also use most of the screen height instead of 420 pixels.
+- **"Please wait a few seconds before asking again" blocked a normal follow-up:** the delay between questions was 30 seconds. It is now 3 seconds, which still stops a script. A panel that saved its own value in AI Assist settings keeps that value.
+
 ## 2.40.2 (2026-12-02, AI Assist chat is just a chat box)
 - **The AI Assist pages had instructions above the chat and a row of question buttons under it:** people know how to use an AI chat, so the explanation paragraph, the example text in the box and the suggested-question buttons are gone from the server, GameServer Engine and Admin pages. The page now shows the heading, the chat and the input.
 

@@ -27,7 +27,7 @@ function assistant_setting_defs()
 		'assistant_max_output_tokens' => array('int', '16000', 'Longest answer (tokens)', 'Thinking and the answer share this limit, so keep it high (16000). A low limit can use up the room before any answer is written, and that request is still billed. Only the tokens actually written are charged.', 'min' => 200, 'max' => 32000),
 		'assistant_max_tool_steps' => array('int', '8', 'Most tool steps per question', 'How many times it may look something up before it must answer.', 'min' => 1, 'max' => 15),
 		'assistant_max_question_tokens' => array('int', '60000', 'Most tokens for one question', 'Stops one question from looping through many big files. Input plus output over all its steps.', 'min' => 5000, 'max' => 1000000),
-		'assistant_seconds_between' => array('int', '30', 'Seconds between questions, per user', 'A person needs about this long to read an answer and type the next question. Anything faster is a script.', 'min' => 1, 'max' => 600),
+		'assistant_seconds_between' => array('int', '3', 'Seconds between questions, per user', 'Stops a script from hammering the assistant. A person typing a follow-up is slower than this.', 'min' => 1, 'max' => 600),
 		'assistant_per_hour' => array('int', '60', 'Questions per hour, per user', 'Stops a script that asks slowly but all day.', 'min' => 1, 'max' => 1000),
 		'assistant_monthly_budget_usd' => array('float', '5', 'Monthly budget, all use (USD)', 'Hard stop for everyone, administrators too, when the estimated cost reaches it. 0 stops all use.', 'min' => 0, 'max' => 100000),
 		'assistant_price_in' => array('float', '0.10', 'Price per million input tokens (USD)', 'Used only to estimate cost. Copy it from the Anthropic price list.', 'min' => 0, 'max' => 1000),

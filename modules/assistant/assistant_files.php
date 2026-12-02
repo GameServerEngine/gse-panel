@@ -307,7 +307,7 @@ function assistant_tool_propose_file_edit($db, $user_id, $home_id, $input, $pane
 	return array(
 		'data' => array(
 			'ok' => true,
-			'note' => 'Saved as a proposal. The customer now sees a "Review change" button and must press Apply. Nothing has been written yet. Tell them what the change does in plain words.',
+			'note' => 'Saved as a proposal. The exact change, with an Apply button and a Discard button, is shown to the customer right under your reply. Nothing has been written yet. Say what the change does in plain words and that it is shown below for them to apply. Do not tell them to look for any other button.',
 			'diff_preview' => assistant_wrap('file_data', $diff),
 		),
 		'button' => array('type' => 'proposal', 'id' => $id, 'label' => ($size === null ? 'Review new file ' : 'Review change to ') . $rel),
