@@ -197,6 +197,13 @@ function assistant_render_chat($scope_token, $heading, $intro, $placeholder, $ai
 				proposalButton(button);
 				return;
 			}
+			if (button.type === 'undo') {
+				log.appendChild(actionButton(button.label, function (undo) {
+					undo.disabled = true;
+					post('modules/assistant/confirm.php', { what: 'proposal_undo', id: button.id }).then(function (reply) { addLine('Panel', reply.message || ''); });
+				}));
+				return;
+			}
 			if (button.type === 'patch') {
 				// Administrators only: the file is checked again on the server.
 				var dl = document.createElement('a');
