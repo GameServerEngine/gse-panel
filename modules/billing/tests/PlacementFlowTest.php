@@ -25,7 +25,7 @@ $offers = catalog_load_offers_for_game($db, $p, 10);
 $cities = storefront_load_cities($db, $p);
 $quote = fn($n) => storefront_quote($db, $p, $offers, $n, $cities);
 expect_resource(array_column($offers,'city_location_id','remote_server_name') == ['game3'=>6,'game5'=>6,'game6'=>4],'actual billing joins');
-expect_resource($quote(16)['locations'] == [6=>0,4=>109,12=>0], 'game5 disk full and game3 unapproved close Kansas City; eligible game6 opens NYC');
+expect_resource($quote(16)['locations'] == [7=>0,8=>0,9=>109], 'game5 disk full and game3 unapproved stay separate; eligible game6 opens NYC');
 expect_resource(placement_evaluate($db,$p,108,16)==='insufficient disk_bytes','actual game5 rejection');
 expect_resource(storefront_available_variant($db,$p,[10])===10,'catalog opens on a supported configuration');
 $q = $quote(32);

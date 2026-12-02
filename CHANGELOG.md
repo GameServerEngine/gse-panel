@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased (2026-12-02, independent storefront agent locations)
+- **Two agents in one city no longer share a storefront switch or grid column.** Each machine now has its own storefront toggle and status, while city and region switches remain higher-level gates. Enabled OS-mismatched offers are reported and can be disabled together without deleting their rows.
+
 Each fixed issue gets an entry under the version that shipped it: a one-line title, then the cause and the fix in plain language, written so a customer can follow it.
 
 ## 2.43.0 (2026-12-02, pinned zoom on the order site home page)

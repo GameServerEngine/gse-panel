@@ -1,5 +1,7 @@
 # Work Tracking
 
+| issue | Game Catalog locations: agents in one city shared one switch/column and enabled wrong-OS offers stayed in the warning | open (Codex, 2026-12-02: code changed locally; lint/tests run; no deploy or commit) | Codex | |
+
 | Type | Item | Status | Owner | GitLab |
 | done | Commercial Intelligence phase 1 (2026-12-01): inventory only, no behaviour change. docs/plans/COMMERCIAL_INTELLIGENCE_PROGRESS.md maps resource data, telemetry, pricing and plan; tools/audit_game_identity.php and tools/audit_resource_coverage.php report wrong game matches (citadelfwf, harsh, ets2, mcvietnam and more). Next: phase 2 (exact-key profile dataset), migration 0026 | done | Claude | |
 | --- | --- | --- | --- | --- |

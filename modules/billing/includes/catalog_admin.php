@@ -10,6 +10,7 @@
 
 require_once __DIR__ . '/catalog_games.php';
 require_once __DIR__ . '/catalog_os.php';
+require_once __DIR__ . '/storefront_locations.php';
 
 /** Runs a SELECT and returns every row. */
 function catalog_admin_rows(mysqli $db, string $sql): array
@@ -50,8 +51,8 @@ function catalog_admin_agents(mysqli $db, string $prefix): array
 {
     return catalog_admin_rows(
         $db,
-        "SELECT rs.remote_server_id, rs.remote_server_name, rs.server_os, rs.install_enabled, rs.hardware_class, rs.location_id, c.name AS city_name, c.enabled AS city_enabled,
-                r.name AS region_name
+        "SELECT rs.remote_server_id, rs.remote_server_name, rs.server_os, rs.install_enabled, rs.hardware_class, rs.location_id, " . (storefront_remote_server_has_column($db, $prefix, 'storefront_enabled') ? 'rs.storefront_enabled' : '1 AS storefront_enabled') . ", c.name AS city_name, c.enabled AS city_enabled,
+                r.name AS region_name, r.enabled AS region_enabled
          FROM `{$prefix}remote_servers` rs
          LEFT JOIN `{$prefix}billing_locations` c ON c.location_id = rs.location_id AND c.kind = 'city'
          LEFT JOIN `{$prefix}billing_locations` r ON r.location_id = c.parent_id AND r.kind = 'region'
@@ -186,6 +187,24 @@ function catalog_admin_unpublish_offer(mysqli $db, string $prefix, int $homeCfgI
         'ii',
         array($homeCfgId, $agentId)
     );
+}
+
+function catalog_admin_disable_os_mismatches(mysqli $db, string $prefix): int
+{
+    $count = 0;
+    $rows = catalog_admin_rows($db, "SELECT co.offer_id, ch.home_cfg_file, rs.server_os FROM `{$prefix}catalog_offer` co JOIN `{$prefix}config_homes` ch USING (home_cfg_id) JOIN `{$prefix}remote_servers` rs USING (remote_server_id) WHERE co.enabled = 1");
+    foreach ($rows as $row) {
+        if (!catalog_os_matches(catalog_game_os_list((string)$row['home_cfg_file']), (string)$row['server_os'])) {
+            catalog_admin_run($db, "UPDATE `{$prefix}catalog_offer` SET enabled = 0, updated_at = NOW() WHERE offer_id = ? AND enabled = 1", 'i', array((int)$row['offer_id']));
+            $count++;
+        }
+    }
+    return $count;
+}
+
+function catalog_admin_offer_is_os_mismatch(array $offer, array $gameOs, string $agentOs): bool
+{
+    return (int)($offer['enabled'] ?? 0) === 1 && !catalog_os_matches($gameOs, $agentOs);
 }
 
 /** Saves the four tiers of an offer. Used when the pricing mode is "tiers". */
@@ -350,9 +369,8 @@ function catalog_admin_cities(mysqli $db, string $prefix): array
 }
 
 /**
- * The location columns of the grid. Agents in the same city share one column; an agent
- * with no city gets a column of its own, named after the agent.
- * Each column: key (c<city id> or a<agent id>), label, region (empty for a server with no city), city_id, agent_ids,
+ * The location columns of the grid. Each remote server is one column.
+ * Each column: key (a<agent id>), label, region, city_id, agent_ids,
  * agent_os (agent id => server_os).
  */
 function catalog_admin_grid_columns(array $agents): array
@@ -360,20 +378,15 @@ function catalog_admin_grid_columns(array $agents): array
     $columns = array();
     foreach ($agents as $agent) {
         $cityId = (int)($agent['location_id'] ?? 0);
-        $hasCity = $cityId > 0 && trim((string)($agent['city_name'] ?? '')) !== '';
-        $key = $hasCity ? 'c' . $cityId : 'a' . (int)$agent['remote_server_id'];
-        if (!isset($columns[$key])) {
-            $columns[$key] = array(
+        $key = 'a' . (int)$agent['remote_server_id'];
+        $columns[$key] = array(
                 'key' => $key,
-                'label' => $hasCity ? (string)$agent['city_name'] : (string)$agent['remote_server_name'],
-                'region' => $hasCity ? trim((string)($agent['region_name'] ?? '')) : '',
-                'city_id' => $hasCity ? $cityId : 0,
-                'agent_ids' => array(),
-                'agent_os' => array(),
+                'label' => (string)$agent['remote_server_name'],
+                'region' => trim((string)($agent['region_name'] ?? '')),
+                'city_id' => $cityId,
+                'agent_ids' => array((int)$agent['remote_server_id']),
+                'agent_os' => array((int)$agent['remote_server_id'] => (string)($agent['server_os'] ?? '')),
             );
-        }
-        $columns[$key]['agent_ids'][] = (int)$agent['remote_server_id'];
-        $columns[$key]['agent_os'][(int)$agent['remote_server_id']] = (string)($agent['server_os'] ?? '');
     }
     $columns = array_values($columns);
     // Grouped by region (servers without a city last), then by name.
@@ -466,7 +479,7 @@ function catalog_admin_grid_data(mysqli $db, string $prefix, string $search, str
                 $osReason[$col['key']] = catalog_os_missing_reason($gameOs);
             }
             foreach ($col['agent_ids'] as $agentId) {
-                if (isset($offers[$agentId]) && !catalog_os_matches($gameOs, (string)$col['agent_os'][$agentId])) {
+                if (isset($offers[$agentId]) && catalog_admin_offer_is_os_mismatch($offers[$agentId], $gameOs, (string)$col['agent_os'][$agentId])) {
                     $osMismatch[$col['key']] = true;
                 }
             }
@@ -534,8 +547,8 @@ function catalog_admin_apply_grid(mysqli $db, string $prefix, array $post): arra
     $added = array();
     $removed = array();
     $freeGames = array();
-    $cityOff = array();
-    $cityOn = array();
+    $agentOff = array();
+    $agentOn = array();
 
     $db->begin_transaction();
     try {
@@ -604,9 +617,7 @@ function catalog_admin_apply_grid(mysqli $db, string $prefix, array $post): arra
                 $want = !empty($post['loc'][$home][$col['key']]);
                 $have = false;
                 foreach ($col['agent_ids'] as $agentId) {
-                    if (isset($offers[$agentId]) && (int)$offers[$agentId]['enabled'] === 1) {
-                        $have = true;
-                    }
+                    if (isset($offers[$agentId]) && (int)$offers[$agentId]['enabled'] === 1) $have = true;
                 }
                 if ($want && !$have) {
                     $done = 0;
@@ -658,27 +669,27 @@ function catalog_admin_apply_grid(mysqli $db, string $prefix, array $post): arra
             }
         }
 
-        // cities switched on or off
-        $cityIds = array();
-        foreach ((array)($post['city_ids'] ?? array()) as $id) {
+        // storefront switches are per remote server; city and region switches remain on Locations.
+        $agentIds = array();
+        foreach ((array)($post['agent_ids'] ?? array()) as $id) {
             if ((int)$id > 0) {
-                $cityIds[(int)$id] = (int)$id;
+                $agentIds[(int)$id] = (int)$id;
             }
         }
-        if ($cityIds) {
+        if ($agentIds && storefront_remote_server_has_column($db, $prefix, 'storefront_enabled')) {
             foreach (catalog_admin_rows(
                 $db,
-                "SELECT location_id, name, enabled FROM `{$prefix}billing_locations`
-                 WHERE kind = 'city' AND location_id IN (" . implode(',', $cityIds) . ')'
-            ) as $city) {
-                $id = (int)$city['location_id'];
-                $want = !empty($post['city_enabled'][$id]) ? 1 : 0;
-                if ($want !== (int)$city['enabled']) {
-                    catalog_admin_run($db, "UPDATE `{$prefix}billing_locations` SET enabled = ? WHERE location_id = ?", 'ii', array($want, $id));
+                "SELECT remote_server_id, remote_server_name, storefront_enabled FROM `{$prefix}remote_servers`
+                 WHERE remote_server_id IN (" . implode(',', $agentIds) . ')'
+            ) as $agent) {
+                $id = (int)$agent['remote_server_id'];
+                $want = !empty($post['agent_enabled'][$id]) ? 1 : 0;
+                if ($want !== (int)$agent['storefront_enabled']) {
+                    catalog_admin_run($db, "UPDATE `{$prefix}remote_servers` SET storefront_enabled = ? WHERE remote_server_id = ?", 'ii', array($want, $id));
                     if ($want === 1) {
-                        $cityOn[] = $city['name'];
+                        $agentOn[] = $agent['remote_server_name'];
                     } else {
-                        $cityOff[] = $city['name'];
+                        $agentOff[] = $agent['remote_server_name'];
                     }
                 }
             }
@@ -701,11 +712,11 @@ function catalog_admin_apply_grid(mysqli $db, string $prefix, array $post): arra
     foreach ($removed as $label => $list) {
         $changes[] = 'Removed ' . $label . ' from ' . count($list) . ' game(s).';
     }
-    if ($cityOff) {
-        $changes[] = 'Switched off: ' . implode(', ', $cityOff) . '. Customers see it as Unavailable.';
+    if ($agentOff) {
+        $changes[] = 'Switched off: ' . implode(', ', $agentOff) . '. Customers see it as Unavailable.';
     }
-    if ($cityOn) {
-        $changes[] = 'Switched on: ' . implode(', ', $cityOn) . '.';
+    if ($agentOn) {
+        $changes[] = 'Switched on: ' . implode(', ', $agentOn) . '.';
     }
     return array('changes' => $changes, 'errors' => $errors);
 }

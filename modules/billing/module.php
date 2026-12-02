@@ -25,7 +25,7 @@
 // Module general information
 $module_title = "billing";
 $module_version = "3.9";
-$db_version = 26;
+$db_version = 27;
 $module_required = TRUE;
 // Module description
 $module_description = "Billing storefront / provisioning integration.";
@@ -562,6 +562,11 @@ $install_queries[10] = array(
     function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXbilling_config', 'paypal_client_id', 'VARCHAR(255) NULL'); },
     function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXbilling_config', 'paypal_client_secret_enc', 'TEXT NULL'); },
     function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXbilling_config', 'paypal_webhook_id', 'VARCHAR(255) NULL'); }
+);
+
+// db_version 27 - each remote server can be shown or hidden as its own storefront location.
+$install_queries[27] = array(
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXremote_servers', 'storefront_enabled', 'TINYINT(1) NOT NULL DEFAULT 1'); }
 );
 
 // db_version 11 - game catalog on billing_services: one row per game, pricing modes on the game,
