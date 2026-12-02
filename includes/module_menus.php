@@ -11,16 +11,17 @@ if (!function_exists('module_menus_differ')) {
     // $stored: rows of module_menus (subpage, group, menu_name). $declared: $module_menus from module.php.
     function module_menus_differ($stored, $declared)
     {
+        // A menu entry may leave out 'subpage' (it opens the module's default page); the database stores '' then.
         $key = function ($subpage, $group, $name) {
-            return $subpage . "\n" . $group . "\n" . $name;
+            return (string)$subpage . "\n" . $group . "\n" . $name;
         };
         $have = array();
         foreach ((array)$stored as $row) {
-            $have[$key($row['subpage'], $row['group'], $row['menu_name'])] = true;
+            $have[$key(isset($row['subpage']) ? $row['subpage'] : '', $row['group'], $row['menu_name'])] = true;
         }
         $want = array();
         foreach ((array)$declared as $menu) {
-            $want[$key($menu['subpage'], $menu['group'], $menu['name'])] = true;
+            $want[$key(isset($menu['subpage']) ? $menu['subpage'] : '', $menu['group'], $menu['name'])] = true;
         }
         return count($have) != count($want) || count(array_diff_key($have, $want)) > 0 || count(array_diff_key($want, $have)) > 0;
     }
