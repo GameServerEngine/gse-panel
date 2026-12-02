@@ -57,6 +57,14 @@ elseif(	isset($server_xml->lgsl_query_name) )
 	$server_home["query_port"] = xml_query_port_offset($server_xml) !== null ? get_query_port($server_xml, $server_home['port']) : $get_q_and_s['1'];
 }
 
+// Every <reserve_ports> id is also a replace key (<text key="TELNETPORT">), so a config file gets the same
+// port the start line gets for %TELNETPORT%. The keys above (port, query_port, ...) are never replaced.
+foreach (reserved_port_values($server_xml, $server_home['port']) as $reserved_id => $reserved_port) {
+	if (!isset($server_home[$reserved_id])) {
+		$server_home[$reserved_id] = $reserved_port;
+	}
+}
+
 $replace_texts = $server_xml->replace_texts->text;
 $replace_id = 0;
 if($replace_texts)
