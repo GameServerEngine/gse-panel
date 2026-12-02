@@ -29,6 +29,7 @@ if (!function_exists('billing_admin_groups')) {
                 'allocation' => array('Allocation review', 'admin_catalog.php'),
                 'costs' => array('Costs', 'admin_catalog.php'),
                 'setup' => array('Setup wizard', 'admin_catalog.php', true),
+                'game_tests' => array('Game tests', 'admin_gametests.php'),
             )),
             'storefront' => array('label' => 'Storefront', 'tabs' => array(
                 'locations' => array('Locations', 'admin_locations.php'),

@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased (2026-12-03, game tester)
+- **New Billing > Hardware > Game tests tab: install, start, stop, restart and uninstall every game from its XML on chosen agents.** There was no way to know which games really work. The tab queues (game x agent) pairs, runs one test at a time per agent with the standalone `gse_game_test.py` pushed to the agent, assigns the game port from 28000-28100 like the panel does, repairs simple blockers in a copy of the XML and tests again, keeps the report and deletes the test files from the agent. Tests: `modules/billing/tests/GameTestsTest.php`. Notes: `docs/features/game-tester.md`.
+
 Each fixed issue gets an entry under the version that shipped it: a one-line title, then the cause and the fix in plain language, written so a customer can follow it.
 
 ## 2.43.0 (2026-12-02, pinned zoom on the order site home page)
