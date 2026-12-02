@@ -51,7 +51,7 @@ function catalog_admin_agents(mysqli $db, string $prefix): array
 {
     return catalog_admin_rows(
         $db,
-        "SELECT rs.remote_server_id, rs.remote_server_name, rs.server_os, rs.install_enabled, rs.location_id, c.name AS city_name, c.enabled AS city_enabled,
+        "SELECT rs.remote_server_id, rs.remote_server_name, rs.server_os, rs.install_enabled, rs.hardware_class, rs.location_id, c.name AS city_name, c.enabled AS city_enabled,
                 r.name AS region_name
          FROM `{$prefix}remote_servers` rs
          LEFT JOIN `{$prefix}billing_locations` c ON c.location_id = rs.location_id AND c.kind = 'city'

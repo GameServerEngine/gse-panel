@@ -37,7 +37,7 @@ class mysqli
             event TEXT, notification_id INTEGER DEFAULT 0, user_id INTEGER DEFAULT 0, note TEXT DEFAULT '')");
         $this->db->exec("CREATE TABLE config_homes (home_cfg_id INTEGER PRIMARY KEY, game_key TEXT, game_name TEXT, home_cfg_file TEXT)");
         $this->db->exec("CREATE TABLE catalog_game (home_cfg_id INTEGER PRIMARY KEY, display_name TEXT, description TEXT, img_url TEXT)");
-        $this->db->exec("CREATE TABLE remote_servers (remote_server_id INTEGER PRIMARY KEY, remote_server_name TEXT, server_os TEXT, install_enabled INTEGER, location_id INTEGER)");
+        $this->db->exec("CREATE TABLE remote_servers (remote_server_id INTEGER PRIMARY KEY, remote_server_name TEXT, server_os TEXT, install_enabled INTEGER, hardware_class TEXT, location_id INTEGER)");
         $this->db->exec("CREATE TABLE billing_locations (location_id INTEGER PRIMARY KEY, parent_id INTEGER, kind TEXT, name TEXT, enabled INTEGER)");
         $this->db->exec("CREATE TABLE catalog_offer (offer_id INTEGER PRIMARY KEY AUTOINCREMENT, home_cfg_id INTEGER, remote_server_id INTEGER, enabled INTEGER DEFAULT 0,
             pricing_mode TEXT, period_default TEXT, currency TEXT, slot_min_qty INTEGER, slot_max_qty INTEGER,
@@ -132,7 +132,7 @@ $GB = 1073741824;
 $now = time();
 $db = new mysqli();
 $db->db->exec("INSERT INTO billing_locations VALUES (1, NULL, 'region', 'Central', 1), (2, 1, 'city', 'Dallas', 1)");
-$db->db->exec("INSERT INTO remote_servers VALUES (3, 'game3', 'linux', 1, 2), (4, 'game4', 'linux', 1, 2), (5, 'winbox', 'windows', 1, 2), (6, 'mystery', '', 1, 2)");
+$db->db->exec("INSERT INTO remote_servers (remote_server_id, remote_server_name, server_os, install_enabled, location_id) VALUES (3, 'game3', 'linux', 1, 2), (4, 'game4', 'linux', 1, 2), (5, 'winbox', 'windows', 1, 2), (6, 'mystery', '', 1, 2)");
 // rust.xml runs on Windows and Linux, acc.xml on Windows only.
 $db->db->exec("INSERT INTO config_homes VALUES (10, 'rust', 'Rust', 'rust.xml'), (11, 'acc', 'Assetto Corsa Competizione', 'acc.xml')");
 // game3: 16 GB RAM, 14 GB used, so Rust (about 6 GB) does not fit. game4: empty, fits. winbox: empty.

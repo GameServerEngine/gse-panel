@@ -191,6 +191,8 @@ function exec_module() {
             $osIn = (string)($_POST['server_os'] ?? 'linux');
             $os = in_array($osIn, array('linux', 'windows', 'any'), true) ? $osIn : 'linux';
             $install = isset($_POST['install_enabled']) ? 1 : 0;
+            require_once(dirname(__DIR__) . '/billing/includes/hardware_class.php');
+            hardware_class_save_agent($db->getMysqli(), $table_prefix, (int)$rhost_id, $_POST['hardware_class'] ?? '');
             $locSql = $locationId > 0 ? (string)$locationId : 'NULL';
             $db->query('UPDATE ' . $table_prefix . 'remote_servers SET location_id = ' . $locSql . ', server_os = ' . chr(39) . $os . chr(39) . ', install_enabled = ' . $install . ' WHERE remote_server_id = ' . (int)$rhost_id);
             print_success('Placement settings saved.');
@@ -243,6 +245,7 @@ function exec_module() {
         $curLoc = (int)($remote_server['location_id'] ?? 0);
         $curOs = (string)($remote_server['server_os'] ?? 'linux');
         $curInstall = (int)($remote_server['install_enabled'] ?? 1);
+        require_once(dirname(__DIR__) . '/billing/includes/hardware_class.php');
         echo '<h2>Placement</h2>';
         echo '<form method="post" action="?m=server&amp;p=edit&amp;rhost_id=' . $rhost_id . '&amp;edit">';
         echo '<input type="hidden" name="save_placement" value="1">';
@@ -253,7 +256,7 @@ function exec_module() {
         echo '</datalist>';
         echo ' OS: <select name="server_os">';
         foreach (array('linux', 'windows', 'any') as $o) { echo '<option value="' . $o . '"' . ($o === $curOs ? ' selected' : '') . '>' . $o . '</option>'; }
-        echo '</select> <label><input type="checkbox" name="install_enabled" value="1"' . ($curInstall === 1 ? ' checked' : '') . '> Accept new installs</label> ';
+        echo '</select> Class: <select name="hardware_class">' . hardware_class_options(hardware_class_clean($remote_server['hardware_class'] ?? null)) . '</select> <label><input type="checkbox" name="install_enabled" value="1"' . ($curInstall === 1 ? ' checked' : '') . '> Accept new installs</label> ';
         echo '<input type="submit" value="Save placement"></form>';
         require_once(dirname(__DIR__) . '/billing/includes/cost_view.php');
         cost_view_render_agent_form($db->getMysqli(), $table_prefix, (int)$rhost_id, (string)$_SESSION['placement_csrf'], '?m=server&p=edit&rhost_id=' . $rhost_id . '&edit');

@@ -19,6 +19,7 @@ require_once __DIR__ . '/includes/bulk_post.php';
 require_once __DIR__ . '/includes/catalog_admin.php';
 require_once __DIR__ . '/includes/competitor_prices.php';
 require_once __DIR__ . '/includes/cost_view.php';
+require_once __DIR__ . '/includes/hardware_class.php';
 require_once __DIR__ . '/includes/storefront_locations.php';
 
 const CAT_CSRF_KEY = 'billing_admin_catalog_csrf';
@@ -300,6 +301,17 @@ function cat_handle_post(mysqli $db, string $prefix): array
     $result = $none;
     if ($action === 'save_game') {
         $result = array('redirect' => cat_save_game($db, $prefix), 'preview' => null);
+    } elseif ($action === 'hw_save_agents') {
+        cat_set_flash('ok', array('Saved the class of ' . hardware_class_save_agents_post($db, $prefix, $_POST) . ' agent(s).'));
+        return array('redirect' => cat_url(), 'preview' => null);
+    } elseif ($action === 'hw_apply_games') {
+        try {
+            list($games, $offers) = hardware_class_apply($db, $prefix, (array)($_POST['home_cfg_ids'] ?? array()), (string)($_POST['min_class'] ?? ''));
+            cat_set_flash($games > 0 ? 'ok' : 'err', array($games > 0 ? "Classified {$games} game(s); {$offers} game-on-agent offer(s) added. Tweak any single game in the grid below." : 'Tick at least one game and choose a class.'));
+        } catch (Throwable $e) {
+            cat_set_flash('err', array('Could not apply the class: ' . $e->getMessage()));
+        }
+        $result = array('redirect' => cat_url(), 'preview' => null);
     } elseif ($action === 'import') {
         $result = cat_import($db, $prefix);
     } elseif ($action === 'save_grid') {
@@ -852,6 +864,7 @@ function cat_render_list(mysqli $db, string $prefix, string $csrf, ?array $previ
     <p>Set prices and locations for many games at once, then press Save all changes. Open a game with Edit for its name,
        picture, description, tiers and the servers it is sold on. Only games sold in at least one location appear on the storefront.</p>
     <?php
+    hardware_class_render($db, $prefix, $csrf);
     cat_render_import($db, $prefix, $csrf, catalog_admin_agents($db, $prefix), $preview);
     alloc_render_review($db, $prefix, $csrf);
     alloc_render_allowances($db, $prefix, $csrf, catalog_admin_agents($db, $prefix));

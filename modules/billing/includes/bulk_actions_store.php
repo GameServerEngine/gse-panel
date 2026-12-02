@@ -284,7 +284,15 @@ function catalog_inherit_new_agent(mysqli $db, string $prefix, int $agentId): in
     if (!$agents) {
         return 0;
     }
-    $ids = array_column(catalog_admin_rows($db, "SELECT DISTINCT home_cfg_id FROM `{$prefix}catalog_offer` WHERE enabled = 1"), 'home_cfg_id');
+    // A new agent takes only the games whose lowest class it meets; unclassified games wait for the hardware setup.
+    require_once __DIR__ . '/hardware_class.php';
+    $ids = array();
+    foreach (hardware_class_game_map($db, $prefix) as $homeId => $minClass) {
+        if (hardware_class_allows($agents[0]['hardware_class'] ?? null, $minClass)) {
+            $ids[] = $homeId;
+        }
+    }
+    $ids = array_column(catalog_admin_rows($db, "SELECT DISTINCT home_cfg_id FROM `{$prefix}catalog_offer` WHERE enabled = 1 AND home_cfg_id IN (" . implode(',', array_map('intval', $ids ?: array(0))) . ')'), 'home_cfg_id');
     $created = 0;
     try {
         $db->begin_transaction();

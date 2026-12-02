@@ -50,6 +50,8 @@ function exec_module() {
 	$ft->add_field('on_off','use_nat',"0");
 	$ft->add_field('string','display_public_ip',"");
 	$ft->end_table();
+	require_once(dirname(__DIR__) . '/billing/includes/hardware_class.php');
+	echo '<p>Hardware class: <select name="hardware_class">' . hardware_class_options(null) . '</select> A high end, B mid range, C low-end VPS, D bottom line. You decide; it controls which games are offered here.</p>';
 	$ft->add_button('submit','add_remote_host', get_lang("add_remote_host") );
 	$ft->end_form();
 

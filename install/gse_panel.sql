@@ -813,6 +813,12 @@ CREATE TABLE `DB_PREFIXcatalog_game` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `DB_PREFIXcatalog_game_class` (
+  `home_cfg_id` int NOT NULL,
+  `min_class` char(1) NOT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`home_cfg_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 CREATE TABLE `DB_PREFIXcatalog_offer` (
   `offer_id` int NOT NULL AUTO_INCREMENT,
   `home_cfg_id` int NOT NULL COMMENT 'config_homes.home_cfg_id',
@@ -1942,6 +1948,7 @@ CREATE TABLE `DB_PREFIXremote_servers` (
   `enabled` int NOT NULL DEFAULT '1',
   `location_id` int DEFAULT NULL,
   `install_enabled` tinyint(1) NOT NULL DEFAULT '1',
+  `hardware_class` char(1) DEFAULT NULL,
   PRIMARY KEY (`remote_server_id`),
   UNIQUE KEY `agent_ip` (`agent_ip`,`agent_port`)
 ) ENGINE=MyISAM DEFAULT CHARSET=latin1 COMMENT='Remote servers and IPs';
