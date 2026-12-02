@@ -50,6 +50,14 @@ gt_check(strpos($cmd2, "'--no-autofix'") !== false && strpos($cmd2, "'--allow-ro
 $cmd3 = gt_run_command(array('dir' => "/home/u/gse gametest-run/test5'; rm -rf ~; '", 'game_file' => 'cs2', 'os' => 'linux', 'ip' => '1.2.3.4; reboot', 'autofix' => true));
 gt_check(strpos($cmd3, "; rm -rf ~;") !== false && strpos($cmd3, "'1.2.3.4; reboot'") !== false && substr_count($cmd3, "'\\''") >= 1, 'hostile values are quoted, never loose in the shell line');
 
+// ---- Steam account hand-over: only a file path travels on the command line, never the account itself
+$cmd4 = gt_run_command(array('dir' => '/home/u/gse-gametest-run/test6', 'game_file' => 'arma3', 'os' => 'linux', 'ip' => '10.0.0.5', 'steam_cred' => true,
+    'steamcmd' => '/home/u/GSE/steamcmd/steamcmd.sh'));
+gt_check(strpos($cmd4, "'--steam-cred-file' '/home/u/gse-gametest-run/test6/steam.cred' '--delete-steam-cred-file'") !== false
+    && strpos($cmd4, "'--steamcmd' '/home/u/GSE/steamcmd/steamcmd.sh'") !== false, 'the Steam account file and the agent steamcmd are passed by path');
+$cmd5 = gt_run_command(array('dir' => '/home/u/gse-gametest-run/test6', 'game_file' => 'arma3', 'os' => 'linux', 'ip' => '10.0.0.5', 'steam' => array('user' => 'acct_user', 'pass' => 'S3cretPw!')));
+gt_check(strpos($cmd5, 'steam-cred') === false && strpos($cmd5, 'S3cretPw') === false && strpos($cmd5, 'acct_user') === false, 'no Steam file option unless an account was handed over, and the account is never on the command line');
+
 // ---- game XML reading
 $tmp = sys_get_temp_dir() . '/gt_xml_' . getmypid();
 @mkdir($tmp);

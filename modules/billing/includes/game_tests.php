@@ -220,6 +220,24 @@ function gt_exec($remote, string $command): string
     return $out === null ? '' : trim((string)$out);
 }
 
+/**
+ * The Steam account the panel uses for SteamCMD installs (Settings > Steam user / password / Steam Guard code).
+ * Same source the game manager hands to the agents. Empty array when none is set. Never log or store the result.
+ */
+function gt_steam_account(mysqli $db, string $prefix): array
+{
+    $out = array();
+    $res = $db->query("SELECT setting, value FROM `{$prefix}settings` WHERE setting IN ('steam_user','steam_pass','steam_guard')");
+    while ($res && ($row = $res->fetch_assoc())) {
+        $v = (string)$row['value'];
+        $out[$row['setting']] = function_exists('strip_real_escape_string') ? (string)strip_real_escape_string($v) : $v;
+    }
+    if (empty($out['steam_user']) || strtolower((string)$out['steam_user']) === 'anonymous' || empty($out['steam_pass'])) {
+        return array();
+    }
+    return array('user' => (string)$out['steam_user'], 'pass' => (string)$out['steam_pass'], 'guard' => (string)($out['steam_guard'] ?? ''));
+}
+
 /** The command that starts the tester detached and prints its process id. */
 function gt_run_command(array $o): string
 {
@@ -248,6 +266,16 @@ function gt_run_command(array $o): string
     }
     if (!empty($o['root'])) {
         $args[] = '--allow-root';
+    }
+    if (!empty($o['steam_cred'])) {
+        // The Steam account of the panel's settings, in a private file the tester deletes as soon as it has read it.
+        $args[] = '--steam-cred-file';
+        $args[] = $dir . '/steam.cred';
+        $args[] = '--delete-steam-cred-file';
+    }
+    if (!empty($o['steamcmd'])) {
+        $args[] = '--steamcmd';
+        $args[] = $o['steamcmd'];
     }
     $quoted = implode(' ', array_map('gt_q', $args));
     return 'cd ' . gt_q($dir) . ' && (setsid nohup python3 -I gse_game_test.py ' . $quoted
@@ -318,8 +346,30 @@ function gt_remote_start($remote, array $opts): array
         }
     }
     $steps[] = 'ip ' . ($ip ?: 'auto');
+    $steamcmd = '';
+    if ($opts['os'] === 'linux') {
+        // The agent's own SteamCMD (the one the panel's installs use) keeps a cached Steam Guard login for the account.
+        $steamcmd = gt_exec($remote, 'find "$HOME" -maxdepth 3 -name steamcmd.sh -path "*/steamcmd/*" 2>/dev/null | head -n 1');
+        if ($steamcmd === '' || $steamcmd[0] !== '/' || !preg_match('#^[A-Za-z0-9_./ -]+$#', $steamcmd)) {
+            $steamcmd = '';
+        }
+        $steps[] = $steamcmd !== '' ? 'agent steamcmd ' . $steamcmd : 'no agent steamcmd found, the tester downloads its own';
+    }
+    $steamCred = false;
+    $acct = (array)($opts['steam'] ?? array());
+    if (!empty($acct['user']) && !empty($acct['pass'])) {
+        $credPath = $dir . '/steam.cred';
+        // Create it private first, then write the account in: it is never readable by other users.
+        if (gt_exec($remote, '(umask 077; : > ' . gt_q($credPath) . ') && chmod 600 ' . gt_q($credPath) . ' && echo ok') !== 'ok'
+            || $remote->remote_writefile($credPath, $acct['user'] . "\n" . $acct['pass'] . "\n" . ($acct['guard'] ?? '') . "\n") !== 1) {
+            return $fail('could not hand the Steam account to the tester on the agent');
+        }
+        $steamCred = true;
+        $steps[] = 'panel Steam account handed over (private file, deleted by the tester after reading)';
+    }
     $cmd = gt_run_command(array('dir' => $dir, 'game_file' => $opts['game_file'], 'os' => $opts['os'], 'ip' => $ip,
-        'port' => $opts['port'] ?? 0, 'avoid' => $opts['avoid'] ?? array(), 'autofix' => !empty($opts['autofix']), 'root' => $uid === '0'));
+        'port' => $opts['port'] ?? 0, 'avoid' => $opts['avoid'] ?? array(), 'autofix' => !empty($opts['autofix']), 'root' => $uid === '0',
+        'steam_cred' => $steamCred, 'steamcmd' => $steamcmd));
     $pid = (int)gt_exec($remote, $cmd);
     if ($pid < 2) {
         return $fail('the tester did not start');
@@ -564,8 +614,28 @@ function gt_used_ports(mysqli $db, string $prefix, int $agentId): array
  * Queue one test per selected game and agent. A game is skipped for an agent when its XML has nothing the tester can use
  * for that agent's OS. Returns array(queued => n, skipped => list of "game on agent: why").
  */
+/**
+ * Use the panel's time zone setting for every stored and compared time. The web pages already run in it; a command-line
+ * run (cron) starts in UTC, which made a test look hours older than it was and stopped it as "ran longer than 120 minutes".
+ */
+function gt_use_panel_timezone(mysqli $db, string $prefix): void
+{
+    static $done = false;
+    if ($done) {
+        return;
+    }
+    $done = true;
+    $res = $db->query("SELECT value FROM `{$prefix}settings` WHERE setting = 'time_zone'");
+    $row = $res ? $res->fetch_assoc() : null;
+    $tz = trim((string)($row['value'] ?? ''));
+    if ($tz !== '') {
+        @date_default_timezone_set($tz);
+    }
+}
+
 function gt_queue(mysqli $db, string $prefix, array $gameFiles, array $agentIds, bool $autofix, string $user): array
 {
+    gt_use_panel_timezone($db, $prefix);
     $games = gt_list_games();
     $agents = gt_agents($db, $prefix);
     $batch = date('ymdHis') . substr(bin2hex(random_bytes(2)), 0, 4);
@@ -671,7 +741,8 @@ function gt_start_test(mysqli $db, string $prefix, array $test, $remote = null):
     }
     gt_set($db, $prefix, $id, array('status' => 'running', 'phase' => 'starting', 'assigned_port' => $port, 'started_at' => date('Y-m-d H:i:s')));
     $started = gt_remote_start($remote, array('test_id' => $id, 'game_file' => $test['game_file'], 'os' => $test['os'],
-        'xml' => (string)file_get_contents($xmlFile), 'port' => $port, 'avoid' => $used, 'autofix' => (int)$test['autofix'] === 1, 'preferred_ips' => $ips));
+        'xml' => (string)file_get_contents($xmlFile), 'port' => $port, 'avoid' => $used, 'autofix' => (int)$test['autofix'] === 1, 'preferred_ips' => $ips,
+        'steam' => ($xml && (string)$xml->installer === 'steamcmd') ? gt_steam_account($db, $prefix) : array()));
     if (!$started['ok']) {
         gt_set($db, $prefix, $id, array('status' => 'error', 'error' => $started['error'], 'finished_at' => date('Y-m-d H:i:s')));
         gt_remote_cleanup($remote, gt_remote_dir((string)gt_exec($remote, 'echo $HOME'), $id));
@@ -756,6 +827,7 @@ function gt_cancel_test(mysqli $db, string $prefix, array $test, $remote = null)
  */
 function gt_advance(mysqli $db, string $prefix, int $budgetSeconds = 20): int
 {
+    gt_use_panel_timezone($db, $prefix);
     $lockRes = $db->query("SELECT GET_LOCK('gse_gametest_advance', 0) AS got");
     $got = $lockRes ? (int)$lockRes->fetch_assoc()['got'] : 0;
     if ($got !== 1) {
