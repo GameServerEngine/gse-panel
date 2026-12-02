@@ -175,6 +175,7 @@ if (!function_exists('billing_website_clean')) {
             if (is_array($section) && isset($section['id'])) $savedIds[] = (string)$section['id'];
         }
         if ($savedIds === $legacyIds) $rawHomepage = billing_homepage_defaults();
+        $rawHomepage = billing_homepage_upgrade_old_defaults($rawHomepage);
         $homepage = billing_homepage_clean($rawHomepage);
         $settings['homepage'] = $homepage['homepage'];
         $errors = array_merge($errors, $homepage['errors']);

@@ -250,7 +250,7 @@ if (!function_exists('billing_homepage_cards_html')) {
     function billing_homepage_cards_html(array $section, string $anim): string
     {
         $html = billing_homepage_section_open($section, $anim);
-        $html .= '  <div class="gsw-section">' . billing_homepage_heading($section) . '<div class="gsw-grid mt-20">' . "\n";
+        $html .= '  <div class="gsw-section">' . billing_homepage_heading($section) . '<div class="gsw-card-row">' . "\n";
         foreach ($section['items'] as $item) {
             if (!$item['enabled']) {
                 continue;
@@ -258,7 +258,8 @@ if (!function_exists('billing_homepage_cards_html')) {
             $html .= '    <article class="gsw-feature-card"><h3>' . billing_homepage_text($item['title']) . '</h3><p>'
                 . billing_homepage_text($item['text']) . '</p></article>' . "\n";
         }
-        return $html . '  </div></div>' . "\n</section>\n";
+        $html .= '  </div>' . billing_homepage_buttons($section['button_label'], $section['button_url'], $section['button2_label'], $section['button2_url']);
+        return $html . '</div>' . "\n</section>\n";
     }
 }
 

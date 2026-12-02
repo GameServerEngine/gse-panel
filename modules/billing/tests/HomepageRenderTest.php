@@ -36,11 +36,24 @@ $hero = billing_homepage_hero_html($homepage['hero'], $homepage['animation'], $s
 $body = billing_homepage_sections_html($homepage, $settings);
 $page = $hero . $body;
 
+// The picture sections are off by default; the pinned-stage checks turn them on, as an administrator can.
+$storyHomepage = $homepage;
+foreach ($storyHomepage['sections'] as $i => $section) {
+    if (in_array($section['id'], array('ai_assist', 'community'), true)) {
+        $storyHomepage['sections'][$i]['enabled'] = true;
+    }
+}
+$storyBody = billing_homepage_sections_html($storyHomepage, $settings);
+$storyPage = $hero . $storyBody;
+
 // 38. Pinned zoom: the hero uses scroll zoom (scale 1.0 to 1.18); consecutive picture sections share one pinned stage.
 assertTrueValue(strpos($hero, 'data-anim="zoom"') !== false, 'test 38: the hero uses scroll zoom');
 assertTrueValue(strpos($page, 'id="sec-management"') !== false, 'test 38: the compact management section is rendered');
 assertTrueValue(strpos($js, 'var ZOOM_MAX = 0.18;') !== false && strpos($js, "'scale('") !== false, 'test 38: the hero picture is scaled by at most 0.18');
-assertTrueValue(substr_count($page, 'class="gsw-pin" data-pin') === 1 && substr_count($page, 'gsw-pin-slide') >= 2, 'test 38: the picture sections share one pinned stage');
+assertTrueValue(strpos($page, 'class="gsw-pin" data-pin') === false, 'test 38: no full-screen picture sections by default');
+assertTrueValue(substr_count($storyPage, 'class="gsw-pin" data-pin') === 1 && substr_count($storyPage, 'gsw-pin-slide') >= 2, 'test 38: turned on, the picture sections share one pinned stage');
+assertTrueValue(strpos($page, 'href="modules/billing/features.php"') !== false, 'test 38: the tools cards link to the features page');
+assertTrueValue(strpos($css, "justify-content: center;\n    gap: 24px;") !== false, 'test 38: featured games are centred cards');
 assertTrueValue(strpos($css, "position: sticky;\n    top: var(--header-height);") !== false, 'test 38: the stage is sticky below the header');
 
 // 39. The page holds still while the slides play: the track is tall, progress comes from the track position, and the old parallax is gone.
@@ -52,7 +65,7 @@ assertTrueValue(strpos($css, '.gsw-pin-on .gsw-pin-slide') !== false, 'test 39: 
 // The picture sides in page order: A, B, (showcase), E, F, D, G, I. Each one must differ from the one before.
 $order = array();
 foreach (array('community') as $id) {
-    preg_match('/id="sec-' . $id . '" class="[^"]*" data-align="(left|right)"/', $page, $one);
+    preg_match('/id="sec-' . $id . '" class="[^"]*" data-align="(left|right)"/', $storyPage, $one);
     $order[] = $one[1];
 }
 $alternates = true;
@@ -90,7 +103,7 @@ foreach ($images[0] as $img) {
     assertTrueValue(strpos($img, 'width="') !== false && strpos($img, 'height="') !== false, 'test 44: every picture has width and height: ' . $img);
 }
 assertTrueValue(strpos($hero, 'loading="eager" fetchpriority="high"') !== false, 'test 44: the hero picture is loaded first');
-assertTrueValue(strpos($body, 'loading="lazy"') !== false && strpos($body, 'loading="eager"') === false, 'test 44: the other pictures load when needed');
+assertTrueValue(strpos($storyBody, 'loading="lazy"') !== false && strpos($storyBody, 'loading="eager"') === false, 'test 44: the other pictures load when needed');
 
 // Safety: text from the administrator is escaped, and the demo button is off until it has a destination.
 $homepage['sections'][2]['title'] = '<b>Bold</b> & "quoted"';

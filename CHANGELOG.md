@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased (2026-12-02, independent storefront agent locations)
+- **Order site home page: featured games are cards again.** The three featured games sat in a five-column black strip cropped to the picture, so their name, price and Configure Server button were cut off. They are now three cards centred across the row, each with picture, name, price and button.
+- **Order site home page: clearer user tools cards and no more one-sentence picture screens.** The tools row now names One-Click Mod Installs, Steam Workshop and the AI Assistant, uses darker, larger text, and ends with a See All Features button that opens the new features page (features.php, built from Billing > Website > Customer Features). The two full-screen picture sections (AI assistant and Better together) are off by default and can be turned back on in Billing > Website > Homepage. A saved home page that still had the old cards unchanged is moved to the new ones; edited sections are left alone.
 - **Two agents in one city no longer share a storefront switch or grid column.** Each machine now has its own storefront toggle and status, while city and region switches remain higher-level gates. Enabled OS-mismatched offers are reported and can be disabled together without deleting their rows.
 
 Each fixed issue gets an entry under the version that shipped it: a one-line title, then the cause and the fix in plain language, written so a customer can follow it.

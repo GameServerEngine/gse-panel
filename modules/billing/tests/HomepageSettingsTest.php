@@ -38,14 +38,39 @@ assertSameValue(
 assertSameValue(false, $defaults['hero']['secondary_show'], 'the demo button is hidden until a destination is set');
 assertSameValue('', $defaults['hero']['headline'], 'the hero headline is empty so the content text is used');
 
-// The management section is the four-card horizontal feature row.
-$storyIds = array('management');
+// The management section is the user tools card row, with a link to the full features page.
+// The two full-screen picture sections are listed but off by default.
 foreach ($defaults['sections'] as $section) {
-    if (in_array($section['id'], $storyIds, true)) {
-        assertTrueValue($section['type'] === 'cards', $section['id'] . ' is a card section');
-        assertSameValue(4, count($section['items']), 'management has four compact feature cards');
+    if ($section['id'] === 'management') {
+        $titles = billing_homepage_item_titles($section);
+        assertTrueValue($section['type'] === 'cards', 'management is a card section');
+        assertTrueValue(count($titles) >= 5, 'management has at least five tool cards');
+        assertTrueValue(in_array('One-Click Mod Installs', $titles, true) && in_array('Steam Workshop', $titles, true), 'management names one-click mods and Steam Workshop');
+        assertSameValue('features.php', $section['button_url'], 'management links to the features page');
+    }
+    if (in_array($section['id'], array('ai_assist', 'community'), true)) {
+        assertSameValue(false, $section['enabled'], $section['id'] . ' is off by default');
     }
 }
+
+// A saved homepage that still has the cards shipped up to 2.43.0 gets the new cards and loses the picture sections.
+$old = array('sections' => array(
+    array('id' => 'benefits', 'type' => 'cards', 'items' => array(array('title' => 'A', 'text' => 'a'), array('title' => 'REAL HELP. SMARTER TOOLS.', 'text' => 'old'))),
+    array('id' => 'management', 'type' => 'cards', 'title' => 'Kept?', 'items' => array(
+        array('title' => 'Easy and Expert Controls'), array('title' => 'Mods and Custom Content'),
+        array('title' => 'Files and FTP'), array('title' => 'Backups and Automation'))),
+    array('id' => 'community', 'type' => 'story', 'title' => 'Better together.', 'enabled' => true),
+    array('id' => 'closing', 'type' => 'cta', 'title' => 'My own closing', 'enabled' => true),
+));
+$upgraded = billing_homepage_upgrade_old_defaults($old);
+assertTrueValue(in_array('Steam Workshop', billing_homepage_item_titles($upgraded['sections'][1]), true), 'old management cards are replaced');
+assertSameValue(false, $upgraded['sections'][2]['enabled'], 'the old picture section is turned off');
+assertSameValue('My own closing', $upgraded['sections'][3]['title'], 'other sections are left alone');
+assertSameValue('A', $upgraded['sections'][0]['items'][0]['title'], 'other benefit lines are kept');
+assertSameValue('REAL HELP. AI ASSISTANT.', $upgraded['sections'][0]['items'][1]['title'], 'the old help line now names the AI assistant');
+$edited = $old;
+$edited['sections'][1]['items'][0]['title'] = 'My controls';
+assertSameValue($edited, billing_homepage_upgrade_old_defaults($edited), 'an edited management section is not touched');
 
 assertSameValue('{refund_headline_caps}', $defaults['sections'][1]['items'][0]['title'], 'the refund benefit is written from the configured refund policy, not fixed text');
 assertSameValue('{refund_claim}', $defaults['sections'][1]['items'][0]['text'], 'the refund benefit sentence comes from the configured refund policy');
