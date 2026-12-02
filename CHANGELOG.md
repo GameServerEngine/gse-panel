@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (2026-12-03, game tester)
+## 2.43.1 (2026-12-03, game tester)
 - **New Billing > Hardware > Game tests tab: install, start, stop, restart and uninstall every game from its XML on chosen agents.** There was no way to know which games really work. The tab queues (game x agent) pairs, runs one test at a time per agent with the standalone `gse_game_test.py` pushed to the agent, assigns the game port from 28000-28100 like the panel does, repairs simple blockers in a copy of the XML and tests again, keeps the report and deletes the test files from the agent. Tests: `modules/billing/tests/GameTestsTest.php`. Notes: `docs/features/game-tester.md`.
 - **Game tests: reports and game logs are kept in the panel and can be read on the test page.** Each finished test unpacks its report, the console output of each start and the game's log files into `logs/game-tests/test<id>/` (closed to the web server). The test page lists them; a click opens the file (logs at the end, where the server waits for players) and each can be downloaded. The first release's download buttons pointed at a page that does not exist. A game XML that does not say where the game writes its log (`<console_log>`) now fails the test with the log files the game did write, and the tester proposes the one-line fix when only one log file turns up.
 
