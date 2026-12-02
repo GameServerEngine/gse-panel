@@ -324,9 +324,6 @@ function assistant_tool_propose_file_edit($db, $user_id, $home_id, $input, $pane
 				'diff_preview' => assistant_wrap('file_data', $diff),
 			),
 		);
-		if (!empty($done['undo'])) {
-			$out['button'] = array('type' => 'undo', 'id' => $id, 'label' => 'Undo that change');
-		}
 		return $out;
 	}
 	return array(
