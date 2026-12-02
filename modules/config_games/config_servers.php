@@ -915,6 +915,11 @@ function exec_module() {
         if ($error !== '') print_failure(configuration_escape($error));
         else print_success('Removed configuration safely reconciled. Existing commercial and customer records were retained.');
     }
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_config_file'])) {
+        $error = configuration_delete($db, (string)$_POST['delete_config_file']);
+        if ($error !== '') print_failure(configuration_escape($error));
+        else print_success('Configuration deleted: XML file and database records removed.');
+    }
     if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['activate_retired'])) {
         $error = configuration_activate_retired($db, (string)$_POST['activate_retired']);
         if ($error !== '') print_failure(configuration_escape($error));
@@ -1095,7 +1100,9 @@ function exec_module() {
 				$arch = "";
 
             {
-                echo '<p>To retire this configuration, remove its XML from the active configuration directory and use the review action above. Customer records and pricing are protected.</p>';
+                echo '<form method="post" action="?m=config_games" onsubmit="return confirm(\'Delete this configuration, its XML file, and its catalog and billing records? This cannot be undone.\');">' . configuration_csrf_field()
+                    . '<button class="xml-btn xml-btn--danger" name="delete_config_file" value="' . configuration_escape($cfg_info['home_cfg_file']) . '">Delete this configuration</button>'
+                    . ' Removes the XML file and all its database records. Blocked while any game server uses it.</form>';
 
 				$xml = @simplexml_load_file($config_file);
 				// Also show any schema validation errors on the current file (informational, before editing)
