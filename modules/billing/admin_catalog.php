@@ -16,6 +16,7 @@ require_once __DIR__ . '/includes/action_security.php';
 require_once __DIR__ . '/includes/allocation_alerts.php';
 require_once __DIR__ . '/includes/allocation_view.php';
 require_once __DIR__ . '/includes/bulk_post.php';
+require_once __DIR__ . '/includes/setup_wizard.php';
 require_once __DIR__ . '/includes/catalog_admin.php';
 require_once __DIR__ . '/includes/competitor_prices.php';
 require_once __DIR__ . '/includes/cost_view.php';
@@ -34,10 +35,24 @@ function cat_money($value): string
     return number_format((float)$value, 2, '.', '');
 }
 
+/** Sub-tabs of the Billing page that this file draws. Anything else in &s= falls back to the price grid. */
+function cat_views(): array
+{
+    return array('game_catalog', 'pricing_groups', 'hw_classes', 'allocation', 'costs', 'setup');
+}
+
+/** The sub-tab being shown, so forms and redirects return to the tab they came from. */
+function cat_current_view(): string
+{
+    $view = (string)($_GET['s'] ?? '');
+    return in_array($view, cat_views(), true) ? $view : 'game_catalog';
+}
+
 /** Link to this page inside the panel. Returns text that is safe to put in an href. */
 function cat_url(array $params = array()): string
 {
-    $params = array_merge(array('m' => 'billing', 'p' => 'billing', 's' => 'game_catalog'), $params);
+    $view = isset($params['home_cfg_id']) ? 'game_catalog' : cat_current_view();
+    $params = array_merge(array('m' => 'billing', 'p' => 'billing', 's' => $view), $params);
     return cat_h('home.php?' . http_build_query($params));
 }
 
@@ -855,26 +870,56 @@ function cat_render_grid(mysqli $db, string $prefix, string $csrf, string $searc
     <?php
 }
 
+/** The one-time Hardware > Setup wizard: classify agents and games, optionally bring over old services, check prices. */
+function cat_render_setup(mysqli $db, string $prefix, string $csrf, ?array $preview): void
+{
+    $steps = setup_wizard_steps(setup_wizard_counts($db, $prefix));
+    $mark = function (bool $done): string {
+        return $done ? ' (done)' : ' (not done yet)';
+    };
+    ?>
+    <h2>Setup wizard</h2>
+    <p>Work through these once when you first configure your hardware, and again after adding an agent. Nothing here needs
+       changing day to day. This link leaves the menu bar when steps 1 and 3 are done.</p>
+    <h3>Step 1. Classify agents and games<?php echo $mark($steps['classes']); ?></h3>
+    <?php hardware_class_render($db, $prefix, $csrf); ?>
+    <h3>Step 2. Bring over old services (optional)</h3>
+    <?php cat_render_import($db, $prefix, $csrf, catalog_admin_agents($db, $prefix), $preview); ?>
+    <h3>Step 3. Check the first prices<?php echo $mark($steps['prices']); ?></h3>
+    <p>Open the <a href="<?php echo cat_url(array('s' => 'game_catalog')); ?>">price grid</a>, set a price and a location for each
+       game you want to sell, and press Save all changes.</p>
+    <?php
+}
+
 function cat_render_list(mysqli $db, string $prefix, string $csrf, ?array $preview, string $bulkReview = ''): void
 {
-    $search = trim((string)($_GET['q'] ?? ''));
-    $status = in_array($_GET['status'] ?? '', array('published', 'draft'), true) ? (string)$_GET['status'] : '';
-    ?>
-    <h2>Game Catalog</h2>
-    <p>Set prices and locations for many games at once, then press Save all changes. Open a game with Edit for its name,
-       picture, description, tiers and the servers it is sold on. Only games sold in at least one location appear on the storefront.</p>
-    <?php
-    hardware_class_render($db, $prefix, $csrf);
-    cat_render_import($db, $prefix, $csrf, catalog_admin_agents($db, $prefix), $preview);
-    alloc_render_review($db, $prefix, $csrf);
-    alloc_render_allowances($db, $prefix, $csrf, catalog_admin_agents($db, $prefix));
-    cost_view_render_form($db, $prefix, $csrf, 'global');
-    bulk_view_render_groups($db, $prefix, $csrf);
+    $view = cat_current_view();
     if ($bulkReview !== '') {
         bulk_view_render_review($bulkReview);
     }
-    cat_render_filter($search, $status);
-    cat_render_grid($db, $prefix, $csrf, $search, $status);
+    if ($view === 'pricing_groups') {
+        bulk_view_render_groups($db, $prefix, $csrf);
+    } elseif ($view === 'hw_classes') {
+        echo '<p><a href="' . cat_url(array('s' => 'setup')) . '">Open the setup wizard</a> (the same steps, in order).</p>';
+        hardware_class_render($db, $prefix, $csrf);
+    } elseif ($view === 'allocation') {
+        alloc_render_review($db, $prefix, $csrf);
+        alloc_render_allowances($db, $prefix, $csrf, catalog_admin_agents($db, $prefix));
+    } elseif ($view === 'costs') {
+        cost_view_render_form($db, $prefix, $csrf, 'global');
+    } elseif ($view === 'setup') {
+        cat_render_setup($db, $prefix, $csrf, $preview);
+    } else {
+        $search = trim((string)($_GET['q'] ?? ''));
+        $status = in_array($_GET['status'] ?? '', array('published', 'draft'), true) ? (string)$_GET['status'] : '';
+        ?>
+        <h2>Price grid</h2>
+        <p>Set prices and locations for many games at once, then press Save all changes. Open a game with Edit for its name,
+           picture, description, tiers and the servers it is sold on. Only games sold in at least one location appear on the storefront.</p>
+        <?php
+        cat_render_filter($search, $status);
+        cat_render_grid($db, $prefix, $csrf, $search, $status);
+    }
 }
 
 function cat_render_details_fields(array $game, array $images): void

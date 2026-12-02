@@ -248,7 +248,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_
 <body>
 <?php endif; ?>
 <div class="container-wide panel">
-  <h1>Edit Site Config</h1>
+  <?php
+  $cfgViews = array('config' => 'Payment gateways', 'config_schedule' => 'Billing schedule',
+                    'config_refunds' => 'Refund policies', 'config_diagnostics' => 'Diagnostics');
+  $cfgView = (string)($_GET['s'] ?? 'config');
+  if (!isset($cfgViews[$cfgView])) {
+      $cfgView = 'config';
+  }
+  ?>
+  <h1><?php echo h($cfgViews[$cfgView]); ?></h1>
 
   <?php if ($status): ?>
   <div class="status-box status-<?php echo h($statusType); ?> <?php echo $statusType === 'success' ? 'success' : ($statusType === 'error' ? 'failure' : ''); ?>" style="margin-bottom:12px;"><?php echo h($status); ?></div>
@@ -258,6 +266,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_
   <div class="warn-box">⚠️ <?php echo h($billing_config_warning); ?></div>
   <?php endif; ?>
 
+  <?php if ($stripeMsg): ?>
+    <div class="<?php echo $stripeMsg[0] === 'success' ? 'success' : 'failure'; ?>" style="margin-bottom:12px;"><?php echo h($stripeMsg[1]); ?></div>
+  <?php endif; ?>
+
+  <?php if ($cfgView === 'config'): ?>
   <!-- ===================================================================
        SECTION A: Interactive form
   ==================================================================== -->
@@ -420,6 +433,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_
   <!-- ===================================================================
        SECTION B: PayPal Diagnostics
   ==================================================================== -->
+  <?php endif; ?>
   <?php
   // Gather diagnostics data
   $diag_mode         = $cfgVals['paypal_mode'] ?? 'sandbox';
@@ -492,10 +506,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_
     .recent-errors-table td { padding:5px 8px; border-bottom:1px solid rgba(128,128,128,0.3); word-break:break-word; }
   </style>
   <div class="cfg-section">
+    <?php if ($cfgView === 'config_schedule'): ?>
     <h2>Billing schedule</h2>
-    <?php if ($stripeMsg): ?>
-      <div class="<?php echo $stripeMsg[0] === 'success' ? 'success' : 'failure'; ?>" style="margin-bottom:12px;"><?php echo h($stripeMsg[1]); ?></div>
-    <?php endif; ?>
     <p>Used by the daily billing job. A server that is still unpaid on its due date is suspended and its auto-renew is turned off; automatic charges never happen on or after the due date.</p>
     <form method="post" style="margin-bottom:26px;">
       <input type="hidden" name="csrf" value="<?php echo h($csrf); ?>">
@@ -506,6 +518,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_
       <button type="submit">Save schedule</button>
     </form>
 
+    <?php endif; ?>
+    <?php if ($cfgView === 'config_refunds'): ?>
     <h2>Refund and performance policies</h2>
     <p>The storefront text about refunds and uptime is written from these settings, and each new order keeps a copy of them (what the customer agreed to). Changing a preset never changes an existing order.</p>
     <form method="post" style="margin-bottom:26px;">
@@ -530,6 +544,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_
       <button type="submit">Save policies</button>
     </form>
 
+    <?php endif; ?>
+    <?php if ($cfgView === 'config'): ?>
     <h2>Stripe (card payments)</h2>
     <p>Create a Stripe account, add your business details there, then paste your two API keys here (Stripe dashboard &rarr; Developers &rarr; API keys). Saving the secret key connects this site to Stripe and sets up payment notifications automatically.</p>
     <table style="margin-bottom:14px;">
@@ -565,6 +581,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_
       <button type="submit" class="btn-show">Connect notifications again</button>
     </form>
 
+    <?php endif; ?>
+    <?php if ($cfgView === 'config_diagnostics'): ?>
     <h2>PayPal Diagnostics</h2>
 
     <!-- Self-check button -->
@@ -722,6 +740,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_
       </tbody>
     </table>
     </div>
+    <?php endif; ?>
     <?php endif; ?>
   </div>
 
