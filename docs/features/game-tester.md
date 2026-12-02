@@ -1,0 +1,37 @@
+# Game tester (Billing > Hardware > Game tests)
+
+Owner: Claude. Branch: `feature/game-tester` (separate worktree, because another session had uncommitted work on `working`). Status: implemented and tested; see the checkpoint log below for deployment.
+
+## Original request (2026-12-02/03)
+A repeatable script, not Claude or Codex, that loops over every game XML, installs it on a suitable agent, starts it, records logs, resources, processes and ports, stops it, waits a minute, checks everything is gone, restarts it and checks it comes back on the same ports and processes, then uninstalls it. One report per game, so AI can read the reports and say what works, what does not and why.
+Follow-up: assign the test port like the panel does, from 28000-28100; interact with the panel and database; detect simple blockers, fix them in the XML or config and test the fix; ship it in the panel and agent repos; run it from a Billing tab, one game at a time, on the selected agents per OS, then delete it.
+
+## Scope
+- `modules/billing/tools/game-tester/gse_game_test.py` (standalone tester, same file as in both agent repos) and its README.
+- `modules/billing/includes/game_tests.php` (XML reading, port assignment, agent commands, queue), `admin_gametests.php` (the tab), `gametest_download.php`, `scripts/gametest_advance.php` (optional cron).
+- New table `<prefix>billing_game_tests`, created by the page when missing (`CREATE TABLE IF NOT EXISTS`).
+- Tab `game_tests` in `includes/billing_nav.php` (Hardware group).
+- Tests: `modules/billing/tests/GameTestsTest.php`.
+
+## Acceptance criteria
+1. The tester runs without the panel: install, start, joinable check, stop, 60 s check, restart, compare, uninstall, report. Verified on game6 with Urban Terror 4.
+2. The game port comes from 28000-28100 in steps of 10 and every reserved port derived from it is free; the panel passes the ports its database already assigned.
+3. Simple blockers (EULA, wrong exe path, exec permission, port clash) are repaired in a copy of the XML and the repaired XML is tested again; the diff is kept.
+4. The tab queues (game x agent) pairs, runs one test at a time per agent, shows progress and verdicts, shows the report, and removes the test folder from the agent.
+5. The same tester file is in the panel and both agent repos.
+
+## Design decisions
+- The panel does the database work (ports in use, queue, reports). The tester has no database client and the agent gets no database credentials.
+- The panel reaches the agent with the calls it already uses (`exec`, `remote_writefile`, `discover_ips`), so no agent change is needed to be tested from the panel.
+- The test folder is `<agent user home>/gse-gametest-run/test<id>`; the panel deletes only paths of that exact shape.
+- Auto-fix only acts on causes named in the log, only on a copy, and the re-run is the proof. The panel XML is never changed.
+
+## Known limits / next steps
+- Windows agents: the panel lists them as experimental; the tester's Windows path (psutil) is untested, and the agent needs Python 3.8+.
+- Only an agent running as root gets `--allow-root`; prefer an agent user that is not root.
+- Real SteamCMD games other than the tested ones are not yet run; run a batch and review `summary.md`.
+- rsync/smokinguns installers and the 62 Linux XMLs with no installer or app id are skipped by design (reported as `SKIPPED_*`).
+
+## Log (append only)
+- 2026-12-02 (Claude) Built tester v1.0.0 and ran Urban Terror 4 on game6: PASS (install via post_install 100 s, UDP 28000 joinable, ~100 MB RAM, clean stop, same ports on restart, uninstall).
+- 2026-12-03 (Claude) Tester v1.1.0: panel-style port assignment, `--assigned-port`/`--avoid-ports`, `HOME_PATH` token, autofix with re-test. Panel tab, library, download endpoint, nav entry and tests added. PHP test: 52 checks pass.
