@@ -4,7 +4,7 @@
  *
  * Five groups, each with its own sub-tabs (layout in includes/billing_nav.php):
  *   Money      Invoices, Orders, Payments, Cancellations, Coupons
- *   Catalog    Price grid, Pricing groups, Order options, Services
+ *   Catalog    Price grid, Pricing groups, Extras (one-time order options and Services)
  *   Hardware   Agent and game classes, Allocation review, Costs (and the one-time Setup wizard)
  *   Storefront Locations, Website
  *   Settings   Payment gateways, Billing schedule, Refund policies, Diagnostics
@@ -79,12 +79,13 @@ if (!function_exists('exec_module')) {
         echo '</nav>';
 
         if ($found !== null) {
+            $activeKey = $found['parent'] !== '' ? $found['parent'] : $section;
             echo '<nav class="billing-admin-subtabs" aria-label="' . htmlspecialchars($groups[$found['group']]['label'], ENT_QUOTES, 'UTF-8') . '">';
             foreach ($groups[$found['group']]['tabs'] as $tabKey => $tab) {
                 if (!empty($tab[2])) {
                     continue;
                 }
-                $isActive = $tabKey === $section;
+                $isActive = $tabKey === $activeKey;
                 echo '<a class="billing-admin-subtab' . ($isActive ? ' is-active' : '') . '"'
                     . ($isActive ? ' aria-current="page"' : '')
                     . ' href="' . $link($tabKey) . '">' . htmlspecialchars($tab[0], ENT_QUOTES, 'UTF-8') . '</a>';

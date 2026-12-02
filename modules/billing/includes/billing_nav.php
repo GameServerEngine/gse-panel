@@ -4,7 +4,8 @@
  *
  * panel_admin.php draws the navigation from this list. Every sub-tab key is also the value of &s= in the
  * address, and the keys are the ones the old single row of tabs used, so saved links keep working.
- * A tab marked hidden is reached by a link of its own and is not shown in the sub-tab row.
+ * A tab marked hidden is reached by a link of its own and is not shown in the sub-tab row. A hidden tab may name a
+ * parent tab, which is the one shown as active while the hidden tab is open.
  */
 if (!function_exists('billing_admin_groups')) {
     function billing_admin_groups(): array
@@ -20,8 +21,8 @@ if (!function_exists('billing_admin_groups')) {
             'catalog' => array('label' => 'Catalog', 'tabs' => array(
                 'game_catalog' => array('Price grid', 'admin_catalog.php'),
                 'pricing_groups' => array('Pricing groups', 'admin_catalog.php'),
-                'order_options' => array('Order options', 'admin_order_options.php'),
-                'services' => array('Services', 'admin_services.php'),
+                'order_options' => array('Extras', 'admin_extras.php'),
+                'services' => array('Services', 'admin_extras.php', true, 'order_options'),
             )),
             'hardware' => array('label' => 'Hardware', 'tabs' => array(
                 'hw_classes' => array('Agent and game classes', 'admin_catalog.php'),
@@ -50,7 +51,8 @@ if (!function_exists('billing_admin_find')) {
         foreach (billing_admin_groups() as $groupKey => $group) {
             if (isset($group['tabs'][$key])) {
                 $tab = $group['tabs'][$key];
-                return array('group' => $groupKey, 'label' => $tab[0], 'file' => $tab[1], 'hidden' => !empty($tab[2]));
+                return array('group' => $groupKey, 'label' => $tab[0], 'file' => $tab[1], 'hidden' => !empty($tab[2]),
+                    'parent' => (string)($tab[3] ?? ''));
             }
         }
         return null;

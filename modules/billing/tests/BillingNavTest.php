@@ -51,5 +51,8 @@ nav_check('all agents classified and a game classified: classes done', setup_wiz
 nav_check('all agents classified but no game classified: classes not done',
     setup_wizard_steps(array('agents' => 2, 'agents_classified' => 2, 'games_classified' => 0, 'offers_enabled' => 1))['classes'] === false);
 
+nav_check('Services is a hidden tab under Extras', billing_admin_find('services')['hidden'] === true && billing_admin_find('services')['parent'] === 'order_options');
+nav_check('Extras and Services share one page', billing_admin_find('services')['file'] === 'admin_extras.php' && billing_admin_find('order_options')['file'] === 'admin_extras.php');
+
 echo $fail ? "Billing navigation tests FAILED.\n" : "All billing navigation tests passed.\n";
 exit($fail ? 1 : 0);

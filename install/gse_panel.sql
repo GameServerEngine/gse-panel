@@ -602,15 +602,6 @@ CREATE TABLE `DB_PREFIXbilling_refunds` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE `DB_PREFIXbilling_service_agents` (
-  `service_id` int NOT NULL,
-  `remote_server_id` int NOT NULL,
-  PRIMARY KEY (`service_id`,`remote_server_id`),
-  KEY `idx_bsa_remote` (`remote_server_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-/*!40101 SET character_set_client = @saved_cs_client */;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE `DB_PREFIXbilling_service_requests` (
   `request_id` int NOT NULL AUTO_INCREMENT,
   `type_id` int NOT NULL,
@@ -626,26 +617,6 @@ CREATE TABLE `DB_PREFIXbilling_service_requests` (
   PRIMARY KEY (`request_id`),
   KEY `user_id` (`user_id`),
   KEY `tid` (`tid`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-/*!40101 SET character_set_client = @saved_cs_client */;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE `DB_PREFIXbilling_service_requirements` (
-  `home_cfg_id` int NOT NULL,
-  `min_cpu_cores` decimal(6,2) NOT NULL DEFAULT '0.00',
-  `min_ram_mb` int NOT NULL DEFAULT '0',
-  `min_disk_gb` int NOT NULL DEFAULT '0',
-  PRIMARY KEY (`home_cfg_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-/*!40101 SET character_set_client = @saved_cs_client */;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE `DB_PREFIXbilling_service_tiers` (
-  `service_id` int NOT NULL,
-  `tier_key` varchar(16) NOT NULL,
-  `slot_count` int NOT NULL DEFAULT '0',
-  `price_monthly` float(15,4) NOT NULL DEFAULT '0.0000',
-  PRIMARY KEY (`service_id`,`tier_key`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -1565,7 +1536,7 @@ INSERT INTO `DB_PREFIXmodules` (`id`, `title`, `folder`, `version`, `db_version`
 (3,'Administration','administration','1.2',3,1),
 (4,'AI Assist','assistant','1.1',2,1),
 (5,'Backup/Restore','backup-restore','1.2',1,1),
-(6,'billing','billing','3.9',24,1),
+(6,'billing','billing','3.9',25,1),
 (7,'Config games','config_games','1.0',0,1),
 (8,'Cron','cron','1.0',0,1),
 (9,'Dashboard','dashboard','1.0',0,1),

@@ -332,7 +332,7 @@ $status_config = [
                         // Show Renew action for servers that can be renewed
                         // Status comparison is case-insensitive (strtolower). Canonical
                         // values are 'Active' and 'Invoiced'; legacy values are included
-                        // as a fallback until normalize_billing_order_status.sql has run.
+                        // as a fallback until sql/legacy/normalize_billing_order_status.sql has run.
                         $renewable_statuses = array('active','invoiced','paid','installed','suspended');
 	                        if (!empty($server['status']) && in_array(strtolower($server['status']), $renewable_statuses)): ?>
 	                            <form method="post" action="renew_server.php" onsubmit="return confirm('Create a renewal invoice for this server?');" style="margin:0;">

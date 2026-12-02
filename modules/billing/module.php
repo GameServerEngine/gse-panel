@@ -25,7 +25,7 @@
 // Module general information
 $module_title = "billing";
 $module_version = "3.9";
-$db_version = 24;
+$db_version = 25;
 $module_required = TRUE;
 // Module description
 $module_description = "Billing storefront / provisioning integration.";
@@ -1025,6 +1025,16 @@ $install_queries[24] = array(
         UNIQUE KEY `billing_compensation_window` (`home_id`, `window_start`),
         KEY `billing_compensation_status` (`status`)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
+);
+
+// db_version 25 - the old services list no longer has per-service requirements, agents or tiers (the game catalog
+// holds them), so the three tables and the deprecated copy of the service/node mapping are dropped.
+// Take a database backup first; the data is not copied anywhere.
+$install_queries[25] = array(
+    "DROP TABLE IF EXISTS `DB_PREFIXbilling_service_requirements`",
+    "DROP TABLE IF EXISTS `DB_PREFIXbilling_service_agents`",
+    "DROP TABLE IF EXISTS `DB_PREFIXbilling_service_tiers`",
+    "DROP TABLE IF EXISTS `DB_PREFIXbilling_service_remote_servers_deprecated_backup`"
 );
 
 ?>
