@@ -7,6 +7,16 @@ require_once(__DIR__ . '/includes/website_homepage_render.php');
 // Features page: every customer feature card that is on in Billing > Website > Customer Features.
 // The homepage tools section links here ("See All Features").
 $published = billing_website_published();
+// Feature cards start switched off until an admin turns them on. Until any are on,
+// show every built-in card the panel supports so this page is never empty.
+if (billing_features_visible($published['features'] ?? array(), billing_product_capabilities()) === array()) {
+    $fallback = array();
+    foreach (billing_features_defaults() as $id => $card) {
+        $card['enabled'] = true;
+        $fallback[$id] = $card;
+    }
+    $published['features'] = $fallback;
+}
 $featuresHtml = billing_homepage_features_html($published);
 ?>
 <!DOCTYPE html>
