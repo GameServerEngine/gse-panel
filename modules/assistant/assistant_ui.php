@@ -49,13 +49,57 @@ function assistant_render_chat($scope_token, $heading, $intro, $placeholder, $ai
 	var csrf = '<?php echo $csrf; ?>';
 	var scope = '<?php echo $scope; ?>';
 
+	// Shows a reply as readable blocks: paragraphs, one bullet per line, and **bold** labels.
+	// Built with textContent only, so nothing the model wrote can become markup.
+	function addInline(parent, text) {
+		text.split(/(\*\*[^*]+\*\*)/).forEach(function (part) {
+			if (part === '') { return; }
+			if (part.length > 4 && part.slice(0, 2) === '**' && part.slice(-2) === '**') {
+				var strong = document.createElement('strong');
+				strong.textContent = part.slice(2, -2);
+				parent.appendChild(strong);
+			} else {
+				parent.appendChild(document.createTextNode(part));
+			}
+		});
+	}
+	function setBody(el, text) {
+		while (el.firstChild) { el.removeChild(el.firstChild); }
+		var list = null;
+		String(text || '').replace(/\r/g, '').split('\n').forEach(function (raw) {
+			var line = raw.replace(/\s+$/, '');
+			var bullet = line.match(/^\s*(?:[-*\u2022]|\d+[.)])\s+(.*)$/);
+			if (bullet) {
+				if (!list) {
+					list = document.createElement('ul');
+					list.style.cssText = 'margin:4px 0 4px 18px;padding:0';
+					el.appendChild(list);
+				}
+				var li = document.createElement('li');
+				li.style.margin = '3px 0';
+				addInline(li, bullet[1]);
+				list.appendChild(li);
+				return;
+			}
+			list = null;
+			if (line.trim() === '') { return; }
+			var para = document.createElement('p');
+			para.style.margin = '6px 0';
+			addInline(para, line.replace(/^#+\s*/, ''));
+			el.appendChild(para);
+		});
+	}
+
 	function addLine(who, text) {
 		var p = document.createElement('p');
 		p.style.margin = '4px 0';
 		var b = document.createElement('b');
 		b.textContent = who + ': ';
 		p.appendChild(b);
-		p.appendChild(document.createTextNode(text));
+		var body = document.createElement('div');
+		body.style.cssText = 'margin:2px 0 6px 0;line-height:1.45';
+		setBody(body, text);
+		p.appendChild(body);
 		log.appendChild(p);
 		log.scrollTop = log.scrollHeight;
 		return p;
@@ -201,10 +245,10 @@ function assistant_render_chat($scope_token, $heading, $intro, $placeholder, $ai
 		var waiting = addLine(aiName, 'working...');
 		post('modules/assistant/ask.php', { question: question })
 			.then(function (reply) {
-				waiting.lastChild.textContent = reply.text || '';
+				setBody(waiting.lastChild, reply.text || '');
 				addButtons(reply.buttons || []);
 			})
-			.catch(function () { waiting.lastChild.textContent = 'Something went wrong. Please try again.'; })
+			.catch(function () { setBody(waiting.lastChild, 'Something went wrong. Please try again.'); })
 			.then(function () { send.disabled = false; input.focus(); });
 	}
 
