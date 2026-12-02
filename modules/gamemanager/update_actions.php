@@ -123,12 +123,7 @@ if (!function_exists('gamemanager_trigger_update_install')) {
 
 		$use_steamcmd = ((string)$server_xml->installer === "steamcmd");
 		if ($use_steamcmd && !empty((string)$installer_name)) {
-			$cfg_os = '';
-			if (preg_match("/win32/", $server_xml->game_key) || preg_match("/win64/", $server_xml->game_key)) {
-				$cfg_os = "windows";
-			} elseif (preg_match("/linux/", $server_xml->game_key)) {
-				$cfg_os = "linux";
-			}
+			$cfg_os = game_host_platform($remote)['os'];
 
 			$settings = is_array($options['settings'] ?? null) ? $options['settings'] : $db->getSettings();
 			if (!empty($mod_xml->installer_login)) {

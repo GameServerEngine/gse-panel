@@ -2,6 +2,11 @@
 
 Each fixed issue gets an entry under the version that shipped it: a one-line title, then the cause and the fix in plain language, written so a customer can follow it.
 
+## 2.42.0 (2026-12-02, no operating system in game keys)
+- **Game keys carry no OS.** The XML files already had plain keys, but 89 old database rows still had OS-named keys (`arma3_linux64`, `css_win32`) next to the plain row for the same game, and the shop's live offers and catalog entries hung off the old rows. On update, the panel now moves offers, catalog text and artwork, mods, servers and retired billing records onto the plain row and removes the old rows, in one transaction that changes nothing if anything fails. Offer numbers on existing orders and invoices are kept.
+- **Game Type lists each game once**, with no "(Linux)" or "(Windows)" label.
+- **Installs and updates use the server's own OS.** Steam and rsync installs took the OS from the end of the game key, so a plain key was treated as Windows when assigning a server from the reseller screen. They now ask the agent which OS it runs on.
+
 ## 2.41.2 (2026-12-02, wrong game type and server IP shown)
 - **Edit Home showed the wrong game (an Urban Terror server showed "Arma 3 (Linux 64bit)"):** the Game Type list only included games whose key ended in `linux` or `win`, and 229 games, Linux Urban Terror 4 and 7 Days to Die among them, have a plain key. They were missing from the list, so the browser showed the first game that was there and pressing Change Game Type would have switched the server to it. A plain key is now treated as the Linux entry of that game, so the list shows the right game selected.
 - **The "Server IP" row showed 127.0.0.1 before starting a game server:** it printed the address of the agent machine, not the server's own address. It now shows the server's IP, the same one that appears once the server starts.

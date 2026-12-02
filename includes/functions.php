@@ -646,46 +646,28 @@ function esc_squote($str)
 	return preg_replace("#('+)#", "'\"\${1}\"'", $str);
 }
 
+/**
+ * The platform a game server runs on is the host's, not part of the game key.
+ * Returns array('os' => 'linux'|'windows', 'arch' => '32'|'64').
+ */
+function game_host_platform($remote)
+{
+	$os = (string)$remote->what_os();
+	return array(
+		'os' => preg_match('/cygwin/i', $os) ? 'windows' : 'linux',
+		'arch' => preg_match('/64/', $os) ? '64' : '32'
+	);
+}
+
+// Every game is listed once. Game keys and XML names carry no operating system.
 function get_game_selector($os, $game_cfgs, $home_cfg_id = FALSE)
 {
-	if(preg_match("/64/", $os))
-	{
-		$arch_64_bit = true;
-	}
-	if(preg_match("/linux/i", $os))
-	{
-		if(preg_match("/wine/i", $os))
-		{
-			$os_match = $arch_64_bit ? '/(win|linux)(32|64)?$/i' : '/(win|linux)(32)?$/i';
-		}
-		else
-		{
-			$os_match = $arch_64_bit ? '/(linux)(32|64)?$/i' : '/(linux)(32)?$/i';
-		}
-	}
-	elseif(preg_match("/cygwin/i", $os))
-	{
-		$os_match = $arch_64_bit ? '/(win)(32|64)?$/i' : '/(win)(32)?$/i';
-	}
-	else
-	{
-		$os_match = '/(win|linux)(32|64)?$/i';
-	}
-
 	$selector = "";
 	foreach ((array)$game_cfgs as $row)
 	{
-		// A key with no linux/win ending (urban_terror_4, 7daystodie) is the Linux entry of that game.
-		$os_key = preg_match('/(win|linux)(32|64)?$/i', $row['game_key']) ? $row['game_key'] : $row['game_key'] . '_linux';
-		if ( preg_match($os_match, $os_key, $matches) )
-		{
-			$selector .= "<option value='".$row['home_cfg_id']."' ".
-						 ($home_cfg_id == $row['home_cfg_id'] ? 'selected="selected"' : "").
-						 ">".$row['game_name'].
-						 (preg_match('/^linux$/i', $matches[1]) ? " (Linux" : " (Windows").
-						 ((isset($matches[2]) and $matches[2] == '64') ? " 64bit)" : ")").
-						 "</option>\n";
-		}
+		$selector .= "<option value='".$row['home_cfg_id']."' ".
+					 ($home_cfg_id == $row['home_cfg_id'] ? 'selected="selected"' : "").
+					 ">".$row['game_name']."</option>\n";
 	}
 
 	return $selector;
