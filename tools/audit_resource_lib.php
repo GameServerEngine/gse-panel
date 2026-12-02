@@ -93,11 +93,3 @@ function audit_name_similarity(string $a, string $b): int
     similar_text(audit_clean_name($a), audit_clean_name($b), $percent);
     return (int)round($percent);
 }
-
-// Keys in resource_calc.php (bandwidth and storage calculators), read from its source text.
-function audit_calc_profile_keys(): array
-{
-    $text = file_get_contents(audit_panel_root() . '/modules/administration/resource_calc.php');
-    preg_match_all("/^\\s*'([a-z0-9_]+)' => \\\$p\\(/m", $text, $found);
-    return $found[1];
-}

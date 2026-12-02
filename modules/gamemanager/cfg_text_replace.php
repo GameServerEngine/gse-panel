@@ -57,6 +57,14 @@ elseif(	isset($server_xml->lgsl_query_name) )
 	$server_home["query_port"] = xml_query_port_offset($server_xml) !== null ? get_query_port($server_xml, $server_home['port']) : $get_q_and_s['1'];
 }
 
+// Every <reserve_ports> id is also a replace key (<text key="TELNETPORT">), so a config file gets the same
+// port the start line gets for %TELNETPORT%. The keys above (port, query_port, ...) are never replaced.
+foreach (reserved_port_values($server_xml, $server_home['port']) as $reserved_id => $reserved_port) {
+	if (!isset($server_home[$reserved_id])) {
+		$server_home[$reserved_id] = $reserved_port;
+	}
+}
+
 $replace_texts = $server_xml->replace_texts->text;
 $replace_id = 0;
 if($replace_texts)
@@ -187,8 +195,13 @@ foreach ((array)$file_replacements as $filepath => $replacements)
 				$file_content .= "\n$var \"" . str_replace('"', '\"', $info_param) . "\"";
 			elseif ($options == "key-regex")
 			{
-				$var = str_replace("%key%", $info_param, $var);
-				$file_content .= "\n$var";
+				// The var is built from the regex capture groups (${1}, $2...). With no match there is
+				// nothing to fill them from, so appending it would write the raw ${n} text into the file.
+				if (!preg_match('/\$\{?\d/', $var))
+				{
+					$var = str_replace("%key%", $info_param, $var);
+					$file_content .= "\n$var";
+				}
 			}
 			elseif ($options == "")
 				$file_content .= "\n$var$info_param";

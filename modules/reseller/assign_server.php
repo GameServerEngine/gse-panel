@@ -244,9 +244,9 @@ function exec_module()
 									$modname = ( $installer_name == '90' and !preg_match("/(cstrike|valve)/", $modkey) ) ? $modkey : '';
 									$betaname = isset($mod_xml->betaname) ? $mod_xml->betaname : '';
 									$betapwd = isset($mod_xml->betapwd) ? $mod_xml->betapwd : '';
-									preg_match("/(win|linux)(32|64)?$/", $server_xml->game_key, $matches);
-									$os = strtolower($matches[1]) == 'linux'? 'linux':'windows';
-									$arch = isset($matches[2])?$matches[2]:'32';
+									$platform = game_host_platform($remote);
+									$os = $platform['os'];
+									$arch = $platform['arch'];
 
 									if($precmd == "")
 									{
@@ -286,10 +286,7 @@ function exec_module()
 										$rs_name = $server_xml->mods->mod['key'];
 									$url = "rsync.gameserverpanel.org";
 
-									if( preg_match("/win32/", $server_xml->game_key) OR preg_match("/win64/", $server_xml->game_key) )
-										$os = "windows";
-									elseif( preg_match("/linux/", $server_xml->game_key) )
-										$os = "linux";
+									$os = game_host_platform($remote)['os'];
 
 									$full_url = "$url/game_installer/$rs_name/$os/";
 									$remote->start_rsync_install($home_id,$home_info['game_root'],"$full_url",$exec_folder_path,$exec_path,$precmd,$postcmd);

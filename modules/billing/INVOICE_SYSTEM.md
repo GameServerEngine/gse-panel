@@ -126,7 +126,7 @@ The cron job checks invoice status to manage servers:
 
 ## Migration Notes
 
-- Run `migration_to_invoices.sql` on existing installations
+- Run `sql/legacy/migration_to_invoices.sql` on existing installations
 - Creates `billing_invoices` table
 - Adds missing columns to `billing_orders`
 - Migrates existing paid orders to have invoices

@@ -174,10 +174,13 @@ function billing_run_provision_body()
 			billing_provision_trace('Resolved latest invoice row for order.', array('invoice_row' => $invoiceRow));
 			//Query service info
 			$service = $db->resultQuery(
-				"SELECT bs.*, ch.home_cfg_file, ch.game_key
-				 FROM `{$db_prefix}billing_services` bs
-				 LEFT JOIN `{$db_prefix}config_homes` ch ON ch.home_cfg_id = bs.home_cfg_id
-				 WHERE bs.service_id=" . $db->realEscapeSingle($service_id)
+				"SELECT ch.home_cfg_id, 0 AS mod_cfg_id, '' AS ftp, 'steamcmd' AS install_method,
+				        '' AS manual_url, '' AS access_rights,
+				        COALESCE(CAST(co.remote_server_id AS CHAR), '') AS remote_server_id,
+				        ch.home_cfg_file, ch.game_key
+				 FROM `{$db_prefix}config_homes` ch
+				 LEFT JOIN `{$db_prefix}catalog_offer` co ON co.offer_id=" . intval($order['offer_id'] ?? 0) . "
+				 WHERE ch.home_cfg_id=" . intval($order['home_cfg_id'] ?? 0)
 			);
 			billing_provision_trace('Loaded billing service row.', array(
 				'service_id' => intval($service_id),
@@ -259,12 +262,12 @@ function billing_run_provision_body()
 			else
 			{
 				$order_failed = true;
-				$order_failure_reason = "Service ID {$service_id} not found.";
-				billing_provision_trace('Eligibility skip: billing service row is missing.', array('service_id' => intval($service_id)));
+				$order_failure_reason = "Game configuration for order #{$order_id} not found.";
+				billing_provision_trace('Eligibility skip: the order has no game configuration.', array('service_id' => intval($service_id)));
 			}
 
             if (!$order_failed && !$extended && !$already_provisioned) {
-                $request = ['invoice_id'=>$provision_invoice_id, 'service_id'=>$service_id,
+                $request = ['invoice_id'=>$provision_invoice_id, 'home_cfg_id'=>$home_cfg_id, 'offer_id'=>intval($order['offer_id'] ?? 0),
                     'ip'=>$remote_server_id, 'max_players'=>$max_players];
                 if (!placement_reserve_invoices($db->getMysqli(), $db_prefix, [$request], PHP_INT_MAX)) {
                     $order_failed = true;
@@ -603,7 +606,7 @@ function billing_run_provision_body()
 			}
 
             if (!$order_failed && !$extended && $needs_existing_home_retry) {
-                $request = ['invoice_id'=>$provision_invoice_id, 'service_id'=>$service_id,
+                $request = ['invoice_id'=>$provision_invoice_id, 'home_cfg_id'=>$home_cfg_id, 'offer_id'=>intval($order['offer_id'] ?? 0),
                     'ip'=>$remote_server_id, 'max_players'=>$max_players];
                 if (!placement_reserve_invoices($db->getMysqli(), $db_prefix, [$request], PHP_INT_MAX)) {
                     $order_failed = true;

@@ -1,6 +1,6 @@
 <?php
 /*
- * ONE capacity calculation for the Resource Planner (this file) and the public website calculator
+ * ONE capacity calculation for the panel's price assignment (this file) and the public website calculator
  * (website/assets/capacity-calc.js, the same rules in JavaScript). Spec sections 11, 12 and 26.
  * The rules are checked against shared fixtures: tests/fixtures/capacity_cases.json
  * (see docs/CAPACITY_CALCULATION.md for the rules and the rounding tolerance).

@@ -139,7 +139,7 @@ function scm_seed_server_bot_catalog($db)
 	$packages = array(
 		array(
 			'name' => 'BEC - BattlEye Extended Controls',
-			'game_keys' => array('arma2oa_win32', 'arma3_win64', 'dayzmod_win32', 'epochmod_win32'),
+			'game_keys' => array('arma2oa_win32', 'arma3_win64', 'epochmod_win32'),
 			'version' => 'template',
 			'description' => 'Managed Server Bot template for existing BEC installs. Install or place BEC under the configured server folder, then enable this content to generate _alsoRun.cmd.',
 			'url' => '',

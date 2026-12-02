@@ -213,9 +213,8 @@ function exec_module()
 		assistant_render_chat(
 			'admin',
 			$ai_label,
-			'It can read the panel, the agents, their logs and files, and any game server. It looks for errors, logins and attacks and tells you what it found. '
-				. 'It can prepare fixes: changes to a game server\'s files that you review and apply, buttons for start / stop / restart and new passwords, and patches for the panel or an agent that you apply through git. It never changes live panel files.',
-			'For example: check the logs of server 3 for failed logins in the last day',
+			'',
+			'Ask a question',
 			assistant_display_name($cfg)
 		);
 	} else {

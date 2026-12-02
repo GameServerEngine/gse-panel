@@ -25,7 +25,7 @@
 // Module general information
 $module_title = "billing";
 $module_version = "3.9";
-$db_version = 23;
+$db_version = 26;
 $module_required = TRUE;
 // Module description
 $module_description = "Billing storefront / provisioning integration.";
@@ -488,6 +488,12 @@ $install_queries[8] = array(
         if ($r && isset($r[0]['cnt']) && (int)$r[0]['cnt'] > 0) return true;
         return (bool)$db->query("ALTER TABLE `DB_PREFIXbilling_invoices` ADD INDEX `idx_billing_invoices_home_id` (`home_id`)");
     },
+    // gamemanager install_queries[2] also adds these columns (same definitions),
+    // but modules install in alphabetical order, so billing runs first and the
+    // two indexes below would find no columns on a fresh build. Add the two
+    // columns the indexes need here, before the index steps.
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXserver_homes', 'billing_enabled', 'TINYINT(1) NOT NULL DEFAULT 0'); },
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXserver_homes', 'last_invoice_id', 'INT NOT NULL DEFAULT 0'); },
     function($db) {
         $r = $db->resultQuery("SELECT COUNT(*) AS cnt FROM INFORMATION_SCHEMA.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'DB_PREFIXserver_homes' AND INDEX_NAME = 'idx_server_homes_billing_cron'");
         if ($r && isset($r[0]['cnt']) && (int)$r[0]['cnt'] > 0) return true;
@@ -955,6 +961,122 @@ $install_queries[23] = array(
         PRIMARY KEY (`price_id`),
         KEY `competitor_price_game` (`home_cfg_id`)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
+);
+
+// db_version 24 - refund and performance policies. Same as sql/migrations/0029. Idempotent.
+// billing_refunds has a UNIQUE key on invoice_id: one refund per paid invoice, ever.
+// billing_compensation has a UNIQUE key on home_id + window_start: one compensation per server and day.
+$install_queries[24] = array(
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXbilling_config', 'refund_policy', "VARCHAR(20) NOT NULL DEFAULT 'prorated'"); },
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXbilling_config', 'refund_auto', 'TINYINT NOT NULL DEFAULT 0'); },
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXbilling_config', 'performance_policy', "VARCHAR(12) NOT NULL DEFAULT 'none'"); },
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXbilling_config', 'performance_target_pct', 'DECIMAL(5,2) NOT NULL DEFAULT 99.00'); },
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXbilling_invoices', 'policy_snapshot', 'TEXT NULL'); },
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXbilling_orders', 'policy_snapshot', 'TEXT NULL'); },
+    "CREATE TABLE IF NOT EXISTS `".DB_PREFIX."billing_refunds` (
+        `refund_id` INT(11) NOT NULL AUTO_INCREMENT,
+        `invoice_id` INT(11) NOT NULL,
+        `request_id` INT(11) NOT NULL DEFAULT 0,
+        `order_id` INT(11) NOT NULL DEFAULT 0,
+        `home_id` INT(11) NOT NULL DEFAULT 0,
+        `gateway` VARCHAR(20) NOT NULL,
+        `capture_id` VARCHAR(80) NOT NULL,
+        `amount` DECIMAL(10,2) NOT NULL,
+        `currency` CHAR(3) NOT NULL,
+        `idempotency_key` VARCHAR(100) NOT NULL,
+        `status` VARCHAR(12) NOT NULL DEFAULT 'queued',
+        `source` VARCHAR(10) NOT NULL DEFAULT 'admin',
+        `refund_txid` VARCHAR(80) NOT NULL DEFAULT '',
+        `error` VARCHAR(255) NOT NULL DEFAULT '',
+        `attempts` INT(11) NOT NULL DEFAULT 0,
+        `created_at` BIGINT NOT NULL DEFAULT 0,
+        `updated_at` BIGINT NOT NULL DEFAULT 0,
+        PRIMARY KEY (`refund_id`),
+        UNIQUE KEY `billing_refunds_invoice` (`invoice_id`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+    "CREATE TABLE IF NOT EXISTS `".DB_PREFIX."billing_refund_attempts` (
+        `attempt_id` INT(11) NOT NULL AUTO_INCREMENT,
+        `refund_id` INT(11) NOT NULL,
+        `attempt_no` INT(11) NOT NULL,
+        `amount` DECIMAL(10,2) NOT NULL,
+        `started_at` BIGINT NOT NULL DEFAULT 0,
+        `finished_at` BIGINT NOT NULL DEFAULT 0,
+        `result` VARCHAR(12) NOT NULL DEFAULT 'started',
+        `error` VARCHAR(255) NOT NULL DEFAULT '',
+        `response_txid` VARCHAR(80) NOT NULL DEFAULT '',
+        `http_code` INT(11) NOT NULL DEFAULT 0,
+        PRIMARY KEY (`attempt_id`),
+        KEY `billing_refund_attempts_refund` (`refund_id`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+    "CREATE TABLE IF NOT EXISTS `".DB_PREFIX."billing_compensation` (
+        `comp_id` INT(11) NOT NULL AUTO_INCREMENT,
+        `home_id` INT(11) NOT NULL,
+        `order_id` INT(11) NOT NULL,
+        `remote_server_id` INT(11) NOT NULL,
+        `window_start` BIGINT NOT NULL,
+        `window_end` BIGINT NOT NULL,
+        `uptime_pct` DECIMAL(5,2) NOT NULL,
+        `seconds` INT(11) NOT NULL DEFAULT 0,
+        `status` VARCHAR(12) NOT NULL,
+        `note` VARCHAR(255) NOT NULL DEFAULT '',
+        `created_at` BIGINT NOT NULL DEFAULT 0,
+        `applied_at` BIGINT NOT NULL DEFAULT 0,
+        PRIMARY KEY (`comp_id`),
+        UNIQUE KEY `billing_compensation_window` (`home_id`, `window_start`),
+        KEY `billing_compensation_status` (`status`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
+);
+
+// db_version 25 - the old services list no longer has per-service requirements, agents or tiers (the game catalog
+// holds them), so the three tables and the deprecated copy of the service/node mapping are dropped.
+// Take a database backup first; the data is not copied anywhere.
+$install_queries[25] = array(
+    "DROP TABLE IF EXISTS `DB_PREFIXbilling_service_requirements`",
+    "DROP TABLE IF EXISTS `DB_PREFIXbilling_service_agents`",
+    "DROP TABLE IF EXISTS `DB_PREFIXbilling_service_tiers`",
+    "DROP TABLE IF EXISTS `DB_PREFIXbilling_service_remote_servers_deprecated_backup`"
+);
+
+// Version 26: orders and invoices carry their own product (offer_id, home_cfg_id, service_name), so the old
+// billing_services list is no longer read. Existing rows are filled from billing_services and the catalog,
+// then the table is renamed billing_services_retired. Drop it in a later release once nothing is missing.
+$install_queries[26] = array(
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXbilling_orders', 'offer_id', 'INT NOT NULL DEFAULT 0'); },
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXbilling_orders', 'home_cfg_id', 'INT NOT NULL DEFAULT 0'); },
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXbilling_orders', 'service_name', "VARCHAR(255) NOT NULL DEFAULT ''"); },
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXbilling_invoices', 'offer_id', 'INT NOT NULL DEFAULT 0'); },
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXbilling_invoices', 'home_cfg_id', 'INT NOT NULL DEFAULT 0'); },
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXbilling_invoices', 'service_name', "VARCHAR(255) NOT NULL DEFAULT ''"); },
+    function($db) {
+        $t = $db->resultQuery("SELECT COUNT(*) AS cnt FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='DB_PREFIXbilling_services'");
+        if ($t && (int)$t[0]['cnt'] > 0) {
+            $db->query("UPDATE `DB_PREFIXbilling_orders` o JOIN `DB_PREFIXbilling_services` s ON s.service_id=o.service_id SET o.home_cfg_id=s.home_cfg_id, o.service_name=s.service_name WHERE o.home_cfg_id=0 AND o.service_id>0");
+            $db->query("UPDATE `DB_PREFIXbilling_invoices` i JOIN `DB_PREFIXbilling_services` s ON s.service_id=i.service_id SET i.home_cfg_id=s.home_cfg_id, i.service_name=s.service_name WHERE i.home_cfg_id=0 AND i.service_id>0");
+        }
+        $o = $db->resultQuery("SELECT COUNT(*) AS cnt FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='DB_PREFIXcatalog_order_price'");
+        if ($o && (int)$o[0]['cnt'] > 0) {
+            $db->query("UPDATE `DB_PREFIXbilling_orders` o JOIN `DB_PREFIXcatalog_order_price` p ON p.order_id=o.order_id SET o.offer_id=p.offer_id WHERE o.offer_id=0");
+        }
+        $db->query("UPDATE `DB_PREFIXbilling_invoices` SET offer_id = CAST(JSON_UNQUOTE(JSON_EXTRACT(catalog_snapshot, '$.offer_id')) AS UNSIGNED) WHERE offer_id=0 AND catalog_snapshot IS NOT NULL AND JSON_VALID(catalog_snapshot)");
+        $c = $db->resultQuery("SELECT COUNT(*) AS cnt FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='DB_PREFIXcatalog_offer'");
+        if ($c && (int)$c[0]['cnt'] > 0) {
+            foreach (array('billing_orders', 'billing_invoices') as $table) {
+                $db->query("UPDATE `DB_PREFIX{$table}` x JOIN `DB_PREFIXcatalog_offer` co ON co.offer_id=x.offer_id SET x.home_cfg_id=co.home_cfg_id WHERE x.home_cfg_id=0 AND x.offer_id>0");
+            }
+        }
+        foreach (array('billing_orders', 'billing_invoices') as $table) {
+            $db->query("UPDATE `DB_PREFIX{$table}` x JOIN `DB_PREFIXconfig_homes` ch ON ch.home_cfg_id=x.home_cfg_id SET x.service_name=ch.game_name WHERE x.service_name='' AND x.home_cfg_id>0");
+        }
+        return true;
+    },
+    function($db) {
+        $s = $db->resultQuery("SELECT COUNT(*) AS cnt FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='DB_PREFIXbilling_services'");
+        $r = $db->resultQuery("SELECT COUNT(*) AS cnt FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='DB_PREFIXbilling_services_retired'");
+        if ($s && (int)$s[0]['cnt'] > 0 && $r && (int)$r[0]['cnt'] === 0) {
+            return (bool)$db->query("RENAME TABLE `DB_PREFIXbilling_services` TO `DB_PREFIXbilling_services_retired`");
+        }
+        return true;
+    }
 );
 
 ?>

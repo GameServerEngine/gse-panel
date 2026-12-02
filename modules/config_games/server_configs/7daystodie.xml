@@ -42,12 +42,34 @@
           <options>tagValueByName</options>
         </text>
         <text key="home_path">
-          <default>(.*)(property\s+name="SaveGameFolder"\s+value=")(.*)(")(.*&gt;)(.*&lt;.*&gt;.*)</default>
-          <var>  &lt;${2}%key%/Saves${4}/&gt;${6}</var>
+          <default>^\s*(&lt;!--\s*)?&lt;(property\s+name="UserDataFolder"\s+value=")[^"]*("\s*\/&gt;)(\s*--&gt;)?(.*)$</default>
+          <var>  &lt;${2}%key%${3}${5}</var>
           <filepath>serverconfig.xml</filepath>
           <options>key-regex</options>
         </text>
+        <text key="TELNETPORT">
+          <default>property</default>
+          <var>TelnetPort</var>
+          <filepath>serverconfig.xml</filepath>
+          <options>tagValueByName</options>
+        </text>
+        <text key="WEB_ADMIN_PORT">
+          <default>property</default>
+          <var>WebDashboardPort</var>
+          <filepath>serverconfig.xml</filepath>
+          <options>tagValueByName</options>
+        </text>
+        <text key="WEB_ADMIN_PORT">
+          <default>property</default>
+          <var>ControlPanelPort</var>
+          <filepath>serverconfig.xml</filepath>
+          <options>tagValueByName</options>
+        </text>
       </replace_texts>
+      <reserve_ports>
+        <port type="add" id="WEB_ADMIN_PORT" cli_string="">10</port>
+        <port type="add" id="TELNETPORT" cli_string="">16</port>
+      </reserve_ports>
       <custom_fields>
         <field key="Control Panel Enabled" type="select">
           <option value="false">False</option>
@@ -59,15 +81,6 @@
           <options>tagValueByName</options>
           <desc>Enable/Disable the web control panel.</desc>
         </field>
-        <field key="Control Panel Port" type="text">
-          <default>property</default>
-          <default_value>8080</default_value>
-          <var>ControlPanelPort</var>
-          <filepath>serverconfig.xml</filepath>
-          <options>tagValueByName</options>
-          <access>admin</access>
-          <desc>Port of the control panel webpage.</desc>
-        </field>
         <field key="Telnet Enabled" type="select">
           <option value="false">False</option>
           <option value="true">True</option>
@@ -77,15 +90,6 @@
           <filepath>serverconfig.xml</filepath>
           <options>tagValueByName</options>
           <desc>Enable/Disable the Telnet.</desc>
-        </field>
-        <field key="Telnet Port" type="text">
-          <default>property</default>
-          <default_value>8081</default_value>
-          <var>TelnetPort</var>
-          <filepath>serverconfig.xml</filepath>
-          <options>tagValueByName</options>
-          <access>admin</access>
-          <desc>Port of the Telnet server.</desc>
         </field>
         <field key="EAC Enabled" type="select">
           <option value="false">False</option>
@@ -172,15 +176,36 @@
           <options>tagValueByName</options>
         </text>
         <text key="home_path">
-          <default>(.*)(property\s+name="SaveGameFolder"\s+value=")(.*)(")(.*&gt;)(.*&lt;.*&gt;.*)</default>
-          <var>  &lt;${2}%key%/Saves${4}/&gt;${6}</var>
+          <default>^\s*(&lt;!--\s*)?&lt;(property\s+name="UserDataFolder"\s+value=")[^"]*("\s*\/&gt;)(\s*--&gt;)?(.*)$</default>
+          <var>  &lt;${2}%key%${3}${5}</var>
           <filepath>serverconfig.xml</filepath>
           <options>key-regex</options>
         </text>
+        <text key="TELNETPORT">
+          <default>property</default>
+          <var>TelnetPort</var>
+          <filepath>serverconfig.xml</filepath>
+          <options>tagValueByName</options>
+        </text>
+        <text key="WEB_ADMIN_PORT">
+          <default>property</default>
+          <var>WebDashboardPort</var>
+          <filepath>serverconfig.xml</filepath>
+          <options>tagValueByName</options>
+        </text>
+        <text key="WEB_ADMIN_PORT">
+          <default>property</default>
+          <var>ControlPanelPort</var>
+          <filepath>serverconfig.xml</filepath>
+          <options>tagValueByName</options>
+        </text>
       </replace_texts>
+      <reserve_ports>
+        <port type="add" id="WEB_ADMIN_PORT" cli_string="">10</port>
+        <port type="add" id="TELNETPORT" cli_string="">16</port>
+      </reserve_ports>
       <post_install>
-rm serverconfig.*
-wget http://files.iaregamer.com/installers/7dtd/serverconfig.xml
+wget -q -O serverconfig.xml https://raw.githubusercontent.com/GameServerEngine/game-configs/main/7daystodie/serverconfig.xml
 </post_install>
       <environment_variables>
     export LD_LIBRARY_PATH=.

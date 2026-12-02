@@ -180,7 +180,10 @@ function update_module($db, $module_id, $module)
     include("modules/".$module."/module.php");
     $module_info = $db->getModule($module_id);
 
-    if ( $module_info['version'] != $module_version)
+    require_once('includes/module_menus.php');
+    $menus_changed = module_menus_differ($db->getModuleMenus($module_id), isset($module_menus) ? $module_menus : array());
+
+    if ( $module_info['version'] != $module_version || $menus_changed )
     {
 		if(method_exists($db, "getModuleMenu")){ // Added this check for successful updates
 			// Get position of module so that users don't need to reorder them after updating

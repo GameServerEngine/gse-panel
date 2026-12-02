@@ -1,27 +1,29 @@
 /*
  * Scroll motion for the storefront home page.
  *
- * Each section has a data-anim value (zoom, parallax, reveal, layered or none). The script looks at
- * where the section is on screen right now and moves its picture to match. Because the position is
- * read again on every scroll, moving back up reverses the motion by itself.
+ * Pinned zoom: consecutive picture sections sit in one tall track (.gsw-pin). A full-screen stage stays on
+ * screen (CSS position: sticky) while the scroll position moves through the slides. Each picture arrives small,
+ * zooms toward the visitor and gives way to the next; the page moves on only after the last slide.
+ * The hero picture also grows slowly while it scrolls away.
  *
- * It only changes transform and opacity, and it only works on sections that are on screen
- * (IntersectionObserver). It does nothing when:
+ * Progress is worked out from the track's position on every frame, so scrolling back up reverses the motion.
+ * Only transform and opacity change, and only for tracks that are on screen. The script does nothing when:
  *   - the visitor asks for reduced motion (their device setting always wins),
  *   - animations are off for the site (data-gsw-motion="0" on <body>),
  *   - the screen is small and animations are not allowed on small screens (data-gsw-mobile="0").
- * Without JavaScript the page is static and every word and picture is still shown.
+ * Without the script the slides are an ordinary list and every word and picture is shown.
  */
 (function () {
   'use strict';
 
-  // Ranges from the storefront design: picture scale 1.0 to 1.18, movement 40 to 140 px, reveal 20 to 70 px.
-  var ZOOM_MAX = 0.18;
-  var PARALLAX_MIN = 40;
-  var PARALLAX_MAX = 140;
-  var REVEAL_MIN = 20;
-  var REVEAL_MAX = 70;
-  // The administrator's intensity setting multiplies the movement. Zoom never goes past the maximum.
+  var ZOOM_MAX = 0.18;      // hero picture: scale 1.0 to 1.18
+  var START_SCALE = 0.6;    // a slide's picture arrives at 60 percent size
+  var ZOOM = 0.25;          // and grows by this much while it holds
+  var EXIT_SCALE = 1.75;    // and flies past at this size as it leaves
+  var ENTER = 0.35;         // share of a slide's turn spent arriving
+  var LEAVE = 0.35;         // share spent leaving
+  var HOLD = 0.6;           // extra turn the last slide holds before the page moves on
+  // The administrator's intensity setting scales the zoom. Slides always arrive at the same size.
   var INTENSITY = { low: 0.5, normal: 1, high: 1.25 };
 
   var body = document.body;
@@ -39,83 +41,54 @@
   }
 
   var strength = INTENSITY[body.getAttribute('data-gsw-intensity')] || 1;
-  var items = [];
+  var pins = [];
+  var heroes = [];
   var pending = false;
 
   function clamp(value, low, high) {
     return Math.min(high, Math.max(low, value));
   }
 
-  // The movement size for a range, scaled by the intensity and kept inside the range.
-  function amount(low, high) {
-    return clamp(((low + high) / 2) * strength, low, high);
+  function ease(k) {
+    return k * k * (3 - 2 * k);
   }
 
-  // Works out what a section needs. Sections with no picture or text block are left alone.
-  function makeItem(section) {
-    var anim = section.getAttribute('data-anim');
-    var media = section.querySelector('.gsw-story-media, .gsw-hero-media');
-    var image = section.querySelector('img');
-    if (anim === 'none' || !image) {
-      return null;
+  // One slide at position x (0 is the start of its turn, 1 the end). Out of its turn it is hidden.
+  function drawSlide(slide, x, isFirst, isLast) {
+    var enter = isFirst ? 1 : ease(clamp(x / ENTER, 0, 1));
+    var leave = isLast ? 0 : ease(clamp((x - (1 - LEAVE)) / LEAVE, 0, 1));
+    var scale = START_SCALE + (1 - START_SCALE) * enter;
+    scale += ZOOM * strength * clamp(x, 0, 1);
+    if (leave > 0) {
+      scale += (EXIT_SCALE - scale) * leave;
     }
-    if ((anim === 'parallax' || anim === 'reveal' || anim === 'layered') && !media) {
-      return null;
-    }
-    return {
-      section: section,
-      anim: anim,
-      media: media,
-      image: image,
-      text: section.querySelector('.gsw-story-text'),
-      fromLeft: section.getAttribute('data-align') === 'left',
-      visible: false
-    };
+    var opacity = clamp(enter * (1 - leave), 0, 1);
+    slide.item.style.opacity = opacity.toFixed(3);
+    slide.item.style.visibility = opacity > 0 ? 'visible' : 'hidden';
+    slide.media.style.transform = 'scale(' + scale.toFixed(3) + ')';
+    slide.text.style.opacity = clamp(enter * (1 - clamp(leave * 3, 0, 1)), 0, 1).toFixed(3);
   }
 
-  // 0 when the section has just reached the bottom of the screen, 1 when it has left the top.
-  function passProgress(section) {
-    var rect = section.getBoundingClientRect();
-    var height = window.innerHeight;
-    return clamp((height - rect.top) / (height + rect.height), 0, 1);
+  function drawPin(pin) {
+    var rect = pin.root.getBoundingClientRect();
+    var pinnedAt = parseFloat(window.getComputedStyle(pin.stage).top) || 0;   // where the stage sticks, below the header
+    var travel = Math.max(1, rect.height - pin.stage.offsetHeight);
+    var progress = clamp((pinnedAt - rect.top) / travel, 0, 1);
+    var last = pin.slides.length - 1;
+    var position = progress * (last + HOLD);
+    pin.slides.forEach(function (slide, index) {
+      drawSlide(slide, position - index, index === 0, index === last);
+    });
+    pin.counter.textContent = String(clamp(Math.round(position), 0, last) + 1);
   }
 
-  // 0 while the section is still below the screen, 1 once its top is 60 percent of the way up.
-  function enterProgress(section) {
-    var rect = section.getBoundingClientRect();
-    return clamp((window.innerHeight - rect.top) / (window.innerHeight * 0.6), 0, 1);
+  function drawHero(hero) {
+    var rect = hero.root.getBoundingClientRect();
+    var progress = clamp((window.innerHeight - rect.top) / (window.innerHeight + rect.height), 0, 1);
+    hero.image.style.transform = 'scale(' + (1 + Math.min(ZOOM_MAX, ZOOM_MAX * strength) * progress).toFixed(3) + ')';
   }
 
-  function setTransform(element, value) {
-    element.style.transform = value;
-  }
-
-  // Parallax offset in pixels: positive (lower) at the start, negative (higher) at the end.
-  function parallaxOffset(progress) {
-    return (0.5 - progress) * 2 * amount(PARALLAX_MIN, PARALLAX_MAX);
-  }
-
-  function applyItem(item) {
-    var progress = passProgress(item.section);
-    if (item.anim === 'zoom') {
-      setTransform(item.image, 'scale(' + (1 + Math.min(ZOOM_MAX, ZOOM_MAX * strength) * progress) + ')');
-    } else if (item.anim === 'parallax') {
-      setTransform(item.media, 'translate3d(0,' + parallaxOffset(progress).toFixed(1) + 'px,0)');
-    } else if (item.anim === 'reveal') {
-      var enter = enterProgress(item.section);
-      var sideways = (item.fromLeft ? -1 : 1) * amount(REVEAL_MIN, REVEAL_MAX) * (1 - enter);
-      setTransform(item.media, 'translate3d(' + sideways.toFixed(1) + 'px,0,0)');
-      item.media.style.opacity = String(0.2 + 0.8 * enter);
-    } else if (item.anim === 'layered') {
-      var offset = parallaxOffset(progress) * 0.5;
-      setTransform(item.media, 'translate3d(0,' + offset.toFixed(1) + 'px,0)');
-      if (item.text) {
-        setTransform(item.text, 'translate3d(0,' + (-offset).toFixed(1) + 'px,0)');
-      }
-    }
-  }
-
-  // Many scroll events can come in one frame. Work is done once per frame, and only for visible sections.
+  // Many scroll events can come in one frame. Work is done once per frame, and only for what is on screen.
   function requestUpdate() {
     if (pending) {
       return;
@@ -123,36 +96,69 @@
     pending = true;
     window.requestAnimationFrame(function () {
       pending = false;
-      items.forEach(function (item) {
-        if (item.visible) {
-          applyItem(item);
+      pins.forEach(function (pin) {
+        if (pin.visible) {
+          drawPin(pin);
+        }
+      });
+      heroes.forEach(function (hero) {
+        if (hero.visible) {
+          drawHero(hero);
         }
       });
     });
   }
 
+  function makePin(root) {
+    var stage = root.querySelector('.gsw-pin-stage');
+    var slides = Array.prototype.map.call(root.querySelectorAll('.gsw-pin-slide'), function (item) {
+      return { item: item, media: item.querySelector('.gsw-pin-media'), text: item.querySelector('.gsw-pin-text') };
+    });
+    if (!stage || slides.length === 0) {
+      return null;
+    }
+    var counter = document.createElement('span');
+    counter.className = 'gsw-pin-now';
+    counter.textContent = '1';
+    var count = document.createElement('p');
+    count.className = 'gsw-pin-count';
+    count.setAttribute('aria-hidden', 'true');
+    count.appendChild(counter);
+    count.appendChild(document.createTextNode(' / ' + slides.length));
+    stage.appendChild(count);
+    return { root: root, stage: stage, slides: slides, counter: counter, visible: false };
+  }
+
   function start() {
-    var sections = document.querySelectorAll('[data-anim]');
     var observer = new IntersectionObserver(function (entries) {
       entries.forEach(function (entry) {
-        items.forEach(function (item) {
-          if (item.section === entry.target) {
-            item.visible = entry.isIntersecting;
+        pins.concat(heroes).forEach(function (one) {
+          if (one.root === entry.target) {
+            one.visible = entry.isIntersecting;
           }
         });
       });
       requestUpdate();
     });
-    Array.prototype.forEach.call(sections, function (section) {
-      var item = makeItem(section);
-      if (item) {
-        items.push(item);
-        observer.observe(section);
+    Array.prototype.forEach.call(document.querySelectorAll('[data-pin]'), function (root) {
+      var pin = makePin(root);
+      if (pin) {
+        pins.push(pin);
+        observer.observe(root);
       }
     });
-    if (items.length === 0) {
+    Array.prototype.forEach.call(document.querySelectorAll('.gsw-hero-cinematic[data-anim="zoom"]'), function (root) {
+      var image = root.querySelector('img');
+      if (image) {
+        heroes.push({ root: root, image: image, visible: false });
+        observer.observe(root);
+      }
+    });
+    if (pins.length === 0 && heroes.length === 0) {
       return;
     }
+    // The stacked list turns into the pinned stage only now that the script is running.
+    document.documentElement.classList.add('gsw-pin-on');
     window.addEventListener('scroll', requestUpdate, { passive: true });
     window.addEventListener('resize', requestUpdate);
     requestUpdate();

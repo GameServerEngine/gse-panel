@@ -17,7 +17,7 @@ function check(bool $ok, string $what): void
 
 $GB = 1073741824;
 $now = 1800000000;
-$limits = array('cpu' => 70, 'ram' => 85, 'disk' => 85);
+$limits = array('ram' => 85, 'disk' => 85);
 // A 20 GB machine with 9.8 GB in use, 8 cores at 10 percent, a 500 GB disk with 100 GB used.
 function make_sample(int $now, float $ramUsedGb = 9.8, float $diskUsedGb = 100): array
 {
@@ -25,47 +25,47 @@ function make_sample(int $now, float $ramUsedGb = 9.8, float $diskUsedGb = 100):
     return array('sampled_at' => $now - 60, 'is_up' => 1, 'cores' => 8, 'cpu_pct' => 10,
         'mem_total_b' => 20 * $gb, 'mem_used_b' => (int)($ramUsedGb * $gb), 'disk_total_b' => 500 * $gb, 'disk_used_b' => (int)($diskUsedGb * $gb));
 }
-$none = array('ram_bytes' => 0, 'disk_bytes' => 0, 'cpu_cores' => 0);
-$small = array('ram_bytes' => 2 * $GB, 'disk_bytes' => 10 * $GB, 'staging_bytes' => 0, 'cpu_cores' => 1.0, 'source' => 'manual');
+$none = array('ram_bytes' => 0, 'disk_bytes' => 0);
+$small = array('ram_bytes' => 2 * $GB, 'disk_bytes' => 10 * $GB, 'staging_bytes' => 0, 'source' => 'manual');
 
 // --- Test 27: commitments are counted once ---
-// A stopped server needs its whole RAM and CPU. Its disk is already in the report, so disk stays 0.
+// A stopped server needs its whole RAM. Its disk is already in the report, so disk stays 0.
 $stopped = placement_customer_commitments(array(
-    array('running' => false, 'demand' => array('ram_bytes' => 4 * $GB, 'cpu_cores' => 2.0)),
+    array('running' => false, 'demand' => array('ram_bytes' => 4 * $GB)),
 ));
-check($stopped['ram_bytes'] == 4 * $GB && $stopped['cpu_cores'] == 2.0 && $stopped['disk_bytes'] == 0, 'a stopped server needs its full RAM and CPU, no extra disk');
+check($stopped['ram_bytes'] == 4 * $GB && $stopped['disk_bytes'] == 0 && !isset($stopped['cpu_cores']), 'a stopped server needs its full RAM, no extra disk and no CPU');
 
 // A running server that already uses all it may need adds nothing (the report has it).
 $full = placement_customer_commitments(array(
-    array('running' => true, 'ram_bytes' => 4 * $GB, 'cpu_cores' => 2.0, 'demand' => array('ram_bytes' => 4 * $GB, 'cpu_cores' => 2.0)),
+    array('running' => true, 'ram_bytes' => 4 * $GB, 'demand' => array('ram_bytes' => 4 * $GB)),
 ));
-check($full['ram_bytes'] == 0 && $full['cpu_cores'] == 0, 'a running server is not counted twice');
+check($full['ram_bytes'] == 0, 'a running server is not counted twice');
 
 // A running server using 3 of 4 GB can still grow by 1 GB; using more than its estimate never counts negative.
 $grow = placement_customer_commitments(array(
-    array('running' => true, 'ram_bytes' => 3 * $GB, 'cpu_cores' => 0.5, 'demand' => array('ram_bytes' => 4 * $GB, 'cpu_cores' => 2.0)),
-    array('running' => true, 'ram_bytes' => 9 * $GB, 'cpu_cores' => 5.0, 'demand' => array('ram_bytes' => 4 * $GB, 'cpu_cores' => 2.0)),
+    array('running' => true, 'ram_bytes' => 3 * $GB, 'demand' => array('ram_bytes' => 4 * $GB)),
+    array('running' => true, 'ram_bytes' => 9 * $GB, 'demand' => array('ram_bytes' => 4 * $GB)),
 ));
-check($grow['ram_bytes'] == 1 * $GB && abs($grow['cpu_cores'] - 1.5) < 0.0001, 'a running server adds only its growth room');
-check(placement_customer_commitments(array()) == $none + array(), 'no customer servers means no commitment');
+check($grow['ram_bytes'] == 1 * $GB, 'a running server adds only its growth room');
+check(placement_customer_commitments(array()) == $none, 'no customer servers means no commitment');
 
 // The commitment changes the decision: 10.2 GB are free up to the 85 percent allowance (17 GB minus 9.8 GB = 7.2 GB).
 $withoutCommit = placement_allocation_decide(make_sample($now), $small, $none, $limits, $now);
 check($withoutCommit['allowed'], 'a small game fits an empty machine');
-$bigStopped = array('ram_bytes' => 6 * $GB, 'disk_bytes' => 0, 'cpu_cores' => 1.0);
+$bigStopped = array('ram_bytes' => 6 * $GB, 'disk_bytes' => 0);
 $withCommit = placement_allocation_decide(make_sample($now), $small, $none, $limits, $now, $bigStopped);
 check(!$withCommit['allowed'] && in_array('ram_limit', $withCommit['reason_codes'], true), 'stopped customer servers can use up the RAM allowance');
 check($withCommit['committed']['ram_bytes'] == 6 * $GB, 'the decision reports the commitment');
 check($withCommit['reserved']['ram_bytes'] == 0, 'the commitment is not mixed into reservations');
 
 // --- Test 28: reservations stop a second order from taking the same room ---
-$demandA = array('ram_bytes' => 3 * $GB, 'disk_bytes' => 10 * $GB, 'staging_bytes' => 0, 'cpu_cores' => 1.0, 'source' => 'manual');
+$demandA = array('ram_bytes' => 3 * $GB, 'disk_bytes' => 10 * $GB, 'staging_bytes' => 0, 'source' => 'manual');
 $first = placement_allocation_decide(make_sample($now), $demandA, $none, $limits, $now);
 check($first['allowed'], 'first order fits');
-$held = array('ram_bytes' => 3 * $GB, 'disk_bytes' => 10 * $GB, 'cpu_cores' => 1.0);
+$held = array('ram_bytes' => 3 * $GB, 'disk_bytes' => 10 * $GB);
 $second = placement_allocation_decide(make_sample($now), $demandA, $held, $limits, $now);
 check($second['allowed'], 'second order fits beside the first (15.8 GB of 17 allowed)') ;
-$held2 = array('ram_bytes' => 6 * $GB, 'disk_bytes' => 20 * $GB, 'cpu_cores' => 2.0);
+$held2 = array('ram_bytes' => 6 * $GB, 'disk_bytes' => 20 * $GB);
 $third = placement_allocation_decide(make_sample($now), $demandA, $held2, $limits, $now);
 check(!$third['allowed'], 'a third order is refused once earlier reservations use the room');
 

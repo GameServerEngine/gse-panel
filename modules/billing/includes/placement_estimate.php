@@ -5,15 +5,16 @@
  * Everything that asks that question (storefront, Game Catalog, cart, order, provisioning) ends up in
  * placement_allocation_decide() below. It is plain logic with no database, so it is unit tested directly.
  *
+ * ONLY RAM AND DISK DECIDE. The machine's CPU is read and shown, but it never makes a game unavailable.
  * What a game needs (placement_effective_demand), most trusted first, field by field:
- *   manual numbers an administrator typed -> approved measured numbers -> researched or bundled numbers of the
- *   exact game -> the guess for the game's family -> the general fallback (all bundled numbers: data/game_resource_profiles.php).
+ *   numbers an administrator saved -> researched or bundled numbers of the exact game -> the guess for the
+ *   game's family -> the general fallback (all bundled numbers: data/game_resource_profiles.php).
  *   Nothing is ever zero: an unknown game uses the general fallback.
- * What a machine may be used for (placement_resolve_limits), per resource, most specific first:
- *   game on this agent -> this agent -> this game -> global (billing_config '__global__').
+ * What a machine may be used for (placement_resolve_limits), per resource: this agent's allowance, else the global one
+ * (billing_config '__global__').
  * Missing data is refused with its own reason code, apart from "full":
- *   no reading / old reading / machine not answering / a number missing (host_*, disk_unknown, ram_unknown, cpu_unknown)
- *   versus ram_limit, cpu_limit, disk_limit (allowance used up) and disk_physical (the disk is really full).
+ *   no reading / old reading / machine not answering / a number missing (host_*, disk_unknown, ram_unknown)
+ *   versus ram_limit, disk_limit (allowance used up) and disk_physical (the disk is really full).
  * Disk is physical: install size plus staging space must fit in the free space, whatever the allowance says.
  */
 require_once __DIR__ . '/game_profiles.php';
@@ -46,19 +47,16 @@ if (!function_exists('placement_game_family')) {
 
 if (!function_exists('placement_general_fallback')) {
     /**
-     * What a game of unknown family is expected to need. Nonzero on purpose. An administrator can change
-     * these in placement_requirements (row home_cfg_id 0); a field left empty there uses the dataset number.
+     * What a game of unknown family is expected to need. Nonzero on purpose. These are the bundled numbers of
+     * data/game_resource_profiles.php; there is no saved setting for them.
      * Keys: ram_base_mb, ram_slot_mb, cpu_base, cpu_slot, disk_gb, staging_gb.
      */
-    function placement_general_fallback(?array $generalRow = null): array
+    function placement_general_fallback(): array
     {
         $general = game_profiles_dataset()['general'];
         $out = array();
         foreach (placement_requirement_fields() as $field) {
             $out[$field] = (float)$general[$field];
-            if ($generalRow !== null && isset($generalRow[$field]) && is_numeric($generalRow[$field])) {
-                $out[$field] = (float)$generalRow[$field];
-            }
         }
         return $out;
     }
@@ -90,10 +88,10 @@ if (!function_exists('placement_base_requirement')) {
      * base_source (family:<name> or general), family (or null), disk_bytes (exact install size or null),
      * level (researched, bundled, family or general: the most specific layer used) and evidence.
      */
-    function placement_base_requirement(string $gameKey, ?array $generalRow = null): array
+    function placement_base_requirement(string $gameKey): array
     {
         $family = placement_game_family($gameKey);
-        $fields = $family === null ? placement_general_fallback($generalRow) : placement_family_requirement($family);
+        $fields = $family === null ? placement_general_fallback() : placement_family_requirement($family);
         $baseSource = $family === null ? 'general' : 'family:' . $family;
         $evidence = game_profile_evidence($gameKey);
         $row = game_profile_find($gameKey);
@@ -122,18 +120,17 @@ if (!function_exists('placement_base_requirement')) {
 if (!function_exists('placement_effective_demand')) {
     /**
      * What a game server with $slots player slots is expected to need, and where each number came from.
-     * Precedence per field, most trusted first: administrator manual numbers, approved measured numbers (mode measured),
-     * researched game numbers, bundled game numbers, family numbers, general fallback.
+     * Precedence per field, most trusted first: administrator manual numbers, researched game numbers, bundled game
+     * numbers, family numbers, general fallback.
      * $manualRow is the game's placement_requirements row (mode, ram_base_mb, ... ; an empty field inherits) or null.
-     * $generalRow is the row for home_cfg_id 0 or null. $measured is the approved measured numbers (same six fields) or null.
-     * Returns ram_bytes, disk_bytes (installed), staging_bytes, cpu_cores, source (one word for the whole game:
-     * guess:<family>, general, manual, measured, bundled:<key>, researched:<key> or mixed), sources (field => the
-     * same words per field), level (manual, measured, researched, bundled, family or general: the most trusted layer
+     * Returns ram_bytes, disk_bytes (installed), staging_bytes, cpu_cores (information only), source (one word for the
+     * whole game: guess:<family>, general, manual, bundled:<key>, researched:<key> or mixed), sources (field => the
+     * same words per field), level (manual, researched, bundled, family or general: the most trusted layer
      * used) and evidence (class, source, date, confidence, samples, approval of the bundled numbers).
      */
-    function placement_effective_demand(string $gameKey, int $slots, ?array $manualRow = null, ?array $generalRow = null, ?array $measured = null): array
+    function placement_effective_demand(string $gameKey, int $slots, ?array $manualRow = null): array
     {
-        $base = placement_base_requirement($gameKey, $generalRow);
+        $base = placement_base_requirement($gameKey);
         $mode = (string)($manualRow['mode'] ?? 'default');
         $fields = $base['fields'];
         $sources = $base['sources'];
@@ -143,11 +140,6 @@ if (!function_exists('placement_effective_demand')) {
                 $fields[$field] = (float)$manualRow[$field];
                 $sources[$field] = 'manual';
                 $level = 'manual';
-            }
-            if ($mode === 'measured' && $measured !== null && isset($measured[$field]) && is_numeric($measured[$field])) {
-                $fields[$field] = (float)$measured[$field];
-                $sources[$field] = 'measured';
-                $level = $level === 'manual' ? 'manual' : 'measured';
             }
         }
         $slots = max(0, $slots);
@@ -186,26 +178,21 @@ if (!function_exists('placement_guess_demand')) {
 
 if (!function_exists('placement_resolve_limits')) {
     /**
-     * The allowance (most percent in use after install) for each resource and where it came from.
-     * $global is array(cpu, ram, disk). Each of $game, $agent, $gameOnAgent is null or an array with cpu, ram, disk
-     * where null means Inherit. Per resource the most specific one set wins:
-     * game on this agent, then this agent, then this game, then global.
-     * Returns array(cpu, ram, disk, sources => array(cpu => 'global'|'game'|'agent'|'game_on_agent', ...)).
+     * The allowance (most percent in use after install) for RAM and disk and where it came from.
+     * $global is array(ram, disk). $agent is null or this agent's row with ram and disk, where null means Inherit.
+     * Per resource the agent's number wins, otherwise the global one.
+     * Returns array(ram, disk, sources => array(ram => 'global'|'agent', disk => ...)).
      * Disk is capped at 100 because the disk is a physical limit.
      */
-    function placement_resolve_limits(array $global, ?array $game = null, ?array $agent = null, ?array $gameOnAgent = null): array
+    function placement_resolve_limits(array $global, ?array $agent = null): array
     {
         $out = array('sources' => array());
-        $order = array('game_on_agent' => $gameOnAgent, 'agent' => $agent, 'game' => $game);
-        foreach (array('cpu', 'ram', 'disk') as $resource) {
+        foreach (array('ram', 'disk') as $resource) {
             $out[$resource] = (float)($global[$resource] ?? 100);
             $out['sources'][$resource] = 'global';
-            foreach ($order as $scope => $row) {
-                if ($row !== null && isset($row[$resource]) && is_numeric($row[$resource]) && $row[$resource] >= 1 && $row[$resource] <= 100) {
-                    $out[$resource] = (float)$row[$resource];
-                    $out['sources'][$resource] = $scope;
-                    break;
-                }
+            if ($agent !== null && isset($agent[$resource]) && is_numeric($agent[$resource]) && $agent[$resource] >= 1 && $agent[$resource] <= 100) {
+                $out[$resource] = (float)$agent[$resource];
+                $out['sources'][$resource] = 'agent';
             }
         }
         $out['disk'] = min(100.0, $out['disk']);
@@ -215,11 +202,12 @@ if (!function_exists('placement_resolve_limits')) {
 
 if (!function_exists('placement_allocation_decide')) {
     /**
-     * THE decision. $sample is the machine's latest status sample (sampled_at, is_up, cores, cpu_pct, mem_total_b,
+     * THE decision. $sample is the machine's latest status sample (sampled_at, is_up, cpu_pct, mem_total_b,
      * mem_used_b, disk_total_b, disk_used_b) or null. $demand comes from placement_effective_demand(), $held is what other
-     * reserved orders on the machine need (ram_bytes, disk_bytes, cpu_cores), $limits is cpu/ram/disk percent
+     * reserved orders on the machine need (ram_bytes, disk_bytes), $limits is ram/disk percent
      * (plus 'sources', see placement_resolve_limits()). $committed is the extra
      * commitment of existing customer servers (placement_customer_commitments()), or null for none.
+     * Only RAM and disk are checked. The machine's CPU percent is copied to current.cpu_pct for display only.
      *
      * Returns: allowed, reason_codes, reasons (human text), reason (the first one, '' when allowed), failures
      * (one per failed resource: resource, code, text), totals, current, reserved, committed, requested, projected_pct, pressure,
@@ -231,19 +219,16 @@ if (!function_exists('placement_allocation_decide')) {
         $num = function ($v) { return ($v !== null && $v !== '' && is_numeric($v)) ? (float)$v : null; };
         $decision = array(
             'allowed' => false, 'reason_codes' => array(), 'reasons' => array(), 'reason' => '', 'failures' => array(),
-            'totals' => array('cpu_cores' => null, 'ram_bytes' => null, 'disk_bytes' => null),
+            'totals' => array('ram_bytes' => null, 'disk_bytes' => null),
             'current' => array('cpu_pct' => null, 'ram_bytes' => null, 'disk_bytes' => null),
-            'reserved' => array('ram_bytes' => (float)($held['ram_bytes'] ?? 0), 'disk_bytes' => (float)($held['disk_bytes'] ?? 0),
-                'cpu_cores' => (float)($held['cpu_cores'] ?? 0)),
-            'committed' => array('ram_bytes' => (float)($committed['ram_bytes'] ?? 0), 'disk_bytes' => (float)($committed['disk_bytes'] ?? 0),
-                'cpu_cores' => (float)($committed['cpu_cores'] ?? 0)), // existing customers, see placement_customer_commitments()
+            'reserved' => array('ram_bytes' => (float)($held['ram_bytes'] ?? 0), 'disk_bytes' => (float)($held['disk_bytes'] ?? 0)),
+            'committed' => array('ram_bytes' => (float)($committed['ram_bytes'] ?? 0), 'disk_bytes' => (float)($committed['disk_bytes'] ?? 0)), // existing customers, see placement_customer_commitments()
             'pressure' => null,
             'requested' => array('ram_bytes' => (float)($demand['ram_bytes'] ?? 0), 'disk_bytes' => (float)($demand['disk_bytes'] ?? 0),
-                'staging_bytes' => (float)($demand['staging_bytes'] ?? 0), 'cpu_cores' => (float)($demand['cpu_cores'] ?? 0)),
-            'projected_pct' => array('cpu' => null, 'ram' => null, 'disk' => null),
-            'limits' => array('cpu' => (float)($limits['cpu'] ?? 100), 'ram' => (float)($limits['ram'] ?? 100),
-                'disk' => min(100.0, (float)($limits['disk'] ?? 100))),
-            'limit_sources' => $limits['sources'] ?? array('cpu' => 'global', 'ram' => 'global', 'disk' => 'global'),
+                'staging_bytes' => (float)($demand['staging_bytes'] ?? 0)),
+            'projected_pct' => array('ram' => null, 'disk' => null),
+            'limits' => array('ram' => (float)($limits['ram'] ?? 100), 'disk' => min(100.0, (float)($limits['disk'] ?? 100))),
+            'limit_sources' => $limits['sources'] ?? array('ram' => 'global', 'disk' => 'global'),
             'requirement_source' => $demand['source'] ?? 'unknown',
             'requirement_sources' => $demand['sources'] ?? array(),
             'sampled_at' => null, 'confidence' => 'none',
@@ -255,7 +240,7 @@ if (!function_exists('placement_allocation_decide')) {
         };
         $finish = function () use (&$decision) {
             // Pressure: how close the busiest resource gets to its allowance (1.0 = exactly at the allowance).
-            foreach (array('cpu', 'ram', 'disk') as $name) {
+            foreach (array('ram', 'disk') as $name) {
                 $projected = $decision['projected_pct'][$name];
                 if ($projected !== null && $decision['limits'][$name] > 0) {
                     $decision['pressure'] = max((float)$decision['pressure'], round($projected / $decision['limits'][$name], 4));
@@ -315,20 +300,8 @@ if (!function_exists('placement_allocation_decide')) {
                 $fail('disk', 'disk_limit', 'not enough disk left within the allowance');
             }
         }
-        // CPU: the machine's busy percent plus what the game and the reserved orders add, as a share of its cores.
-        $cores = $num($sample['cores'] ?? null);
-        $cpu = $num($sample['cpu_pct'] ?? null);
-        if ($cores === null || $cores <= 0 || $cpu === null) {
-            $decision['confidence'] = 'incomplete';
-            $fail('cpu', 'cpu_unknown', 'the machine did not report its CPU');
-        } else {
-            $decision['totals']['cpu_cores'] = $cores;
-            $decision['current']['cpu_pct'] = $cpu;
-            $decision['projected_pct']['cpu'] = round($cpu + 100 * ($decision['reserved']['cpu_cores'] + $decision['committed']['cpu_cores'] + $decision['requested']['cpu_cores']) / $cores, 1);
-            if ($decision['projected_pct']['cpu'] > $decision['limits']['cpu']) {
-                $fail('cpu', 'cpu_limit', 'not enough CPU left');
-            }
-        }
+        // CPU is only reported, never checked: a busy or unknown CPU does not change the answer.
+        $decision['current']['cpu_pct'] = $num($sample['cpu_pct'] ?? null);
         return $finish();
     }
 }
@@ -337,25 +310,22 @@ if (!function_exists('placement_customer_commitments')) {
     /**
      * ACCOUNTING METHOD (see docs/plans/RESOURCE_ALLOCATION_ACCOUNTING.md).
      * The agent's report already holds everything physically in use now. Customers add two more things, counted once:
-     *  1. A stopped customer server needs its full RAM and CPU when it starts again. Its disk is already in the report.
+     *  1. A stopped customer server needs its full RAM when it starts again. Its disk is already in the report.
      *  2. A running customer server may grow to its slot count: only the part its full need exceeds what it uses now.
      * Reserved orders that are not installed yet (placement_hold) are counted separately as 'reserved', never here.
-     * $homes: one entry per customer server on the machine: running (bool), ram_bytes and cpu_cores it uses now (reported),
-     * demand (placement_effective_demand() for its game and slots). Returns ram_bytes, cpu_cores and disk_bytes (always 0).
+     * $homes: one entry per customer server on the machine: running (bool), ram_bytes it uses now (reported),
+     * demand (placement_effective_demand() for its game and slots). Returns ram_bytes and disk_bytes (always 0).
      */
     function placement_customer_commitments(array $homes): array
     {
-        $extra = array('ram_bytes' => 0.0, 'disk_bytes' => 0.0, 'cpu_cores' => 0.0);
+        $extra = array('ram_bytes' => 0.0, 'disk_bytes' => 0.0);
         foreach ($homes as $home) {
             $needRam = (float)($home['demand']['ram_bytes'] ?? 0);
-            $needCpu = (float)($home['demand']['cpu_cores'] ?? 0);
             if (empty($home['running'])) {
                 $extra['ram_bytes'] += $needRam;
-                $extra['cpu_cores'] += $needCpu;
                 continue;
             }
             $extra['ram_bytes'] += max(0.0, $needRam - (float)($home['ram_bytes'] ?? 0));
-            $extra['cpu_cores'] += max(0.0, $needCpu - (float)($home['cpu_cores'] ?? 0));
         }
         return $extra;
     }
@@ -392,78 +362,45 @@ if (!function_exists('placement_load_sample')) {
     }
 }
 
-if (!function_exists('placement_load_limit_rows')) {
-    /** The saved allowance overrides for one game on one agent: array(game, agent, game_on_agent), each null or array(cpu, ram, disk). */
-    function placement_load_limit_rows(mysqli $db, string $prefix, int $agentId, int $homeCfgId): array
+if (!function_exists('placement_load_limits')) {
+    /** The allowances for one agent: its own RAM and disk percentages (placement_limits) on top of the global ones. */
+    function placement_load_limits(mysqli $db, string $prefix, int $agentId): array
     {
-        $rows = array('game' => null, 'agent' => null, 'game_on_agent' => null);
+        $agentRow = null;
         try {
-            // remote_server_id 0 means "every agent", home_cfg_id 0 means "every game"
-            $res = $db->query("SELECT remote_server_id, home_cfg_id, cpu_pct, ram_pct, disk_pct FROM `{$prefix}placement_limits`
-                WHERE remote_server_id IN (0, $agentId) AND home_cfg_id IN (0, $homeCfgId)");
-            while ($res && ($row = $res->fetch_assoc())) {
-                $onAgent = (int)$row['remote_server_id'] > 0;
-                $onGame = (int)$row['home_cfg_id'] > 0;
-                if ($onAgent || $onGame) {
-                    $scope = $onAgent ? ($onGame ? 'game_on_agent' : 'agent') : 'game';
-                    $rows[$scope] = array('cpu' => $row['cpu_pct'], 'ram' => $row['ram_pct'], 'disk' => $row['disk_pct']);
-                }
+            $res = $db->query("SELECT ram_pct, disk_pct FROM `{$prefix}placement_limits` WHERE remote_server_id = " . (int)$agentId);
+            $row = $res ? $res->fetch_assoc() : null;
+            if ($row) {
+                $agentRow = array('ram' => $row['ram_pct'], 'disk' => $row['disk_pct']);
             }
         } catch (Throwable $e) {
-            // no overrides table yet: only the global allowances apply
+            // no allowance table yet: only the global allowances apply
         }
-        return $rows;
+        return placement_resolve_limits(storefront_load_headroom($db, $prefix), $agentRow);
     }
 }
 
-if (!function_exists('placement_load_limits')) {
-    /** The allowances for one game on one agent: global, game, agent and game-on-agent rows combined. */
-    function placement_load_limits(mysqli $db, string $prefix, int $agentId, int $homeCfgId): array
+if (!function_exists('placement_load_requirement_row')) {
+    /** The game's saved requirement row, or null when none is saved. */
+    function placement_load_requirement_row(mysqli $db, string $prefix, int $homeCfgId): ?array
     {
-        $rows = placement_load_limit_rows($db, $prefix, $agentId, $homeCfgId);
-        return placement_resolve_limits(storefront_load_headroom($db, $prefix), $rows['game'], $rows['agent'], $rows['game_on_agent']);
-    }
-}
-
-if (!function_exists('placement_load_requirement_rows')) {
-    /** The saved requirement rows: array(game => the game's row or null, general => the fallback row (home_cfg_id 0) or null). */
-    function placement_load_requirement_rows(mysqli $db, string $prefix, int $homeCfgId): array
-    {
-        $rows = array();
+        $row = null;
         try {
             $res = $db->query("SELECT home_cfg_id, mode, ram_base_mb, ram_slot_mb, cpu_base, cpu_slot, disk_gb, staging_gb
-                FROM `{$prefix}placement_requirements` WHERE home_cfg_id IN (0, $homeCfgId)");
-            while ($res && ($row = $res->fetch_assoc())) {
-                $rows[(int)$row['home_cfg_id']] = $row;
-            }
+                FROM `{$prefix}placement_requirements` WHERE home_cfg_id = " . (int)$homeCfgId);
+            $row = $res ? $res->fetch_assoc() : null;
         } catch (Throwable $e) {
             // no requirements table yet: family guesses and the general fallback apply
         }
-        return array('game' => $rows[$homeCfgId] ?? null, 'general' => $rows[0] ?? null);
-    }
-}
-
-if (!function_exists('placement_load_measured_row')) {
-    /** The approved measured numbers of a game (same six fields as a requirement row), or null when none are approved. */
-    function placement_load_measured_row(mysqli $db, string $prefix, int $homeCfgId): ?array
-    {
-        try {
-            $res = $db->query("SELECT ram_base_mb, ram_slot_mb, cpu_base, cpu_slot, disk_gb, staging_gb
-                FROM `{$prefix}placement_measured` WHERE home_cfg_id = " . (int)$homeCfgId . ' AND approved_at > 0');
-            return $res ? ($res->fetch_assoc() ?: null) : null;
-        } catch (Throwable $e) {
-            return null; // no measured table yet: nothing is approved
-        }
+        return $row ?: null;
     }
 }
 
 if (!function_exists('placement_load_demand')) {
-    /** What the game needs: its requirement row, the general fallback row and the approved measured numbers. */
+    /** What the game needs: its saved requirement row on top of the bundled numbers. */
     function placement_load_demand(mysqli $db, string $prefix, int $homeCfgId, string $gameKey, int $slots): array
     {
-        $rows = placement_load_requirement_rows($db, $prefix, $homeCfgId);
-        $measured = placement_load_measured_row($db, $prefix, $homeCfgId);
-        return placement_effective_demand($gameKey, $slots, $rows['game'], $rows['general'], $measured);
+        return placement_effective_demand($gameKey, $slots, placement_load_requirement_row($db, $prefix, $homeCfgId));
     }
 }
 
@@ -474,7 +411,7 @@ if (!function_exists('placement_load_held')) {
      */
     function placement_load_held(mysqli $db, string $prefix, int $agentId, int $offerId, int $slots, int $invoiceId, bool $lock): array
     {
-        $held = array('ram_bytes' => 0, 'disk_bytes' => 0, 'cpu_cores' => 0.0);
+        $held = array('ram_bytes' => 0, 'disk_bytes' => 0);
         $res = $db->query("SELECT invoice_id,offer_id,slots,demand_json FROM `{$prefix}placement_hold`
             WHERE remote_server_id=$agentId AND expires_at >= UNIX_TIMESTAMP()" . ($lock ? ' FOR UPDATE' : ''));
         while ($row = $res->fetch_assoc()) {
@@ -485,7 +422,7 @@ if (!function_exists('placement_load_held')) {
                 continue;
             }
             $d = json_decode((string)$row['demand_json'], true);
-            foreach (array('ram_bytes', 'disk_bytes', 'cpu_cores') as $k) {
+            foreach (array('ram_bytes', 'disk_bytes') as $k) {
                 if (is_array($d) && isset($d[$k]) && is_numeric($d[$k])) { // a hold in another format counts as 0
                     $held[$k] += (float)$d[$k];
                 }
@@ -505,7 +442,7 @@ if (!function_exists('placement_load_commitments')) {
         $fresh = time() - PLACEMENT_SAMPLE_FRESH_SECONDS;
         $res = $db->query("SELECT h.home_id, h.home_cfg_id, ch.game_key,
                 COALESCE(NULLIF((SELECT MAX(gm.max_players) FROM `{$prefix}game_mods` gm WHERE gm.home_id=h.home_id), 0), NULLIF(h.billing_players, 0), 1) AS slots,
-                gs.state, gs.ram_b, gs.cpu_cores
+                gs.state, gs.ram_b
             FROM `{$prefix}server_homes` h
             JOIN `{$prefix}config_homes` ch ON ch.home_cfg_id=h.home_cfg_id
             LEFT JOIN `{$prefix}game_sample` gs ON gs.id=(SELECT MAX(g2.id) FROM `{$prefix}game_sample` g2
@@ -518,7 +455,7 @@ if (!function_exists('placement_load_commitments')) {
         while ($res && ($row = $res->fetch_assoc())) {
             $homes[] = array(
                 'running' => strtoupper((string)$row['state']) === 'RUNNING',
-                'ram_bytes' => $row['ram_b'], 'cpu_cores' => $row['cpu_cores'],
+                'ram_bytes' => $row['ram_b'],
                 'demand' => placement_load_demand($db, $prefix, (int)$row['home_cfg_id'], (string)$row['game_key'], (int)$row['slots']),
             );
         }
@@ -538,7 +475,7 @@ if (!function_exists('placement_estimate')) {
         $sample = placement_load_sample($db, $prefix, $sid);
         list($held, $heldError) = placement_load_held($db, $prefix, $sid, $id, $slots, $invoiceId, $expires > 0);
         $demand = placement_load_demand($db, $prefix, (int)$o['home_cfg_id'], (string)($o['game_key'] ?? ''), $slots);
-        $limits = placement_load_limits($db, $prefix, $sid, (int)$o['home_cfg_id']);
+        $limits = placement_load_limits($db, $prefix, $sid);
         $committed = placement_load_commitments($db, $prefix, $sid);
         $decision = placement_allocation_decide($sample, $demand, $held, $limits, time(), $committed);
         if ($heldError !== '') {
@@ -556,7 +493,7 @@ if (!function_exists('placement_estimate')) {
             return placement_refusal($decision, 'reservation_mismatch', 'invoice already bound to a different allocation');
         }
         $json = json_encode(array('mode' => 'estimate-v1', 'ram_bytes' => $demand['ram_bytes'], 'disk_bytes' => $demand['disk_bytes'],
-            'cpu_cores' => $demand['cpu_cores'], 'source' => $demand['source']), JSON_THROW_ON_ERROR);
+            'source' => $demand['source']), JSON_THROW_ON_ERROR);
         $stmt = $db->prepare("INSERT INTO `{$prefix}placement_hold`
             (invoice_id,remote_server_id,offer_id,slots,expires_at,demand_json) VALUES (?,?,?,?,?,?)
             ON DUPLICATE KEY UPDATE expires_at=GREATEST(expires_at,VALUES(expires_at)),demand_json=VALUES(demand_json)");

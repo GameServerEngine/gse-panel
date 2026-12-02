@@ -170,7 +170,7 @@ $empty_api = function ($key, $body) {
 $result = assistant_ask('k', 'm', '', array(), 'hi', $run, 'server', $empty_api, array());
 check('a reply that ran out of room says so', $result['error'] === true && strpos($result['text'], 'ran out of room') !== false);
 $defaults = assistant_config(array());
-check('limits: one question per 30 seconds, 60 per hour, 2000000 tokens per server', $defaults['assistant_seconds_between'] === '30' && $defaults['assistant_per_hour'] === '60' && $defaults['assistant_server_monthly_tokens'] === '2000000');
+check('limits: one question per 3 seconds, 60 per hour, 2000000 tokens per server', $defaults['assistant_seconds_between'] === '3' && $defaults['assistant_per_hour'] === '60' && $defaults['assistant_server_monthly_tokens'] === '2000000');
 check('longest answer allows 16000', assistant_config(array('assistant_max_output_tokens' => '16000'))['assistant_max_output_tokens'] === '16000' && assistant_config(array())['assistant_max_output_tokens'] === '16000');
 $seen_tools = null;
 $spy_api = function ($key, $body) use (&$seen_tools) {

@@ -17,8 +17,8 @@ function pe_assert($ok, $message)
 
 $GB = 1073741824;
 $now = 1800000000;
-$limits = array('cpu' => 70, 'ram' => 70, 'disk' => 85);
-$noHeld = array('ram_bytes' => 0, 'disk_bytes' => 0, 'cpu_cores' => 0.0);
+$limits = array('ram' => 70, 'disk' => 85);
+$noHeld = array('ram_bytes' => 0, 'disk_bytes' => 0);
 $sample = function (array $over = array()) use ($now, $GB) {
     return array_merge(array('sampled_at' => $now - 60, 'is_up' => 1, 'cores' => 8, 'cpu_pct' => 10.0,
         'mem_total_b' => 16 * $GB, 'mem_used_b' => 4 * $GB, 'disk_total_b' => 500 * $GB, 'disk_used_b' => 100 * $GB), $over);
@@ -33,8 +33,8 @@ pe_assert($cs['source'] === 'guess:goldsrc' && $cs['ram_bytes'] === (256 + 8 * 1
 $unknown = placement_guess_demand('some_game_nobody_knows', 32);
 pe_assert($unknown['source'] === 'general' && $unknown['ram_bytes'] > 0 && $unknown['disk_bytes'] > 0 && $unknown['cpu_cores'] > 0 && $unknown['staging_bytes'] > 0,
     'T2 an unidentified game family uses nonzero fallback requirements (RAM, CPU, disk and staging)');
-$changed = placement_effective_demand('some_game_nobody_knows', 0, null, array('ram_base_mb' => 5000, 'disk_gb' => 30));
-pe_assert($changed['ram_bytes'] === 5000 * 1048576 && $changed['disk_bytes'] === 30 * $GB && $changed['cpu_cores'] > 0, 'T2 the general fallback is configurable and an empty field keeps the built-in number');
+$bundled = game_profiles_dataset()['general'];
+pe_assert($unknown['ram_bytes'] === (int)round(($bundled['ram_base_mb'] + $bundled['ram_slot_mb'] * 32) * 1048576), 'T2 the unknown-game fallback is exactly the bundled general numbers (no saved setting)');
 
 /* ---------- 3: a manual requirement beats the default, field by field ---------- */
 $manual = array('mode' => 'manual', 'ram_base_mb' => 9000, 'ram_slot_mb' => null, 'cpu_base' => null, 'cpu_slot' => null, 'disk_gb' => null, 'staging_gb' => null);
@@ -43,42 +43,39 @@ pe_assert($m['sources']['ram_base_mb'] === 'manual' && $m['sources']['ram_slot_m
     && $m['ram_bytes'] === (9000 + 30 * 10) * 1048576, 'T3 a manual requirement takes precedence over the default; empty fields inherit');
 $default = placement_effective_demand('rust', 10, array_merge($manual, array('mode' => 'default')));
 pe_assert($default['source'] === 'guess:rust', 'T3 mode DEFAULT ignores the manual numbers');
-$measuredOff = placement_effective_demand('rust', 10, array_merge($manual, array('mode' => 'measured')), null, null);
-pe_assert($measuredOff['source'] === 'guess:rust', 'T3 mode MEASURED with nothing approved falls back to the default, never to zero');
+$measuredOff = placement_effective_demand('rust', 10, array_merge($manual, array('mode' => 'measured')));
+pe_assert($measuredOff['source'] === 'guess:rust', 'T3 an old mode MEASURED row is read as the default, never as zero');
 
-/* ---------- 4 to 8: scoped allowances ---------- */
-$global = array('cpu' => 70, 'ram' => 70, 'disk' => 85);
+/* ---------- 4 to 6: allowances are global and per agent only ---------- */
+$global = array('ram' => 70, 'disk' => 85);
 $r = placement_resolve_limits($global);
-pe_assert($r['ram'] == 70 && $r['sources']['ram'] === 'global', 'T4 the global allowance applies when no override exists');
-$r = placement_resolve_limits($global, array('cpu' => null, 'ram' => 80, 'disk' => null));
-pe_assert($r['ram'] == 80 && $r['sources']['ram'] === 'game' && $r['cpu'] == 70, 'T5 a game override applies');
-$r = placement_resolve_limits($global, array('cpu' => null, 'ram' => 80, 'disk' => null), array('cpu' => null, 'ram' => 75, 'disk' => null));
-pe_assert($r['ram'] == 75 && $r['sources']['ram'] === 'agent', 'T6 an agent override beats the game override');
-$r = placement_resolve_limits($global, array('cpu' => null, 'ram' => 80, 'disk' => null), array('cpu' => 60, 'ram' => 75, 'disk' => null), array('cpu' => null, 'ram' => 85, 'disk' => null));
-pe_assert($r['ram'] == 85 && $r['sources']['ram'] === 'game_on_agent', 'T7 a game-on-agent override beats every less specific one');
-pe_assert($r['cpu'] == 60 && $r['sources']['cpu'] === 'agent' && $r['disk'] == 85 && $r['sources']['disk'] === 'global', 'T8 each resource inherits on its own');
-$r = placement_resolve_limits($global, null, null, array('cpu' => null, 'ram' => null, 'disk' => 100));
+pe_assert($r['ram'] == 70 && $r['sources']['ram'] === 'global' && !isset($r['cpu']), 'T4 the global allowance applies when no override exists, and there is no CPU allowance');
+$r = placement_resolve_limits($global, array('ram' => 80, 'disk' => null));
+pe_assert($r['ram'] == 80 && $r['sources']['ram'] === 'agent' && $r['disk'] == 85 && $r['sources']['disk'] === 'global', 'T6 an agent override applies, and each resource inherits on its own');
+$r = placement_resolve_limits($global, array('ram' => null, 'disk' => 100));
 pe_assert($r['disk'] == 100, 'an allowance of 100 percent is the most a disk can have');
-$r = placement_resolve_limits($global, null, null, array('cpu' => 0, 'ram' => 500, 'disk' => 'abc'));
-pe_assert($r['cpu'] == 70 && $r['ram'] == 70 && $r['disk'] == 85, 'an invalid override is ignored (inherits)');
+$r = placement_resolve_limits($global, array('ram' => 500, 'disk' => 'abc'));
+pe_assert($r['ram'] == 70 && $r['disk'] == 85, 'an invalid override is ignored (inherits)');
+$r = placement_resolve_limits(array('ram' => 70, 'disk' => 85), array('cpu' => 10, 'ram' => null, 'disk' => null));
+pe_assert(!isset($r['cpu']), 'a CPU number in an override is ignored');
 
-/* ---------- 38: a game override does not touch other games ---------- */
-$dayzLimits = placement_resolve_limits($global, null, null, array('cpu' => null, 'ram' => 85, 'disk' => null));
-$otherLimits = placement_resolve_limits($global, null, null, null);
+/* ---------- 38: an agent override does not touch other agents ---------- */
+$agentLimits = placement_resolve_limits($global, array('ram' => 85, 'disk' => null));
+$otherLimits = placement_resolve_limits($global, null);
 $ramHeavy = $sample(array('mem_used_b' => 5 * $GB)); // 31% used of 16 GB; DayZ adds about 40%
 $dayz = placement_effective_demand('dayz', 10);
 $cstrike = placement_effective_demand('cstrike', 10);
-pe_assert($decide($ramHeavy, $dayz, null, $dayzLimits)['allowed'] && !$decide($ramHeavy, $dayz, null, $otherLimits)['allowed'],
-    'T38 DayZ passes with its 85 percent RAM allowance and fails without it');
-pe_assert($decide($ramHeavy, $cstrike, null, $otherLimits)['allowed'], 'T38 an unrelated game keeps the global allowance and its own result');
+pe_assert($decide($ramHeavy, $dayz, null, $agentLimits)['allowed'] && !$decide($ramHeavy, $dayz, null, $otherLimits)['allowed'],
+    'T38 DayZ passes on the agent with an 85 percent RAM allowance and fails on one without it');
+pe_assert($decide($ramHeavy, $cstrike, null, $otherLimits)['allowed'], 'T38 an unrelated game on an agent without an override keeps the global allowance and its own result');
 
 /* ---------- 24, 25: disk is a hard physical limit; unknown disk never passes ---------- */
 $full = $sample(array('disk_used_b' => 497 * $GB));
-$d = $decide($full, placement_effective_demand('cs2', 10), null, array('cpu' => 100, 'ram' => 100, 'disk' => 100));
+$d = $decide($full, placement_effective_demand('cs2', 10), null, array('ram' => 100, 'disk' => 100));
 pe_assert(!$d['allowed'] && in_array('disk_physical', $d['reason_codes'], true), 'T24 not enough physical disk cannot be overridden, even with a 100 percent allowance');
-$d = $decide($sample(array('disk_used_b' => 140 * $GB)), array('ram_bytes' => 0, 'disk_bytes' => 10 * $GB, 'staging_bytes' => 400 * $GB, 'cpu_cores' => 0), null, array('cpu' => 100, 'ram' => 100, 'disk' => 100));
+$d = $decide($sample(array('disk_used_b' => 140 * $GB)), array('ram_bytes' => 0, 'disk_bytes' => 10 * $GB, 'staging_bytes' => 400 * $GB), null, array('ram' => 100, 'disk' => 100));
 pe_assert(in_array('disk_physical', $d['reason_codes'], true), 'T24 the staging space has to fit too');
-$d = $decide($sample(array('disk_used_b' => 440 * $GB)), array('ram_bytes' => 0, 'disk_bytes' => 10 * $GB, 'staging_bytes' => 1 * $GB, 'cpu_cores' => 0));
+$d = $decide($sample(array('disk_used_b' => 440 * $GB)), array('ram_bytes' => 0, 'disk_bytes' => 10 * $GB, 'staging_bytes' => 1 * $GB));
 pe_assert(in_array('disk_limit', $d['reason_codes'], true) && !in_array('disk_physical', $d['reason_codes'], true), 'disk over the allowance but physically free is disk_limit, not disk_physical');
 foreach (array('disk_total_b' => 0, 'disk_used_b' => 0) as $k => $_) {
     $zero = $sample(array('disk_total_b' => 0, 'disk_used_b' => 0)); // the Windows agent reporting 0/0
@@ -93,17 +90,20 @@ pe_assert($decide(null, $cs)['reason_codes'] === array('host_no_data'), 'no read
 pe_assert($decide($sample(array('sampled_at' => $now - 7200)), $cs)['reason_codes'] === array('host_stale_data'), 'an old reading: host_stale_data');
 pe_assert($decide($sample(array('sampled_at' => $now - 1700)), $cs)['allowed'], 'a reading under 30 minutes old counts');
 pe_assert($decide($sample(array('is_up' => 0)), $cs)['reason_codes'] === array('host_not_answering'), 'a fresh reading that says down: host_not_answering');
-$d = $decide($sample(array('mem_total_b' => null, 'mem_used_b' => null, 'cores' => null, 'cpu_pct' => null)), $cs);
-pe_assert($d['reason_codes'] === array('ram_unknown', 'cpu_unknown') && $d['confidence'] === 'incomplete', 'missing RAM and CPU numbers are refused with their own codes, and all failures are listed');
+$d = $decide($sample(array('mem_total_b' => null, 'mem_used_b' => null, 'disk_total_b' => null, 'disk_used_b' => null)), $cs);
+pe_assert($d['reason_codes'] === array('ram_unknown', 'disk_unknown') && $d['confidence'] === 'incomplete', 'missing RAM and disk numbers are refused with their own codes, and all failures are listed');
 pe_assert($decide($sample(array('mem_used_b' => 12 * $GB)), $unknown)['reason_codes'] === array('ram_limit'), 'a machine over its RAM allowance: ram_limit');
-pe_assert($decide($sample(array('cpu_pct' => 95.0)), $unknown)['reason_codes'] === array('cpu_limit'), 'a machine over its CPU allowance: cpu_limit');
-$held = array('ram_bytes' => 7 * $GB, 'disk_bytes' => 0, 'cpu_cores' => 0.0);
+$d = $decide($sample(array('cpu_pct' => 95.0)), $unknown);
+pe_assert($d['allowed'] && $d['current']['cpu_pct'] === 95.0, 'a machine at 95 percent CPU is still available: CPU is shown, never judged');
+$d = $decide($sample(array('cpu_pct' => null, 'cores' => null)), $unknown);
+pe_assert($d['allowed'] && $d['current']['cpu_pct'] === null && !in_array('cpu_unknown', $d['reason_codes'], true), 'a machine that does not report its CPU is still available');
+$held = array('ram_bytes' => 7 * $GB, 'disk_bytes' => 0);
 pe_assert(!$decide($sample(), $cs, $held)['allowed'] && $decide($sample(), $cs)['allowed'], 'orders already reserved on the machine count against it');
 
 /* ---------- the structured decision carries what the administrator needs ---------- */
-$d = $decide($sample(), $cs, null, array('cpu' => 70, 'ram' => 80, 'disk' => 85, 'sources' => array('cpu' => 'global', 'ram' => 'game', 'disk' => 'global')));
+$d = $decide($sample(), $cs, null, array('ram' => 80, 'disk' => 85, 'sources' => array('ram' => 'agent', 'disk' => 'global')));
 pe_assert($d['allowed'] && $d['reason'] === '' && $d['totals']['ram_bytes'] == 16 * $GB && $d['current']['ram_bytes'] == 4 * $GB
-    && $d['requested']['ram_bytes'] == $cs['ram_bytes'] && $d['limits']['ram'] == 80 && $d['limit_sources']['ram'] === 'game'
+    && $d['requested']['ram_bytes'] == $cs['ram_bytes'] && $d['limits']['ram'] == 80 && $d['limit_sources']['ram'] === 'agent'
     && $d['requirement_source'] === 'guess:goldsrc' && $d['sampled_at'] === $now - 60 && $d['confidence'] === 'fresh'
     && $d['projected_pct']['ram'] > 25 && $d['projected_pct']['ram'] < 30, 'the decision reports totals, current, requested, projected, limits and their sources, requirement source, time and confidence');
 pe_assert(placement_estimate_decide($sample(), $cs, $noHeld, $limits, $now) === '' && placement_estimate_decide(null, $cs, $noHeld, $limits, $now) !== '', 'the old text form still works');

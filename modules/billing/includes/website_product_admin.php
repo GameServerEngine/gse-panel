@@ -108,7 +108,7 @@ if (!function_exists('billing_product_admin_featured_page')) {
         $html .= '<label>Unavailable games <select name="featured[when_unavailable]">'
             . '<option value="hide"' . ($featured['when_unavailable'] === 'hide' ? ' selected' : '') . '>Hide them</option>'
             . '<option value="show"' . ($featured['when_unavailable'] === 'show' ? ' selected' : '') . '>Show as Unavailable</option></select></label> ';
-        $html .= '<label>Maximum <input type="number" name="featured[limit]" min="1" max="8" value="' . $e($featured['limit']) . '" style="width:70px;"></label>';
+        $html .= '<label>Maximum <input type="number" name="featured[limit]" min="1" max="3" value="' . $e($featured['limit']) . '" style="width:70px;"></label>';
         $html .= '<table><thead><tr><th>Show</th><th>Game</th><th>Starting price (catalog)</th><th>Order</th><th>Promo label</th><th>Marketing description</th></tr></thead><tbody>';
         foreach ($catalogRows as $row) {
             $key = billing_product_game_identity($row);

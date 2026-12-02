@@ -121,9 +121,8 @@ function billing_admin_orders_exec()
 	echo "</form>";
 
 	// Build query
-	$query = "SELECT o.*, s.service_name, u.users_login, u.users_email
+	$query = "SELECT o.*, u.users_login, u.users_email
 			  FROM DB_PREFIXbilling_orders o
-			  LEFT JOIN DB_PREFIXbilling_services s ON o.service_id = s.service_id
 			  LEFT JOIN DB_PREFIXusers u ON o.user_id = u.user_id
 			  WHERE 1=1";
 
@@ -282,7 +281,7 @@ function billing_admin_orders_exec()
 	echo "<p style='color:#666;'>Billing orders that reference a <code>home_id</code> which no longer exists in <code>DB_PREFIXserver_homes</code>. ";
 	echo "These orders will not show an expiration date on the game monitor. ";
 	echo "Reset <code>home_id</code> to <code>0</code> or re-provision these orders to fix them. ";
-	echo "Run <code>normalize_billing_order_status.sql</code> to standardize any legacy status values.</p>";
+	echo "Run <code>modules/billing/sql/legacy/normalize_billing_order_status.sql</code> to standardize any legacy status values.</p>";
 
 	if (empty($orphans)) {
 		echo "<p style='color:green;'>&#10003; No orphaned billing orders found.</p>";

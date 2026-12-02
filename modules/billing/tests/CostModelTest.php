@@ -104,7 +104,9 @@ $root = dirname(__DIR__, 3);
 $private = '/cost_model|cost_store|cost_view|agent_costs|fin_margin_pct|fin_occupancy_pct|fin_fee_pct|fin_fixed_fee|fin_support_allowance|fin_extra_cost|Total monthly operating cost|capacity_money|price_assign|price_group|price_change_log|bulk_actions|bulk_post|bulk_view/';
 $mayUse = array('cost_model.php', 'cost_store.php', 'cost_view.php', 'admin_catalog.php', 'module.php', 'catalog_admin.php',
     // Game Catalog bulk actions, pricing groups and Assign Prices: administrators only
-    'price_groups.php', 'price_group_store.php', 'price_assign.php', 'price_assign_store.php', 'bulk_actions.php', 'bulk_actions_store.php', 'bulk_post.php', 'bulk_view.php');
+    'price_groups.php', 'price_group_store.php', 'price_assign.php', 'price_assign_store.php', 'bulk_actions.php', 'bulk_actions_store.php', 'bulk_post.php', 'bulk_view.php',
+    // Hardware classes: administrators only (applies a class by copying offers through the bulk actions)
+    'hardware_class.php');
 $leaks = array();
 $files = array_merge(glob($root . '/modules/billing/*.php'), glob($root . '/modules/billing/includes/*.php'), array($root . '/tools/export_public_resources.php'));
 foreach ($files as $file) {

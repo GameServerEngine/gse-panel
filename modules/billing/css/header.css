@@ -49,7 +49,7 @@ body {
 }
 
 a {
-    color: #b45f00;
+    color: #a65700;
 }
 
 a:hover {
@@ -323,7 +323,7 @@ p {
 .gsw-section-eyebrow {
     display: inline-flex;
     margin: 0 0 10px;
-    color: #b45f00;
+    color: #a65700;
     font-size: 0.8rem;
     font-weight: 900;
     letter-spacing: 0.08em;
@@ -439,7 +439,7 @@ p {
 .gsw-btn-secondary:hover,
 .btn-secondary:hover {
     border-color: var(--orange);
-    color: #b45f00 !important;
+    color: #a65700 !important;
     text-decoration: none;
 }
 
@@ -522,10 +522,13 @@ p {
     margin: 20px 0;
 }
 
+/* These headings sit on white cards. The colour is set here because a card inside a dark homepage block
+   would otherwise inherit the block's light text colour and disappear. */
 .gsw-feature-card h3,
 .gsw-catalog-card h2,
 .gsw-catalog-card h3 {
     margin: 0 0 8px;
+    color: var(--ink);
 }
 
 .gsw-feature-card p,
@@ -537,7 +540,7 @@ p {
 .gsw-card-kicker {
     display: inline-flex;
     margin-bottom: 10px;
-    color: #b45f00;
+    color: #a65700;
     font-size: 0.8rem;
     font-weight: 900;
     letter-spacing: 0.06em;
@@ -669,6 +672,19 @@ p {
     color: var(--white);
 }
 
+.gsw-block[data-bg="dark"] .gsw-section-copy {
+    color: var(--mist);
+}
+
+/* The closing call-to-action is a white card inside the dark block: its text must stay dark. */
+.gsw-block[data-bg="dark"] .gsw-callout-panel h2 {
+    color: var(--ink);
+}
+
+.gsw-block[data-bg="dark"] .gsw-callout-panel .gsw-section-copy {
+    color: var(--muted);
+}
+
 .gsw-block[data-bg="light"] {
     background: var(--page);
 }
@@ -720,6 +736,95 @@ p {
 .gsw-shot figcaption {
     margin-top: 10px;
     font-weight: 650;
+}
+
+/* Pinned zoom. Without the script (or with reduced motion) the slides are a plain list: picture, then text. */
+.gsw-pin-media {
+    margin: 0 0 20px;
+    overflow: hidden;
+    border-radius: var(--radius);
+}
+
+.gsw-pin-media img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+}
+
+.gsw-pin-count {
+    display: none;
+}
+
+/* The script adds gsw-pin-on: a tall track, a full-screen stage that stays below the sticky header, slides stacked in it. */
+.gsw-pin-on .gsw-pin {
+    height: calc(100vh - var(--header-height) + var(--slides) * 80vh);
+    margin-top: 20px;
+}
+
+.gsw-pin-on .gsw-pin-stage {
+    position: sticky;
+    top: var(--header-height);
+    height: calc(100vh - var(--header-height));
+    overflow: hidden;
+    background: var(--midnight);
+}
+
+.gsw-pin-on .gsw-pin-slide.gsw-block {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+}
+
+.gsw-pin-on .gsw-pin-media {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    border-radius: 0;
+    will-change: transform;
+}
+
+.gsw-pin-on .gsw-pin-media img {
+    height: 100%;
+    aspect-ratio: auto;
+}
+
+.gsw-pin-on .gsw-pin-slide::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(7, 8, 12, 0.85), rgba(7, 8, 12, 0) 60%);
+}
+
+.gsw-pin-on .gsw-pin-text {
+    position: absolute;
+    z-index: 1;
+    left: clamp(20px, 6vw, 80px);
+    right: clamp(20px, 6vw, 80px);
+    bottom: clamp(28px, 8vh, 80px);
+    max-width: 640px;
+    color: var(--white);
+}
+
+.gsw-pin-on .gsw-pin-text h2,
+.gsw-pin-on .gsw-pin-text .gsw-section-copy {
+    color: var(--white);
+}
+
+.gsw-pin-on .gsw-pin-count {
+    display: block;
+    position: absolute;
+    z-index: 2;
+    top: 16px;
+    right: clamp(20px, 4vw, 44px);
+    margin: 0;
+    color: var(--white);
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
 }
 
 /* Sticky heading: only with motion allowed, and only on wider screens, so small screens and reduced-motion show it plain. */
@@ -1241,7 +1346,7 @@ p {
 
 .gsw-last-updated {
     margin-left: 8px;
-    color: #6d7787;
+    color: #8a94a5;
 }
 
 /* ---- Small screens ---- */

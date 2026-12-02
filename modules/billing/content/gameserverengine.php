@@ -29,7 +29,8 @@ return array(
             array('title' => 'Managed by developers', 'text' => 'We make games and the tools that run servers, so your server is in expert hands.'),
             array('title' => 'Classics at a low price', 'text' => 'Counter-Strike, Rust and DayZ are our specialty, and we host them for less.'),
             array('title' => '24/7 support', 'text' => 'Real people on the other end of a ticket, any hour. Better support than most hosts give.'),
-            array('title' => 'Money-back guarantee', 'text' => 'Not what you hoped for? Get your money back, no questions asked.'),
+            // Written from the refund policy chosen in Billing > Settings, so it can never say more than the policy does.
+            array('title' => '{refund_headline}', 'text' => '{refund_claim}'),
         ),
         'why' => array(
             'eyebrow' => 'Why players choose {name}',

@@ -3,7 +3,8 @@
 function initConfiguration(form, initial, discounts) {
     const slots = form.elements.slots;
     const months = form.elements.qty;
-    const slotChoice = form.querySelector('#slotChoice');
+    const slotRange = form.querySelector('#slotRange');
+    const slotValue = form.querySelector('#slotValue');
     const monthButtons = Array.from(form.querySelectorAll('#monthToggle button'));
     const radios = Array.from(form.querySelectorAll('[data-city]'));
     const checkout = form.elements.add_to_cart;
@@ -13,6 +14,15 @@ function initConfiguration(form, initial, discounts) {
     let timer;
 
     function render() {
+        const offerRanges = Object.keys(quote.prices || {}).map(id => quote.prices[id]).filter(Boolean);
+        if (offerRanges.length && slotRange) {
+            const min = Math.min.apply(null, offerRanges.map(o => Number(o.min_slots || o.slot_min_qty || slotRange.min)));
+            const max = Math.max.apply(null, offerRanges.map(o => Number(o.max_slots || o.slot_max_qty || slotRange.max)));
+            slotRange.min = String(min); slotRange.max = String(Math.max(min, max));
+            if (Number(slots.value) < min) slots.value = String(min);
+            if (Number(slots.value) > max) slots.value = String(max);
+            syncSlotRange();
+        }
         let offer = null;
         for (const radio of radios) {
             const id = quote.locations[radio.dataset.city] || 0;
@@ -69,19 +79,14 @@ function initConfiguration(form, initial, discounts) {
     }
 
     radios.forEach(r => r.addEventListener('change', render));
-    // The dropdown and the number box show the same value; a typed value that is not in the list clears the dropdown.
-    function syncSlotChoice() {
-        slotChoice.value = slots.value;
-        if (slotChoice.value !== slots.value) slotChoice.selectedIndex = -1;
-    }
-    slotChoice.addEventListener('change', () => { slots.value = slotChoice.value; refresh(); });
-    slots.addEventListener('input', () => { syncSlotChoice(); refresh(); });
+    function syncSlotRange() { if (slotValue) slotValue.value = slots.value; }
+    slotRange.addEventListener('input', () => { syncSlotRange(); refresh(); });
     monthButtons.forEach(button => button.addEventListener('click', () => {
         months.value = button.dataset.months;
         monthButtons.forEach(other => other.classList.toggle('active', other === button));
         refresh();
     }));
-    syncSlotChoice();
+    syncSlotRange();
     form.querySelectorAll('.order-option-input').forEach(el => el.addEventListener('change', refresh));
     render();
 }

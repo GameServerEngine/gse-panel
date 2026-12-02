@@ -335,6 +335,10 @@ function removeOldGameConfigs(){ // Wrote this function in-case we rename config
 		'modules/config_games/server_configs/left_4_dead.xml',
 		'modules/config_games/server_configs/left_4_dead2.xml',
 		'modules/config_games/server_configs/left_4_dead2_win.xml',
+		'modules/config_games/server_configs/nexuiz_64.xml',
+		'modules/config_games/server_configs/testing_app.xml',
+		'modules/config_games/server_configs/testing_app_linux64.xml.save',
+		'modules/config_games/server_configs/valheim_mods.xml',
 		'modules/config_games/server_configs/warsow.xml',
 		'modules/config_games/server_configs/big_brother_bot.xml',
 		'modules/config_games/server_configs/big_brother_bot_win.xml',
@@ -430,6 +434,9 @@ function runPostUpdateOperations(){
         $images = consolidate_game_images(dirname(__DIR__), $db->getMysqli(), $db->getTablePrefix());
         foreach ($images['errors'] as $error) error_log('Game artwork consolidation: ' . $error);
         require_once __DIR__ . '/../modules/config_games/configuration_sync.php';
+        require_once __DIR__ . '/../modules/config_games/os_key_retirement.php';
+        $retired = retire_os_game_keys($db->getMysqli(), $db->getTablePrefix());
+        foreach ($retired['errors'] as $error) error_log('OS game keys: ' . $error);
         configuration_recheck($db->getMysqli(), $db->getTablePrefix(), true);
     } catch (Throwable $e) {
         error_log('Post-update game catalog check could not complete: ' . $e->getMessage());

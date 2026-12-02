@@ -140,9 +140,8 @@ $servers_query = "SELECT
                                         o.invoice_duration,
                                         o.home_id,
                                         o.end_date,
-                                        bs.service_name
+                                        o.service_name
                                     FROM {$table_prefix}billing_orders o
-                                    LEFT JOIN {$table_prefix}billing_services bs ON o.service_id = bs.service_id
                                     WHERE o.user_id = $user_id
                                     ORDER BY o.order_id DESC";
 $servers_result = mysqli_query($db, $servers_query);
@@ -332,7 +331,7 @@ $status_config = [
                         // Show Renew action for servers that can be renewed
                         // Status comparison is case-insensitive (strtolower). Canonical
                         // values are 'Active' and 'Invoiced'; legacy values are included
-                        // as a fallback until normalize_billing_order_status.sql has run.
+                        // as a fallback until sql/legacy/normalize_billing_order_status.sql has run.
                         $renewable_statuses = array('active','invoiced','paid','installed','suspended');
 	                        if (!empty($server['status']) && in_array(strtolower($server['status']), $renewable_statuses)): ?>
 	                            <form method="post" action="renew_server.php" onsubmit="return confirm('Create a renewal invoice for this server?');" style="margin:0;">

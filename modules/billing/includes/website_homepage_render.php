@@ -58,7 +58,7 @@ if (!function_exists('billing_homepage_animation')) {
         if (empty($animation['enabled'])) {
             return 'none';
         }
-        $switch = $preset === 'zoom' || $preset === 'parallax' || $preset === 'sticky' ? $preset : '';
+        $switch = $preset === 'zoom' || $preset === 'sticky' ? $preset : '';
         if ($switch !== '' && empty($animation[$switch])) {
             return 'none';
         }
@@ -150,7 +150,6 @@ if (!function_exists('billing_homepage_hero_html')) {
         $html .= '  </picture>' . "\n";
         $html .= '  <div class="gsw-hero-overlay" aria-hidden="true"></div>' . "\n";
         $html .= '  <div class="gsw-hero-content gsw-align-' . $textAlign . '">' . "\n";
-        $html .= '    <p class="gsw-section-eyebrow">' . billing_text_e('home.hero.eyebrow') . '</p>' . "\n";
         $html .= '    <h1 id="home-title">' . nl2br(billing_homepage_e(billing_placeholder_fill(billing_homepage_hero_text($hero, 'headline')))) . '</h1>' . "\n";
         $html .= '    <p class="gsw-hero-lede">' . billing_homepage_text(billing_homepage_hero_text($hero, 'lede')) . '</p>' . "\n";
         $html .= '    ' . billing_homepage_buttons(
@@ -205,6 +204,27 @@ if (!function_exists('billing_homepage_story_html')) {
         $html .= '    <div class="gsw-story-text">' . billing_homepage_heading($section);
         $html .= billing_homepage_buttons($section['button_label'], $section['button_url'], $section['button2_label'], $section['button2_url']);
         return $html . '</div>' . "\n  </div>\n</section>\n";
+    }
+}
+
+if (!function_exists('billing_homepage_pin_html')) {
+    /**
+     * Pinned zoom: consecutive picture sections share one tall track. A full-screen stage stays on screen
+     * (CSS position: sticky) while the script moves through the slides: each picture arrives small, zooms toward
+     * the visitor and gives way to the next. Without the script the slides are an ordinary stacked list.
+     */
+    function billing_homepage_pin_html(array $stories, array $settings): string
+    {
+        $html = '<div class="gsw-pin" data-pin style="--slides:' . count($stories) . '">' . "\n";
+        $html .= '  <div class="gsw-pin-stage">' . "\n";
+        foreach ($stories as $section) {
+            $html .= billing_homepage_section_open($section, 'zoom', 'gsw-pin-slide');
+            $html .= '    <figure class="gsw-pin-media">' . billing_homepage_img($settings, $section['image'], $section['title']) . '</figure>' . "\n";
+            $html .= '    <div class="gsw-pin-text">' . billing_homepage_heading($section);
+            $html .= billing_homepage_buttons($section['button_label'], $section['button_url'], $section['button2_label'], $section['button2_url']);
+            $html .= '</div>' . "\n</section>\n";
+        }
+        return $html . "  </div>\n</div>\n";
     }
 }
 
@@ -280,7 +300,7 @@ if (!function_exists('billing_homepage_games_html')) {
     /** The featured games row. It uses the games list from the content layers. */
     function billing_homepage_games_html(array $settings): string
     {
-        $cards = billing_homepage_featured_cards($settings);
+        $cards = array_slice(billing_homepage_featured_cards($settings), 0, 3);
         if ($cards === array()) {
             return '';
         }
@@ -463,8 +483,21 @@ if (!function_exists('billing_homepage_sections_html')) {
     function billing_homepage_sections_html(array $homepage, array $settings): string
     {
         $html = '';
+        $run = array();
         foreach ($homepage['sections'] as $section) {
+            if ($section['enabled'] && $section['type'] === 'story' && $section['image'] !== ''
+                && billing_homepage_animation($homepage['animation'], $section['animation']) === 'zoom') {
+                $run[] = $section;
+                continue;
+            }
+            if ($run !== array()) {
+                $html .= billing_homepage_pin_html($run, $settings);
+                $run = array();
+            }
             $html .= billing_homepage_section_html($section, $settings, $homepage['animation']);
+        }
+        if ($run !== array()) {
+            $html .= billing_homepage_pin_html($run, $settings);
         }
         return $html;
     }

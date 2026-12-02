@@ -44,8 +44,7 @@ return array(
         'light_misc' => array('ram_base_mb' => 1024, 'ram_slot_mb' => 16, 'disk_gb' => 4.0,  'cpu_base' => 1.00, 'cpu_slot' => 0.03, 'main_thread' => 0.8, 'difficulty' => 'normal'), // Battlefield 2, AvP, Assetto Corsa, FiveM
         'voice'      => array('ram_base_mb' => 128,  'ram_slot_mb' => 0,  'disk_gb' => 0.2,  'cpu_base' => 0.10, 'cpu_slot' => 0.00, 'main_thread' => 0.5, 'difficulty' => 'easy'),   // TeamSpeak, Mumble
     ),
-    // The conservative general fallback (a game with family 'general'). An administrator can change it in the
-    // general requirement row (placement_requirements, home_cfg_id 0).
+    // The conservative general fallback (a game with family 'general' or an unknown game). Edit it here; there is no saved setting.
     'general' => array('ram_base_mb' => 2048, 'ram_slot_mb' => 32, 'disk_gb' => 10.0, 'cpu_base' => 1.0, 'cpu_slot' => 0.03,
         'staging_gb' => 2.5, 'main_thread' => 0.7, 'difficulty' => 'normal'),
     'games' => array(
@@ -116,8 +115,6 @@ return array(
         'czero'                        => array('family' => 'goldsrc'),
         'dayofdragons'                 => array('family' => 'general'),
         'dayz'                         => array('family' => 'dayz'),
-        'dayz_arma2co'                 => array('family' => 'arma2', 'note' => 'DayZ Mod runs on Arma 2 Combined Operations, not DayZ Standalone'),
-        'dayz_epoch_mod'               => array('family' => 'arma2', 'note' => 'DayZ Epoch is an Arma 2 mod, not DayZ Standalone'),
         'dmc'                          => array('family' => 'general'),
         'dod'                          => array('family' => 'goldsrc'),
         'dods'                         => array('family' => 'source'),
@@ -170,8 +167,6 @@ return array(
         'killingfloor2'                => array('family' => 'general'),
         'left4dead'                    => array('family' => 'source'),
         'left4dead2'                   => array('family' => 'source'),
-        'left_4_dead'                  => array('family' => 'general'),
-        'left_4_dead2'                 => array('family' => 'general'),
         'lifeisfeudal'                 => array('family' => 'general'),
         'luanti'                       => array('family' => 'general'),
         'mafia2online'                 => array('family' => 'general'),
@@ -193,7 +188,6 @@ return array(
         'necesse'                      => array('family' => 'general'),
         'nexuiz'                       => array('family' => 'quake3'),
         'nexuiz_32'                    => array('family' => 'quake3'),
-        'nexuiz_64'                    => array('family' => 'quake3'),
         'nmrih'                        => array('family' => 'source'),
         'ns2combat'                    => array('family' => 'general'),
         'nuclear_dawn'                 => array('family' => 'general'),
@@ -254,7 +248,6 @@ return array(
         'teamspeak3'                   => array('family' => 'voice'),
         'teeworlds'                    => array('family' => 'general'),
         'terraria'                     => array('family' => 'general'),
-        'testing_app'                  => array('family' => 'general'),
         'tf2'                          => array('family' => 'source'),
         'tf2classified'                => array('family' => 'source'),
         'tfc'                          => array('family' => 'goldsrc'),
@@ -272,7 +265,6 @@ return array(
         'ut3'                          => array('family' => 'general'),
         'ut4'                          => array('family' => 'quake3'),
         'valheim'                      => array('family' => 'survival'),
-        'valheim_mods'                 => array('family' => 'survival'),
         'vampireslayer'                => array('family' => 'general'),
         'vbox'                         => array('family' => 'general'),
         'velocity'                     => array('family' => 'general'),

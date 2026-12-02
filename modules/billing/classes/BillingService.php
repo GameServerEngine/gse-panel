@@ -24,7 +24,7 @@ class BillingService
     /**
      * Calculate pricing for a new order.
      *
-     * @param array  $service     Row from DB_PREFIXbilling_services
+     * @param array  $service     Product details: price_daily, price_monthly, price_year
      * @param string $rateType    'daily' | 'monthly' | 'yearly'
      * @param int    $players     Number of player slots
      * @param int    $qty         Duration quantity (e.g. 2 = 2 months)

@@ -229,8 +229,7 @@ if (!function_exists('billing_homepage_admin_animation')) {
     {
         $html = '<fieldset class="homepage-group"><legend>Scroll animation (all sections)</legend>';
         $html .= billing_homepage_admin_check('homepage[animation][enabled]', !empty($animation['enabled']), 'Animations on');
-        $html .= billing_homepage_admin_check('homepage[animation][parallax]', !empty($animation['parallax']), 'Parallax');
-        $html .= billing_homepage_admin_check('homepage[animation][zoom]', !empty($animation['zoom']), 'Image zoom');
+        $html .= billing_homepage_admin_check('homepage[animation][zoom]', !empty($animation['zoom']), 'Pinned zoom');
         $html .= billing_homepage_admin_check('homepage[animation][sticky]', !empty($animation['sticky']), 'Sticky headings');
         $html .= billing_homepage_admin_check('homepage[animation][mobile]', !empty($animation['mobile']), 'Animations on small screens');
         $html .= billing_homepage_admin_select('homepage[animation][intensity]', array('low' => 'Low', 'normal' => 'Normal', 'high' => 'High'), $animation['intensity'], 'Intensity');

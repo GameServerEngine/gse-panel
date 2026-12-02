@@ -258,7 +258,7 @@ try {
     $configurationCount = count(glob(__DIR__ . '/../server_configs/*.xml'));
     check_configuration(!$full['failed'] && count($full['imported']) === $configurationCount && $full['report']['synchronized'], $configurationCount . ' shipped XML configurations import through existing importer and establish verified manifests');
     check_configuration((int)$catalogConnection->pdo->query('SELECT COUNT(DISTINCT home_cfg_file) FROM config_homes')->fetchColumn() === $configurationCount && (int)$catalogConnection->pdo->query('SELECT COUNT(*) FROM catalog_offer')->fetchColumn() === 0, 'all imported configurations are available as catalog identities without publishing offers');
-    foreach (array('ut3.xml' => array('default', 'UTGame.UTDeathmatch', 'UTGame.UTDuelGame '), 'harsh.xml' => array('default', 'harsh'), 'dayz_arma2co.xml' => array('', 'dayzmod')) as $filename => $required) {
+    foreach (array('ut3.xml' => array('default', 'UTGame.UTDeathmatch', 'UTGame.UTDuelGame '), 'harsh.xml' => array('default', 'harsh')) as $filename => $required) {
         $keys = $catalogConnection->pdo->query("SELECT cm.mod_key FROM config_mods cm JOIN config_homes ch ON ch.home_cfg_id=cm.home_cfg_id WHERE ch.home_cfg_file='" . $filename . "'")->fetchAll(PDO::FETCH_COLUMN);
         check_configuration(!array_diff($required, $keys), $filename . ' imports Windows-specific and Linux-specific mod identities without replacing legacy IDs');
     }

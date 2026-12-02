@@ -134,6 +134,7 @@ if (!$gameRow || empty($offers)) {
 
 $gameDetails = catalog_load_game_details($db, $table_prefix, $homeCfgId);
 $displayName = $gameDetails['display_name'] !== '' ? $gameDetails['display_name'] : (string)$gameRow['game_name'];
+$_SESSION['billing_last_viewed_game_key'] = billing_product_game_identity($gameRow);
 $picture = $gameDetails['img_url'];
 if ($picture === '') {
     $picture = catalog_guess_image((string)($gameRow['home_cfg_file'] ?? ''), catalog_list_images(game_image_directory()));
@@ -144,22 +145,32 @@ if ($imgSrc === '') { $imgSrc = panel_asset_url('images/map_none.png'); }
 $is_logged_in = (isset($_SESSION['website_user_id']) && !empty($_SESSION['website_user_id'])) || (isset($_SESSION['website_username']) && !empty($_SESSION['website_username']));
 
 $cities = storefront_load_cities($db, $table_prefix);
+$requestedRegion = strtolower(trim((string)($_GET['region'] ?? '')));
+$regionNames = array();
+foreach ($cities as $city) {
+    $regionName = trim((string)($city['region_name'] ?? '')) ?: 'Other';
+    $regionNames[strtolower(preg_replace('/[^a-z0-9]+/i', '-', $regionName))] = $regionName;
+}
+if ($requestedRegion !== '' && !isset($regionNames[$requestedRegion])) {
+    $orderErrorMessage = 'That location region is not available. Choose a region from the catalog again.';
+    $requestedRegion = '';
+}
 $minimums = array_filter(array_map(fn($o) => storefront_min_slots($db, $table_prefix, $o), $offers));
 $minSlots = $minimums ? min($minimums) : 1;
 $maxSlots = max(array_column($offers, 'slot_max_qty'));
 require_once __DIR__ . '/includes/order_options.php';
 $periodDiscounts = order_period_discounts($db, $table_prefix);
-// Slot dropdown: the smallest slot count, common steps inside the range, and the largest. Any value can still be typed.
-$slotChoices = array($minSlots);
-foreach (array(8, 10, 12, 16, 20, 24, 32, 40, 50, 64, 100) as $step) {
-    if ($step > $minSlots && $step < $maxSlots) {
-        $slotChoices[] = $step;
+$defaultSlots = storefront_default_slots($minSlots, $maxSlots);
+$quote = storefront_quote($db, $table_prefix, $offers, $defaultSlots, $cities);
+$locationGroups = storefront_visible_location_groups(storefront_build_location_groups($offers, $cities));
+if ($requestedRegion !== '') {
+    $locationGroups = array_values(array_filter($locationGroups, function ($group) use ($requestedRegion) {
+        return strtolower(preg_replace('/[^a-z0-9]+/i', '-', (string)$group['region'])) === $requestedRegion;
+    }));
+    if (!$locationGroups) {
+        $orderErrorMessage = 'This game is not sold in the selected region. Choose another region.';
     }
 }
-if ($maxSlots > $minSlots) {
-    $slotChoices[] = $maxSlots;
-}
-$quote = storefront_quote($db, $table_prefix, $offers, $minSlots, $cities);
 ?>
 <div class="order-shell">
 <div class="order-layout">
@@ -215,7 +226,7 @@ if ($sdCtx):
   <td align="left">
 <?php
 $first = true;
-foreach (storefront_build_location_groups($offers, $cities) as $group): ?>
+foreach ($locationGroups as $group): ?>
   <div class="location-region"><b><?php echo order_e($group['region']); ?></b></div>
   <?php foreach ($group['cities'] as $city):
       $cid = (int)$city['location_id'];
@@ -256,12 +267,9 @@ foreach (storefront_build_location_groups($offers, $cities) as $group): ?>
   <td align="left">
      <div class="order-pick">
        <b>Player slots</b>
-       <select id="slotChoice" aria-label="Player slots">
-<?php foreach ($slotChoices as $choice): ?>
-         <option value="<?php echo $choice; ?>"><?php echo $choice; ?></option>
-<?php endforeach; ?>
-       </select>
-       <input type="number" name="slots" min="<?php echo $minSlots; ?>" max="<?php echo $maxSlots; ?>" value="<?php echo $minSlots; ?>" required aria-label="Type a number of slots">
+       <input type="range" id="slotRange" name="slots" min="<?php echo $minSlots; ?>" max="<?php echo $maxSlots; ?>" value="<?php echo $defaultSlots; ?>" required aria-label="Player slots">
+       <output id="slotValue" for="slotRange"><?php echo $defaultSlots; ?></output>
+       <span class="muted">(<span id="slotMin"><?php echo $minSlots; ?></span>–<span id="slotMax"><?php echo $maxSlots; ?></span>)</span>
      </div>
      <div class="order-pick">
        <b>Months</b>

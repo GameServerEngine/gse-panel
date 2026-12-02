@@ -61,3 +61,6 @@ modules/news/data/listings_*.xml
 # The news module makes these from the shipped .orig copies on first use, and its pages change them
 modules/news/config.php
 modules/news/data/listings.xml
+
+# Runtime log of storefront logins
+modules/billing/logfile.txt

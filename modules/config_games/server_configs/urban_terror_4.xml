@@ -66,6 +66,7 @@ chmod +x _start_co.sh
 _start_co.sh
 Quake3-UrT-Ded.x86_64
 </lock_files>
+      <console_log>q3ut4/games.log</console_log>
     </windows>
     <linux arch="x64">
       <exe>Quake3-UrT-Ded.x86_64</exe>
@@ -104,6 +105,7 @@ cp q3ut4/mapcycle_example.txt q3ut4/mapcycle.txt
 </pre_start>
       <lock_files>
 </lock_files>
+      <console_log>q3ut4/games.log</console_log>
       <protocol>lgsl</protocol>
       <lgsl_query_name>urbanterror</lgsl_query_name>
     </linux>

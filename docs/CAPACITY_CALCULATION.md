@@ -15,7 +15,8 @@ One set of rules answers "how many servers of this game fit on this machine". It
 1. Compatibility first: operating system, CPU architecture, minimum single-thread speed, runtime. A failure gives `incompatible` and no number.
 2. One count per resource, each rounded down: RAM, CPU, disk, disk I/O, network, ports. The smallest wins; its resource is the limiting resource.
 3. Usable amount = machine total x headroom% - operating system overhead. Taken once. Defaults: headroom RAM 90, CPU 80, disk 90, network 80;
-   overhead 1024 MB RAM, 20 GB disk, 5% CPU. The panel replaces the three headroom values with the global allowances the placement engine uses.
+   overhead 1024 MB RAM, 20 GB disk, 5% CPU. The panel replaces the RAM and disk headroom with the global allowances the placement engine uses.
+   This is a planning and pricing estimate: the order decision itself never looks at CPU (docs/RESOURCE_ALLOCATION.md).
 4. Disk also reserves one staging area (install or update space) once, not per server.
 5. CPU uses `resource_cpu_estimate` / `resource_cpu_servers_that_fit` (reference cores, main thread, contention, tick factor). A game whose main thread
    is more than one thread of the machine gives 0.
@@ -27,8 +28,8 @@ One set of rules answers "how many servers of this game fit on this machine". It
 ## Money
 
 Cost per occupied server = monthly cost / (servers x occupancy). Suggested price = that cost / (1 - target margin), rounded up to the cent.
-Margin = (revenue - cost) / revenue. Without a cost every money value is "cost not configured". Phase 4 fills the agent cost through
-`planner_cap_agent_cost()` in `modules/administration/resource_planner_capacity.php`.
+Margin = (revenue - cost) / revenue. Without a cost every money value is "cost not configured". The agent cost comes from the private
+agent costs (`modules/billing/includes/cost_store.php`).
 
 ## Data
 
@@ -45,7 +46,5 @@ Documented tolerance (in the fixture file): instances 0 (exact), money 0.01, per
 
 ## Panel screen
 
-Administration > Resource Planner. Basic form on top (game, players, server size, machine, costs, occupancy, margin, price).
-Choosing an agent fills in its hardware (inventory, then the latest status sample), its benchmark (hook `planner_cap_agent_benchmark`, none stored yet,
-so CPU speed is unknown and the answer is partial) and the allowances. Under Advanced (collapsed): one game across all agents, all games on one
-machine, mixed-game planning, measured usage, Bandwidth and Storage calculators.
+The Administration > Resource Planner page was removed on 2026-12-01 (resource allocation simplification). The calculation is now used by
+Billing > Game Catalog > Assign Prices (`modules/billing/includes/price_assign_store.php`) and by the public website calculator.

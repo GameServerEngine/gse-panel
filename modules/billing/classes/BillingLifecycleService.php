@@ -239,6 +239,9 @@ class BillingLifecycleService
                 $orderId = $this->repo->createOrder([
                     'user_id' => (int)$invoice['user_id'],
                     'service_id' => (int)($invoice['service_id'] ?? 0),
+                    'offer_id' => (int)($invoice['offer_id'] ?? 0),
+                    'home_cfg_id' => (int)($invoice['home_cfg_id'] ?? 0),
+                    'service_name' => (string)($invoice['service_name'] ?? ''),
                     'home_name' => $invoice['home_name'] ?? '',
                     'ip' => (string)($invoice['ip'] ?? '0'),
                     'qty' => (int)($invoice['qty'] ?? 1),
@@ -254,6 +257,7 @@ class BillingLifecycleService
                     'paid_ts' => $paidAt,
                     'coupon_id' => (int)($context['coupon_id'] ?? $invoice['coupon_id'] ?? 0),
                     'paypal_data' => $payment['raw_response'] ?? null,
+                    'policy_snapshot' => $invoice['policy_snapshot'] ?? null,
                 ]);
                 if ($orderId <= 0) {
                     throw new RuntimeException('order_create_failed');
@@ -421,6 +425,9 @@ class BillingLifecycleService
                 'order_id' => (int)($context['order_id'] ?? 0),
                 'user_id' => (int)($server['user_id'] ?? $server['user_id_main'] ?? 0),
                 'service_id' => (int)($context['service_id'] ?? 0),
+                'offer_id' => (int)($context['offer_id'] ?? 0),
+                'home_cfg_id' => (int)($context['home_cfg_id'] ?? 0),
+                'service_name' => (string)($context['service_name'] ?? ''),
                 'home_id' => $homeId,
                 'home_name' => (string)($server['home_name'] ?? ''),
                 'amount' => $totalDue,
@@ -663,6 +670,43 @@ class BillingLifecycleService
         }
     }
 
+    /** When the current paid term ends: the first date found on the server, then the order. Null when none is set. */
+    public static function currentTermEnd(array $home, array $order): ?string
+    {
+        foreach ([
+            $home['next_invoice_date'] ?? null,
+            $home['billing_expires_at'] ?? null,
+            $home['server_expiration_date'] ?? null,
+            $order['end_date'] ?? null,
+        ] as $candidate) {
+            $candidate = self::normalizeDateTime($candidate);
+            if ($candidate !== null) {
+                return $candidate;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Adds service time as compensation for an outage (see includes/compensation.php). It moves the
+     * term end later with the same rules as an administrator changing the term, so it is refused
+     * while a renewal invoice is open (the caller tries again later).
+     */
+    public function applyServiceCredit(int $orderId, int $seconds): array
+    {
+        $order = $this->repo->getOrder($orderId);
+        $homeId = (int)($order['home_id'] ?? 0);
+        $home = $homeId > 0 ? $this->repo->getServerHomeBilling($homeId) : null;
+        if (!$order || !$home || $seconds <= 0) {
+            return ['success' => false, 'error' => 'order_not_creditable'];
+        }
+        $currentEnd = self::currentTermEnd($home, $order);
+        if ($currentEnd === null) {
+            return ['success' => false, 'error' => 'no_term_end'];
+        }
+        return $this->adminChangeServiceTerm($orderId, date('Y-m-d H:i:s', strtotime($currentEnd) + $seconds));
+    }
+
     public function adminChangeServiceTerm(int $orderId, string $newEndDate, array $context = []): array
     {
         $newEndDate = self::normalizeDateTime($newEndDate);
@@ -696,19 +740,7 @@ class BillingLifecycleService
                 throw new RuntimeException('open_invoice_exists');
             }
 
-            $currentEnd = null;
-            foreach ([
-                $home['next_invoice_date'] ?? null,
-                $home['billing_expires_at'] ?? null,
-                $home['server_expiration_date'] ?? null,
-                $order['end_date'] ?? null,
-            ] as $candidate) {
-                $candidate = self::normalizeDateTime($candidate);
-                if ($candidate !== null) {
-                    $currentEnd = $candidate;
-                    break;
-                }
-            }
+            $currentEnd = self::currentTermEnd($home, $order);
 
             if ($currentEnd !== null && $newEndDate === $currentEnd) {
                 $this->commit();

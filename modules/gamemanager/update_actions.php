@@ -123,12 +123,7 @@ if (!function_exists('gamemanager_trigger_update_install')) {
 
 		$use_steamcmd = ((string)$server_xml->installer === "steamcmd");
 		if ($use_steamcmd && !empty((string)$installer_name)) {
-			$cfg_os = '';
-			if (preg_match("/win32/", $server_xml->game_key) || preg_match("/win64/", $server_xml->game_key)) {
-				$cfg_os = "windows";
-			} elseif (preg_match("/linux/", $server_xml->game_key)) {
-				$cfg_os = "linux";
-			}
+			$cfg_os = game_host_platform($remote)['os'];
 
 			$settings = is_array($options['settings'] ?? null) ? $options['settings'] : $db->getSettings();
 			if (!empty($mod_xml->installer_login)) {
@@ -143,7 +138,7 @@ if (!function_exists('gamemanager_trigger_update_install')) {
 			$betaname = isset($mod_xml->betaname) ? (string)$mod_xml->betaname : '';
 			$betapwd = isset($mod_xml->betapwd) ? (string)$mod_xml->betapwd : '';
 			$arch = isset($mod_xml->steam_bitness) ? (string)$mod_xml->steam_bitness : '';
-			$lockFiles = $remote->lock_files_text($home_id, $server_xml);
+			$lockFiles = $remote->lock_files_text($server_xml);
 			$steam_out = $remote->steam_cmd($home_id, $home_info['game_root'], $installer_name, $modname,
 											 $betaname, $betapwd, $login, $pass, $settings['steam_guard'] ?? '',
 											 $exec_folder_path, $exec_path, $precmd, $postcmd, $cfg_os, $lockFiles, $arch, "", (string)($options['steam_mode'] ?? ''));

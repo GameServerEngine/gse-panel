@@ -260,10 +260,19 @@ class BillingRepository
             'paid_ts' => $paidTs,
             'coupon_id' => $couponId,
         ];
+        foreach (['offer_id' => intval($data['offer_id'] ?? 0), 'home_cfg_id' => intval($data['home_cfg_id'] ?? 0), 'service_name' => (string)($data['service_name'] ?? '')] as $col => $val) {
+            if ($this->hasColumn('billing_orders', $col)) {
+                $fields[$col] = $val;
+            }
+        }
         if ($this->hasColumn('billing_orders', 'paypal_data')) {
             $fields['paypal_data'] = isset($data['paypal_data'])
                 ? (is_array($data['paypal_data']) ? json_encode($data['paypal_data']) : (string)$data['paypal_data'])
                 : null;
+        }
+        // The refund and performance policy the customer agreed to, copied from the invoice (see includes/policies.php).
+        if ($this->hasColumn('billing_orders', 'policy_snapshot')) {
+            $fields['policy_snapshot'] = isset($data['policy_snapshot']) ? (string)$data['policy_snapshot'] : null;
         }
         return $this->insertAssoc('billing_orders', $fields);
     }
@@ -340,6 +349,11 @@ class BillingRepository
             'total_due' => (float)($data['total_due'] ?? 0),
             'qty' => (int)($data['qty'] ?? 1),
         ];
+        foreach (['offer_id' => (int)($data['offer_id'] ?? 0), 'home_cfg_id' => (int)($data['home_cfg_id'] ?? 0), 'service_name' => (string)($data['service_name'] ?? '')] as $col => $val) {
+            if ($this->hasColumn('billing_invoices', $col)) {
+                $fields[$col] = $val;
+            }
+        }
 
         return $this->insertAssoc('billing_invoices', $fields);
     }
@@ -643,30 +657,6 @@ class BillingRepository
     // ---------------------------------------------------------------
     // Service helpers
     // ---------------------------------------------------------------
-
-    /** Get a billing service by ID. Returns null if not found / disabled. */
-    public function getService(int $serviceId, bool $mustBeEnabled = true): ?array
-    {
-        $extra = $mustBeEnabled ? ' AND enabled = 1' : '';
-        $stmt  = $this->db->prepare(
-            "SELECT * FROM `{$this->prefix}billing_services` WHERE service_id = ?{$extra} LIMIT 1"
-        );
-        if (!$stmt) return null;
-        $stmt->bind_param('i', $serviceId);
-        $stmt->execute();
-        $row = $stmt->get_result()->fetch_assoc();
-        $stmt->close();
-        return $row ?: null;
-    }
-
-    /** Get enabled services (for storefront listing). */
-    public function getEnabledServices(): array
-    {
-        $res = $this->db->query(
-            "SELECT * FROM `{$this->prefix}billing_services` WHERE enabled = 1 ORDER BY service_name"
-        );
-        return $res ? $res->fetch_all(MYSQLI_ASSOC) : [];
-    }
 
     // ---------------------------------------------------------------
     // Legacy billing_orders helpers (kept for backward compat during migration)

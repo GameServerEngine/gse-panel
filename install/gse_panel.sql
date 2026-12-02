@@ -295,6 +295,26 @@ CREATE TABLE `DB_PREFIXbilling_cancellation_requests` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `DB_PREFIXbilling_compensation` (
+  `comp_id` int NOT NULL AUTO_INCREMENT,
+  `home_id` int NOT NULL,
+  `order_id` int NOT NULL,
+  `remote_server_id` int NOT NULL,
+  `window_start` bigint NOT NULL,
+  `window_end` bigint NOT NULL,
+  `uptime_pct` decimal(5,2) NOT NULL,
+  `seconds` int NOT NULL DEFAULT '0',
+  `status` varchar(12) NOT NULL,
+  `note` varchar(255) NOT NULL DEFAULT '',
+  `created_at` bigint NOT NULL DEFAULT '0',
+  `applied_at` bigint NOT NULL DEFAULT '0',
+  PRIMARY KEY (`comp_id`),
+  UNIQUE KEY `billing_compensation_window` (`home_id`,`window_start`),
+  KEY `billing_compensation_status` (`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE `DB_PREFIXbilling_config` (
   `config_id` int NOT NULL AUTO_INCREMENT,
   `game_key` varchar(100) DEFAULT NULL,
@@ -311,6 +331,14 @@ CREATE TABLE `DB_PREFIXbilling_config` (
   `paypal_client_id` varchar(255) DEFAULT NULL,
   `paypal_client_secret_enc` text,
   `paypal_webhook_id` varchar(255) DEFAULT NULL,
+  `stripe_mode` varchar(4) NOT NULL DEFAULT 'test',
+  `stripe_publishable_key` varchar(255) DEFAULT NULL,
+  `stripe_secret_key_enc` text,
+  `stripe_webhook_secret_enc` text,
+  `stripe_automatic_tax` tinyint(1) NOT NULL DEFAULT '0',
+  `invoice_days_before` int NOT NULL DEFAULT '7',
+  `autopay_days_before` int NOT NULL DEFAULT '3',
+  `stripe_checkout_ui` varchar(10) NOT NULL DEFAULT 'hosted',
   `discount_3m_pct` tinyint NOT NULL DEFAULT '0',
   `discount_6m_pct` tinyint NOT NULL DEFAULT '0',
   `discount_12m_pct` tinyint NOT NULL DEFAULT '0',
@@ -321,14 +349,10 @@ CREATE TABLE `DB_PREFIXbilling_config` (
   `fin_fixed_fee` decimal(10,2) DEFAULT NULL,
   `fin_support_allowance` decimal(10,2) DEFAULT NULL,
   `fin_extra_cost` decimal(10,2) DEFAULT NULL,
-  `stripe_mode` varchar(4) NOT NULL DEFAULT 'test',
-  `stripe_publishable_key` varchar(255) DEFAULT NULL,
-  `stripe_secret_key_enc` text,
-  `stripe_webhook_secret_enc` text,
-  `stripe_automatic_tax` tinyint(1) NOT NULL DEFAULT '0',
-  `invoice_days_before` int NOT NULL DEFAULT '7',
-  `autopay_days_before` int NOT NULL DEFAULT '3',
-  `stripe_checkout_ui` varchar(10) NOT NULL DEFAULT 'hosted',
+  `refund_policy` varchar(20) NOT NULL DEFAULT 'prorated',
+  `refund_auto` tinyint NOT NULL DEFAULT '0',
+  `performance_policy` varchar(12) NOT NULL DEFAULT 'none',
+  `performance_target_pct` decimal(5,2) NOT NULL DEFAULT '99.00',
   PRIMARY KEY (`config_id`),
   KEY `game_key` (`game_key`),
   KEY `enabled` (`enabled`)
@@ -410,6 +434,10 @@ CREATE TABLE `DB_PREFIXbilling_invoices` (
   `request_id` int NOT NULL DEFAULT '0',
   `stage_no` int NOT NULL DEFAULT '0',
   `stage_label` varchar(60) NOT NULL DEFAULT '',
+  `offer_id` int NOT NULL DEFAULT '0',
+  `home_cfg_id` int NOT NULL DEFAULT '0',
+  `service_name` varchar(255) NOT NULL DEFAULT '',
+  `policy_snapshot` text,
   PRIMARY KEY (`invoice_id`),
   KEY `order_id` (`order_id`),
   KEY `user_id` (`user_id`),
@@ -445,57 +473,7 @@ CREATE TABLE `DB_PREFIXbilling_order_options` (
   PRIMARY KEY (`option_id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4;
 /*!40101 SET character_set_client = @saved_cs_client */;
-INSERT INTO `DB_PREFIXbilling_order_options` (`option_id`, `title`, `description`, `price`, `enabled`, `sort_order`, `created_at`) VALUES (1,'Server Setup','Server will be installed immediately but allow up to 24 hours for the configuration to be performed.',5.00,1,10,'2026-11-28 22:20:24');
-/*!40101 SET character_set_client = @saved_cs_client */;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE `DB_PREFIXbilling_website_documents` (
-  `doc_id` int NOT NULL AUTO_INCREMENT,
-  `doc_state` varchar(12) NOT NULL,
-  `schema_version` int NOT NULL DEFAULT '1',
-  `body` mediumtext NOT NULL,
-  `updated_at` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  `updated_by` int NOT NULL DEFAULT '0',
-  PRIMARY KEY (`doc_id`),
-  UNIQUE KEY `doc_state` (`doc_state`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-/*!40101 SET character_set_client = @saved_cs_client */;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE `DB_PREFIXbilling_website_revisions` (
-  `revision_id` int NOT NULL AUTO_INCREMENT,
-  `schema_version` int NOT NULL DEFAULT '1',
-  `body` mediumtext NOT NULL,
-  `note` varchar(120) NOT NULL DEFAULT '',
-  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  `created_by` int NOT NULL DEFAULT '0',
-  PRIMARY KEY (`revision_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-/*!40101 SET character_set_client = @saved_cs_client */;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE `DB_PREFIXbilling_website_media` (
-  `media_id` int NOT NULL AUTO_INCREMENT,
-  `stored_name` varchar(48) NOT NULL,
-  `display_name` varchar(120) NOT NULL DEFAULT '',
-  `original_name` varchar(200) NOT NULL DEFAULT '',
-  `category` varchar(20) NOT NULL DEFAULT 'other',
-  `mime` varchar(30) NOT NULL DEFAULT '',
-  `width` int NOT NULL DEFAULT '0',
-  `height` int NOT NULL DEFAULT '0',
-  `size_bytes` int NOT NULL DEFAULT '0',
-  `alt_text` varchar(200) NOT NULL DEFAULT '',
-  `caption` varchar(300) NOT NULL DEFAULT '',
-  `license_info` varchar(300) NOT NULL DEFAULT '',
-  `focal_x` int NOT NULL DEFAULT '50',
-  `focal_y` int NOT NULL DEFAULT '50',
-  `uploaded_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  `uploaded_by` int NOT NULL DEFAULT '0',
-  PRIMARY KEY (`media_id`),
-  UNIQUE KEY `stored_name` (`stored_name`),
-  KEY `category` (`category`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-/*!40101 SET character_set_client = @saved_cs_client */;
+INSERT INTO `DB_PREFIXbilling_order_options` (`option_id`, `title`, `description`, `price`, `enabled`, `sort_order`, `created_at`) VALUES (1,'Server Setup','Server will be installed immediately but allow up to 24 hours for the configuration to be performed.',5.00,1,10,'2026-12-01 22:12:26');
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE `DB_PREFIXbilling_orders` (
@@ -521,6 +499,10 @@ CREATE TABLE `DB_PREFIXbilling_orders` (
   `paypal_data` text,
   `stripe_subscription_id` varchar(64) DEFAULT NULL,
   `stripe_customer_id` varchar(64) DEFAULT NULL,
+  `offer_id` int NOT NULL DEFAULT '0',
+  `home_cfg_id` int NOT NULL DEFAULT '0',
+  `service_name` varchar(255) NOT NULL DEFAULT '',
+  `policy_snapshot` text,
   PRIMARY KEY (`order_id`),
   KEY `idx_user_id` (`user_id`),
   KEY `idx_status` (`status`),
@@ -585,11 +567,43 @@ CREATE TABLE `DB_PREFIXbilling_paypal_webhook_events` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE `DB_PREFIXbilling_service_agents` (
-  `service_id` int NOT NULL,
-  `remote_server_id` int NOT NULL,
-  PRIMARY KEY (`service_id`,`remote_server_id`),
-  KEY `idx_bsa_remote` (`remote_server_id`)
+CREATE TABLE `DB_PREFIXbilling_refund_attempts` (
+  `attempt_id` int NOT NULL AUTO_INCREMENT,
+  `refund_id` int NOT NULL,
+  `attempt_no` int NOT NULL,
+  `amount` decimal(10,2) NOT NULL,
+  `started_at` bigint NOT NULL DEFAULT '0',
+  `finished_at` bigint NOT NULL DEFAULT '0',
+  `result` varchar(12) NOT NULL DEFAULT 'started',
+  `error` varchar(255) NOT NULL DEFAULT '',
+  `response_txid` varchar(80) NOT NULL DEFAULT '',
+  `http_code` int NOT NULL DEFAULT '0',
+  PRIMARY KEY (`attempt_id`),
+  KEY `billing_refund_attempts_refund` (`refund_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `DB_PREFIXbilling_refunds` (
+  `refund_id` int NOT NULL AUTO_INCREMENT,
+  `invoice_id` int NOT NULL,
+  `request_id` int NOT NULL DEFAULT '0',
+  `order_id` int NOT NULL DEFAULT '0',
+  `home_id` int NOT NULL DEFAULT '0',
+  `gateway` varchar(20) NOT NULL,
+  `capture_id` varchar(80) NOT NULL,
+  `amount` decimal(10,2) NOT NULL,
+  `currency` char(3) NOT NULL,
+  `idempotency_key` varchar(100) NOT NULL,
+  `status` varchar(12) NOT NULL DEFAULT 'queued',
+  `source` varchar(10) NOT NULL DEFAULT 'admin',
+  `refund_txid` varchar(80) NOT NULL DEFAULT '',
+  `error` varchar(255) NOT NULL DEFAULT '',
+  `attempts` int NOT NULL DEFAULT '0',
+  `created_at` bigint NOT NULL DEFAULT '0',
+  `updated_at` bigint NOT NULL DEFAULT '0',
+  PRIMARY KEY (`refund_id`),
+  UNIQUE KEY `billing_refunds_invoice` (`invoice_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -609,26 +623,6 @@ CREATE TABLE `DB_PREFIXbilling_service_requests` (
   PRIMARY KEY (`request_id`),
   KEY `user_id` (`user_id`),
   KEY `tid` (`tid`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-/*!40101 SET character_set_client = @saved_cs_client */;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE `DB_PREFIXbilling_service_requirements` (
-  `home_cfg_id` int NOT NULL,
-  `min_cpu_cores` decimal(6,2) NOT NULL DEFAULT '0.00',
-  `min_ram_mb` int NOT NULL DEFAULT '0',
-  `min_disk_gb` int NOT NULL DEFAULT '0',
-  PRIMARY KEY (`home_cfg_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-/*!40101 SET character_set_client = @saved_cs_client */;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE `DB_PREFIXbilling_service_tiers` (
-  `service_id` int NOT NULL,
-  `tier_key` varchar(16) NOT NULL,
-  `slot_count` int NOT NULL DEFAULT '0',
-  `price_monthly` float(15,4) NOT NULL DEFAULT '0.0000',
-  PRIMARY KEY (`service_id`,`tier_key`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -655,32 +649,6 @@ INSERT INTO `DB_PREFIXbilling_service_types` (`type_id`, `slug`, `name`, `kind`,
 (3,'custom-development','Custom Development','paid','We build a mod, script or feature for your server. We quote after we read your idea.',NULL,'quote',0.00,'[{\"label\":\"Deposit to start\",\"percent\":50},{\"label\":\"Payment on delivery\",\"percent\":50}]','[{\"label\":\"Game\",\"type\":\"text\",\"required\":true},{\"label\":\"What should it do?\",\"type\":\"textarea\",\"required\":true},{\"label\":\"Deadline, if any\",\"type\":\"text\",\"required\":false}]',1,3);
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE `DB_PREFIXbilling_services` (
-  `service_id` int NOT NULL AUTO_INCREMENT,
-  `home_cfg_id` int NOT NULL,
-  `mod_cfg_id` int NOT NULL,
-  `service_name` varchar(255) NOT NULL,
-  `remote_server_id` varchar(255) NOT NULL,
-  `out_of_stock` varchar(255) NOT NULL,
-  `slot_max_qty` int NOT NULL,
-  `slot_min_qty` int NOT NULL,
-  `price_daily` float(15,4) NOT NULL,
-  `price_monthly` float(15,4) NOT NULL,
-  `price_year` float(15,4) NOT NULL,
-  `description` varchar(1000) NOT NULL,
-  `img_url` varchar(255) NOT NULL,
-  `ftp` varchar(255) NOT NULL,
-  `install_method` varchar(255) NOT NULL,
-  `manual_url` varchar(255) NOT NULL,
-  `access_rights` varchar(255) NOT NULL,
-  `enabled` int NOT NULL,
-  `pricing_mode` varchar(16) NOT NULL DEFAULT 'per_slot',
-  `base_slots` int NOT NULL DEFAULT '0',
-  `per_slot_price_monthly` float(15,4) NOT NULL DEFAULT '0.0000',
-  `base_price_monthly` float(15,4) NOT NULL DEFAULT '0.0000',
-  `extra_price_per_slot_monthly` float(15,4) NOT NULL DEFAULT '0.0000',
-  PRIMARY KEY (`service_id`)
-) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -736,17 +704,72 @@ CREATE TABLE `DB_PREFIXbilling_transactions` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `DB_PREFIXbilling_website_documents` (
+  `doc_id` int NOT NULL AUTO_INCREMENT,
+  `doc_state` varchar(12) NOT NULL,
+  `schema_version` int NOT NULL DEFAULT '1',
+  `body` mediumtext NOT NULL,
+  `updated_at` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `updated_by` int NOT NULL DEFAULT '0',
+  PRIMARY KEY (`doc_id`),
+  UNIQUE KEY `doc_state` (`doc_state`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `DB_PREFIXbilling_website_media` (
+  `media_id` int NOT NULL AUTO_INCREMENT,
+  `stored_name` varchar(48) NOT NULL,
+  `display_name` varchar(120) NOT NULL DEFAULT '',
+  `original_name` varchar(200) NOT NULL DEFAULT '',
+  `category` varchar(20) NOT NULL DEFAULT 'other',
+  `mime` varchar(30) NOT NULL DEFAULT '',
+  `width` int NOT NULL DEFAULT '0',
+  `height` int NOT NULL DEFAULT '0',
+  `size_bytes` int NOT NULL DEFAULT '0',
+  `alt_text` varchar(200) NOT NULL DEFAULT '',
+  `caption` varchar(300) NOT NULL DEFAULT '',
+  `license_info` varchar(300) NOT NULL DEFAULT '',
+  `focal_x` int NOT NULL DEFAULT '50',
+  `focal_y` int NOT NULL DEFAULT '50',
+  `uploaded_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `uploaded_by` int NOT NULL DEFAULT '0',
+  PRIMARY KEY (`media_id`),
+  UNIQUE KEY `stored_name` (`stored_name`),
+  KEY `category` (`category`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `DB_PREFIXbilling_website_revisions` (
+  `revision_id` int NOT NULL AUTO_INCREMENT,
+  `schema_version` int NOT NULL DEFAULT '1',
+  `body` mediumtext NOT NULL,
+  `note` varchar(120) NOT NULL DEFAULT '',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `created_by` int NOT NULL DEFAULT '0',
+  PRIMARY KEY (`revision_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE `DB_PREFIXcatalog_game` (
   `home_cfg_id` int NOT NULL COMMENT 'config_homes.home_cfg_id',
   `display_name` varchar(255) NOT NULL DEFAULT '',
   `description` varchar(1000) NOT NULL DEFAULT '',
-  `img_url` varchar(255) NOT NULL DEFAULT '' COMMENT 'File name in the canonical /images/games folder',
+  `img_url` varchar(255) NOT NULL DEFAULT '' COMMENT 'File name in the billing images/games folder',
   `updated_at` datetime DEFAULT NULL,
   PRIMARY KEY (`home_cfg_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `DB_PREFIXcatalog_game_class` (
+  `home_cfg_id` int NOT NULL,
+  `min_class` char(1) NOT NULL,
+  `updated_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`home_cfg_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 CREATE TABLE `DB_PREFIXcatalog_offer` (
   `offer_id` int NOT NULL AUTO_INCREMENT,
   `home_cfg_id` int NOT NULL COMMENT 'config_homes.home_cfg_id',
@@ -830,6 +853,29 @@ CREATE TABLE `DB_PREFIXcircular_recipients` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `DB_PREFIXcompetitor_price` (
+  `price_id` int NOT NULL AUTO_INCREMENT,
+  `home_cfg_id` int NOT NULL,
+  `provider` varchar(100) NOT NULL,
+  `game` varchar(100) NOT NULL DEFAULT '',
+  `platform` varchar(20) NOT NULL DEFAULT '',
+  `configuration` varchar(120) NOT NULL DEFAULT '',
+  `slots_min` int NOT NULL DEFAULT '0',
+  `slots_max` int NOT NULL DEFAULT '0',
+  `ram_gb` decimal(8,2) DEFAULT NULL,
+  `location` varchar(100) NOT NULL DEFAULT '',
+  `price` decimal(10,4) NOT NULL,
+  `currency` char(3) NOT NULL,
+  `per` varchar(10) NOT NULL DEFAULT 'SLOT',
+  `period` varchar(10) NOT NULL DEFAULT 'monthly',
+  `source` varchar(255) NOT NULL DEFAULT '',
+  `collected_at` bigint NOT NULL DEFAULT '0',
+  PRIMARY KEY (`price_id`),
+  KEY `competitor_price_game` (`home_cfg_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE `DB_PREFIXconfig_homes` (
   `home_cfg_id` int NOT NULL AUTO_INCREMENT,
   `game_key` varchar(64) NOT NULL,
@@ -851,6 +897,32 @@ CREATE TABLE `DB_PREFIXconfig_mods` (
   PRIMARY KEY (`mod_cfg_id`),
   UNIQUE KEY `home_cfg_id` (`home_cfg_id`,`mod_key`)
 ) ENGINE=InnoDB DEFAULT CHARSET=latin1;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `DB_PREFIXconfiguration_check` (
+  `check_id` int NOT NULL,
+  `checked_at` bigint NOT NULL DEFAULT '0',
+  `report_json` mediumtext NOT NULL,
+  PRIMARY KEY (`check_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+/*!40101 SET character_set_client = @saved_cs_client */;
+INSERT INTO `DB_PREFIXconfiguration_check` (`check_id`, `checked_at`, `report_json`) VALUES (1,0,'{}');
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `DB_PREFIXconfiguration_import` (
+  `xml_file` varchar(64) NOT NULL,
+  `game_key` varchar(64) NOT NULL DEFAULT '',
+  `content_hash` char(64) NOT NULL DEFAULT '',
+  `variants_json` text NOT NULL,
+  `database_json` mediumtext NOT NULL,
+  `imported_xml` mediumtext NOT NULL,
+  `imported_at` bigint NOT NULL DEFAULT '0',
+  `attempted_at` bigint NOT NULL DEFAULT '0',
+  `last_error` text NOT NULL,
+  `retired_at` bigint NOT NULL DEFAULT '0',
+  PRIMARY KEY (`xml_file`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
@@ -911,8 +983,8 @@ CREATE TABLE `DB_PREFIXcontainer_applications` (
   KEY `idx_container_applications_status_sort` (`status`,`sort_order`)
 ) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4;
 /*!40101 SET character_set_client = @saved_cs_client */;
-INSERT INTO `DB_PREFIXcontainer_applications` (`application_id`, `slug`, `name`, `icon`, `short_description`, `version`, `supported_platform`, `recommended_cpu`, `recommended_memory_mb`, `recommended_storage_gb`, `minimum_cpu`, `minimum_memory_mb`, `minimum_storage_gb`, `required_ports_json`, `preferred_ports_json`, `default_port_block_size`, `compatibility_notes`, `container_image`, `install_interpreter`, `install_script`, `status`, `sort_order`, `created_at`, `updated_at`) VALUES (1,'empty-container','None / Empty Container','','Blank managed container. Install applications later.','0.1','linux',1.00,1024,10,1.00,512,5,'[]','[]',0,'No server content is installed. Ports are optional.','alpine:latest','none',NULL,'active',0,'2026-11-28 22:20:27',NULL),
-(2,'minecraft-poc','Minecraft POC','','Java server content proof of concept.','demo','linux',2.00,4096,20,1.00,2048,10,'[{\"label\":\"Game\",\"protocol\":\"tcp\",\"container_port\":25565,\"preferred_host_port\":25565}]','[{\"label\":\"Game\",\"protocol\":\"tcp\",\"container_port\":25565,\"preferred_host_port\":25565}]',1,'Requires TCP 25565 or an allocated replacement.','eclipse-temurin:21-jre','sh','mkdir -p /srv/server-content\nprintf \'Minecraft POC installed\n\' > /srv/server-content/install.txt\n','active',10,'2026-11-28 22:20:27',NULL);
+INSERT INTO `DB_PREFIXcontainer_applications` (`application_id`, `slug`, `name`, `icon`, `short_description`, `version`, `supported_platform`, `recommended_cpu`, `recommended_memory_mb`, `recommended_storage_gb`, `minimum_cpu`, `minimum_memory_mb`, `minimum_storage_gb`, `required_ports_json`, `preferred_ports_json`, `default_port_block_size`, `compatibility_notes`, `container_image`, `install_interpreter`, `install_script`, `status`, `sort_order`, `created_at`, `updated_at`) VALUES (1,'empty-container','None / Empty Container','','Blank managed container. Install applications later.','0.1','linux',1.00,1024,10,1.00,512,5,'[]','[]',0,'No server content is installed. Ports are optional.','alpine:latest','none',NULL,'active',0,'2026-12-01 22:12:30',NULL),
+(2,'minecraft-poc','Minecraft POC','','Java server content proof of concept.','demo','linux',2.00,4096,20,1.00,2048,10,'[{\"label\":\"Game\",\"protocol\":\"tcp\",\"container_port\":25565,\"preferred_host_port\":25565}]','[{\"label\":\"Game\",\"protocol\":\"tcp\",\"container_port\":25565,\"preferred_host_port\":25565}]',1,'Requires TCP 25565 or an allocated replacement.','eclipse-temurin:21-jre','sh','mkdir -p /srv/server-content\nprintf \'Minecraft POC installed\n\' > /srv/server-content/install.txt\n','active',10,'2026-12-01 22:12:30',NULL);
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE `DB_PREFIXcontainer_locations` (
@@ -927,7 +999,7 @@ CREATE TABLE `DB_PREFIXcontainer_locations` (
   KEY `idx_container_locations_enabled` (`enabled`)
 ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4;
 /*!40101 SET character_set_client = @saved_cs_client */;
-INSERT INTO `DB_PREFIXcontainer_locations` (`location_id`, `name`, `region_code`, `enabled`, `created_at`, `updated_at`) VALUES (1,'Kansas City','us-central',1,'2026-11-28 22:20:27',NULL);
+INSERT INTO `DB_PREFIXcontainer_locations` (`location_id`, `name`, `region_code`, `enabled`, `created_at`, `updated_at`) VALUES (1,'Kansas City','us-central',1,'2026-12-01 22:12:30',NULL);
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE `DB_PREFIXcontainer_plans` (
@@ -1102,6 +1174,27 @@ CREATE TABLE `DB_PREFIXgame_hour` (
   `main_thread_gru_max` decimal(10,2) DEFAULT NULL,
   PRIMARY KEY (`remote_server_id`,`home_id`,`label`,`bucket_start`),
   KEY `idx_game_hour_time` (`bucket_start`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `DB_PREFIXgame_measurement_day` (
+  `game_key` varchar(64) NOT NULL,
+  `build` varchar(64) NOT NULL DEFAULT '',
+  `platform` varchar(8) NOT NULL DEFAULT '',
+  `day_start` int unsigned NOT NULL,
+  `idle_samples` int unsigned NOT NULL DEFAULT '0',
+  `active_samples` int unsigned NOT NULL DEFAULT '0',
+  `unknown_samples` int unsigned NOT NULL DEFAULT '0',
+  `max_players` int unsigned NOT NULL DEFAULT '0',
+  `instances_json` text,
+  `ram_peak_b` bigint unsigned NOT NULL DEFAULT '0',
+  `ram_p95_b` bigint unsigned NOT NULL DEFAULT '0',
+  `cpu_peak` decimal(8,3) NOT NULL DEFAULT '0.000',
+  `cpu_p95` decimal(8,3) NOT NULL DEFAULT '0.000',
+  `install_b` bigint unsigned NOT NULL DEFAULT '0',
+  `last_sample_at` int unsigned NOT NULL DEFAULT '0',
+  PRIMARY KEY (`game_key`,`build`,`platform`,`day_start`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -1360,9 +1453,8 @@ CREATE TABLE `DB_PREFIXmodule_menus` (
 INSERT INTO `DB_PREFIXmodule_menus` (`module_id`, `subpage`, `group`, `menu_name`, `pos`) VALUES (1,'','user','ts3admin',0),
 (2,'addons_manager','admin','Server Content Manager',0),
 (3,'watch_logger','admin','Watch Logger',0),
-(3,'resource_planner','admin','Resource Planner',0),
-(4,'admin','admin','AI Assist',0),
-(5,'admin','admin','Backup/Restore Admin',0),
+(4,'assistant_admin','admin','AI Assist',0),
+(5,'backup_admin','admin','Backup/Restore Admin',0),
 (6,'billing','admin','Billing',0),
 (7,'','admin','Game/Mod Config',0),
 (8,'cron','admin','Cron Admin',0),
@@ -1395,7 +1487,7 @@ INSERT INTO `DB_PREFIXmodule_menus` (`module_id`, `subpage`, `group`, `menu_name
 (27,'themes','admin','Theme Settings',0),
 (29,'detail','user','Server status',0),
 (29,'history_settings','admin','Status history',0),
-(30,'admin','admin','Subdomains',0),
+(30,'subdomains_admin','admin','Subdomains',0),
 (32,'support','user','Support',0),
 (34,'','user','Support Tickets',0),
 (34,'ticket_settings','admin','Support Ticket Settings',0),
@@ -1421,10 +1513,10 @@ CREATE TABLE `DB_PREFIXmodules` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 INSERT INTO `DB_PREFIXmodules` (`id`, `title`, `folder`, `version`, `db_version`, `enabled`) VALUES (1,'TS3Admin','TS3Admin','0.2',1,1),
 (2,'Server Content Manager','addonsmanager','2.6',9,1),
-(3,'Administration','administration','1.1',2,1),
+(3,'Administration','administration','1.2',3,1),
 (4,'AI Assist','assistant','1.1',2,1),
 (5,'Backup/Restore','backup-restore','1.2',1,1),
-(6,'billing','billing','3.9',18,1),
+(6,'billing','billing','3.9',26,1),
 (7,'Config games','config_games','1.0',0,1),
 (8,'Cron','cron','1.0',0,1),
 (9,'Dashboard','dashboard','1.0',0,1),
@@ -1520,29 +1612,6 @@ CREATE TABLE `DB_PREFIXntfy_user_tokens` (
   `token` varchar(64) NOT NULL,
   `password` varchar(64) NOT NULL,
   PRIMARY KEY (`user_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=latin1;
-/*!40101 SET character_set_client = @saved_cs_client */;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE `DB_PREFIXcompetitor_price` (
-  `price_id` int NOT NULL AUTO_INCREMENT,
-  `home_cfg_id` int NOT NULL,
-  `provider` varchar(100) NOT NULL,
-  `game` varchar(100) NOT NULL DEFAULT '',
-  `platform` varchar(20) NOT NULL DEFAULT '',
-  `configuration` varchar(120) NOT NULL DEFAULT '',
-  `slots_min` int NOT NULL DEFAULT '0',
-  `slots_max` int NOT NULL DEFAULT '0',
-  `ram_gb` decimal(8,2) DEFAULT NULL,
-  `location` varchar(100) NOT NULL DEFAULT '',
-  `price` decimal(10,4) NOT NULL,
-  `currency` char(3) NOT NULL,
-  `per` varchar(10) NOT NULL DEFAULT 'SLOT',
-  `period` varchar(10) NOT NULL DEFAULT 'monthly',
-  `source` varchar(255) NOT NULL DEFAULT '',
-  `collected_at` bigint NOT NULL DEFAULT '0',
-  PRIMARY KEY (`price_id`),
-  KEY `competitor_price_game` (`home_cfg_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -1559,46 +1628,6 @@ CREATE TABLE `DB_PREFIXpanel_update_log` (
   `started_at` datetime NOT NULL,
   `finished_at` datetime DEFAULT NULL,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-/*!40101 SET character_set_client = @saved_cs_client */;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE `DB_PREFIXplacement_hold` (
-  `invoice_id` int NOT NULL,
-  `remote_server_id` int NOT NULL,
-  `offer_id` int NOT NULL,
-  `slots` int NOT NULL,
-  `expires_at` bigint NOT NULL,
-  `demand_json` longtext NOT NULL,
-  PRIMARY KEY (`invoice_id`),
-  KEY `host_expiry` (`remote_server_id`,`expires_at`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-/*!40101 SET character_set_client = @saved_cs_client */;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE `DB_PREFIXplacement_limits` (
-  `remote_server_id` int NOT NULL DEFAULT '0',
-  `home_cfg_id` int NOT NULL DEFAULT '0',
-  `cpu_pct` tinyint DEFAULT NULL,
-  `ram_pct` tinyint DEFAULT NULL,
-  `disk_pct` tinyint DEFAULT NULL,
-  `updated_at` bigint NOT NULL DEFAULT '0',
-  PRIMARY KEY (`remote_server_id`,`home_cfg_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-/*!40101 SET character_set_client = @saved_cs_client */;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE `DB_PREFIXplacement_requirements` (
-  `home_cfg_id` int NOT NULL,
-  `mode` varchar(8) NOT NULL DEFAULT 'default',
-  `ram_base_mb` decimal(10,1) DEFAULT NULL,
-  `ram_slot_mb` decimal(10,2) DEFAULT NULL,
-  `cpu_base` decimal(6,3) DEFAULT NULL,
-  `cpu_slot` decimal(6,3) DEFAULT NULL,
-  `disk_gb` decimal(8,1) DEFAULT NULL,
-  `staging_gb` decimal(8,1) DEFAULT NULL,
-  `updated_at` bigint NOT NULL DEFAULT '0',
-  PRIMARY KEY (`home_cfg_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -1638,10 +1667,33 @@ CREATE TABLE `DB_PREFIXplacement_alert_history` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `DB_PREFIXplacement_hold` (
+  `invoice_id` int NOT NULL,
+  `remote_server_id` int NOT NULL,
+  `offer_id` int NOT NULL,
+  `slots` int NOT NULL,
+  `expires_at` bigint NOT NULL,
+  `demand_json` longtext NOT NULL,
+  PRIMARY KEY (`invoice_id`),
+  KEY `host_expiry` (`remote_server_id`,`expires_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE `DB_PREFIXplacement_host` (
   `remote_server_id` int NOT NULL,
   `purpose` varchar(16) NOT NULL DEFAULT 'profiling',
   `calibration_json` longtext NOT NULL,
+  PRIMARY KEY (`remote_server_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `DB_PREFIXplacement_limits` (
+  `remote_server_id` int NOT NULL DEFAULT '0',
+  `ram_pct` tinyint DEFAULT NULL,
+  `disk_pct` tinyint DEFAULT NULL,
+  `updated_at` bigint NOT NULL DEFAULT '0',
   PRIMARY KEY (`remote_server_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -1657,41 +1709,17 @@ CREATE TABLE `DB_PREFIXplacement_profile` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE `DB_PREFIXgame_measurement_day` (
-  game_key VARCHAR(64) NOT NULL,
-  build VARCHAR(64) NOT NULL DEFAULT '',
-  platform VARCHAR(8) NOT NULL DEFAULT '',
-  day_start INT UNSIGNED NOT NULL,
-  idle_samples INT UNSIGNED NOT NULL DEFAULT 0,
-  active_samples INT UNSIGNED NOT NULL DEFAULT 0,
-  unknown_samples INT UNSIGNED NOT NULL DEFAULT 0,
-  max_players INT UNSIGNED NOT NULL DEFAULT 0,
-  instances_json TEXT NULL,
-  ram_peak_b BIGINT UNSIGNED NOT NULL DEFAULT 0,
-  ram_p95_b BIGINT UNSIGNED NOT NULL DEFAULT 0,
-  cpu_peak DECIMAL(8,3) NOT NULL DEFAULT 0,
-  cpu_p95 DECIMAL(8,3) NOT NULL DEFAULT 0,
-  install_b BIGINT UNSIGNED NOT NULL DEFAULT 0,
-  last_sample_at INT UNSIGNED NOT NULL DEFAULT 0,
-  PRIMARY KEY (game_key, build, platform, day_start)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-/*!40101 SET character_set_client = @saved_cs_client */;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE `DB_PREFIXplacement_measured` (
-  home_cfg_id INT NOT NULL,
-  current_build VARCHAR(64) NOT NULL DEFAULT '',
-  approved_build VARCHAR(64) NOT NULL DEFAULT '',
-  ram_base_mb DECIMAL(10,1) NULL,
-  ram_slot_mb DECIMAL(10,2) NULL,
-  cpu_base DECIMAL(6,3) NULL,
-  cpu_slot DECIMAL(6,3) NULL,
-  disk_gb DECIMAL(8,1) NULL,
-  staging_gb DECIMAL(8,1) NULL,
-  evidence_json TEXT NULL,
-  approved_by INT NOT NULL DEFAULT 0,
-  approved_at BIGINT NOT NULL DEFAULT 0,
-  PRIMARY KEY (home_cfg_id)
+CREATE TABLE `DB_PREFIXplacement_requirements` (
+  `home_cfg_id` int NOT NULL,
+  `mode` varchar(8) NOT NULL DEFAULT 'default',
+  `ram_base_mb` decimal(10,1) DEFAULT NULL,
+  `ram_slot_mb` decimal(10,2) DEFAULT NULL,
+  `cpu_base` decimal(6,3) DEFAULT NULL,
+  `cpu_slot` decimal(6,3) DEFAULT NULL,
+  `disk_gb` decimal(8,1) DEFAULT NULL,
+  `staging_gb` decimal(8,1) DEFAULT NULL,
+  `updated_at` bigint NOT NULL DEFAULT '0',
+  PRIMARY KEY (`home_cfg_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -1757,15 +1785,15 @@ CREATE TABLE `DB_PREFIXport_pools` (
   KEY `idx_port_pools_range` (`range_start`,`range_end`)
 ) ENGINE=MyISAM AUTO_INCREMENT=10 DEFAULT CHARSET=latin1 COMMENT='Global reusable port pool catalog';
 /*!40101 SET character_set_client = @saved_cs_client */;
-INSERT INTO `DB_PREFIXport_pools` (`pool_id`, `pool_key`, `name`, `purpose`, `base_port`, `range_start`, `range_end`, `block_size`, `priority`, `enabled`, `allow_manual`, `notes`, `created_at`, `updated_at`) VALUES (1,'arma-dayz-2302','Arma/DayZ 2302','game',2302,2302,2399,10,10,1,0,'Seeded from docs/plans/global-port-allocation/PORT_POOLS.md','2026-11-28 22:20:24','2026-11-28 22:20:27'),
-(2,'valheim-2456','Valheim 2456','game',2456,2456,2525,10,20,1,0,'Seeded from docs/plans/global-port-allocation/PORT_POOLS.md','2026-11-28 22:20:24','2026-11-28 22:20:27'),
-(3,'unreal-7777','Unreal-style 7777','game',7777,7777,7866,10,30,1,0,'Non-standard large query offsets still require per-game review.','2026-11-28 22:20:24','2026-11-28 22:20:27'),
-(4,'minecraft-25565','Minecraft 25565','game',25565,25565,25654,10,40,1,0,'Seeded from docs/plans/global-port-allocation/PORT_POOLS.md','2026-11-28 22:20:24','2026-11-28 22:20:27'),
-(5,'7dtd-26900','7 Days to Die 26900','game',26900,26900,27009,10,50,1,0,'Capped before the Source/SRCDS 27015 pool.','2026-11-28 22:20:24','2026-11-28 22:20:27'),
-(6,'source-27015','Source/SRCDS 27015','game',27015,27015,27104,10,60,1,0,'Seeded from docs/plans/global-port-allocation/PORT_POOLS.md','2026-11-28 22:20:24','2026-11-28 22:20:27'),
-(7,'rust-28015','Rust 28015','game',28015,28015,28104,10,70,1,0,'Seeded from docs/plans/global-port-allocation/PORT_POOLS.md','2026-11-28 22:20:24','2026-11-28 22:20:27'),
-(8,'quake-cod-28960','Quake/Call of Duty 28960','game',28960,28960,29049,10,80,1,0,'Seeded from docs/plans/global-port-allocation/PORT_POOLS.md','2026-11-28 22:20:24','2026-11-28 22:20:27'),
-(9,'gse-overflow-32000','GSE controlled overflow 32000','overflow',32000,32000,32999,10,1000,1,0,'Controlled overflow only: 100 ten-port blocks per IP.','2026-11-28 22:20:24','2026-11-28 22:20:27');
+INSERT INTO `DB_PREFIXport_pools` (`pool_id`, `pool_key`, `name`, `purpose`, `base_port`, `range_start`, `range_end`, `block_size`, `priority`, `enabled`, `allow_manual`, `notes`, `created_at`, `updated_at`) VALUES (1,'arma-dayz-2302','Arma/DayZ 2302','game',2302,2302,2399,10,10,1,0,'Seeded from docs/plans/global-port-allocation/PORT_POOLS.md','2026-12-01 22:12:28','2026-12-01 22:12:30'),
+(2,'valheim-2456','Valheim 2456','game',2456,2456,2525,10,20,1,0,'Seeded from docs/plans/global-port-allocation/PORT_POOLS.md','2026-12-01 22:12:28','2026-12-01 22:12:30'),
+(3,'unreal-7777','Unreal-style 7777','game',7777,7777,7866,10,30,1,0,'Non-standard large query offsets still require per-game review.','2026-12-01 22:12:28','2026-12-01 22:12:30'),
+(4,'minecraft-25565','Minecraft 25565','game',25565,25565,25654,10,40,1,0,'Seeded from docs/plans/global-port-allocation/PORT_POOLS.md','2026-12-01 22:12:28','2026-12-01 22:12:30'),
+(5,'7dtd-26900','7 Days to Die 26900','game',26900,26900,27009,10,50,1,0,'Capped before the Source/SRCDS 27015 pool.','2026-12-01 22:12:28','2026-12-01 22:12:30'),
+(6,'source-27015','Source/SRCDS 27015','game',27015,27015,27104,10,60,1,0,'Seeded from docs/plans/global-port-allocation/PORT_POOLS.md','2026-12-01 22:12:28','2026-12-01 22:12:30'),
+(7,'rust-28015','Rust 28015','game',28015,28015,28104,10,70,1,0,'Seeded from docs/plans/global-port-allocation/PORT_POOLS.md','2026-12-01 22:12:28','2026-12-01 22:12:30'),
+(8,'quake-cod-28960','Quake/Call of Duty 28960','game',28960,28960,29049,10,80,1,0,'Seeded from docs/plans/global-port-allocation/PORT_POOLS.md','2026-12-01 22:12:28','2026-12-01 22:12:30'),
+(9,'gse-overflow-32000','GSE controlled overflow 32000','overflow',32000,32000,32999,10,1000,1,0,'Controlled overflow only: 100 ten-port blocks per IP.','2026-12-01 22:12:28','2026-12-01 22:12:30');
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE `DB_PREFIXport_ranges` (
@@ -1871,6 +1899,7 @@ CREATE TABLE `DB_PREFIXremote_servers` (
   `enabled` int NOT NULL DEFAULT '1',
   `location_id` int DEFAULT NULL,
   `install_enabled` tinyint(1) NOT NULL DEFAULT '1',
+  `hardware_class` char(1) DEFAULT NULL,
   PRIMARY KEY (`remote_server_id`),
   UNIQUE KEY `agent_ip` (`agent_ip`,`agent_port`)
 ) ENGINE=MyISAM DEFAULT CHARSET=latin1 COMMENT='Remote servers and IPs';
@@ -1984,8 +2013,8 @@ CREATE TABLE `DB_PREFIXruntime_images` (
   UNIQUE KEY `uniq_runtime_images_ref` (`reference`,`digest`)
 ) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COMMENT='Approved container runtime images';
 /*!40101 SET character_set_client = @saved_cs_client */;
-INSERT INTO `DB_PREFIXruntime_images` (`image_id`, `name`, `reference`, `digest`, `platform`, `notes`, `enabled`, `created_at`, `updated_at`) VALUES (1,'Java 25 (Minecraft 26.x)','eclipse-temurin:25-jre','sha256:4ed132f6832e9804b123e89a849a7b4502756ae64a4ee08ebab939d9d5d0a9fa','linux','Minecraft 26.x needs Java 25',1,'2026-11-28 22:20:28',NULL),
-(2,'Java 21 (Minecraft 1.20.5-1.21.x)','eclipse-temurin:21-jre','sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d','linux','Minecraft 1.20.5 to 1.21.x',1,'2026-11-28 22:20:28',NULL);
+INSERT INTO `DB_PREFIXruntime_images` (`image_id`, `name`, `reference`, `digest`, `platform`, `notes`, `enabled`, `created_at`, `updated_at`) VALUES (1,'Java 25 (Minecraft 26.x)','eclipse-temurin:25-jre','sha256:4ed132f6832e9804b123e89a849a7b4502756ae64a4ee08ebab939d9d5d0a9fa','linux','Minecraft 26.x needs Java 25',1,'2026-12-01 22:12:31',NULL),
+(2,'Java 21 (Minecraft 1.20.5-1.21.x)','eclipse-temurin:21-jre','sha256:d77e090ae1f6970c047b443c6f0a6c1358b0426d44432bb5a7753408cd43de0d','linux','Minecraft 1.20.5 to 1.21.x',1,'2026-12-01 22:12:31',NULL);
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE `DB_PREFIXscheduled_task` (
@@ -2062,7 +2091,13 @@ INSERT INTO `DB_PREFIXschema_migrations` (`migration_id`, `applied_at`) VALUES (
 ('0020_agent_deploy_drop_jump','2000-01-01 00:00:00'),
 ('0021_allocation_limits_requirements','2000-01-01 00:00:00'),
 ('0022_allocation_alerts','2000-01-01 00:00:00'),
-('0023_measured_requirements','2000-01-01 00:00:00');
+('0023_measured_requirements','2000-01-01 00:00:00'),
+('0024_configuration_sync','2000-01-01 00:00:00'),
+('0025_order_period_discounts','2000-01-01 00:00:00'),
+('0026_commercial_costs','2000-01-01 00:00:00'),
+('0027_price_groups','2000-01-01 00:00:00'),
+('0028_simple_allocation','2000-01-01 00:00:00'),
+('0029_refund_performance_policies','2000-01-01 00:00:00');
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE `DB_PREFIXserver_content_install_history` (
@@ -2185,21 +2220,21 @@ CREATE TABLE `DB_PREFIXserver_homes` (
   `custom_fields` longtext,
   `server_expiration_date` varchar(21) NOT NULL DEFAULT 'X',
   `home_user_order` int NOT NULL DEFAULT '99999',
+  `billing_enabled` tinyint(1) NOT NULL DEFAULT '0',
+  `last_invoice_id` int NOT NULL DEFAULT '0',
   `cancel_at_expiry` tinyint(1) NOT NULL DEFAULT '0',
   `billing_suspended` tinyint(1) NOT NULL DEFAULT '0',
   `billing_reminder_sent_for` date DEFAULT NULL,
   `billing_status` varchar(16) NOT NULL DEFAULT 'Active',
-  `billing_enabled` tinyint(1) NOT NULL DEFAULT '0',
   `next_invoice_date` datetime DEFAULT NULL,
-  `last_invoice_id` int NOT NULL DEFAULT '0',
   `billing_expires_at` datetime DEFAULT NULL,
   `billing_price` decimal(15,4) NOT NULL DEFAULT '0.0000',
   `billing_rate_type` enum('daily','monthly','yearly') NOT NULL DEFAULT 'monthly',
   `billing_players` int NOT NULL DEFAULT '0',
   `billing_invoice_sent_at` datetime DEFAULT NULL,
   PRIMARY KEY (`home_id`),
-  KEY `idx_server_homes_billing_cron` (`billing_enabled`,`billing_status`,`next_invoice_date`),
-  KEY `idx_server_homes_last_invoice_id` (`last_invoice_id`)
+  KEY `idx_server_homes_last_invoice_id` (`last_invoice_id`),
+  KEY `idx_server_homes_billing_cron` (`billing_enabled`,`billing_status`,`next_invoice_date`)
 ) ENGINE=MyISAM DEFAULT CHARSET=latin1;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -2262,15 +2297,15 @@ CREATE TABLE `DB_PREFIXstatic_port_reservations` (
   KEY `idx_static_res_service` (`service_name`)
 ) ENGINE=MyISAM AUTO_INCREMENT=10 DEFAULT CHARSET=latin1 COMMENT='Static host and service port reservations';
 /*!40101 SET character_set_client = @saved_cs_client */;
-INSERT INTO `DB_PREFIXstatic_port_reservations` (`reservation_id`, `scope`, `ip_id`, `remote_server_id`, `service_name`, `reservation_type`, `port_start`, `port_end`, `protocol`, `source`, `status`, `notes`, `created_at`, `updated_at`) VALUES (1,'global',NULL,NULL,'GSE agent','single_port',12679,12679,'tcp','policy','active','Agent XML-RPC port','2026-11-28 22:20:28',NULL),
-(2,'global',NULL,NULL,'Proxmox SPICE proxy','single_port',3128,3128,'tcp','policy','active',NULL,'2026-11-28 22:20:28',NULL),
-(3,'global',NULL,NULL,'MySQL','range',3306,3307,'tcp','policy','active','Per-node MySQL VMs','2026-11-28 22:20:28',NULL),
-(4,'global',NULL,NULL,'Windows RDP','single_port',3389,3389,'tcp_udp','policy','active',NULL,'2026-11-28 22:20:28',NULL),
-(5,'global',NULL,NULL,'Windows WS-Discovery','single_port',3702,3702,'udp','policy','active',NULL,'2026-11-28 22:20:28',NULL),
-(6,'global',NULL,NULL,'IPsec NAT traversal','single_port',4500,4500,'udp','policy','active',NULL,'2026-11-28 22:20:28',NULL),
-(7,'global',NULL,NULL,'mDNS, LLMNR, WSD','range',5353,5357,'tcp_udp','policy','active','Windows name services','2026-11-28 22:20:28',NULL),
-(8,'global',NULL,NULL,'Proxmox VNC consoles','range',5900,5999,'tcp','policy','active',NULL,'2026-11-28 22:20:28',NULL),
-(9,'global',NULL,NULL,'Proxmox web','single_port',8006,8006,'tcp','policy','active',NULL,'2026-11-28 22:20:28',NULL);
+INSERT INTO `DB_PREFIXstatic_port_reservations` (`reservation_id`, `scope`, `ip_id`, `remote_server_id`, `service_name`, `reservation_type`, `port_start`, `port_end`, `protocol`, `source`, `status`, `notes`, `created_at`, `updated_at`) VALUES (1,'global',NULL,NULL,'GSE agent','single_port',12679,12679,'tcp','policy','active','Agent XML-RPC port','2026-12-01 22:12:32',NULL),
+(2,'global',NULL,NULL,'Proxmox SPICE proxy','single_port',3128,3128,'tcp','policy','active',NULL,'2026-12-01 22:12:32',NULL),
+(3,'global',NULL,NULL,'MySQL','range',3306,3307,'tcp','policy','active','Per-node MySQL VMs','2026-12-01 22:12:32',NULL),
+(4,'global',NULL,NULL,'Windows RDP','single_port',3389,3389,'tcp_udp','policy','active',NULL,'2026-12-01 22:12:32',NULL),
+(5,'global',NULL,NULL,'Windows WS-Discovery','single_port',3702,3702,'udp','policy','active',NULL,'2026-12-01 22:12:32',NULL),
+(6,'global',NULL,NULL,'IPsec NAT traversal','single_port',4500,4500,'udp','policy','active',NULL,'2026-12-01 22:12:32',NULL),
+(7,'global',NULL,NULL,'mDNS, LLMNR, WSD','range',5353,5357,'tcp_udp','policy','active','Windows name services','2026-12-01 22:12:32',NULL),
+(8,'global',NULL,NULL,'Proxmox VNC consoles','range',5900,5999,'tcp','policy','active',NULL,'2026-12-01 22:12:32',NULL),
+(9,'global',NULL,NULL,'Proxmox web','single_port',8006,8006,'tcp','policy','active',NULL,'2026-12-01 22:12:32',NULL);
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE `DB_PREFIXstatus_cache` (
@@ -2443,7 +2478,7 @@ INSERT INTO `DB_PREFIXticket_settings` (`id`, `setting_name`, `setting_value`) V
 (2,'attachments_enabled','1'),
 (3,'attachment_max_size','52428800'),
 (4,'attachment_limit','5'),
-(5,'attachment_save_dir','/home/dev/projects/gse-panel-agent-deploy/modules/tickets/uploads'),
+(5,'attachment_save_dir','/home/dev/projects/gse-panel/modules/tickets/uploads'),
 (6,'attachment_extensions','jpg, gif, jpeg, jpg, png, pdf, txt, sql, zip'),
 (7,'notifications_enabled','1');
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -2621,28 +2656,3 @@ CREATE TABLE `DB_PREFIXwidgets_users` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 SET FOREIGN_KEY_CHECKS = 1;
-
--- Configuration synchronization tracking (migration 0024).
-CREATE TABLE IF NOT EXISTS DB_PREFIXconfiguration_import (
-  xml_file VARCHAR(64) NOT NULL,
-  game_key VARCHAR(64) NOT NULL DEFAULT '',
-  content_hash CHAR(64) NOT NULL DEFAULT '',
-  variants_json TEXT NOT NULL,
-  database_json MEDIUMTEXT NOT NULL,
-  imported_xml MEDIUMTEXT NOT NULL,
-  imported_at BIGINT NOT NULL DEFAULT 0,
-  attempted_at BIGINT NOT NULL DEFAULT 0,
-  last_error TEXT NOT NULL,
-  retired_at BIGINT NOT NULL DEFAULT 0,
-  PRIMARY KEY (xml_file)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-CREATE TABLE IF NOT EXISTS DB_PREFIXconfiguration_check (
-  check_id INT NOT NULL,
-  checked_at BIGINT NOT NULL DEFAULT 0,
-  report_json MEDIUMTEXT NOT NULL,
-  PRIMARY KEY (check_id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-INSERT INTO DB_PREFIXconfiguration_check (check_id, checked_at, report_json) SELECT 1, 0, '{}'
-WHERE NOT EXISTS (SELECT 1 FROM DB_PREFIXconfiguration_check WHERE check_id = 1);
-
-INSERT INTO DB_PREFIXschema_migrations (migration_id, applied_at) VALUES ('0024_configuration_sync', '2000-01-01 00:00:00');

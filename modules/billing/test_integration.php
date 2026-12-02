@@ -52,7 +52,6 @@ function exec_module()
 	echo "<h3>3. Database Tables</h3>";
 	$tables = array(
 		'billing_orders' => 'Order records',
-		'billing_services' => 'Available services',
 		'billing_invoices' => 'Payment records'
 	);
 

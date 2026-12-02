@@ -11,6 +11,7 @@ into GSE game XML files and check the result the way the panel reads it.
 | `extra_games.py` | Games other hosts sell that LinuxGSM does not cover (hand-written, Windows). |
 | `generate.py` | Writes an XML for every game in `NEW` and `extra_games.py`. Never overwrites a file. |
 | `steam_info.py` | Looks up Steam app info (name, OS, launch executable) for the Windows blocks. |
+| `ports_survey.py` | Lists the ports every LinuxGSM game uses and whether our XML keeps them inside the 100-port block (reserved port plus a rule that writes it into the config). Writes `<prefix>.json` and `<prefix>.md`. |
 | `compare.py` | Prints how our existing XMLs differ from LinuxGSM (app id, executable, start options). |
 | `check_xml.php` | Loads every XML with the panel's `read_server_config()` and builds the start line; fails on leftover placeholders. |
 | `check_merged.php` | Proves an edit did not change what one OS sees after the panel's OS merge. |

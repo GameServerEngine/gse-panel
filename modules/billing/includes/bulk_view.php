@@ -108,8 +108,8 @@ function bulk_view_render_game_group(mysqli $db, string $prefix, string $csrf, a
     $groups = price_group_store_groups($db, $prefix);
     $assignments = price_group_store_assignments($db, $prefix);
     $key = (string)$game['game_key'];
-    $demand = price_group_demand_of_game($key, allocation_all_requirement_rows($db, $prefix)[(int)$game['home_cfg_id']] ?? null,
-        allocation_all_requirement_rows($db, $prefix)[0] ?? null, allocation_all_measured_rows($db, $prefix)[(int)$game['home_cfg_id']] ?? null);
+    $requirements = allocation_all_requirement_rows($db, $prefix);
+    $demand = price_group_demand_of_game($key, $requirements[(int)$game['home_cfg_id']] ?? null);
     $found = price_group_for_game($key, $demand, $groups, $assignments);
     echo '<form method="post" action="" class="cat-box"><strong>Pricing group</strong> ';
     echo '<input type="hidden" name="csrf" value="' . bulk_h($csrf) . '"><input type="hidden" name="action" value="assign_game_group"><input type="hidden" name="home_cfg_id" value="' . (int)$game['home_cfg_id'] . '">';

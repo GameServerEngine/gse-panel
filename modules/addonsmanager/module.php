@@ -388,7 +388,7 @@ $install_queries[8] = array(
         }
 
         $packages = array(
-            array('BEC - BattlEye Extended Controls', array('arma2oa_win32', 'arma3_win64', 'dayzmod_win32', 'epochmod_win32'), 'template', '', 'bec', 'Existing/admin-provided BEC Server Bot template.', 'bec', 'bec', 'bec.exe', '--dsc --dec -f config.cfg', 'windows', 1, ''),
+            array('BEC - BattlEye Extended Controls', array('arma2oa_win32', 'arma3_win64', 'epochmod_win32'), 'template', '', 'bec', 'Existing/admin-provided BEC Server Bot template.', 'bec', 'bec', 'bec.exe', '--dsc --dec -f config.cfg', 'windows', 1, ''),
             array('DZSA Launcher Sidecar', array('dayz_win64'), '0.1', 'https://github.com/maca134/dzsal-node-mod-server/releases/download/0.1/node-mod-server.exe', '.', 'Optional dzsal-node-mod-server sidecar. DayZServer_x64.exe remains the game executable.', '.', '{GAME_ROOT}', 'node-mod-server.exe', '"-port={PORT}" "{MODLIST}"', 'windows', 0, ''),
         );
         foreach ($packages as $package) {

@@ -54,7 +54,8 @@ function billing_cents_to_money(int $cents): float
 function billing_fail_add_to_cart(string $message, array $context = [], ?string $redirect = null): void
 {
     site_log_error('add_to_cart_failed', array_merge(['message' => $message], $context));
-    $target = $redirect ?? '/cart.php?error=add_to_cart';
+    // billing_url() keeps the storefront's own folder; a bare "/cart.php" is a 404 when the site is not at the web root.
+    $target = $redirect ?? billing_url('cart.php') . '?error=add_to_cart';
     header('Location: ' . $target);
     exit;
 }
@@ -165,6 +166,7 @@ if (!$offer || (int)$offer['home_cfg_id'] !== $home_cfg_id) {
 // Optional free subdomain: make sure the chosen name is still available before the invoice is created.
 require_once(__DIR__ . '/includes/subdomain_bridge.php');
 require_once(__DIR__ . '/includes/order_options.php');
+require_once(__DIR__ . '/includes/policy_store.php');
 $sd_name = isset($_POST['sd_name']) ? strtolower(trim((string)$_POST['sd_name'])) : '';
 $sd_domain = isset($_POST['sd_domain']) ? strtolower(trim((string)$_POST['sd_domain'])) : '';
 $sd_ctx = null;
@@ -206,63 +208,20 @@ if ($gameRes && ($gr = $gameRes->fetch_assoc())) {
 }
 $service_name = (string)$gameRow['game_name'];
 
-// Lock this exact catalog configuration (game + location + mode + slots/tier) into a
-// dedicated billing_services row. This row is never shown in the storefront or the
-// legacy admin service list (enabled = 0) — it exists only so renew_server.php and
-// cron-shop.php, which already look up price_monthly/price_year by service_id, keep
-// charging this locked price even if the catalog_offer price changes later.
-$lockedPriceDaily = null;
-$lockedPriceMonthly = null;
-$lockedPriceYear = null;
-switch ($period) {
-    case 'daily':
-        $lockedPriceDaily = $base_rate;
-        $lockedPriceMonthly = round($base_rate * 30, 4);
-        break;
-    case 'yearly':
-        $lockedPriceYear = $base_rate;
-        $lockedPriceMonthly = round($base_rate / 12, 4);
-        break;
-    default:
-        $lockedPriceMonthly = $base_rate;
-        break;
-}
-$lockedPriceDaily = $lockedPriceDaily ?? round($lockedPriceMonthly / 30, 4);
-$lockedPriceYear = $lockedPriceYear ?? round($lockedPriceMonthly * 12, 4);
-$lockedDescription = "Locked catalog order: {$service_name} ({$offer['pricing_mode']}, {$resolved_slots} slots) created " . date('c');
 
 $why = placement_evaluate($db, $table_prefix, $offer_id, $resolved_slots, 0, 0, $remote_server_id, $home_cfg_id);
 if ($why !== '') billing_fail_add_to_cart('Location unavailable', ['placement' => $why]);
+placement_host_ensure($db, $table_prefix, $remote_server_id);
 $db->begin_transaction();
-// Serialize before creating legacy MyISAM billing rows, whose writes cannot roll back.
+// Serialize placement checks for this location.
 $lock = $db->query("SELECT remote_server_id FROM `{$table_prefix}placement_host` WHERE remote_server_id=$remote_server_id FOR UPDATE");
 if (!$lock || !$lock->num_rows || placement_evaluate($db, $table_prefix, $offer_id, $resolved_slots) !== '') {
     $db->rollback();
     billing_fail_add_to_cart('Location no longer available');
 }
+// The order and its invoice carry offer_id, home_cfg_id and service_name themselves. The price is locked
+// in catalog_order_price when the invoice is paid. No billing_services row is made any more.
 $service_id = 0;
-$svcStmt = $db->prepare(
-    "INSERT INTO {$table_prefix}billing_services
-        (home_cfg_id, mod_cfg_id, service_name, description, remote_server_id, enabled,
-         slot_min_qty, slot_max_qty, price_daily, price_monthly, price_year,
-         img_url, ftp, install_method, manual_url, access_rights, out_of_stock)
-     VALUES (?, 0, ?, ?, ?, 0, ?, ?, ?, ?, ?, '', '', 'steamcmd', '', '', 0)"
-);
-if ($svcStmt) {
-    $remoteServerIdStr = (string)$remote_server_id;
-    $svcStmt->bind_param(
-        'isssiiddd',
-        $home_cfg_id, $service_name, $lockedDescription, $remoteServerIdStr,
-        $resolved_slots, $resolved_slots, $lockedPriceDaily, $lockedPriceMonthly, $lockedPriceYear
-    );
-    $svcStmt->execute();
-    $service_id = (int)$db->insert_id;
-    $svcStmt->close();
-}
-
-if ($service_id <= 0) {
-    billing_fail_add_to_cart('Could not lock catalog pricing for this order', ['offer_id' => $offer_id]);
-}
 
 $max_players = $resolved_slots;
 $ip_id = $remote_server_id;
@@ -349,6 +308,9 @@ $rowData = [
     'order_id' => 0,
     'user_id' => $esc_user_id,
     'service_id' => $esc_service_id,
+    'offer_id' => (int)$offer_id,
+    'home_cfg_id' => (int)$home_cfg_id,
+    'service_name' => $service_name,
     'home_id' => 0,
     'home_name' => $home_name,
     'ip' => $esc_ip_id,
@@ -377,6 +339,8 @@ $rowData = [
     'qty' => $esc_qty,
     'coupon_id' => 0,
     'catalog_snapshot' => $catalog_snapshot,
+    // The refund and performance policy this customer is buying under (includes/policies.php).
+    'policy_snapshot' => policy_store_new_snapshot_json($db, $table_prefix, time()),
 ];
 
 $insertColumns = [];
@@ -449,7 +413,6 @@ if (!$res || $err_no > 0) {
     $why = placement_evaluate($db, $table_prefix, $offer_id, $resolved_slots, $insert_id, time() + 900, $remote_server_id, $home_cfg_id);
     if ($why !== '') {
         $db->query("DELETE FROM `{$table_prefix}billing_invoices` WHERE invoice_id=" . (int)$insert_id);
-        $db->query("DELETE FROM `{$table_prefix}billing_services` WHERE service_id=" . (int)$service_id);
         $db->rollback();
         billing_fail_add_to_cart('Location no longer available', ['placement' => $why]);
     }

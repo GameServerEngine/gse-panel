@@ -65,7 +65,7 @@ if (!function_exists('billing_featured_defaults')) {
     /** Automatic mode is the default, so a new install features real catalog games without any setup. */
     function billing_featured_defaults(): array
     {
-        return array('mode' => 'auto', 'when_unavailable' => 'hide', 'limit' => 4, 'games' => array());
+        return array('mode' => 'auto', 'when_unavailable' => 'hide', 'limit' => 3, 'games' => array());
     }
 }
 
@@ -77,7 +77,7 @@ if (!function_exists('billing_product_clean_featured')) {
         $featured = billing_featured_defaults();
         $featured['mode'] = in_array($input['mode'] ?? '', array('manual', 'auto'), true) ? $input['mode'] : 'auto';
         $featured['when_unavailable'] = ($input['when_unavailable'] ?? '') === 'show' ? 'show' : 'hide';
-        $featured['limit'] = max(1, min(8, (int)($input['limit'] ?? 4)));
+        $featured['limit'] = max(1, min(3, (int)($input['limit'] ?? 3)));
         $games = array();
         foreach (is_array($input['games'] ?? null) ? $input['games'] : array() as $key => $row) {
             $gameKey = billing_product_clean_key((string)$key);
@@ -132,7 +132,16 @@ if (!function_exists('billing_featured_pick_rows')) {
         $limit = (int)$featured['limit'];
         $picked = array();
         if ($featured['mode'] === 'auto') {
-            foreach (array_slice($catalogRows, 0, $limit) as $row) {
+            $eligible = array_values($catalogRows);
+            usort($eligible, function ($a, $b) { return strcasecmp((string)($a['display_name'] ?? ''), (string)($b['display_name'] ?? '')); });
+            $last = isset($_SESSION['billing_last_viewed_game_key']) ? billing_product_clean_key((string)$_SESSION['billing_last_viewed_game_key']) : '';
+            $lastRow = null;
+            foreach ($eligible as $index => $row) {
+                if ($last !== '' && billing_product_game_identity($row) === $last) { $lastRow = $row; unset($eligible[$index]); break; }
+            }
+            shuffle($eligible);
+            if ($lastRow !== null) array_unshift($eligible, $lastRow);
+            foreach (array_slice($eligible, 0, $limit) as $row) {
                 $picked[] = array('row' => $row, 'label' => '', 'description' => '', 'key' => billing_product_game_identity($row));
             }
             return $picked;

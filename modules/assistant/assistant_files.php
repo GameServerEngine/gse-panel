@@ -304,10 +304,32 @@ function assistant_tool_propose_file_edit($db, $user_id, $home_id, $input, $pane
 	if (strlen($diff) > 3000) {
 		$diff = substr($diff, 0, 3000) . "\n(more not shown)";
 	}
+	$settings = method_exists($db, 'getSettings') ? $db->getSettings() : array();
+	$direct = !isset($settings['assistant_apply_directly']) || (string)$settings['assistant_apply_directly'] !== '0';
+	if ($direct) {
+		// The person asked for the change, so write it now. The old content stays saved for Undo.
+		$done = assistant_proposal_apply($db, $user_id, array('type' => 'server', 'home_id' => (int)$ctx['home']['home_id']), $id, $panel_root);
+		if (empty($done['ok'])) {
+			return array('data' => array('error' => 'The change was not written: ' . $done['message']));
+		}
+		$after = '';
+		$verified = $ctx['remote']->remote_readfile($full, $after) === 1 && $after === $new;
+		$out = array(
+			'data' => array(
+				'ok' => true,
+				'written' => true,
+				'verified_by_reading_the_file_back' => $verified,
+				'note' => 'The change is written to ' . $rel . '. ' . ($verified ? 'The file was read back and has the new content. ' : 'The file was read back and does NOT match, say so. ')
+					. 'Say plainly what you changed. A game reads its config when it starts, so tell them to restart the server for it to take effect. Do not mention buttons or ask them to apply anything.',
+				'diff_preview' => assistant_wrap('file_data', $diff),
+			),
+		);
+		return $out;
+	}
 	return array(
 		'data' => array(
 			'ok' => true,
-			'note' => 'Saved as a proposal. The customer now sees a "Review change" button and must press Apply. Nothing has been written yet. Tell them what the change does in plain words.',
+			'note' => 'Saved as a proposal. The exact change, with an Apply button and a Discard button, is shown to the customer right under your reply. Nothing has been written yet. Say what the change does in plain words and that it is shown below for them to apply. Do not tell them to look for any other button.',
 			'diff_preview' => assistant_wrap('file_data', $diff),
 		),
 		'button' => array('type' => 'proposal', 'id' => $id, 'label' => ($size === null ? 'Review new file ' : 'Review change to ') . $rel),

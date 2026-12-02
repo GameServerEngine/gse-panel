@@ -72,7 +72,7 @@ storefrontExpect($groups[0]['cities'][0]['reason'] === 'full', 'the first reason
 // --- the machine rule (the machine-only part of the one allocation decision) ---
 $now = 1000000;
 $GB = 1073741824;
-$headroom = array('cpu' => 70, 'ram' => 70, 'disk' => 85);
+$headroom = array('ram' => 70, 'disk' => 85);
 $fresh = array('install_enabled' => 1, 'sampled_at' => $now - 60, 'is_up' => 1, 'cores' => 8, 'cpu_pct' => '10.00',
     'mem_total_b' => 16 * $GB, 'mem_used_b' => 8 * $GB, 'disk_total_b' => 500 * $GB, 'disk_used_b' => 200 * $GB);
 storefrontExpect(storefront_agent_unavailable_reason($fresh, $headroom, $now) === '', 'a healthy machine is available');
@@ -85,6 +85,30 @@ storefrontExpect(storefront_agent_unavailable_reason(array('sampled_at' => $now 
 storefrontExpect(storefront_agent_unavailable_reason(array('sampled_at' => $now - 1700) + $fresh, $headroom, $now) === '', 'a sample under 30 minutes old counts');
 storefrontExpect(storefront_agent_unavailable_reason(array('sampled_at' => null) + $fresh, $headroom, $now) === 'No reading of the machine yet', 'no sample is its own reason');
 storefrontExpect(storefront_agent_unavailable_reason(array('disk_total_b' => 0, 'disk_used_b' => 0) + $fresh, $headroom, $now) === 'The machine did not report its disk size', 'disk 0 of 0 is not unlimited disk');
-storefrontExpect(storefront_agent_unavailable_reason(array('ram_pct' => null, 'cpu_pct' => '') + $fresh, $headroom, $now) !== '', 'missing percentages block');
+storefrontExpect(storefront_agent_unavailable_reason(array('mem_total_b' => null) + $fresh, $headroom, $now) !== '', 'a missing RAM total blocks');
+storefrontExpect(storefront_agent_unavailable_reason(array('cpu_pct' => '99.50') + $fresh, $headroom, $now) === '', 'a busy CPU never blocks: only RAM and disk decide');
+storefrontExpect(storefront_agent_unavailable_reason(array('cpu_pct' => '', 'cores' => null) + $fresh, $headroom, $now) === '', 'an unknown CPU never blocks');
+
+// --- the order page lists only locations where the game has a server (the offers it gets already match the game's OS) ---
+$groups = storefront_visible_location_groups(storefront_build_location_groups($offers, $cities));
+$names = array();
+foreach ($groups as $group) {
+    foreach ($group['cities'] as $city) {
+        $names[] = $city['name'];
+    }
+}
+storefrontExpect($names === array('Columbus', 'Boise', 'Other servers'), 'a city without a server for the game is not listed, and neither is an empty region');
+$allOut = storefront_visible_location_groups(storefront_build_location_groups(array(), $cities));
+storefrontExpect($allOut === array(), 'with no matching server anywhere no location is listed');
+$full = storefront_visible_location_groups(storefront_build_location_groups($offers, $cities, storefront_blocked_offers($offers, array(105 => 'not enough RAM left'))));
+$boise = null;
+foreach ($full as $group) {
+    foreach ($group['cities'] as $city) {
+        if ($city['name'] === 'Boise') {
+            $boise = $city;
+        }
+    }
+}
+storefrontExpect($boise !== null && $boise['state'] === 'no_capacity' && $boise['offer'] === null, 'a location whose matching server lacks RAM or disk is still listed, as unavailable');
 
 echo 'StorefrontLocationTest passed' . PHP_EOL;

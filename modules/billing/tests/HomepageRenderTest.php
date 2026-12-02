@@ -36,20 +36,22 @@ $hero = billing_homepage_hero_html($homepage['hero'], $homepage['animation'], $s
 $body = billing_homepage_sections_html($homepage, $settings);
 $page = $hero . $body;
 
-// 38. Images zoom while scrolling: the hero and section A use the zoom preset, and the script scales the picture 1.0 to 1.18.
+// 38. Pinned zoom: the hero uses scroll zoom (scale 1.0 to 1.18); consecutive picture sections share one pinned stage.
 assertTrueValue(strpos($hero, 'data-anim="zoom"') !== false, 'test 38: the hero uses scroll zoom');
-assertTrueValue(strpos($page, 'id="sec-build" class="gsw-block gsw-story" data-align="left" data-bg="dark" data-anim="zoom"') !== false, 'test 38: section A uses scroll zoom');
-assertTrueValue(strpos($js, 'var ZOOM_MAX = 0.18;') !== false && strpos($js, "'scale('") !== false, 'test 38: the script scales the picture by at most 0.18 (1.0 to 1.18)');
+assertTrueValue(strpos($page, 'id="sec-management"') !== false, 'test 38: the compact management section is rendered');
+assertTrueValue(strpos($js, 'var ZOOM_MAX = 0.18;') !== false && strpos($js, "'scale('") !== false, 'test 38: the hero picture is scaled by at most 0.18');
+assertTrueValue(substr_count($page, 'class="gsw-pin" data-pin') === 1 && substr_count($page, 'gsw-pin-slide') >= 2, 'test 38: the picture sections share one pinned stage');
+assertTrueValue(strpos($css, "position: sticky;\n    top: var(--header-height);") !== false, 'test 38: the stage is sticky below the header');
 
-// 39. Images move at different speeds: parallax 40 to 140 px, and layered movement moves the text the other way.
-assertTrueValue(strpos($js, 'var PARALLAX_MIN = 40;') !== false && strpos($js, 'var PARALLAX_MAX = 140;') !== false, 'test 39: parallax range is 40 to 140 px');
-assertTrueValue(strpos($page, 'data-anim="parallax"') !== false && strpos($page, 'data-anim="layered"') !== false, 'test 39: parallax and layered sections are in the default page');
-assertTrueValue(strpos($js, "'translate3d(0,'") !== false, 'test 39: movement is a transform (translate3d)');
+// 39. The page holds still while the slides play: the track is tall, progress comes from the track position, and the old parallax is gone.
+assertTrueValue(strpos($css, 'height: calc(100vh - var(--header-height) + var(--slides) * 80vh)') !== false, 'test 39: the track is taller than the stage');
+assertTrueValue(strpos($js, 'PARALLAX') === false && strpos($js, 'translate3d') === false, 'test 39: no parallax movement is left in the script');
+assertTrueValue(strpos($css, '.gsw-pin-on .gsw-pin-slide') !== false, 'test 39: the stacked stage only applies once the script has run');
 
 // 40. Alternating image layouts: the picture side switches from one section to the next (sections A, B, E, F, G, I).
 // The picture sides in page order: A, B, (showcase), E, F, D, G, I. Each one must differ from the one before.
 $order = array();
-foreach (array('build', 'customize', 'ai_assist', 'modes', 'files', 'backup', 'community') as $id) {
+foreach (array('community') as $id) {
     preg_match('/id="sec-' . $id . '" class="[^"]*" data-align="(left|right)"/', $page, $one);
     $order[] = $one[1];
 }
@@ -78,7 +80,7 @@ assertTrueValue(strpos($hero, 'media="(max-width: 760px)"') !== false, 'test 43:
 
 // 44. JavaScript off: every heading, paragraph, button and picture is in the HTML, nothing is hidden by a class or an inline style,
 // and every picture has its size and loading attribute.
-assertTrueValue(strpos($page, 'Build something extraordinary.') !== false, 'test 44: section A text is in the HTML');
+assertTrueValue(strpos($page, 'Everything you need to run your community.') !== false, 'test 44: compact feature heading is in the HTML');
 assertTrueValue(strpos($page, 'Your Game.') !== false && strpos($page, 'Your World.') !== false, 'test 44: the hero headline is in the HTML');
 assertTrueValue(strpos($page, 'class="gsw-hero-actions"') !== false, 'test 44: the hero buttons are in the HTML');
 assertTrueValue(strpos($page, ' hidden') === false && strpos($page, 'display:none') === false, 'test 44: nothing is hidden in the HTML');

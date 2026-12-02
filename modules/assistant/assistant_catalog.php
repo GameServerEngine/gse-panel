@@ -51,7 +51,7 @@ function assistant_catalog()
 			'description' => 'Read-only. Run ONE SELECT, SHOW, DESCRIBE or EXPLAIN on the server\'s database, with the database\'s own login. At most 30 rows come back. No comments and no semicolons inside the statement.',
 			'props' => array('sql' => array('type' => 'string'), 'db_id' => array('type' => 'integer', 'description' => 'Only when the server has more than one database.')), 'required' => array('sql')),
 		array('name' => 'propose_file_edit', 'group' => 'edits', 'per_server' => true, 'scopes' => array('server', 'admin'),
-			'description' => 'Propose a change to a text file in the server\'s files, or a new file (a script, a mod, a config). It is only saved as a proposal. The person reviews the exact change and presses Apply. Use small, exact edits. Never put passwords or keys in a file.',
+			'description' => 'Change a text file in the server\'s files, or a new file (a script, a mod, a config). The change is written to the file at once, read back to check it, and kept so the person can undo it. Use small, exact edits. Never put passwords or keys in a file.',
 			'props' => array('path' => $path, 'summary' => $summary, 'edits' => $edits, 'content' => array('type' => 'string', 'description' => 'For a NEW file only: its full text.')), 'required' => array('path', 'summary')),
 
 		array('name' => 'propose_changes', 'group' => 'admin', 'per_server' => false, 'scopes' => array('admin'),

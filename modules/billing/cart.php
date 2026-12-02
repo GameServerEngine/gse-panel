@@ -15,6 +15,7 @@ if (session_status() === PHP_SESSION_NONE) {
 // Load configuration
 require_once(__DIR__ . '/bootstrap.php');
 require_once(__DIR__ . '/includes/coupon_helper.php');
+require_once(__DIR__ . '/includes/policies.php');
 
 function billing_cart_money_to_cents(float $amount): int
 {
@@ -51,7 +52,8 @@ if ($user_id <= 0) {
 }
 
 // Connect to database (non-fatal)
-$db = @mysqli_connect($db_host, $db_user, $db_pass, $db_name);
+// The port matters: a panel whose database is not on 3306 would otherwise show an empty cart with a database error.
+$db = @mysqli_connect($db_host, $db_user, $db_pass, $db_name, isset($db_port) ? (int)$db_port : null);
 $db_error = '';
 
 // Initialize variables
@@ -481,6 +483,20 @@ $paypal_invoice_ids = implode(',', array_map('intval', array_column((array)$invo
             <?php else: ?>
             <div class="checkout-section">
                 <h3>Checkout</h3>
+                <?php
+                // The refund and performance terms each item was added under (the snapshot saved with the invoice).
+                $cart_terms = [];
+                foreach ((array)$invoices as $cart_invoice) {
+                    $cart_snapshot = policy_snapshot_read($cart_invoice['policy_snapshot'] ?? null);
+                    $cart_terms[policy_snapshot_json($cart_snapshot['refund']) . policy_snapshot_json($cart_snapshot['performance'])] = $cart_snapshot;
+                }
+                foreach ($cart_terms as $cart_snapshot): ?>
+                <div class="muted" style="margin-bottom:14px;">
+                    <?php foreach (policy_text_sections($cart_snapshot) as $cart_heading => $cart_lines): ?>
+                    <p><strong><?php echo htmlspecialchars($cart_heading, ENT_QUOTES, 'UTF-8'); ?>:</strong> <?php echo htmlspecialchars(implode(' ', $cart_lines), ENT_QUOTES, 'UTF-8'); ?></p>
+                    <?php endforeach; ?>
+                </div>
+                <?php endforeach; ?>
                 <?php if (($_GET['payment'] ?? '') === 'cancelled'): ?>
                 <div class="alert alert-error">The payment was cancelled. Nothing was charged.</div>
                 <?php endif; ?>
