@@ -51,10 +51,7 @@ if (!function_exists('billing_homepage_animations')) {
     {
         return array(
             'none' => 'No animation',
-            'parallax' => 'Parallax (image moves slower than the page)',
-            'zoom' => 'Scroll zoom (image grows as you scroll)',
-            'reveal' => 'Horizontal reveal (image slides in from its side)',
-            'layered' => 'Layered movement (image and text move at different speeds)',
+            'zoom' => 'Pinned zoom (pictures zoom toward you while the page holds still)',
             'sticky' => 'Sticky heading (heading stays while screenshots scroll)',
         );
     }
@@ -128,7 +125,7 @@ if (!function_exists('billing_homepage_default_sections')) {
         $ai['title'] = 'Your game server. Your AI assistant.';
         $ai['text'] = 'Investigate errors, understand configurations and get help creating scripts and server settings. You review every proposed change before it is applied.';
         $ai['image'] = 'section_ai_assist';
-        $ai['animation'] = 'parallax';
+        $ai['animation'] = 'zoom';
         // The AI section is only shown when the AI Assist capability is on for this site.
         $capabilities = function_exists('billing_product_capabilities') ? billing_product_capabilities() : array('ai_assist' => false);
         if (!empty($capabilities['ai_assist'])) {
@@ -186,7 +183,6 @@ if (!function_exists('billing_homepage_animation_defaults')) {
         return array(
             'enabled' => true,
             'intensity' => 'normal',
-            'parallax' => true,
             'zoom' => true,
             'sticky' => true,
             'mobile' => true,
@@ -280,7 +276,7 @@ if (!function_exists('billing_homepage_clean_animation')) {
     function billing_homepage_clean_animation(array $input): array
     {
         $clean = billing_homepage_animation_defaults();
-        foreach (array('enabled', 'parallax', 'zoom', 'sticky', 'mobile') as $switch) {
+        foreach (array('enabled', 'zoom', 'sticky', 'mobile') as $switch) {
             $clean[$switch] = !empty($input[$switch]);
         }
         $clean['intensity'] = billing_homepage_choice($input['intensity'] ?? '', array('low', 'normal', 'high'), 'normal');
@@ -336,7 +332,9 @@ if (!function_exists('billing_homepage_clean_section')) {
         $section['image'] = billing_homepage_clean_slot($row['image'] ?? '');
         $section['align'] = billing_homepage_choice($row['align'] ?? '', array('left', 'right'), 'left');
         $section['background'] = billing_homepage_choice($row['background'] ?? '', array('dark', 'light', 'accent'), 'dark');
-        $section['animation'] = billing_homepage_choice($row['animation'] ?? '', array_keys(billing_homepage_animations()), 'none');
+        // Parallax, reveal and layered movement were replaced by the pinned zoom; saved sections that used them keep a moving picture.
+        $savedAnimation = in_array(($row['animation'] ?? ''), array('parallax', 'reveal', 'layered'), true) ? 'zoom' : ($row['animation'] ?? '');
+        $section['animation'] = billing_homepage_choice($savedAnimation, array_keys(billing_homepage_animations()), 'none');
         $section['button_label'] = billing_website_clean_text((string)($row['button_label'] ?? ''), 60);
         $section['button_url'] = billing_homepage_clean_link($row['button_url'] ?? '', $section['title'] . ' button address', $errors);
         $section['button2_label'] = billing_website_clean_text((string)($row['button2_label'] ?? ''), 60);

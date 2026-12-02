@@ -738,6 +738,95 @@ p {
     font-weight: 650;
 }
 
+/* Pinned zoom. Without the script (or with reduced motion) the slides are a plain list: picture, then text. */
+.gsw-pin-media {
+    margin: 0 0 20px;
+    overflow: hidden;
+    border-radius: var(--radius);
+}
+
+.gsw-pin-media img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+}
+
+.gsw-pin-count {
+    display: none;
+}
+
+/* The script adds gsw-pin-on: a tall track, a full-screen stage that stays below the sticky header, slides stacked in it. */
+.gsw-pin-on .gsw-pin {
+    height: calc(100vh - var(--header-height) + var(--slides) * 80vh);
+    margin-top: 20px;
+}
+
+.gsw-pin-on .gsw-pin-stage {
+    position: sticky;
+    top: var(--header-height);
+    height: calc(100vh - var(--header-height));
+    overflow: hidden;
+    background: var(--midnight);
+}
+
+.gsw-pin-on .gsw-pin-slide.gsw-block {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+}
+
+.gsw-pin-on .gsw-pin-media {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    border-radius: 0;
+    will-change: transform;
+}
+
+.gsw-pin-on .gsw-pin-media img {
+    height: 100%;
+    aspect-ratio: auto;
+}
+
+.gsw-pin-on .gsw-pin-slide::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(7, 8, 12, 0.85), rgba(7, 8, 12, 0) 60%);
+}
+
+.gsw-pin-on .gsw-pin-text {
+    position: absolute;
+    z-index: 1;
+    left: clamp(20px, 6vw, 80px);
+    right: clamp(20px, 6vw, 80px);
+    bottom: clamp(28px, 8vh, 80px);
+    max-width: 640px;
+    color: var(--white);
+}
+
+.gsw-pin-on .gsw-pin-text h2,
+.gsw-pin-on .gsw-pin-text .gsw-section-copy {
+    color: var(--white);
+}
+
+.gsw-pin-on .gsw-pin-count {
+    display: block;
+    position: absolute;
+    z-index: 2;
+    top: 16px;
+    right: clamp(20px, 4vw, 44px);
+    margin: 0;
+    color: var(--white);
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+}
+
 /* Sticky heading: only with motion allowed, and only on wider screens, so small screens and reduced-motion show it plain. */
 @media (min-width: 761px) and (prefers-reduced-motion: no-preference) {
     .gsw-showcase:not([data-anim="none"]) .gsw-showcase-head {

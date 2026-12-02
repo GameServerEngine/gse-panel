@@ -2,6 +2,10 @@
 
 Each fixed issue gets an entry under the version that shipped it: a one-line title, then the cause and the fix in plain language, written so a customer can follow it.
 
+## 2.43.0 (2026-12-02, pinned zoom on the order site home page)
+- **Home page pictures now zoom toward you while the page holds still.** The old parallax moved pictures as the page scrolled, which was not the intended look. Consecutive picture sections now share one full-screen stage that stays in place while each picture arrives small, zooms forward and gives way to the next; the page moves on after the last one. It stays below the sticky header, follows the Animations, Pinned zoom, small-screen and intensity settings, and is a plain list with no script or with reduced motion.
+- **Parallax, horizontal reveal and layered movement are gone** from the section animation list and the Parallax switch from the animation settings. Sections saved with one of them now use Pinned zoom.
+
 ## 2.42.2 (2026-12-02, Remote Agent edit page and Charts button)
 - **Remote Agents > Edit showed an error and an unstyled page.** The cost form needed the table prefix, which was only available when a form was being saved. It is now set for the whole page.
 - **The Charts button on the Remote Agents list looked different from the other buttons.** The theme styled Edit, Delete, View Log and the rest by their link but not Charts. Charts now gets the same button style.
