@@ -675,7 +675,9 @@ function get_game_selector($os, $game_cfgs, $home_cfg_id = FALSE)
 	$selector = "";
 	foreach ((array)$game_cfgs as $row)
 	{
-		if ( preg_match($os_match, $row['game_key'], $matches) )
+		// A key with no linux/win ending (urban_terror_4, 7daystodie) is the Linux entry of that game.
+		$os_key = preg_match('/(win|linux)(32|64)?$/i', $row['game_key']) ? $row['game_key'] : $row['game_key'] . '_linux';
+		if ( preg_match($os_match, $os_key, $matches) )
 		{
 			$selector .= "<option value='".$row['home_cfg_id']."' ".
 						 ($home_cfg_id == $row['home_cfg_id'] ? 'selected="selected"' : "").

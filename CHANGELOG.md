@@ -2,6 +2,10 @@
 
 Each fixed issue gets an entry under the version that shipped it: a one-line title, then the cause and the fix in plain language, written so a customer can follow it.
 
+## 2.41.2 (2026-12-02, wrong game type and server IP shown)
+- **Edit Home showed the wrong game (an Urban Terror server showed "Arma 3 (Linux 64bit)"):** the Game Type list only included games whose key ended in `linux` or `win`, and 229 games, Linux Urban Terror 4 and 7 Days to Die among them, have a plain key. They were missing from the list, so the browser showed the first game that was there and pressing Change Game Type would have switched the server to it. A plain key is now treated as the Linux entry of that game, so the list shows the right game selected.
+- **The "Server IP" row showed 127.0.0.1 before starting a game server:** it printed the address of the agent machine, not the server's own address. It now shows the server's IP, the same one that appears once the server starts.
+
 ## 2.41.1 (2026-12-02, no Undo button in the AI chat)
 - **A written change still showed an Undo button:** the assistant now just writes the change and reports it. The previous content stays saved in the panel's database.
 

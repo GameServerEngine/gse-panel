@@ -125,7 +125,7 @@ if( !isset( $_POST['start_server'] ) )
 		<input type='hidden' name='remote_server_id' value='".$server_home['remote_server_id']."' />\n
 		<table class='start-server'>
 		<tr><td class='right'>". get_lang("agent_ip") .
-		":</td><td class='left'>".$server_home['agent_ip']."</td></tr>";
+		":</td><td class='left'>".checkDisplayPublicIP($server_home['display_public_ip'], $server_home['ip'])."</td></tr>";
 
 	$max_players = $server_home['max_players'];
 
@@ -610,7 +610,7 @@ elseif($server_home['home_id'] == $_POST['home_id'])
 
 	echo "<table class='server-starting'>";
 	echo "<tr><td class='right'>". get_lang("agent_ip") .
-		":</td><td class='left'>".$server_home['agent_ip']."</td></tr>\n";
+		":</td><td class='left'>".checkDisplayPublicIP($server_home['display_public_ip'], $server_home['ip'])."</td></tr>\n";
 	echo "<tr><td class='right'>". get_lang("game_home") .
 		":</td><td class='left'>".$server_home['game_root']."</td></tr>";
 	echo "<tr><td class='right'>". get_lang("startup_cpu") .
