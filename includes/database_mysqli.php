@@ -825,6 +825,20 @@ class DatabaseMySQL extends Database
 		return false;
 	}
 
+	public function getModuleMenus($module_id){
+		if ( !$this->link ) return array();
+		$query = sprintf("SELECT * FROM `%smodule_menus` WHERE `module_id` = '%d'",
+			$this->table_prefix,
+			$this->realEscapeSingle($module_id));
+		++$this->queries_;
+		$result = mysqli_query($this->link,$query);
+		$rows = array();
+		while($result && ($row = mysqli_fetch_assoc($result))){
+			$rows[] = $row;
+		}
+		return $rows;
+	}
+
 	public function addModuleMenu($module_id,$subpage,$group,$name,$pos = 0)
 	{
 		if ( !$this->link ) return false;
