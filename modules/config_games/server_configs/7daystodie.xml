@@ -205,8 +205,7 @@
         <port type="add" id="TELNETPORT" cli_string="">16</port>
       </reserve_ports>
       <post_install>
-rm serverconfig.*
-wget http://files.iaregamer.com/installers/7dtd/serverconfig.xml
+wget -q -O serverconfig.xml https://raw.githubusercontent.com/GameServerEngine/game-configs/main/7daystodie/serverconfig.xml
 </post_install>
       <environment_variables>
     export LD_LIBRARY_PATH=.
