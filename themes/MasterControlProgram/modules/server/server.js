@@ -3,7 +3,7 @@ $(document).ready(function() {
 	$('#servermonitor [href$="&edit"]').addClass('btn').addClass('btn-xs').addClass('btn-primary');
         $('#servermonitor [href^="?m=server&p=reboot"]').addClass('btn').addClass('btn-xs').addClass('btn-warning');
         $('#servermonitor [href^="?m=server&p=restart"]').addClass('btn').addClass('btn-xs').addClass('btn-warning');
-        $('#servermonitor [href^="?m=server&p=log"], #servermonitor [href^="?m=server&p=firewall"]').addClass('btn').addClass('btn-xs').addClass('btn-primary');
+        $('#servermonitor [href^="?m=server&p=log"], #servermonitor [href^="?m=server&p=firewall"], #servermonitor [href^="?m=status_history&p=chart"]').addClass('btn').addClass('btn-xs').addClass('btn-primary');
 
 	$('#servermonitor .success').addClass('label').addClass('label-success').removeClass('success');
 	$('#servermonitor .failure').addClass('label').addClass('label-danger').removeClass('failure');

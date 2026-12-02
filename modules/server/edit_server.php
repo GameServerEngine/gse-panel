@@ -72,6 +72,7 @@ function exec_module() {
 
     global $view;
     global $db;
+    global $table_prefix;
 
     $rhost_id = @$_REQUEST['rhost_id'];
     $remote_server = $db->getRemoteServer($rhost_id);
@@ -178,7 +179,6 @@ function exec_module() {
     require_once(__DIR__ . '/location_path.php');
     if ( isset($_POST['save_placement']) )
     {
-        global $table_prefix;
         $token = isset($_SESSION['placement_csrf']) ? (string)$_SESSION['placement_csrf'] : '';
         $given = isset($_POST['placement_csrf']) ? (string)$_POST['placement_csrf'] : '';
         if ( $token === '' || !hash_equals($token, $given) )
@@ -201,7 +201,6 @@ function exec_module() {
     }
     if ( isset($_POST['save_costs']) )
     {
-        global $table_prefix;
         require_once(dirname(__DIR__) . '/billing/includes/cost_view.php');
         $token = isset($_SESSION['placement_csrf']) ? (string)$_SESSION['placement_csrf'] : '';
         $given = isset($_POST['placement_csrf']) ? (string)$_POST['placement_csrf'] : '';

@@ -2,6 +2,10 @@
 
 Each fixed issue gets an entry under the version that shipped it: a one-line title, then the cause and the fix in plain language, written so a customer can follow it.
 
+## 2.42.2 (2026-12-02, Remote Agent edit page and Charts button)
+- **Remote Agents > Edit showed an error and an unstyled page.** The cost form needed the table prefix, which was only available when a form was being saved. It is now set for the whole page.
+- **The Charts button on the Remote Agents list looked different from the other buttons.** The theme styled Edit, Delete, View Log and the rest by their link but not Charts. Charts now gets the same button style.
+
 ## 2.42.1 (2026-12-02, Game Catalog page did not load)
 - **Billing > Game Catalog (and its Allocation review) returned an error page** when opened from the dashboard or server stats links. Loading the billing code replaced the panel's own database object with a plain MySQL connection, and the page template then failed when it asked it for the administrators. The billing code now leaves an existing database object alone.
 
