@@ -310,7 +310,9 @@ if (!function_exists('billing_homepage_games_html')) {
         foreach ($cards as $card) {
             $html .= billing_homepage_featured_card_html($card);
         }
-        return $html . "  </div>\n</section>\n";
+        $html .= "  </div>\n";
+        $html .= '  <div class="gsw-games-more">' . billing_homepage_buttons('Browse All Game Servers', 'serverlist.php') . "</div>\n";
+        return $html . "</section>\n";
     }
 }
 
