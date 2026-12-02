@@ -2,6 +2,9 @@
 
 Each fixed issue gets an entry under the version that shipped it: a one-line title, then the cause and the fix in plain language, written so a customer can follow it.
 
+## 2.42.1 (2026-12-02, Game Catalog page did not load)
+- **Billing > Game Catalog (and its Allocation review) returned an error page** when opened from the dashboard or server stats links. Loading the billing code replaced the panel's own database object with a plain MySQL connection, and the page template then failed when it asked it for the administrators. The billing code now leaves an existing database object alone.
+
 ## 2.42.0 (2026-12-02, no operating system in game keys)
 - **Game keys carry no OS.** The XML files already had plain keys, but 89 old database rows still had OS-named keys (`arma3_linux64`, `css_win32`) next to the plain row for the same game, and the shop's live offers and catalog entries hung off the old rows. On update, the panel now moves offers, catalog text and artwork, mods, servers and retired billing records onto the plain row and removes the old rows, in one transaction that changes nothing if anything fails. Offer numbers on existing orders and invoices are kept.
 - **Game Type lists each game once**, with no "(Linux)" or "(Windows)" label.

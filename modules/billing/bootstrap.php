@@ -122,8 +122,9 @@ if (!function_exists('col_exists')) {
 }
 
 // expose a convenience variable for scripts that expect $db
-// Do not overwrite an existing $db if present
-if (!isset($db) || !($db instanceof mysqli)) {
+// Never replace an existing $db: inside the panel it is the panel's database object, and the page
+// template calls its methods after the module has run.
+if (!isset($db) || !is_object($db)) {
     $maybe = billing_get_db();
     if ($maybe instanceof mysqli) {
         $db = $maybe;
