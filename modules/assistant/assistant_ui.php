@@ -5,14 +5,12 @@
  * Buttons the model offers are a link to the panel's own server pages, a password reset or a
  * file change (both ask the person to confirm first), or a patch download for administrators.
  *
- * $options: 'suggestions' => questions shown as buttons under the box (a click asks it),
- * 'ask' => a question to ask as soon as the page opens (from a link such as the Try AI page).
+ * $options: 'ask' => a question to ask as soon as the page opens (from a link such as the Try AI page).
  * 'compact' => true when the box sits inside a card (the dashboard): no heading, no intro, full width.
  */
 
 function assistant_render_chat($scope_token, $heading, $intro, $placeholder, $ai_name = 'AI', $options = array())
 {
-	$suggestions = isset($options['suggestions']) && is_array($options['suggestions']) ? array_values($options['suggestions']) : array();
 	$ask_now = isset($options['ask']) ? mb_substr(trim((string)$options['ask']), 0, defined('ASSISTANT_MAX_QUESTION_CHARS') ? ASSISTANT_MAX_QUESTION_CHARS : 600) : '';
 	if (empty($_SESSION['assistant_csrf'])) {
 		$_SESSION['assistant_csrf'] = bin2hex(random_bytes(16));
@@ -24,20 +22,12 @@ function assistant_render_chat($scope_token, $heading, $intro, $placeholder, $ai
 	$max_width = $compact ? '100%' : '720px';
 	if (!$compact) {
 		echo '<h2>' . htmlspecialchars($heading, ENT_QUOTES, 'UTF-8') . '</h2>';
-		echo '<p>' . htmlspecialchars($intro, ENT_QUOTES, 'UTF-8') . '</p>';
 	}
 	echo '<div id="assistant-log" style="max-width:' . $max_width . ';min-height:200px;max-height:420px;overflow:auto;border:1px solid #888;padding:8px;margin-bottom:8px;box-sizing:border-box"></div>';
 	echo '<form id="assistant-form" style="max-width:' . $max_width . '">';
 	echo '<input type="text" id="assistant-input" maxlength="600" style="width:78%" autocomplete="off" placeholder="' . htmlspecialchars($placeholder, ENT_QUOTES, 'UTF-8') . '">';
 	echo ' <button type="submit" id="assistant-send">Ask</button>';
 	echo '</form>';
-	if (!empty($suggestions)) {
-		echo '<div id="assistant-suggestions" style="max-width:' . $max_width . ';margin:4px 0 8px">';
-		foreach ($suggestions as $text) {
-			echo '<button type="button" class="monitorbutton assistant-suggestion" style="margin:4px 8px 4px 0">' . htmlspecialchars((string)$text, ENT_QUOTES, 'UTF-8') . '</button>';
-		}
-		echo '</div>';
-	}
 	?>
 <script>
 (function () {
@@ -255,9 +245,6 @@ function assistant_render_chat($scope_token, $heading, $intro, $placeholder, $ai
 	form.addEventListener('submit', function (event) {
 		event.preventDefault();
 		ask(input.value);
-	});
-	Array.prototype.forEach.call(document.querySelectorAll('.assistant-suggestion'), function (chip) {
-		chip.addEventListener('click', function () { ask(chip.textContent); });
 	});
 	var askNow = <?php echo json_encode($ask_now, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
 	if (askNow !== '') {

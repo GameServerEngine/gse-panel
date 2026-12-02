@@ -2,6 +2,9 @@
 
 Each fixed issue gets an entry under the version that shipped it: a one-line title, then the cause and the fix in plain language, written so a customer can follow it.
 
+## 2.40.2 (2026-12-02, AI Assist chat is just a chat box)
+- **The AI Assist pages had instructions above the chat and a row of question buttons under it:** people know how to use an AI chat, so the explanation paragraph, the example text in the box and the suggested-question buttons are gone from the server, GameServer Engine and Admin pages. The page now shows the heading, the chat and the input.
+
 ## 2.40.1 (2026-12-02, AI Assist log and layout)
 - **AI Assist could not read the Urban Terror 4 server log (error 500):** the game's configuration had no log file set, so the panel's log reader had nothing to open and refused. `urban_terror_4.xml` now names `q3ut4/games.log` for Linux and Windows. Press Update Configurations in Config games once so existing servers pick it up.
 - **AI Assist replies were one run-on block of text:** the chat window put the whole reply into a single line, so lists, labels and paragraphs ran together. Replies now show as separate paragraphs, one bullet per line and bold labels, and the assistant is told to write in that layout.
