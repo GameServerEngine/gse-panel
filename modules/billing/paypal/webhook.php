@@ -6,7 +6,7 @@
  *
  * This endpoint:
  *   1. Reads raw POST JSON from PayPal
- *   2. Verifies the webhook signature using PayPal's verify-webhook-signature API
+ *   2. Verifies the webhook signature using PayPal's verify-webhook-signature API (refuses everything until a webhook ID is set)
  *   3. Checks for duplicate events (idempotency) via billing_paypal_webhook_events table
  *   4. Processes supported event types and updates billing_orders / triggers provisioning
  *   5. Returns appropriate HTTP status codes
@@ -15,6 +15,7 @@
  *   200 — success (or duplicate event safely ignored)
  *   400 — missing / invalid JSON body
  *   401 — PayPal signature verification failed or OAuth failed
+ *   503 — no webhook ID is set, so events cannot be verified
  *   500 — internal error (DB unavailable, etc.)
  */
 
@@ -110,24 +111,28 @@ if (!$access_token) {
 }
 
 // ---------------------------------------------------------------------------
-// 4. Verify webhook signature (skip only if webhook_id is empty)
+// 4. Verify webhook signature. Without a webhook ID nothing can be verified, so every
+//    event is refused (503 makes PayPal retry later). Set the ID in Billing > Settings.
 // ---------------------------------------------------------------------------
-if (!empty($webhook_id)) {
-    $verified = wh_verify_signature($api_base, $access_token, $webhook_id, $headers, $evt);
-    if (!$verified) {
-        wh_log('warn', 'signature_invalid', [
-            'transmission_id' => $headers['PAYPAL-TRANSMISSION-ID'] ?? '',
-            'event_type'      => $evt['event_type'] ?? '',
-        ]);
-        http_response_code(401);
-        echo json_encode(['error' => 'signature_invalid']);
-        mysqli_close($wh_db);
-        exit;
-    }
-    wh_log('info', 'signature_ok');
-} else {
-    wh_log('warn', 'signature_skipped_no_webhook_id');
+if (empty($webhook_id)) {
+    wh_log('warn', 'webhook_id_not_set_refused', ['event_type' => $evt['event_type'] ?? '']);
+    http_response_code(503);
+    echo json_encode(['error' => 'webhook_not_configured']);
+    mysqli_close($wh_db);
+    exit;
 }
+$verified = wh_verify_signature($api_base, $access_token, $webhook_id, $headers, $evt);
+if (!$verified) {
+    wh_log('warn', 'signature_invalid', [
+        'transmission_id' => $headers['PAYPAL-TRANSMISSION-ID'] ?? '',
+        'event_type'      => $evt['event_type'] ?? '',
+    ]);
+    http_response_code(401);
+    echo json_encode(['error' => 'signature_invalid']);
+    mysqli_close($wh_db);
+    exit;
+}
+wh_log('info', 'signature_ok');
 
 // ---------------------------------------------------------------------------
 // 5. Idempotency check
