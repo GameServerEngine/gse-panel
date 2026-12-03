@@ -145,3 +145,26 @@ post_install now only creates the customer's config files when they are missing 
 Logs the game writes are not deleted by an install (rsync runs without `--delete`). License notes: see `docs/audits/unified-install-catalog-2026-12-03.md` and `tools/lgsm_xml/audit_install.py` (`LICENSE_NOTES`); Factorio, ET: Legacy (pak0.pk3) and Urban Terror redistribution from the private repository are for the owner to confirm.
 
 Tests: `tests/catalog_installation_test.php` (panel parser + resolver for every migrated platform, source per OS, protect list, no Steam fields, no download in post_install, executable in the listing) and `tools/lgsm_xml/test_audit_install.py`.
+
+## Phase 5d: Batch 2 existing rsync declarations (2026-12-03, Claude)
+| XML | Platform | Before | After | Source | Executable verified |
+|---|---|---|---|---|---|
+| unreal_tournament.xml | linux (x86) | `installer` rsync, no source (invalid) | valid rsync | games/**unreal_tournament_99**/linux/ (the XML source is authoritative, the XML game key stays `unreal_tournament`) | System/ucc-bin |
+| teamspeak3.xml | linux | `installer` rsync in the platform block, no source (invalid) | valid rsync, root installer | games/teamspeak3/linux/ | ts3server_minimal_runscript.sh (package root) |
+| teamspeak3.xml | windows | no installer (manual) | valid rsync | games/teamspeak3/windows/ | ts3server.exe (package root) |
+| murmur.xml | linux, windows | NOT CHANGED | see below | | |
+
+**Murmur not migrated.** Linux: the repository has no `murmur/linux` package, so the Linux block keeps its rsync declaration without a source (the resolver refuses it, billing does not advertise it as automatic). Windows: `murmur/windows/` holds only `mumble_server-1.5.939.x64.exe`, an installer, not a server tree; the XML starts `murmur.bat` which expects `murmur.exe` beside it. A folder is not proof of installability and the installer cannot be extracted without downloading it, so the Windows block keeps its current behaviour. Needed: a package that contains the extracted server (murmur.exe / mumble-server.exe and its DLLs) for windows, and a static Linux build for linux.
+
+**TeamSpeak 3 layout change (owner decision).** The repository packages are flat (`ts3server` / `ts3server.exe` sit in the package root). The XML used the official archive folders (`teamspeak3-server_linux_amd64/`, `teamspeak3-server_win64/`) as `exe_location`, `console_log` and the Windows whitelist path. Those are removed, so a home installed by rsync starts from its game folder root. A home installed the old way, with its data in the subfolder, would not start with the new XML until it is updated; the post_install therefore copies the database, ini, licence key, whitelist/blacklist and `files/` from the old subfolder into the root once (`cp -a`, never over an existing file). This carry-over is untested; verify it in the pilot with a copy of an old home before activating the XML on production. Window of risk: from XML activation until each existing TeamSpeak home is updated.
+
+**Unreal Tournament 99 licence.** The package holds the commercial game data (Maps, Textures, Sounds, Music); the owner chose it in the spec, but hosting and redistribution rights must be confirmed (docs/TODO.md).
+
+### Protection per game (continued)
+| Game | Path | Reason |
+|---|---|---|
+| unreal_tournament | System/UnrealTournament.ini, System/User.ini | server settings and admin password live in these files, which the package also ships (first install gets them, later installs keep them) |
+| | ut.log | start line writes `-log=../ut.log` |
+| teamspeak3 | ts3server.sqlitedb (+ -shm, -wal), ts3server.ini, licensekey.dat | server database, settings and licence key written by the server |
+| | query_ip_whitelist/blacklist/allowlist/denylist.txt | ServerQuery IP lists (the panel writes the whitelist; names differ by server version) |
+| | ssh_host_rsa_key, files/, logs/ | generated SSH host key, uploaded files, logs |

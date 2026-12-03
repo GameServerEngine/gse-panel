@@ -17922,10 +17922,10 @@
   {
    "architecture": "x64",
    "batch": "2",
-   "class": "Invalid or incomplete installer",
+   "class": "Valid rsync",
    "effective": true,
    "executable_name": "ts3server_minimal_runscript.sh",
-   "expected_executable": "teamspeak3-server_linux_amd64/ts3server_minimal_runscript.sh",
+   "expected_executable": "ts3server_minimal_runscript.sh",
    "game_key": "teamspeak3",
    "game_name": "TeamSpeak 3",
    "installer": "rsync",
@@ -17937,30 +17937,28 @@
     "ts3server"
    ],
    "platform": "linux",
-   "proposed_method": "package exists but the XML executable is not in it; fix the XML exe or the package",
+   "proposed_method": "keep",
    "proposed_source": "",
    "protect_candidates": [
     "query_ip_whitelist.txt",
-    "teamspeak3-server_linux_amd64/logs/ts3server_0.log"
+    "logs/ts3server_0.log"
    ],
-   "reasons": [
-    "rsync_source is missing."
-   ],
+   "reasons": [],
    "repository": {
-    "executable_elsewhere": [
-     "ts3server_minimal_runscript.sh"
-    ],
-    "executable_verified": false,
+    "executable_elsewhere": [],
+    "executable_verified": true,
     "key": "teamspeak3",
     "package": true
    },
-   "rsync_protect": "",
-   "rsync_source": "",
+   "rsync_protect": "ts3server.sqlitedb\nts3server.sqlitedb-shm\nts3server.sqlitedb-wal\nts3server.ini\nlicensekey.dat\nquery_ip_whitelist.txt\nquery_ip_blacklist.txt\nquery_ip_allowlist.txt\nquery_ip_denylist.txt\nssh_host_rsa_key\nfiles/\nlogs/",
+   "rsync_source": "rsync://files.vpn.isaserver.net/repository/games/teamspeak3/linux/",
    "scripts": {
     "post_install": {
-     "commands": [],
-     "download_or_extract": false,
-     "present": false
+     "commands": [
+      "rsync"
+     ],
+     "download_or_extract": true,
+     "present": true
     },
     "pre_install": {
      "commands": [],
@@ -17984,43 +17982,41 @@
   {
    "architecture": "x64",
    "batch": "2",
-   "class": "Manual installation",
+   "class": "Valid rsync",
    "effective": true,
    "executable_name": "ts3server.exe",
-   "expected_executable": "teamspeak3-server_win64/ts3server.exe",
+   "expected_executable": "ts3server.exe",
    "game_key": "teamspeak3",
    "game_name": "TeamSpeak 3",
-   "installer": "none",
+   "installer": "rsync",
    "known_invalid_steam_xml": false,
    "license_note": "TeamSpeak 3 server: the customer accepts the TeamSpeak licence (license_accepted); commercial hosting may need a TeamSpeak hosting licence. Owner to confirm.",
    "linuxgsm_appid": "",
    "linuxgsm_id": "ts3",
    "lock_files": [],
    "platform": "windows",
-   "proposed_method": "package exists but the XML executable is not in it; fix the XML exe or the package",
+   "proposed_method": "keep",
    "proposed_source": "",
    "protect_candidates": [
-    "teamspeak3-server_win64/query_ip_whitelist.txt",
-    "teamspeak3-server_win64/logs/ts3server_0.log"
+    "query_ip_whitelist.txt",
+    "logs/ts3server_0.log"
    ],
-   "reasons": [
-    "No installer tag and no script that downloads game files."
-   ],
+   "reasons": [],
    "repository": {
-    "executable_elsewhere": [
-     "ts3server.exe"
-    ],
-    "executable_verified": false,
+    "executable_elsewhere": [],
+    "executable_verified": true,
     "key": "teamspeak3",
     "package": true
    },
-   "rsync_protect": "",
-   "rsync_source": "",
+   "rsync_protect": "ts3server.sqlitedb\nts3server.sqlitedb-shm\nts3server.sqlitedb-wal\nts3server.ini\nlicensekey.dat\nquery_ip_whitelist.txt\nquery_ip_blacklist.txt\nquery_ip_allowlist.txt\nquery_ip_denylist.txt\nssh_host_rsa_key\nfiles/\nlogs/",
+   "rsync_source": "rsync://files.vpn.isaserver.net/repository/games/teamspeak3/windows/",
    "scripts": {
     "post_install": {
-     "commands": [],
-     "download_or_extract": false,
-     "present": false
+     "commands": [
+      "rsync"
+     ],
+     "download_or_extract": true,
+     "present": true
     },
     "pre_install": {
      "commands": [],
@@ -19236,7 +19232,7 @@
   {
    "architecture": "x86",
    "batch": "2",
-   "class": "Invalid or incomplete installer",
+   "class": "Valid rsync",
    "effective": true,
    "executable_name": "ucc-bin",
    "expected_executable": "System/ucc-bin",
@@ -19249,20 +19245,18 @@
    "linuxgsm_id": "ut99",
    "lock_files": [],
    "platform": "linux",
-   "proposed_method": "rsync",
-   "proposed_source": "rsync://files.vpn.isaserver.net/repository/games/unreal_tournament_99/linux/",
+   "proposed_method": "keep",
+   "proposed_source": "",
    "protect_candidates": [],
-   "reasons": [
-    "rsync_source is missing."
-   ],
+   "reasons": [],
    "repository": {
     "executable_elsewhere": [],
     "executable_verified": true,
     "key": "unreal_tournament_99",
     "package": true
    },
-   "rsync_protect": "",
-   "rsync_source": "",
+   "rsync_protect": "System/UnrealTournament.ini\nSystem/User.ini\nut.log",
+   "rsync_source": "rsync://files.vpn.isaserver.net/repository/games/unreal_tournament_99/linux/",
    "scripts": {
     "post_install": {
      "commands": [],
@@ -21650,18 +21644,18 @@
    "6": 73
   },
   "classification": {
-   "Invalid or incomplete installer": 10,
+   "Invalid or incomplete installer": 8,
    "Legacy compatibility required": 19,
-   "Manual installation": 84,
+   "Manual installation": 83,
    "Missing platform support": 119,
    "Missing repository package": 0,
    "Valid SteamCMD": 221,
-   "Valid rsync": 5
+   "Valid rsync": 8
   },
   "effective_configurations": 339,
   "effective_installers": {
-   "none": 102,
-   "rsync": 8,
+   "none": 101,
+   "rsync": 9,
    "smokinguns": 1,
    "steamcmd": 228
   },

@@ -8,15 +8,15 @@ Steam IDs are cross-checked against a LinuxGSM checkout where LinuxGSM covers th
 
 - XML files: 229
 - Effective platform configurations: 339 (spec: 339). Platforms the XML does not support: 119.
-- Effective installers: none 102, rsync 8, smokinguns 1, steamcmd 228
+- Effective installers: none 101, rsync 9, smokinguns 1, steamcmd 228
 
 | Classification | Platforms |
 |---|---:|
 | Valid SteamCMD | 221 |
-| Valid rsync | 5 |
-| Manual installation | 84 |
+| Valid rsync | 8 |
+| Manual installation | 83 |
 | Legacy compatibility required | 19 |
-| Invalid or incomplete installer | 10 |
+| Invalid or incomplete installer | 8 |
 | Missing repository package | 0 |
 | Missing platform support | 119 |
 
@@ -150,14 +150,11 @@ Steam IDs are cross-checked against a LinuxGSM checkout where LinuxGSM covers th
 | spunkybot.xml | linux | Invalid or incomplete installer | steamcmd | 3 | none | find the official Steam dedicated-server ID or obtain a repository package |
 | teamspeak2.xml | linux | Manual installation | none | 6 | none | manual installation; needs a repository package to automate |
 | teamspeak2.xml | windows | Manual installation | none | 6 | none | manual installation; needs a repository package to automate |
-| teamspeak3.xml | linux | Invalid or incomplete installer | rsync | 2 | teamspeak3 (exe NOT in package) | package exists but the XML executable is not in it; fix the XML exe or the package |
-| teamspeak3.xml | windows | Manual installation | none | 2 | teamspeak3 (exe NOT in package) | package exists but the XML executable is not in it; fix the XML exe or the package |
 | terraria.xml | linux | Invalid or incomplete installer | steamcmd | 3 | none | find the official Steam dedicated-server ID or obtain a repository package |
 | trackmanianations.xml | linux | Manual installation | none | 6 | none | manual installation; needs a repository package to automate |
 | trackmanianations.xml | windows | Manual installation | none | 6 | none | manual installation; needs a repository package to automate |
 | trackmanianf.xml | linux | Manual installation | none | 6 | none | manual installation; needs a repository package to automate |
 | trackmanianf.xml | windows | Manual installation | none | 6 | none | manual installation; needs a repository package to automate |
-| unreal_tournament.xml | linux | Invalid or incomplete installer | rsync | 2 | unreal_tournament_99 (exe verified) | rsync |
 | ut2004.xml | linux | Manual installation | none | 4 | ut2004 (exe verified) | rsync |
 | ut2004.xml | windows | Manual installation | none | 6 | none | manual installation; needs a repository package to automate |
 | ut3.xml | linux | Invalid or incomplete installer | steamcmd | 3 | ut3 (exe verified) | rsync |

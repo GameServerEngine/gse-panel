@@ -175,7 +175,7 @@ class CatalogTest(unittest.TestCase):
             self.assertEqual(by_key[key]["class"], ai.VALID_RSYNC, key)
             self.assertTrue(by_key[key]["repository"]["executable_verified"], key)
 
-    MORE_MIGRATED = set()
+    MORE_MIGRATED = {("unreal_tournament.xml", "linux"), ("teamspeak3.xml", "linux"), ("teamspeak3.xml", "windows")}
 
     def test_markdown_lists_the_summary(self):
         text = ai.markdown(self.report)

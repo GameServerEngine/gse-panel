@@ -8,6 +8,12 @@
   <os>
     <linux arch="x86">
       <exe>ucc-bin</exe>
+      <rsync_source>rsync://files.vpn.isaserver.net/repository/games/unreal_tournament_99/linux/</rsync_source>
+      <rsync_protect>
+System/UnrealTournament.ini
+System/User.ini
+ut.log
+      </rsync_protect>
       <exe_location>System</exe_location>
     </linux>
   </os>

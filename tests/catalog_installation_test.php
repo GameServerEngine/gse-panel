@@ -31,11 +31,10 @@ $migrated = array(
 	'factorio.xml' => array('linux' => array('factorio', 'none')),
 	'etlegacy.xml' => array('linux' => array('etlegacy', 'default')),
 	'quakeworld.xml' => array('linux' => array('quakeworld', 'default')),
+	// Batch 2: the repository key of Unreal Tournament is unreal_tournament_99, the XML source is authoritative.
+	'unreal_tournament.xml' => array('linux' => array('unreal_tournament_99', 'ut')),
+	'teamspeak3.xml' => array('linux' => array('teamspeak3', 'default'), 'windows' => array('teamspeak3', 'default')),
 );
-$extra = __DIR__ . '/catalog_installation_batch2.php';
-if (is_file($extra)) {
-	$migrated = array_merge($migrated, require $extra);
-}
 
 $download_words = '/\b(wget|curl|steamcmd|rsync|git\s+clone|unzip|gunzip|bunzip2|7z|Invoke-WebRequest)\b|\btar\s+-?[a-z]*[xz][a-z]*\b|https?:\/\//i';
 foreach ($migrated as $file => $platforms) {
@@ -82,6 +81,8 @@ $expect = array(
 	'factorio.xml' => array('factorio', 'gameq_query_name', 'source'),
 	'etlegacy.xml' => array('etlegacy', 'lgsl_query_name', 'wolfet'),
 	'quakeworld.xml' => array('quakeworld', 'lgsl_query_name', 'quakeworld'),
+	'unreal_tournament.xml' => array('unreal_tournament', 'lgsl_query_name', 'ut'),
+	'teamspeak3.xml' => array('teamspeak3', 'protocol', 'teamspeak3'),
 );
 foreach ($expect as $file => $e) {
 	$xml = read_server_config('modules/config_games/server_configs/' . $file, 'linux');
@@ -101,3 +102,4 @@ check('the real teeworlds.xml is still SteamCMD with its Steam app id', $real['o
 
 echo $fail === 0 ? "All catalog installation checks passed.\n" : "$fail check(s) failed.\n";
 exit($fail === 0 ? 0 : 1);
+
