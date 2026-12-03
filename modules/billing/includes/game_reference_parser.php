@@ -6,6 +6,8 @@
  * and tests/GameReferenceParserTest.php for the fixtures that exercise these.
  */
 
+require_once __DIR__ . '/../../../includes/game_installation.php';
+
 // Platform suffixes recognized in <game_key>, longest/most specific first.
 const GAME_REFERENCE_PLATFORM_SUFFIXES = ['_win32', '_win64', '_linux32', '_linux64', '_win', '_linux'];
 
@@ -41,6 +43,79 @@ function game_reference_attrs_to_array(SimpleXMLElement $node): array {
 
 function game_reference_is_portish(string $key): bool {
     return stripos($key, 'port') !== false;
+}
+
+/**
+ * The value of a tag for one operating system: the platform block (<os><linux>) wins over the root.
+ */
+function game_reference_os_node(SimpleXMLElement $xml, string $os, string $tag): ?SimpleXMLElement {
+    if (isset($xml->os->$os->$tag)) {
+        return $xml->os->$os->$tag;
+    }
+    return isset($xml->$tag) ? $xml->$tag : null;
+}
+
+/**
+ * How one platform is installed, as the customer-facing site may know it. It never carries the
+ * rsync source URL (the private file server): only whether a valid source exists.
+ *   method               steamcmd, rsync, legacy (install scripts), manual or unknown
+ *   auto_provisionable   true only when an order can install this platform without a person
+ *   manual_required      the files must be supplied separately
+ *   reason               why it is not provisionable ('' when it is)
+ */
+function game_reference_installation_for_os(SimpleXMLElement $xml, string $os): array {
+    $installer = strtolower(trim((string)game_reference_os_node($xml, $os, 'installer')));
+    $hasScripts = trim((string)game_reference_os_node($xml, $os, 'pre_install')) !== ''
+        || trim((string)game_reference_os_node($xml, $os, 'post_install')) !== '';
+    $method = normalize_game_installer($installer, $hasScripts);
+    $info = ['method' => $method === '' ? 'unknown' : $method, 'auto_provisionable' => false, 'manual_required' => $method === 'manual', 'reason' => ''];
+    if ($method === 'steamcmd') {
+        $info['reason'] = game_reference_steam_problem(game_reference_os_node($xml, $os, 'mods'));
+    } elseif ($method === 'rsync') {
+        $source = trim((string)game_reference_os_node($xml, $os, 'rsync_source'));
+        // The checker's own messages name the file server, so only a general text is kept.
+        $problem = validate_rsync_source($source, $os);
+        if ($problem === '') {
+            $problem = validate_rsync_protect((string)game_reference_os_node($xml, $os, 'rsync_protect'));
+        }
+        $info['reason'] = $problem === '' ? '' : 'The repository source is missing or invalid.';
+    } elseif ($method === 'manual') {
+        $info['reason'] = 'Game files must be supplied manually.';
+    } elseif ($method === 'unknown') {
+        $info['reason'] = 'Unknown installer.';
+    }
+    $info['auto_provisionable'] = ($method === 'steamcmd' || $method === 'rsync' || $method === 'legacy') && $info['reason'] === '';
+    return $info;
+}
+
+/**
+ * '' when every mod in the <mods> element has a valid Steam application ID, otherwise the problem.
+ */
+function game_reference_steam_problem(?SimpleXMLElement $mods): string {
+    if ($mods === null || !isset($mods->mod)) {
+        return 'The game has no mod with a Steam application ID.';
+    }
+    foreach ($mods->mod as $mod) {
+        $problem = validate_steam_installation($mod);
+        if ($problem !== '') {
+            return $problem;
+        }
+    }
+    return '';
+}
+
+/**
+ * The installation summary for each platform the XML supports: the <os> blocks when present,
+ * otherwise both (the rsync source then decides which one is usable).
+ */
+function game_reference_installation(SimpleXMLElement $xml): array {
+    $platforms = [];
+    foreach (['linux', 'windows'] as $os) {
+        if (!isset($xml->os) || isset($xml->os->$os)) {
+            $platforms[$os] = game_reference_installation_for_os($xml, $os);
+        }
+    }
+    return $platforms;
 }
 
 /**
@@ -159,6 +234,7 @@ function game_reference_parse_xml(string $path, array &$problems): ?array {
         'platform' => $platform,
         'game_name' => game_reference_text_or_null($xml->game_name),
         'installer' => game_reference_text_or_null($xml->installer),
+        'installation' => game_reference_installation($xml),
         'protocol' => game_reference_text_or_null($xml->protocol),
         'server_exec_name' => game_reference_text_or_null($xml->server_exec_name),
         'exe_location' => game_reference_text_or_null($xml->exe_location),

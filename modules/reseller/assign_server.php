@@ -23,12 +23,26 @@
  */
 
 //require("include/html_functions.php");
+require_once('modules/gamemanager/update_actions.php');
 function create_selection($selection,$flag)
 {
     return "<tr><td align='right'><label for='".clean_id_string($selection)."'>".get_lang($selection).":</label></td>
         <td align='left'><input id='".clean_id_string($selection)."' type='checkbox' name='".$selection."' value='1' checked='checked' /></td></tr><tr>
 		<td align='left' class='info' colspan='2'>".get_lang($selection.'_info')."</td></tr>";
 }
+// Tells the reseller what happened to the installation of the new server. The installer comes from
+// the game XML through the controller; the reseller form has no installation method.
+function reseller_report_installation(array $result)
+{
+	if (!empty($result['ok']) && !empty($result['started'])) {
+		print_success(get_lang('server_added_successfully_installing'));
+	} elseif (($result['error_code'] ?? '') === 'manual_install_required') {
+		print_success(get_lang('server_added_successfully_needs_manual_install'));
+	} else {
+		print_failure('Server added, but the installation was not started: ' . htmlentities((string)($result['message'] ?? 'unknown error')));
+	}
+}
+
 function exec_module()
 {
     global $db,$view,$settings;
@@ -184,125 +198,9 @@ function exec_module()
 
 							$db->query($query);
 
-							if ($_POST['installation'] == "manual")
-							{
-								print_success(get_lang('server_added_successfully_needs_manual_install'));
-								unset($_POST);
-							}
-							else
-							{
-								// Getting pre and post commands
-								$game_mod_precmd = $db->resultQuery("SELECT DISTINCT precmd FROM DB_PREFIXgame_mods WHERE mod_id='$mod_id'");
-								if($game_mod_precmd[0]['precmd'] === NULL OR empty($game_mod_precmd[0]['precmd']))
-								{
-									$config_mod_precmd = $db->resultQuery("SELECT DISTINCT def_precmd FROM DB_PREFIXconfig_mods WHERE mod_cfg_id='$mod_cfg_id'");
-									if ($config_mod_precmd[0]['def_precmd'] === NULL OR empty($config_mod_precmd[0]['def_precmd']))
-										$precmd = "";
-									else
-										$precmd = $config_mod_precmd[0]['def_precmd'];
-								}
-								else
-									$precmd = $game_mod_precmd[0]['precmd'];
-
-
-								$game_mod_postcmd = $db->resultQuery("SELECT DISTINCT postcmd FROM DB_PREFIXgame_mods WHERE mod_id='$mod_id'");
-								if($game_mod_postcmd[0]['postcmd'] === NULL OR empty($game_mod_postcmd[0]['postcmd']))
-								{
-									$config_mod_postcmd = $db->resultQuery("SELECT DISTINCT def_postcmd FROM DB_PREFIXconfig_mods WHERE mod_cfg_id='$mod_cfg_id'");
-									if ($config_mod_postcmd[0]['def_postcmd'] === NULL OR empty($config_mod_postcmd[0]['def_postcmd']))
-										$postcmd = "";
-									else
-										$postcmd = $config_mod_postcmd[0]['def_postcmd'];
-								}
-								else
-									$postcmd = $game_mod_postcmd[0]['postcmd'];
-
-								$home_info = $db->getGameHome($home_id);
-								$server_xml = read_server_config(SERVER_CONFIG_LOCATION."/".$home_info['home_cfg_file'], os_for_install_row($home_info));
-								$path_error = '';
-								$home_info = with_game_root($home_info, $server_xml, $path_error);
-								if ($home_info === false) {
-									print_failure('Invalid game directory for this server: ' . htmlentities($path_error));
-									return;
-								}
-								$exec_folder_path = clean_path($home_info['game_root'] . "/" . $server_xml->exe_location );
-								$exec_path = clean_path($exec_folder_path . "/" . $server_xml->server_exec_name );
-								// Starting Game server installation
-								if( $_POST['installation'] == "steam" OR $_POST['installation'] == "steamcmd" )
-								{
-									$mod_xml = xml_get_mod($server_xml, $home_info['mods'][$mod_id]['mod_key']);
-									$installer_name = $mod_xml->installer_name;
-									$modkey = $home_info['mods'][$mod_id]['mod_key'];
-									// Some games like L4D2 require anonymous login
-									if($mod_xml->installer_login){
-										$login = $mod_xml->installer_login;
-										$pass = '';
-									}else{
-										$login = $settings['steam_user'];
-										$pass = $settings['steam_pass'];
-									}
-									$modname = ( $installer_name == '90' and !preg_match("/(cstrike|valve)/", $modkey) ) ? $modkey : '';
-									$betaname = isset($mod_xml->betaname) ? $mod_xml->betaname : '';
-									$betapwd = isset($mod_xml->betapwd) ? $mod_xml->betapwd : '';
-									$platform = game_host_platform($remote);
-									if ($platform['os'] === 'unknown') {
-										print_failure('The operating system of the agent could not be determined, so the game was not installed.');
-										return;
-									}
-									$os = $platform['os'];
-									$arch = $platform['arch'];
-
-									if($precmd == "")
-									{
-										$preInstallCMD = "";
-										if(isset($server_xml->post_install))
-											$preInstallCMD .= $server_xml->pre_install;
-									}
-									else
-										$preInstallCMD = $precmd;
-
-									if($postcmd == "")
-									{
-										$postInstallCMD = "";
-										if(isset($server_xml->post_install))
-											$postInstallCMD .= $server_xml->post_install;
-									}
-									else
-										$postInstallCMD = $postcmd;
-
-									$postInstallCMD .= "\n{LOCK_FILE} " . $home_info['game_root'] . "/" . ($server_xml->exe_location ? $server_xml->exe_location . "/" : "") . $server_xml->server_exec_name;
-
-									$remote->steam_cmd($home_info['home_id'],$home_info['game_root'],$installer_name,$modname,
-													   $betaname,$betapwd,$login,$pass,$settings['steam_guard'],
-													   $exec_folder_path,$exec_path,$preInstallCMD,$postInstallCMD,$os,'',$arch);
-									print_success(get_lang('server_added_successfully_installing'));
-									unset($_POST);
-								}
-								elseif($_POST['installation'] == "rsync")
-								{
-									if( isset($server_xml->lgsl_query_name) )
-										$rs_name = $server_xml->lgsl_query_name;
-									elseif( isset($server_xml->gameq_query_name) )
-										$rs_name = $server_xml->gameq_query_name;
-									elseif( isset($server_xml->protocol) )
-										$rs_name = $server_xml->protocol;
-									else
-										$rs_name = $server_xml->mods->mod['key'];
-									$url = "rsync.gameserverpanel.org";
-
-									$platform = game_host_platform($remote);
-									if ($platform['os'] === 'unknown') {
-										print_failure('The operating system of the agent could not be determined, so the game was not installed.');
-										return;
-									}
-									$os = $platform['os'];
-
-									$full_url = "$url/game_installer/$rs_name/$os/";
-									$remote->start_rsync_install($home_id,$home_info['game_root'],"$full_url",$exec_folder_path,$exec_path,$precmd,$postcmd);
-									print_success(get_lang('server_added_successfully_installing'));
-									unset($_POST);
-								}
-							}
+							reseller_report_installation(gamemanager_trigger_update_install($db, (array)$db->getGameHome($home_id), intval($mod_id),
+								array('settings' => $settings, 'install_mode' => 'install')));
+							unset($_POST);
 						}
 
 					}
@@ -507,32 +405,6 @@ function exec_module()
 			$cfg_info = $db->resultQuery("SELECT DISTINCT home_cfg_file FROM DB_PREFIXconfig_homes WHERE home_cfg_id=" . $_POST['home_cfg_id']);
 			$server_xml = read_server_config(SERVER_CONFIG_LOCATION.$cfg_info[0]['home_cfg_file'], os_for_install_row($cfg_info[0]));
 
-			if( isset( $server_xml->installer )  )
-			{
-				$installation = $server_xml->installer;
-			}
-			else
-			{
-				if( isset($server_xml->lgsl_query_name) )
-					$lgslname = $server_xml->lgsl_query_name;
-				elseif( isset($server_xml->gameq_query_name) )
-					$lgslname = $server_xml->gameq_query_name;
-				elseif( isset($server_xml->protocol) )
-					$lgslname = $server_xml->protocol;
-				else
-					$lgslname = $server_xml->mods->mod['key'];
-
-				$sync_list = @file("modules/gamemanager/rsync.list", FILE_IGNORE_NEW_LINES);
-
-				if ( in_array($lgslname, $sync_list) )
-				{
-					$installation = "rsync";
-				}
-				else
-				{
-					$installation = "manual";
-				}
-			}
 			echo "<tr><td align=right>";
 			if ( $server_xml->max_user_amount )
 			{
@@ -543,7 +415,6 @@ function exec_module()
 					 'max_players" onchange="this.form.submit()',0,true).
 					 '<input type="hidden" name="mod_cfg_id" value="'.$_POST['mod_cfg_id'].'"/>'.
 					 '<input type="hidden" name="home_cfg_id" value="'.$_POST['home_cfg_id'].'"/>'.
-					 '<input type="hidden" name="installation" value="'.$installation.'"/>'.
 					 "<input type='hidden' name='account_id' value='".$account['account_id']."' />".					 "<input type='hidden' name='rserver_id' value='".$_POST['rserver_id']."' />";
 			}
 			echo "</td></tr>";
@@ -590,7 +461,6 @@ function exec_module()
 			}
 			echo '<input type="hidden" name="mod_cfg_id" value="'.$_POST['mod_cfg_id'].'"/>'.
 				 '<input type="hidden" name="home_cfg_id" value="'.$_POST['home_cfg_id'].'"/>'.
-				 '<input type="hidden" name="installation" value="'.$_POST['installation'].'"/>'.
 				 '<input type="hidden" name="max_players" value="'.$_POST['max_players'].'"/>'.
 				 "<input type='hidden' name='account_id' value='".$account['account_id']."' />".
 				 "<input type='hidden' name='rserver_id' value='".$_POST['rserver_id']."' />".

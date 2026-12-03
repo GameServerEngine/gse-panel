@@ -77,6 +77,18 @@ define('LANG_server_running_cant_update', "Server running so update is not possi
 define('LANG_xml_steam_error', "Selected game server type does not support steam install/update.");
 define('LANG_mod_key_not_found_from_xml', "Mod key '%s' not found from the XML file.");
 define('LANG_stop_update', "Stop update");
+define('LANG_install_method', "Installation method");
+define('LANG_install_phase', "Phase");
+define('LANG_install_progress', "Progress");
+define('LANG_install_failed', "The installation failed.");
+define('LANG_install_cancelled', "The installation was cancelled.");
+define('LANG_install_interrupted', "The installation was interrupted before it finished. Run the update again.");
+define('LANG_install_ended_unverified', "The update process has ended. Its result cannot be verified for this installer, check the log below.");
+define('LANG_install_failure_reason', "Reason");
+define('LANG_install_cancel', "Cancel installation");
+define('LANG_install_cancel_requested', "Cancellation requested.");
+define('LANG_install_cancel_failed', "The installation could not be cancelled: %s");
+define('LANG_refresh_install_status', "Refresh installation status");
 define('LANG_statistics', "Statistics");
 define('LANG_servers', "Servers");
 define('LANG_players', "Players");

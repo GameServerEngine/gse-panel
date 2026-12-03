@@ -2,7 +2,7 @@
 
 Updated: 2026-12-03 UTC. See project TODO and permanent engineering history for additional detail.
 
-Selected feature (2026-12-03, Claude, branch `feature/unified-game-installation`, worktree gse-panel-unified-install): [unified game installation (SteamCMD + rsync)](features/unified-game-installation.md). Phase 0 baseline and Phase 1 (XML contract, OS-resolution fix) done and committed locally on the feature branch; not pushed or deployed. Next action: Phase 2 agent implementation (both agents).
+Selected feature (2026-12-03, Claude, branch `feature/unified-game-installation`, worktree gse-panel-unified-install): [unified game installation (SteamCMD + rsync)](features/unified-game-installation.md). Phases 1 (XML contract), 2 (agents, other repos) and 3 (panel integration: RPC wrapper, controller dispatch, update screen, reseller, API, billing, hook audit, game reference) done and committed locally on the feature branch; Phase 3 tested with mocks only; not pushed or deployed. Next action: Phase 4 pilot with real agents on game4 and game3, then run `tools/audit_install_hooks.php` on a copy of the live database.
 
 Selected feature (2026-12-02, Codex, branch `working`): [independent storefront agent locations](features/storefront-agent-locations.md). Implemented locally, not committed or deployed. Next action: review the remaining storefront compatibility tests and run the full billing test directory.
 

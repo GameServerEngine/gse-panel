@@ -297,6 +297,11 @@ uksort($grouped, function($a, $b) use ($categoryOrder) {
 
                         $row('Source file', $p['source_file'] ?? '');
                         $row('Installer', $p['installer'] ?? '');
+                        // Method and whether an order can install it alone. The file server address is never shown.
+                        foreach ((array)($p['installation'] ?? []) as $installOs => $install) {
+                            $row('Installation (' . $installOs . ')', ($install['method'] ?? 'unknown')
+                                . (!empty($install['auto_provisionable']) ? ', automatic' : ', not automatic: ' . ($install['reason'] ?? '')));
+                        }
                         $row('Server executable', $p['server_exec_name'] ?? '');
                         $row('Executable location', $p['exe_location'] ?? '');
                         $row('CLI template', $p['cli_template'] ?? '');

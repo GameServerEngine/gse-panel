@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<game_config>
+  <game_key>fixture_steam_ok</game_key>
+  <installer>steamcmd</installer>
+  <game_name>Fixture fixture_steam_ok</game_name>
+  <server_exec_name>fixture_server</server_exec_name>
+  <mods>
+    <mod key="default">
+      <name>Default</name>
+      <installer_name>740</installer_name>
+      <installer_login>anonymous</installer_login>
+    </mod>
+  </mods>
+
+</game_config>

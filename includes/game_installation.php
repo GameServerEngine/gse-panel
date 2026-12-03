@@ -58,6 +58,19 @@ function validate_rsync_source($source, $os)
 }
 
 /**
+ * The repository key of a valid rsync source (the <key> in .../games/<key>/<os>/), or '' when the
+ * source does not have that shape. The agent requires the game_key it is sent to equal this key.
+ */
+function rsync_source_key($source)
+{
+	$prefix = preg_quote(GAME_RSYNC_BASE, '#');
+	if (preg_match('#\A' . $prefix . '([A-Za-z0-9][A-Za-z0-9_-]*)/(linux|windows)/\z#', (string)$source, $m)) {
+		return $m[1];
+	}
+	return '';
+}
+
+/**
  * True when the value is a Steam application ID: digits only, no leading zero, more than zero.
  */
 function is_steam_app_id($value)

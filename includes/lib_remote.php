@@ -520,6 +520,85 @@ class RemoteLibrary
 			return -1;
 	}
 
+	/// Starts the native rsync installation (agent contract "install_contract" 1, same on Linux and Windows).
+	/// Arguments are sent in the order of the contract. The start reply is only an acceptance, never a
+	/// completed install: read installation_status() for the result. Returns one of
+	///   'accepted'       the agent answered 1
+	///   'rejected'       the agent answered 0 (bad arguments, or a job is already running for the home)
+	///   'start_failed'   the agent answered -1 (the worker could not be started)
+	///   'bad_key'        the agent refused the encryption key
+	///   'agent_fault'    XML-RPC fault (an agent without this method answers like this)
+	///   'no_reply'       no answer at all
+	///   'unexpected_reply' anything else, which is never treated as success
+	public function start_rsync_install_v2($home_id, $management_home, $game_key, $rsync_source, $exec_folder_path, $exec_path, $precmd, $postcmd, $files_to_lock_unlock, $protected_files, $install_mode)
+	{
+		$params = $this->encrypt_params($home_id, $management_home, $game_key, $rsync_source, $exec_folder_path, $exec_path, $precmd, $postcmd, $files_to_lock_unlock, $protected_files, $install_mode);
+		$this->add_enc_chk($params);
+		$request = xmlrpc_encode_request("start_rsync_install_v2", $params);
+		$response = $this->sendRequest($request);
+		if ($response === NULL) {
+			return $this->last_fault_text !== '' ? 'agent_fault' : 'no_reply';
+		}
+		if ($response === 1) {
+			return 'accepted';
+		}
+		if ($response === 0) {
+			return 'rejected';
+		}
+		if ($response === -1) {
+			return 'start_failed';
+		}
+		return $response === 'Bad Encryption Key' ? 'bad_key' : 'unexpected_reply';
+	}
+
+	/// The state of one installation, or of the latest one of the home when $installation_id is empty.
+	/// Returns the decoded agent reply: success (bool), status ('ok', 'not_found', ...), message and, for 'ok',
+	/// the fields of the contract (state, phase, progress_percent, error_code, log_tail, ...).
+	/// A fault or a missing answer comes back as success false with status 'agent_unreachable'.
+	public function installation_status($home_id, $installation_id = '')
+	{
+		return $this->installation_rpc("installation_status", $home_id, $installation_id);
+	}
+
+	/// Asks the agent to stop one installation. The reply status is cancelled, cancelling, already_finished or
+	/// not_found (success is true only for cancelled and cancelling). Game server processes are never touched.
+	public function installation_cancel($home_id, $installation_id = '')
+	{
+		return $this->installation_rpc("installation_cancel", $home_id, $installation_id);
+	}
+
+	private function installation_rpc($method, $home_id, $installation_id)
+	{
+		$params = $this->encrypt_params($home_id, $installation_id);
+		$this->add_enc_chk($params);
+		$response = $this->sendRequest(xmlrpc_encode_request($method, $params));
+		if ($response === NULL) {
+			$text = $this->last_fault_text !== '' ? $this->last_fault_text : 'No response from agent.';
+			return array('success' => false, 'status' => 'agent_unreachable', 'message' => $text);
+		}
+		return $this->decode_component_response($response);
+	}
+
+	/// Whether the agent can run start_rsync_install_v2: agent_version must answer with rsync_install_v2 and
+	/// install_contract both 1. Anything else (old agent, fault, no answer) is "not supported". The caller must
+	/// report that and must not fall back to another installer.
+	/// Returns array('supported' => bool, 'error_code' => string, 'message' => string).
+	public function rsync_install_capability()
+	{
+		$version = $this->agent_version();
+		if (empty($version['success'])) {
+			return array('supported' => false, 'error_code' => 'agent_version_unavailable',
+				'message' => 'The agent version could not be read, so rsync installation support is unknown.');
+		}
+		foreach (array('rsync_install_v2', 'install_contract') as $flag) {
+			if ((string)($version[$flag] ?? '') !== '1') {
+				return array('supported' => false, 'error_code' => 'agent_lacks_rsync_install',
+					'message' => 'This agent is too old for rsync installation. Update the agent first.');
+			}
+		}
+		return array('supported' => true, 'error_code' => '', 'message' => '');
+	}
+
 	// Returns the latest buildid for $appId
 	public function fetch_steam_version($appId, $pureOutput = 0)
 	{
