@@ -547,7 +547,7 @@ def build_cmdline(plan, base_port, ip, players, ctx):
             d = sp["default"].strip()
             if not d:
                 return ""
-            return f"{sp['key']} {d}".strip() if sp["key"] else d
+            return f"{sp['key']}{_cli_sep(sp['key'], ' ')}{d}".strip() if sp["key"] else d
         unresolved.append(ident)
         return ""
 
