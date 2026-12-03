@@ -648,14 +648,24 @@ function esc_squote($str)
 
 /**
  * The platform a game server runs on is the host's, not part of the game key.
- * Returns array('os' => 'linux'|'windows', 'arch' => '32'|'64').
+ * Returns array('os' => 'linux'|'windows'|'unknown', 'arch' => '32'|'64').
+ * An empty, failed or unrecognised answer is 'unknown'; it is never taken to be Linux.
+ * Callers must refuse to install or update when the os is 'unknown'.
  */
 function game_host_platform($remote)
 {
-	$os = (string)$remote->what_os();
+	$answer = (string)$remote->what_os();
+	$is_windows = preg_match('/cygwin/i', $answer) === 1;
+	$is_linux = preg_match('/\Alinux/i', trim($answer)) === 1;
+	$os = 'unknown';
+	if ($is_windows && !$is_linux) {
+		$os = 'windows';
+	} elseif ($is_linux && !$is_windows) {
+		$os = 'linux';
+	}
 	return array(
-		'os' => preg_match('/cygwin/i', $os) ? 'windows' : 'linux',
-		'arch' => preg_match('/64/', $os) ? '64' : '32'
+		'os' => $os,
+		'arch' => preg_match('/64/', $answer) ? '64' : '32'
 	);
 }
 

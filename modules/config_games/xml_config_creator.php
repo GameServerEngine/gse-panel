@@ -72,7 +72,7 @@ function exec_module()
 .xml-creator-lead{color:#bbb;margin-bottom:20px;max-width:900px}
 .xml-creator-card{background:#111;border:1px solid #222;border-radius:10px;padding:18px;margin-bottom:18px;box-shadow:0 8px 18px rgba(0,0,0,0.25)}
 .xml-creator-card label{display:block;font-size:0.9rem;color:#aaa;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.08em}
-.xml-creator-card select,.xml-creator-card button,.xml-creator-card input[type="text"],.xml-creator-card input[type="number"]{width:100%;padding:10px 12px;border:1px solid #2f2f2f;border-radius:6px;background:#0c0c0c;color:#fff;font-size:1rem}
+.xml-creator-card select,.xml-creator-card button,.xml-creator-card input[type="text"],.xml-creator-card input[type="number"],.xml-creator-card textarea{width:100%;padding:10px 12px;border:1px solid #2f2f2f;border-radius:6px;background:#0c0c0c;color:#fff;font-size:1rem}
 .xml-creator-hint{font-size:0.85rem;color:#888;margin-top:6px}
 .xml-creator-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}
 .xml-creator-actions{display:flex;justify-content:flex-end;margin-top:12px}
@@ -151,9 +151,19 @@ CSS;
 	echo "<label for='installer_select'>Installer</label>";
 	echo "<select id='installer_select' name='installer'>";
 	echo "<option value=''>None</option>";
-	echo "<option value='steam'>SteamCMD / HLDSUpdateTool</option>";
+	echo "<option value='steamcmd'>SteamCMD (add the Steam application ID to the mod)</option>";
+	echo "<option value='rsync'>rsync (private file repository)</option>";
 	echo "</select>";
-	echo "<p class='xml-creator-hint'>Optional helper to bootstrap files directly from Steam.</p>";
+	echo "<p class='xml-creator-hint'>How the game files are installed. The game XML and the agent decide; customers never choose.</p>";
+	echo "</div>";
+
+	echo "<div class='xml-creator-card'>";
+	echo "<label for='rsync_source_input'>rsync source (rsync installer only)</label>";
+	echo "<input type='text' id='rsync_source_input' name='rsync_source' placeholder='rsync://files.vpn.isaserver.net/repository/games/game_key/linux/'/>";
+	echo "<p class='xml-creator-hint'>Full URL with a trailing slash. The folder must match the operating system chosen above.</p>";
+	echo "<label for='rsync_protect_input'>Protected customer files (optional)</label>";
+	echo "<textarea id='rsync_protect_input' name='rsync_protect' rows='3' placeholder='server.cfg&#10;saves/'></textarea>";
+	echo "<p class='xml-creator-hint'>One relative path per line. A folder ending in / protects its contents from being overwritten by updates.</p>";
 	echo "</div>";
 	echo "</div>";
 

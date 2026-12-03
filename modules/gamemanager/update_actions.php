@@ -15,6 +15,64 @@ if (!function_exists('gamemanager_choose_mod_id')) {
 	}
 }
 
+if (!function_exists('gamemanager_agent_os')) {
+	/**
+	 * The operating system of the destination agent, from the agent itself. When the panel also
+	 * has the OS saved for that agent the two must agree. Returns 'linux' or 'windows', or sets
+	 * $error and returns '' so the caller stops instead of guessing Linux.
+	 */
+	function gamemanager_agent_os($remote, array $home_info, &$error = '')
+	{
+		$error = '';
+		$live_os = game_host_platform($remote)['os'];
+		if ($live_os === 'unknown') {
+			$error = 'The operating system of the agent could not be determined.';
+			return '';
+		}
+		$saved_os = strtolower(trim((string)os_for_install_row($home_info)));
+		$saved_os = (strpos($saved_os, 'win') === 0) ? 'windows' : ((strpos($saved_os, 'lin') === 0) ? 'linux' : '');
+		if ($saved_os !== '' && $saved_os !== $live_os) {
+			$error = "The agent reports {$live_os} but the panel has it saved as {$saved_os}.";
+			return '';
+		}
+		return $live_os;
+	}
+}
+
+if (!function_exists('gamemanager_server_config_path')) {
+	/**
+	 * Absolute path of the game XML of a home. SERVER_CONFIG_LOCATION is relative to the panel
+	 * root, so provisioning paths that do not run from the panel root (for example billing
+	 * capture_order.php) need the absolute form. update_actions.php lives in modules/gamemanager/,
+	 * so the panel root is __DIR__ . '/../../'.
+	 */
+	function gamemanager_server_config_path(array $home_info)
+	{
+		$xml_cfg_file = $home_info['home_cfg_file'] ?? '';
+		$xml_rel = rtrim(SERVER_CONFIG_LOCATION, '/') . '/' . $xml_cfg_file;
+		$xml_abs = $xml_rel;
+		if (!is_readable($xml_rel)) {
+			$panel_root = realpath(__DIR__ . '/../../');
+			if ($panel_root !== false) {
+				$xml_abs = $panel_root . '/' . ltrim($xml_rel, '/');
+			}
+		}
+		if (function_exists('billing_provision_trace')) {
+			billing_provision_trace('gamemanager_trigger_update_install: XML path resolution.', array(
+				'home_id'               => intval($home_info['home_id'] ?? 0),
+				'home_cfg_file'         => $xml_cfg_file,
+				'server_config_location' => SERVER_CONFIG_LOCATION,
+				'xml_rel_path'          => $xml_rel,
+				'xml_abs_path'          => $xml_abs,
+				'cwd'                   => getcwd(),
+				'xml_file_exists'       => file_exists($xml_abs),
+				'xml_is_readable'       => is_readable($xml_abs),
+			));
+		}
+		return $xml_abs;
+	}
+}
+
 if (!function_exists('gamemanager_trigger_update_install')) {
 	function gamemanager_trigger_update_install($db, array $home_info, int $mod_id, array $options = array()): array
 	{
@@ -33,46 +91,27 @@ if (!function_exists('gamemanager_trigger_update_install')) {
 			return $resultBase + array('ok' => false, 'pending' => true, 'message' => "No mod profile configured for home #{$home_id}.");
 		}
 
-		// Build the XML path and resolve it to an absolute location so provisioning
-		// paths that do not run from the panel root CWD (e.g. billing capture_order.php)
-		// can still locate the file.  SERVER_CONFIG_LOCATION is a relative constant
-		// ("modules/config_games/server_configs/") that only works when CWD equals the
-		// panel root; update_actions.php lives in modules/gamemanager/ so the panel
-		// root is __DIR__ . '/../../'.
-		$xml_cfg_file = $home_info['home_cfg_file'] ?? '';
-		$xml_rel = rtrim(SERVER_CONFIG_LOCATION, '/') . '/' . $xml_cfg_file;
-		$xml_abs = $xml_rel;
-		if (!is_readable($xml_rel)) {
-			$panel_root = realpath(__DIR__ . '/../../');
-			if ($panel_root !== false) {
-				$xml_abs = $panel_root . '/' . ltrim($xml_rel, '/');
-			}
+		// Order matters: agent first, then its operating system, then the XML for that
+		// operating system, then the game directory. Loading the XML without an operating
+		// system picks the Linux block of every game that supports both platforms.
+		$remote = new RemoteLibrary($home_info['agent_ip'], $home_info['agent_port'], $home_info['encryption_key'], $home_info['timeout']);
+		if ($remote->status_chk() === 0) {
+			return $resultBase + array('ok' => false, 'pending' => true, 'message' => 'Agent is offline.');
 		}
-		if (function_exists('billing_provision_trace')) {
-			billing_provision_trace('gamemanager_trigger_update_install: XML path resolution.', array(
-				'home_id'               => $home_id,
-				'home_cfg_file'         => $xml_cfg_file,
-				'server_config_location' => SERVER_CONFIG_LOCATION,
-				'xml_rel_path'          => $xml_rel,
-				'xml_abs_path'          => $xml_abs,
-				'cwd'                   => getcwd(),
-				'xml_file_exists'       => file_exists($xml_abs),
-				'xml_is_readable'       => is_readable($xml_abs),
-			));
+		$os_error = '';
+		$agent_os = gamemanager_agent_os($remote, $home_info, $os_error);
+		if ($agent_os === '') {
+			return $resultBase + array('ok' => false, 'pending' => true, 'message' => "Cannot install home #{$home_id}: {$os_error}");
 		}
-		$server_xml = read_server_config($xml_abs);
+		$xml_abs = gamemanager_server_config_path($home_info);
+		$server_xml = read_server_config($xml_abs, $agent_os);
 		if (!$server_xml) {
-			return $resultBase + array('ok' => false, 'pending' => true, 'message' => "Could not read server config XML for home #{$home_id}. Tried: {$xml_abs}");
+			return $resultBase + array('ok' => false, 'pending' => true, 'message' => "Could not read server config XML for home #{$home_id} on {$agent_os}. Tried: {$xml_abs}");
 		}
 		$path_error = '';
 		$home_info = with_game_root($home_info, $server_xml, $path_error);
 		if ($home_info === false) {
 			return $resultBase + array('ok' => false, 'pending' => true, 'message' => "Invalid game root for home #{$home_id}: {$path_error}");
-		}
-
-		$remote = new RemoteLibrary($home_info['agent_ip'], $home_info['agent_port'], $home_info['encryption_key'], $home_info['timeout']);
-		if ($remote->status_chk() === 0) {
-			return $resultBase + array('ok' => false, 'pending' => true, 'message' => 'Agent is offline.');
 		}
 		if ($remote->is_screen_running(SCREEN_TYPE_HOME, $home_id) == 1) {
 			return $resultBase + array('ok' => false, 'pending' => false, 'message' => 'Server is running and cannot be updated.');
@@ -123,7 +162,7 @@ if (!function_exists('gamemanager_trigger_update_install')) {
 
 		$use_steamcmd = ((string)$server_xml->installer === "steamcmd");
 		if ($use_steamcmd && !empty((string)$installer_name)) {
-			$cfg_os = game_host_platform($remote)['os'];
+			$cfg_os = $agent_os;
 
 			$settings = is_array($options['settings'] ?? null) ? $options['settings'] : $db->getSettings();
 			if (!empty($mod_xml->installer_login)) {

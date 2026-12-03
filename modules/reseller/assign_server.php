@@ -245,6 +245,10 @@ function exec_module()
 									$betaname = isset($mod_xml->betaname) ? $mod_xml->betaname : '';
 									$betapwd = isset($mod_xml->betapwd) ? $mod_xml->betapwd : '';
 									$platform = game_host_platform($remote);
+									if ($platform['os'] === 'unknown') {
+										print_failure('The operating system of the agent could not be determined, so the game was not installed.');
+										return;
+									}
 									$os = $platform['os'];
 									$arch = $platform['arch'];
 
@@ -286,7 +290,12 @@ function exec_module()
 										$rs_name = $server_xml->mods->mod['key'];
 									$url = "rsync.gameserverpanel.org";
 
-									$os = game_host_platform($remote)['os'];
+									$platform = game_host_platform($remote);
+									if ($platform['os'] === 'unknown') {
+										print_failure('The operating system of the agent could not be determined, so the game was not installed.');
+										return;
+									}
+									$os = $platform['os'];
 
 									$full_url = "$url/game_installer/$rs_name/$os/";
 									$remote->start_rsync_install($home_id,$home_info['game_root'],"$full_url",$exec_folder_path,$exec_path,$precmd,$postcmd);

@@ -1,8 +1,8 @@
 # Active work status
 
-Updated: 2026-12-02 UTC. See project TODO and permanent engineering history for additional detail.
+Updated: 2026-12-03 UTC. See project TODO and permanent engineering history for additional detail.
 
-Selected feature (2026-12-03, Claude, branch `feature/unified-game-installation`, worktree gse-panel-unified-install): [unified game installation (SteamCMD + rsync)](features/unified-game-installation.md). Phase 0 baseline done; nothing implemented, not pushed or deployed. Next action: Phase 1 XML contract and OS-resolution fix.
+Selected feature (2026-12-03, Claude, branch `feature/unified-game-installation`, worktree gse-panel-unified-install): [unified game installation (SteamCMD + rsync)](features/unified-game-installation.md). Phase 0 baseline and Phase 1 (XML contract, OS-resolution fix) done and committed locally on the feature branch; not pushed or deployed. Next action: Phase 2 agent implementation (both agents).
 
 Selected feature (2026-12-02, Codex, branch `working`): [independent storefront agent locations](features/storefront-agent-locations.md). Implemented locally, not committed or deployed. Next action: review the remaining storefront compatibility tests and run the full billing test directory.
 

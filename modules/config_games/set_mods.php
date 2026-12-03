@@ -28,6 +28,8 @@ function exec_module() {
 	@$protocol = $_POST['protocol'];
 	@$query_name = $_POST['query_name'];
 	@$installer = $_POST['installer'];
+	@$rsync_source = $_POST['rsync_source'];
+	@$rsync_protect = $_POST['rsync_protect'];
 	@$control_protocol_type = $_POST['control_protocol_type'];
 	@$control_protocol = $_POST['control_protocol'];
 	@$query_diff = $_POST['query_diff'];
@@ -55,6 +57,8 @@ function exec_module() {
 	 <input type='hidden' name='protocol' value='".$protocol."'/>
 	 <input type='hidden' name='query_name' value='".$query_name."'/>
 	 <input type='hidden' name='installer' value='".$installer."'/>
+	 <input type='hidden' name='rsync_source' value='".htmlspecialchars((string)$rsync_source, ENT_QUOTES)."'/>
+	 <input type='hidden' name='rsync_protect' value='".htmlspecialchars((string)$rsync_protect, ENT_QUOTES)."'/>
 	 <input type='hidden' name='control_protocol_type' value='".$control_protocol_type."'/>
 	 <input type='hidden' name='control_protocol' value='".$control_protocol."'/>
 	 <input type='hidden' name='query_diff' value='".$query_diff."'/>
@@ -151,7 +155,7 @@ function exec_module() {
 		</tr>
 		<tr>
 		 <td>
-		  Mod Installer name
+		  Steam application ID (SteamCMD installer only)
 		 </td>
 		 <td>
 		  <input type="text" name="mod_installer_name" value=""/>

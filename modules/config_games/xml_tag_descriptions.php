@@ -40,12 +40,29 @@ function config_games_tag_descriptions(): array
             'example' => 'arma3',
         ],
         'installer' => [
-            'desc'    => 'Installer/updater helper used to download and update game server files.',
+            'desc'    => 'How the game files are installed and updated. The game XML and the agent operating system decide the method; there is no customer or admin selector. A platform block (os/linux or os/windows) may set its own installer, which replaces this one.',
             'options' => [
-                'steam'    => 'SteamCMD / HLDSUpdateTool',
-                'steamcmd' => 'SteamCMD (explicit)',
-                ''         => 'None (manual installation)',
+                'steamcmd' => 'SteamCMD: installs the Steam application ID found in each mod installer_name',
+                'steam'    => 'SteamCMD (older spelling, same as steamcmd)',
+                'rsync'    => 'rsync from the private file repository, using rsync_source',
+                ''         => 'None (manual installation, files supplied separately)',
             ],
+        ],
+        'installer_name' => [
+            'desc'    => 'Inside a mod: the Steam application ID (a positive number) that SteamCMD installs. Only used when the installer is steamcmd. The game key or mod key is never used in its place.',
+            'example' => '740',
+        ],
+        'installer_login' => [
+            'desc'    => 'Inside a mod: the Steam login used by SteamCMD. "anonymous" for games that allow it; when absent the configured Steam account is used. Never put a password in the XML.',
+            'example' => 'anonymous',
+        ],
+        'rsync_source' => [
+            'desc'    => 'Complete rsync URL of the game files for this platform. Only used when the installer is rsync. It must be rsync://files.vpn.isaserver.net/repository/games/<repository-key>/<linux|windows>/ with a trailing slash, and the folder must match the platform. The repository key may differ from the game key. Never built from customer input.',
+            'example' => 'rsync://files.vpn.isaserver.net/repository/games/urban_terror_4/linux/',
+        ],
+        'rsync_protect' => [
+            'desc'    => 'Customer data an rsync install or update must not overwrite. One relative path per line; a folder ending in / protects its contents. Missing protected files are still installed. Not the same as lock_files.',
+            'example' => "server.cfg\nconfig/server.ini\nsaves/",
         ],
         'game_name' => [
             'desc'    => 'Display name shown in the panel UI for this game.',
@@ -131,10 +148,10 @@ function config_games_tag_descriptions(): array
             'desc'    => 'Container for RCON commands that can be executed on individual players (kick, ban, etc.).',
         ],
         'pre_install' => [
-            'desc'    => 'Shell/batch script executed on the agent BEFORE the game server files are installed or updated.',
+            'desc'    => 'Shell/batch script executed on the agent BEFORE the game server files are installed or updated. It prepares the home and must not download the game.',
         ],
         'post_install' => [
-            'desc'    => 'Shell/batch script executed on the agent AFTER the game server files are installed or updated.',
+            'desc'    => 'Shell/batch script executed on the agent AFTER the game server files are installed or updated. It only configures the installed files and must not download the game. Not run when the install fails.',
         ],
         'pre_start' => [
             'desc'    => 'Shell/batch script executed on the agent BEFORE the game server process is started.',
@@ -146,7 +163,7 @@ function config_games_tag_descriptions(): array
             'desc'    => 'Container for environment variables that are set in the server process environment at startup.',
         ],
         'lock_files' => [
-            'desc'    => 'Files that should not be overwritten when updating the server. Paths are relative to the server installation directory.',
+            'desc'    => 'Files the agent makes read-only after installing (for example the server executable). They are unlocked briefly during an install or update. Paths are relative to the server installation directory. Customer data that an update must not replace belongs in rsync_protect instead.',
         ],
         'configuration_files' => [
             'desc'    => 'Container listing server configuration files that the panel can display and edit via the config-file editor.',

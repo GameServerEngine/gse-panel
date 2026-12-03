@@ -347,6 +347,8 @@
       <xs:element name="lgsl_query_name" type="nonEmptyString" minOccurs="0" />
       <xs:element name="gameq_query_name" type="nonEmptyString" minOccurs="0" />
       <xs:element name="installer" type="nonEmptyString" minOccurs="0" />
+      <xs:element name="rsync_source" type="nonEmptyString" minOccurs="0" />
+      <xs:element name="rsync_protect" type="nonEmptyString" minOccurs="0" />
       <xs:element name="game_name" type="nonEmptyString" />
       <xs:element name="workshop_support" type="workshop_support_type" minOccurs="0" />
       <xs:element name="server_exec_name" type="nonEmptyString" minOccurs="0" />
@@ -395,6 +397,8 @@
       <xs:element name="lgsl_query_name" type="nonEmptyString" minOccurs="0" />
       <xs:element name="gameq_query_name" type="nonEmptyString" minOccurs="0" />
       <xs:element name="installer" type="nonEmptyString" minOccurs="0" />
+      <xs:element name="rsync_source" type="nonEmptyString" minOccurs="0" />
+      <xs:element name="rsync_protect" type="nonEmptyString" minOccurs="0" />
       <xs:element name="workshop_support" type="workshop_support_type" minOccurs="0" />
       <xs:element name="query_port" type="query_port_type" minOccurs="0" />
       <xs:element name="cli_template" type="nonEmptyString" minOccurs="0" />

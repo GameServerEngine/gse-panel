@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased (2026-12-03, unified game installation, phase 1: XML contract)
+- **Game XML can now name an rsync source and the files an update must not overwrite.** New optional tags `rsync_source` (the complete rsync URL for one platform, only on the private file server and matching the platform) and `rsync_protect` (one relative path per line) are accepted at the top of the XML and inside each platform block, and the editor, the parser and the tag descriptions know them. Nothing installs from rsync yet and no game XML was changed.
+- **Installing or updating a game picked the Linux version of the XML on games that run on both systems.** The install code read the XML before asking the agent which system it runs, so a Windows server could be given the Linux settings. It now asks the agent first and loads the XML for that system.
+- **An agent that could not report its system was treated as Linux.** An empty, failed or unrecognised answer is now "unknown", and the install and reseller assignment stop with a message instead of guessing.
+- **The XML creator wrote the game key as the Steam application ID** and offered a SteamCMD value the installer never recognised. It now offers SteamCMD and rsync, requires a real application ID for SteamCMD, requires a valid source for rsync, and no longer invents an ID.
+
 ## Unreleased (2026-12-02, independent storefront agent locations)
 - **Order site home page: featured games are cards again.** The three featured games sat in a five-column black strip cropped to the picture, so their name, price and Configure Server button were cut off. They are now three cards centred across the row, each with picture, name, price and button.
 - **Order site home page: clearer user tools cards and no more one-sentence picture screens.** The tools row now names One-Click Mod Installs, Steam Workshop and the AI Assistant, uses darker, larger text, and ends with a See All Features button that opens the new features page (features.php, built from Billing > Website > Customer Features). The two full-screen picture sections (AI assistant and Better together) are off by default and can be turned back on in Billing > Website > Homepage. A saved home page that still had the old cards unchanged is moved to the new ones; edited sections are left alone.
