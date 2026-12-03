@@ -8,9 +8,10 @@
   <os>
     <windows arch="x86">
       <exe>srcds.exe</exe>
+      <console_log>insurgency/console.log</console_log>
     </windows>
   </os>
-  <cli_template>%GAME_TYPE% %PID_FILE% %MAP% %IP% %PORT% %PLAYERS%</cli_template>
+  <cli_template>%GAME_TYPE% %PID_FILE% %MAP% %IP% %PORT% %PLAYERS% -condebug</cli_template>
   <cli_params>
     <cli_param id="PID_FILE" cli_string="-pidfile" options="s"/>
     <cli_param id="MAP" cli_string="+map" options="s"/>

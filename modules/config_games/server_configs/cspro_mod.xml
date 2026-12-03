@@ -7,6 +7,7 @@
   <os>
     <windows>
       <exe>srcds.exe</exe>
+      <console_log>cspromod/console.log</console_log>
       <server_params>
         <param key="-insecure" type="checkbox_key_value">
           <caption>Disable Valve Anti-Cheat</caption>
@@ -28,6 +29,7 @@
     </windows>
     <linux>
       <exe>srcds_run</exe>
+      <console_log>cspromod/console.log</console_log>
       <server_params>
         <param key="-insecure" type="checkbox_key_value">
           <caption>Disable Valve Anti-Cheat</caption>
@@ -48,7 +50,7 @@
       <exe_location>orangebox</exe_location>
     </linux>
   </os>
-  <cli_template>%GAME_TYPE% %PID_FILE% %MAP% %IP% %PORT% %PLAYERS%</cli_template>
+  <cli_template>%GAME_TYPE% %PID_FILE% %MAP% %IP% %PORT% %PLAYERS% -condebug</cli_template>
   <cli_params>
     <cli_param id="PID_FILE" cli_string="-pidfile ../../"/>
     <cli_param id="MAP" cli_string="+map" options="s"/>
