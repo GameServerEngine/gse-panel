@@ -11,6 +11,10 @@ OUTPUT_DIR       where the new XML files go (normally modules/config_games/serve
 
 Only games listed in game_list.NEW and extra_games.EXTRAS are written.
 Existing XML files are never overwritten by this script.
+A game in install_steps.REPOSITORY_PACKAGES is written with installer rsync, rsync_source and
+rsync_protect, no Steam fields and no download in post_install. install_guard.py refuses to write
+a definition that would break those rules (and update_existing.py and add_linux_blocks.py use the
+same guard before they change an existing file).
 
 How a LinuxGSM start line becomes a GSE start line:
   ${port}, ${ip}, ${maxplayers}, ${servername}  -> panel values (%PORT% ...)
@@ -28,7 +32,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from game_list import NEW  # noqa: E402
 from extra_games import EXTRAS  # noqa: E402
+import install_guard  # noqa: E402
 import install_steps  # noqa: E402
+from audit_install import is_steam_app_id  # noqa: E402
 
 ASSIGN = re.compile(r'^([A-Za-z_][A-Za-z0-9_]*)="(.*?)"\s*(?:#\s*(.*))?$')
 VARIABLE = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}")
@@ -323,13 +329,14 @@ def windows_block(appid, steam_info, linux):
     return None
 
 
-def install_script(short_name, steam_game, linux):
-    """The post_install bash for the Linux block."""
+def install_script(short_name, steam_game, linux, rsync_game=False):
+    """The post_install bash for the Linux block. An rsync game never downloads its files here:
+    the agent installs them from the repository, so only configuration steps may stay."""
     parts = []
     log_folders = sorted(set(re.findall(r"%HOME_PATH%/([^\s\"']+)/[^/\s\"']+\.log", linux["template"])))
     if log_folders:
         parts.append("# Folders the server writes its log into.\nmkdir -p " + " ".join(log_folders))
-    if short_name in install_steps.DOWNLOADS:
+    if short_name in install_steps.DOWNLOADS and not rsync_game:
         parts.append(install_steps.DOWNLOADS[short_name])
     if steam_game:
         parts.append(steam_client_script(short_name))
@@ -345,7 +352,7 @@ def install_script(short_name, steam_game, linux):
 
 def mod_entry(cfg, short_name):
     appid = cfg_value(cfg, "appid")
-    if not appid:
+    if not is_steam_app_id(appid) or short_name in install_steps.REPOSITORY_PACKAGES:
         return {"key": "default", "name": "Default"}
     entry = {"key": "default", "name": "Default", "installer_name": appid}
     if appid == "90":
@@ -364,12 +371,23 @@ def game_from_linuxgsm(short_name, key, name, lgsm_dir, steam_info):
     server = short_name + "server"
     cfg = read_cfg(lgsm_dir / "lgsm/config-default/config-lgsm" / server / "_default.cfg")
     appid = cfg_value(cfg, "appid")
+    package = install_steps.REPOSITORY_PACKAGES.get(short_name)
+    # Only a positive numeric ID is a Steam application ID. Anything else must never reach <installer_name>.
+    if appid and not is_steam_app_id(appid):
+        print(f"{short_name}: ignoring LinuxGSM appid {appid!r}, it is not a Steam application ID")
+        appid = ""
+    if package:
+        appid = ""
     linux = linux_block(short_name, cfg)
-    linux["post_install"] = install_script(short_name, bool(appid), linux)
+    linux["post_install"] = install_script(short_name, bool(appid), linux, rsync_game=bool(package))
+    if package:
+        linux["rsync_source"] = package["linux_source"]
+        linux["rsync_protect"] = package["protect"]
     if short_name in install_steps.ENVIRONMENT:
         linux["environment"] = install_steps.ENVIRONMENT[short_name]
     game = {
-        "key": key, "name": name, "steam": bool(appid), "mod": mod_entry(cfg, short_name),
+        "key": key, "name": name, "steam": bool(appid), "installer": "rsync" if package else None,
+        "mod": mod_entry(cfg, short_name),
         "linux": linux, "windows": None, "notes": [],
         "source": f"LinuxGSM {server} (lgsm/config-default/config-lgsm/{server}/_default.cfg)",
     }
@@ -431,6 +449,12 @@ def platform_xml(tag, block, indent="    "):
     inner = indent + "  "
     conversion = block["conversion"]
     lines = [f'{indent}<{tag} arch="x64">', f"{inner}<exe>{escape(block['exe'])}</exe>"]
+    if block.get("installer"):
+        lines.append(f"{inner}<installer>{escape(block['installer'])}</installer>")
+    if block.get("rsync_source"):
+        lines.append(f"{inner}<rsync_source>{escape(block['rsync_source'])}</rsync_source>")
+    if block.get("rsync_protect"):
+        lines.append(f"{inner}<rsync_protect>\n" + "\n".join(escape(path) for path in block["rsync_protect"]) + f"\n{inner}</rsync_protect>")
     if block.get("exe_location"):
         lines.append(f"{inner}<exe_location>{escape(block['exe_location'])}</exe_location>")
     if block.get("template"):
@@ -487,8 +511,12 @@ def game_xml(game):
     if game.get("query"):
         lines.append("  <protocol>lgsl</protocol>")
         lines.append(f"  <lgsl_query_name>{game['query']}</lgsl_query_name>")
+    if game["steam"] and game.get("installer") == "rsync":
+        raise ValueError(game["key"] + ": a game is installed with SteamCMD or rsync, not both")
     if game["steam"]:
         lines.append("  <installer>steamcmd</installer>")
+    elif game.get("installer"):
+        lines.append(f"  <installer>{escape(game['installer'])}</installer>")
     lines.append(f"  <game_name>{escape(game['name'])}</game_name>")
     lines.append("  <os>")
     if game["windows"]:
@@ -522,7 +550,9 @@ def main():
         if path.exists():
             skipped.append(game["key"])
             continue
-        path.write_text(game_xml(game))
+        text = game_xml(game)
+        install_guard.refuse_unsafe_new(path.name, text)
+        path.write_text(text)
         written.append(game["key"])
     print(f"wrote {len(written)} new XML files; skipped {len(skipped)} that already exist: {skipped}")
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One-time fixes to existing game XMLs, checked against LinuxGSM (2026-11-14).
+"""Fixes to existing game XMLs, checked against LinuxGSM (first run 2026-11-14).
 
 Usage:
   python3 tools/lgsm_xml/update_existing.py LINUXGSM_DIR CONFIG_DIR
@@ -14,6 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from generate import cfg_value, read_cfg  # noqa: E402
+import install_guard  # noqa: E402
 
 
 class FileEdit:
@@ -21,7 +22,8 @@ class FileEdit:
 
     def __init__(self, path):
         self.path = path
-        self.text = path.read_text()
+        self.original = path.read_text()
+        self.text = self.original
         self.changes = []
 
     def replace(self, old, new, why, region=None):
@@ -47,6 +49,8 @@ class FileEdit:
 
     def save(self):
         if self.changes:
+            # A refresh must never drop an installer, rsync source or protect list (install_guard.py).
+            install_guard.refuse_unsafe_refresh(self.path.name, self.original, self.text)
             self.path.write_text(self.text)
 
 

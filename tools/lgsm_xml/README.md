@@ -13,6 +13,7 @@ into GSE game XML files and check the result the way the panel reads it.
 | `steam_info.py` | Looks up Steam app info (name, OS, launch executable) for the Windows blocks. |
 | `ports_survey.py` | Lists the ports every LinuxGSM game uses and whether our XML keeps them inside the 100-port block (reserved port plus a rule that writes it into the config). Writes `<prefix>.json` and `<prefix>.md`. |
 | `audit_install.py` | Installation audit of every XML and platform (SteamCMD, rsync, manual, legacy, invalid, missing package or platform) against a saved repository listing; writes `docs/audits/unified-install-catalog.json` and the dated `.md` summary. |
+| `install_guard.py` | Safety checks used by `generate.py`, `update_existing.py` and `add_linux_blocks.py`: a refresh may not drop an installer, `rsync_source` or `rsync_protect`, turn an rsync game into SteamCMD, put a game download into an rsync `post_install`, add a SteamCMD definition without a numeric ID, or remove the hand-maintained GSE configuration. |
 | `compare.py` | Prints how our existing XMLs differ from LinuxGSM (app id, executable, start options). |
 | `check_xml.php` | Loads every XML with the panel's `read_server_config()` and builds the start line; fails on leftover placeholders. |
 | `check_merged.php` | Proves an edit did not change what one OS sees after the panel's OS merge. |
@@ -67,3 +68,10 @@ Valid SteamCMD, Valid rsync, Manual installation, Legacy compatibility required,
 Missing repository package, Missing platform support. A repository folder alone never makes a game installable: the
 expected executable (`exe_location` + `exe`) must be in the listing. The proposal columns are proposals only; the tool
 never edits an XML. The `.gz` listing in `tests/fixtures/repository/` is the one the 2026-12-03 audit used.
+
+### rsync games in the generator
+
+`install_steps.REPOSITORY_PACKAGES` lists games that are installed from the private repository (installer `rsync`, `rsync_source`,
+`rsync_protect`). A game in that table is written without Steam fields and without its old download in `post_install`.
+The generator still never overwrites an existing XML; `install_guard.py` stops any refresh that would damage an installation
+definition. Tests: `python3 -I tools/lgsm_xml/test_install_guard.py` (the regeneration tests need a LinuxGSM checkout in `/tmp/LinuxGSM`).
