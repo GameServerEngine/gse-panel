@@ -183,3 +183,50 @@ Kept on purpose: the `noreply@gameserverpanel.org` mail default and the Evolutio
 3. The Windows pilot (game3, as the gameserver account) and the SteamCMD regression with a real Steam account have passed.
 4. No existing home still depends on it: homes whose game was installed by script need only an update, never a reinstall, so check that no customer update flow calls it (the `DEPRECATED legacy installation path used` log line must have been absent for one release cycle).
 5. The strict SteamCMD failure handling in spec section 18 is evaluated only after 1-4.
+
+## Real pilot on game4 (Linux), 2026-12-03 (Claude via Leroy; handoff /home/dev/projects/handoffs/unified-install/pilot-2026-12-03.md)
+Done as user leroy in a scratch folder, ports 31000-31300, running agent untouched. Agent code: feature branch, Installation.pm hash matches `tests/installation_core.sha256`.
+- Game tester on the migrated `urban_terror_4.xml`: PASS (install 59 s, 2 start/stop cycles, uninstall). Found: pre_start `rm q3ut4/games.log` warned when the file was missing; fixed (`rm -f`, test added).
+- Game tester on `tests/fixtures/installation/teeworlds_rsync.xml`: install ok (4 s), clean start/stop; verdict FAIL_LOG_DECLARED only because the fixture declares no console_log, query or port (fixture defect, not the installer).
+- Agent installer driven directly (27 checks, 25 pass, 2 were false positives of the check script itself, re-verified): fresh install, update keeps protected server.cfg, mapcycle.txt and a customer file, damaged repository file repaired, 9 invalid sources rejected with nothing written, missing package = failed (phase repository_check) without post_install and without a steamcmd fallback, TERM mid-transfer = interrupted then a rerun completes, 2 simultaneous installs complete, second install on a busy home refused (installation_in_progress), 1.49 GB for a fresh UrT.
+- SteamCMD regression: only partial (catalog teeworlds through the tester took the steamcmd path; anonymous login refused: SKIPPED_NEEDS_LOGIN).
+- NOT driven through the panel (no Update button, billing, reseller or API on a real panel database).
+- **game3 (Windows) NOT TESTED.** Read-only probe fine (Server 2022 Standard Evaluation, Cygwin perl/rsync 3.3.0, new Installation.pm loads). The VM powered itself off twice with no Proxmox task (suspected evaluation licence). Never done and still required: run as the gameserver account, icacls/take_ownership, fsutil junction refusal, taskkill /T, Cygwin rsync flags. Windows platforms (urban_terror_4 windows, teamspeak3 windows) are migrated in the XML but BLOCKED for production until this passes. Leftover to clean: C:\GSE\pilot\.
+- Game tester 1.4.0 (rsync support) was done in the agents (Linux a7f994e, Windows 6070e5c) and synced into `modules/billing/tools/game-tester/`; `test_rsync_install.py` only runs in an agent checkout.
+
+## Phase 7: release preparation documents (2026-12-03, Claude)
+Written: `docs/audits/unified-install-migration-report-2026-12-03.md` (spec 31 fields per migrated platform, proposals clearly PROPOSED, NOT APPLIED), `docs/UNIFIED_INSTALLATION_RELEASE.md` (compatibility, deployment order, backups, rollback, required-before-production checklist, updater race options with a recommendation), CHANGELOG unreleased entry, TODO rows. No release, version bump, push or deploy.
+
+### Definition of done (spec 32), ticked only where proven by tests run in this repository on 2026-12-03
+Tests run: 92 required scripts (validate_server_configs, game_installation, catalog_installation, installation_editor, tests/*_test.php, billing tests) all pass; 18 gamemanager/includes scripts pass; failures that are not from this work: get_server_log_endpoint_test, start_port_test, game_path_helpers_test, lifecycle_contract_helpers_test, agent_parity_check (171 > 165), test_audit_catalog (145 != 148, l4d/l4d2/vh have no Linux block, not loosened). Python: test_audit_install 18, test_install_guard 24 pass.
+
+- [ ] Both agents implement the same rsync RPC contract: agent suites passed in the agent repos (Phase 2 review, 221/220 checks) but were not rerun in this panel repository; panel-side contract tests pass; agent parity check still fails (171 > 165).
+- [x] The panel can invoke native rsync installation (tests/installation_rpc_test.php, installation_controller_test.php with mocks; real agent only via the Linux pilot directly, not the panel).
+- [x] XML determines the installation method (resolver tests).
+- [x] XML contains the correct installation source: for the 9 migrated platforms (catalog_installation_test.php, against the listing).
+- [x] Linux and Windows platform selection is correct (resolver and catalog tests, controller test with live OS).
+- [ ] SteamCMD games retain their existing functionality: mocked tests only; real regression needs a Steam account.
+- [x] Rsync games never invoke SteamCMD (controller tests; Linux pilot: no steamcmd after a failed rsync).
+- [x] Rsync does not require Steam credentials (resolver ignores them; pilot).
+- [x] Post-install runs only after successful rsync (agent tests; Linux pilot: not run after a failed transfer).
+- [x] Failed installations are never reported as completed (installation_state and controller tests).
+- [x] Customer configuration and saved data are preserved (agent tests; Linux pilot with protected files). Windows: not tested.
+- [x] Installation logs and status are isolated per job (agent tests; pilot with two simultaneous installs).
+- [ ] Installation cancellation works: agent unit tests only; not tried through the panel.
+- [ ] Installation retries work: Linux interrupt and resume proven directly; billing retry path not run.
+- [ ] Billing automatically installs rsync games: mocked tests only.
+- [ ] Reseller provisioning uses the shared controller: code and entry-point test (source check), no real run.
+- [ ] API installation/update uses the shared controller: same.
+- [x] Legacy public mirror dependencies are removed (Phase 3 and 6; grep and tests).
+- [x] XML generation preserves the new installer definitions (test_install_guard.py).
+- [ ] The game tester supports rsync: done and tested in the agent repos (1.4.0); in the panel copy only the Steam login tests run.
+- [ ] Teeworlds passes panel-driven Linux and Windows tests: fixture installs on game4 via the tester, not panel-driven; Windows not tested.
+- [ ] Urban Terror passes panel-driven Linux and Windows tests: Linux passed through the tester, not panel-driven; Windows not tested.
+- [ ] Windows installation is tested as the gameserver account: no.
+- [ ] Existing SteamCMD regression tests pass: partial (SKIPPED_NEEDS_LOGIN).
+- [x] All 229 XML files audited (docs/audits/unified-install-catalog.json, 339 effective configurations). The Steam IDs were cross-checked with LinuxGSM only, not with SteamCMD.
+- [ ] Every automatically installable platform has a verified installation source: the 9 migrated platforms have a listing-verified executable, but only urban_terror_4 Linux was installed for real.
+- [x] Remaining unsupported games are documented (migration report section C, audit JSON).
+- [ ] Agent parity checks pass: no, 171 > 165 baseline failure.
+- [ ] All changes are documented and committed: panel committed locally, not pushed.
+- [x] No unrelated development changes were overwritten (original checkout untouched; only this worktree).
