@@ -1,4 +1,4 @@
--- Percent discount for ordering 3, 6 or 12 months at once (Order Options admin page).
-ALTER TABLE DB_PREFIXbilling_config ADD COLUMN discount_3m_pct TINYINT NOT NULL DEFAULT 0;
-ALTER TABLE DB_PREFIXbilling_config ADD COLUMN discount_6m_pct TINYINT NOT NULL DEFAULT 0;
-ALTER TABLE DB_PREFIXbilling_config ADD COLUMN discount_12m_pct TINYINT NOT NULL DEFAULT 0;
+-- 0025 is a no-op on purpose. The discount_3m_pct, discount_6m_pct and discount_12m_pct
+-- columns are created by billing install version 19 (modules/billing/module.php). The
+-- ALTERs that were here duplicated them, which made a fresh schema build fail. Production
+-- already recorded 0025 as applied, so this change does not re-run anything there.
