@@ -10,7 +10,7 @@ $v = reserved_port_values($xml, '2100');
 rpk_check($v === array('TELNETPORT' => 2116, 'LOW' => 2097), 'reserved ports are game port plus or minus the offset, a string game port works, an empty id is skipped');
 rpk_check(reserved_port_values(simplexml_load_string('<s/>'), 2000) === array(), 'a game without <reserve_ports> gives no extra keys');
 
-$x = simplexml_load_file(__DIR__ . '/../modules/config_games/server_configs/inactive/7daystodie.xml');
+$x = simplexml_load_file(__DIR__ . '/../modules/config_games/server_configs/7daystodie.xml');
 $fixture = <<<'CFG'
 <?xml version="1.0"?>
 <ServerSettings>

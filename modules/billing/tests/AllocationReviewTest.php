@@ -133,8 +133,8 @@ $now = time();
 $db = new mysqli();
 $db->db->exec("INSERT INTO billing_locations VALUES (1, NULL, 'region', 'Central', 1), (2, 1, 'city', 'Dallas', 1)");
 $db->db->exec("INSERT INTO remote_servers (remote_server_id, remote_server_name, server_os, install_enabled, location_id) VALUES (3, 'game3', 'linux', 1, 2), (4, 'game4', 'linux', 1, 2), (5, 'winbox', 'windows', 1, 2), (6, 'mystery', '', 1, 2)");
-// garrysmod.xml runs on Windows and Linux, acc.xml on Windows only.
-$db->db->exec("INSERT INTO config_homes VALUES (10, 'rust', 'Rust', 'garrysmod.xml'), (11, 'acc', 'Assetto Corsa Competizione', 'acc.xml')");
+// garrysmod.xml runs on Windows and Linux, arma2oa.xml on Windows only.
+$db->db->exec("INSERT INTO config_homes VALUES (10, 'rust', 'Rust', 'garrysmod.xml'), (11, 'acc', 'Assetto Corsa Competizione', 'arma2oa.xml')");
 // game3: 16 GB RAM, 14 GB used, so Rust (about 6 GB) does not fit. game4: empty, fits. winbox: empty.
 $sample = function (int $agent, float $ramUsedGb, float $cpu = 12.0) use ($db, $now, $GB) {
     $db->db->exec("DELETE FROM status_sample WHERE remote_server_id = $agent");
