@@ -49,7 +49,7 @@ try:  # optional
 except Exception:  # pragma: no cover
     psutil = None
 
-VERSION = "1.3.1"
+VERSION = "1.3.2"
 IS_WIN = os.name == "nt"
 HOST_OS = "windows" if IS_WIN else "linux"
 CLK = os.sysconf("SC_CLK_TCK") if hasattr(os, "sysconf") else 100
@@ -346,6 +346,7 @@ def load_plan(xml_path, os_name, mod_key=None):
     plan["cli_template"] = _t(blk, "cli_template") or _t(root, "cli_template")
     plan["env"] = (_raw(blk, "environment_variables") or _raw(root, "environment_variables")).strip()
     plan["pre_start"] = (_raw(blk, "pre_start") or _raw(root, "pre_start")).strip()
+    plan["maps_location"] = (_raw(blk, "maps_location") or _raw(root, "maps_location")).strip()
     plan["post_install"] = (_raw(blk, "post_install") or _raw(root, "post_install")).strip()
     plan["control_protocol"] = _t(blk, "control_protocol") or _t(root, "control_protocol")
     cl = None
@@ -390,10 +391,24 @@ def reserved_ports(plan, base_port):
             for r in plan.get("reserve_ports", [])}
 
 
+def pick_default_map(game_root, plan):
+    """First usable map from <maps_location> (the panel asks the customer to choose one; the tester has no customer)."""
+    rel = plan.get("maps_location") or ""
+    d = os.path.join(str(game_root), rel)
+    try:
+        maps = sorted(f[:-4] for f in os.listdir(d) if f.lower().endswith(".bsp"))
+    except OSError:
+        return ""
+    for pref in ("de_dust2", "cs_italy", "de_dust", "ctf_2fort", "dm_lockdown", "cp_dustbowl"):
+        if pref in maps:
+            return pref
+    return maps[0] if maps else ""
+
+
 def build_cmdline(plan, base_port, ip, players, ctx):
     """Replace %ID% placeholders the way the panel does (cli_params, server_params, reserved ports)."""
     unresolved = []
-    std = {"IP": ip, "PORT": str(base_port), "PLAYERS": str(players), "HOSTNAME": "GSE-Test", "GAME_TYPE": (plan.get("mod") or {}).get("key", ""),
+    std = {"IP": ip, "PORT": str(base_port), "PLAYERS": str(players), "MAP": str(ctx.get("DEFAULT_MAP", "")), "HOSTNAME": "GSE-Test", "GAME_TYPE": (plan.get("mod") or {}).get("key", ""),
            "PID_FILE": str(ctx.get("MANAGEMENT_HOME_DIR", "")) + "/game.pid",
            "HOME_PATH": str(ctx.get("GAME_HOME_DIR", ""))}
     ports = reserved_ports(plan, base_port)
@@ -982,7 +997,7 @@ def _steam_run(plan, game_root, args, steamcmd, fakehome, outdir, rec, use_accou
                 raise StageFail("FAIL_STEAM_LOGIN", "Steam refused the panel's Steam account (wrong password, rate limit or locked); "
                                 "see install_steamcmd.log. Not retried, to avoid locking the account")
             if cls == "STEAM_NOT_OWNED":
-                raise StageFail("FAIL_STEAM_NOT_OWNED", f"the panel's Steam account has no license for app {mod['installer_name']}")
+                raise StageFail("SKIPPED_NOT_OWNED", f"the panel's Steam account has no license for app {mod['installer_name']}")
             if cls == "NEEDS_LOGIN" and not use_account:
                 return "NEEDS_LOGIN"
             time.sleep(5)
@@ -991,6 +1006,24 @@ def _steam_run(plan, game_root, args, steamcmd, fakehome, outdir, rec, use_accou
             with contextlib.suppress(OSError):
                 os.remove(secret_script)
     raise StageFail("FAIL_INSTALL", f"steamcmd failed ({last_err}); see install_steamcmd.log")
+
+
+def link_steamclient(steamcmd, fakehome):
+    """A real agent's HOME has ~/.steam/sdk32|sdk64/steamclient.so (post_install scripts and games look there). The
+    tester runs games with a fake HOME, so link the SteamCMD copy into it or every Steam-API game looks broken."""
+    base = Path(str(steamcmd)).resolve().parent
+    for bits in ("32", "64"):
+        src = base / f"linux{bits}" / "steamclient.so"
+        if src.is_file():
+            d = Path(fakehome) / ".steam" / f"sdk{bits}"
+            d.mkdir(parents=True, exist_ok=True)
+            link = d / "steamclient.so"
+            try:
+                if link.is_symlink() or link.exists():
+                    link.unlink()
+                link.symlink_to(src)
+            except OSError:
+                pass
 
 
 def install_steam(plan, game_root, args, fakehome, outdir, rec):
@@ -1008,6 +1041,7 @@ def install_steam(plan, game_root, args, fakehome, outdir, rec):
     if mode == "account" and not have_account:
         raise StageFail("SKIPPED_NEEDS_LOGIN", "--steam-login account was asked for but no Steam account was supplied (--steam-cred-file)")
     steamcmd = ensure_steamcmd(args, fakehome, rec)
+    link_steamclient(steamcmd, fakehome)
     # "auto" follows the XML: <installer_login>anonymous</installer_login> means anonymous works (never fall back to
     # the account, a failure is then a real failure); no installer_login line means the game needs the account.
     if xml_login == "anonymous":
@@ -1243,8 +1277,8 @@ def collect_logs(game_root, home, since, dest, console_rel, rec):
                     if st.st_mtime >= since - 5 and st.st_size > 0 and not f.startswith(("serverStart", "post_install")):
                         cands.append((st.st_mtime, p))
     if console_rel:
-        p = os.path.join(str(game_root), console_rel)
-        if os.path.exists(p):
+        p = resolve_console_log(game_root, console_rel)
+        if p and os.path.exists(p):
             cands.append((time.time(), p))
     cands = sorted(set(cands), reverse=True)[:30]
     copied = []
@@ -1271,6 +1305,26 @@ def collect_logs(game_root, home, since, dest, console_rel, rec):
 LOG_EXTS = (".log", ".rpt", ".out", ".txt")
 
 
+def resolve_console_log(game_root, rel):
+    """<console_log> is relative to the game folder and may hold wildcards (timestamped logs such as profile/*.RPT):
+    the newest non-empty match is the log, the same rule the agent's get_log uses. No wildcard: the file itself."""
+    import glob as _glob
+    rel = (rel or "").strip()
+    if not rel:
+        return None
+    full = os.path.join(str(game_root), rel)
+    if not any(ch in rel for ch in "*?["):
+        return full if os.path.isfile(full) else None
+    hits = []
+    for h in _glob.glob(full):
+        try:
+            if os.path.isfile(h) and os.path.getsize(h) > 0:
+                hits.append((os.path.getmtime(h), h))
+        except OSError:
+            pass
+    return max(hits)[1] if hits else None
+
+
 def check_declared_log(rec, plan, game_root, sources):
     """The game XML must say where the game writes its log (<console_log>, relative to the game folder), or the
     panel cannot show it. Missing, or naming a file the game never wrote, is a blocker; the log files the game
@@ -1278,13 +1332,13 @@ def check_declared_log(rec, plan, game_root, sources):
     gr = str(game_root)
     rel = (plan.get("console_log") or "").strip()
     if rel:
-        p = os.path.join(gr, rel)
+        p = resolve_console_log(gr, rel)
         try:
-            ok = os.path.isfile(p) and os.path.getsize(p) > 0
+            ok = bool(p) and os.path.isfile(p) and os.path.getsize(p) > 0
         except OSError:
             ok = False
         if ok:
-            rec.stage("log_declared", "pass", f"<console_log> {rel}")
+            rec.stage("log_declared", "pass", f"<console_log> {rel}" + (f" -> {os.path.relpath(p, gr)}" if p != os.path.join(gr, rel) else ""))
             return
     cands = sorted({os.path.relpath(s, gr).replace(os.sep, "/") for s in sources
                     if str(s).startswith(gr + os.sep) and str(s).lower().endswith(LOG_EXTS)} - {rel})
@@ -1478,7 +1532,8 @@ def test_game(xml_path, args, progress, work, report_root, port_state, sysinfo, 
             players = min(plan["max_players"] or args.players, args.players)
             run_dir = str(game_root / plan["exe_location"]) if plan["exe_location"] else str(game_root)
             ctx = {"GAME_HOME_DIR": str(game_root), "MANAGEMENT_HOME_DIR": str(home),
-                   "GAME_SHARED_DIR": str(home / "shared"), "STEAM_CMD_DIR": str(Path(fakehome) / "steamcmd")}
+                   "GAME_SHARED_DIR": str(home / "shared"), "STEAM_CMD_DIR": str(Path(fakehome) / "steamcmd"),
+                   "DEFAULT_MAP": pick_default_map(game_root, plan)}
             cmdline, unresolved, reserved = build_cmdline(plan, base_port, ip, players, ctx)
             declared = [("tcp", base_port), ("udp", base_port)] + [(pr, p) for p in reserved.values() for pr in ("tcp", "udp")]
             report["run_config"] = {"ip": ip, "base_port": base_port, "reserved_ports": reserved, "players": players,

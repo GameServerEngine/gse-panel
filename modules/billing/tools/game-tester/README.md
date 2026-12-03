@@ -62,7 +62,7 @@ Some Steam apps (Arma 3, BrainBread 2, ...) refuse anonymous logins. Give the te
 The account is removed from every log and report. Steam Guard: the account is tried without the code first (a cached login on that machine works);
 the code is sent only if Steam asks, and codes are single use. If you see `FAIL_STEAM_GUARD`, log in once as the agent user
 (`steamcmd +login <user>`, enter the emailed code) so the login is cached, then re-run. Other verdicts: `FAIL_STEAM_LOGIN` (wrong password / rate limit,
-not retried), `FAIL_STEAM_NOT_OWNED` (no license for the app). Tests: `python3 -I test_steam_login.py`.
+not retried), `SKIPPED_NOT_OWNED` (no license for the app). Tests: `python3 -I test_steam_login.py`.
 
 ## Limits
 - Windows is not tested yet. The panel lists Windows agents as experimental.
