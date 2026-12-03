@@ -77,6 +77,7 @@ function scm_get_addon_type_from_install_method($install_method)
 {
     $install_method = trim((string)$install_method);
     $map = array(
+        'rsync'          => 'file_download',
         'download_zip'   => 'file_download',
         'config_edit'    => 'config_edit',
         'post_script'    => 'scripted_installer',

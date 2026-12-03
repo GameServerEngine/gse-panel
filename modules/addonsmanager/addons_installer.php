@@ -109,6 +109,7 @@ require_once("protocol/lgsl/lgsl_protocol.php");
 // Central category map — all valid addon_type values and their labels.
 require_once(dirname(__FILE__) . '/server_content_categories.php');
 require_once(dirname(__FILE__) . '/server_content_helpers.php');
+require_once(dirname(__FILE__) . '/server_content_rsync.php');
 
 function exec_module() {
 
@@ -265,6 +266,14 @@ function exec_module() {
 		}
 
 		#### end of replacements
+		if ( $install_method === 'rsync' AND $addon_id != "" AND ( $state == "start" OR $state == "refresh" ) ) {
+			$rsync_links = array(
+				'back'    => "?m=addonsmanager&amp;p=user_addons&amp;home_id=$home_id&amp;mod_id=$mod_id&amp;ip=$ip&amp;port=$port",
+				'refresh' => "?m=addonsmanager&amp;p=addons&amp;state=refresh&amp;home_id=$home_id&amp;mod_id=$mod_id&amp;ip=$ip&amp;port=$port&amp;addon_id=$addon_id",
+			);
+			scm_rsync_content_flow($db, $remote, $home_info, $home_id, $addon_id, $addon_info, $post_script, $state, $user_id, $view, $rsync_links);
+			return;
+		}
 		if ( $state == "start" AND $addon_id != "" ) {
 			// Record install attempt in history before triggering download.
 			$cache_mode = scm_get_cache_mode($db);

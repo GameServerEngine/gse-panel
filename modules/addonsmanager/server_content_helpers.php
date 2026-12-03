@@ -225,7 +225,8 @@ function scm_seed_server_bot_catalog($db)
 function scm_get_install_methods()
 {
 	return array(
-		'download_zip'   => 'Downloadable Mod',
+		'rsync'          => 'Files Server Content (rsync)',
+		'download_zip'   => 'Downloadable Mod (legacy, use rsync)',
 		'config_edit'    => 'Configuration Package',
 		'post_script'    => 'Scripted Installer',
 		'server_bot'     => 'Server Bot',
@@ -235,7 +236,8 @@ function scm_get_install_methods()
 function scm_get_install_method_help_text()
 {
 	return array(
-		'download_zip'   => 'Download and extract a ZIP, RAR, or archive file.',
+		'rsync'          => 'Copy a folder from the files server over the game with rsync. A post script can unpack an archive or change base game files.',
+		'download_zip'   => 'Download and extract a ZIP, RAR, or archive file (legacy: keep the file on the files server and use rsync).',
 		'config_edit'    => 'Install configuration files, profiles, or templates.',
 		'post_script'    => 'Run a custom scripted installation process.',
 		'server_bot'     => 'Register a managed companion process that starts with this server.',
@@ -245,6 +247,7 @@ function scm_get_install_method_help_text()
 function scm_get_install_method_required_fields()
 {
 	return array(
+		'rsync'          => array('url'),
 		'download_zip'   => array('url'),
 		'post_script'    => array('post_script'),
 		'config_edit'    => array('path', 'config_edit_rule'),
@@ -255,6 +258,7 @@ function scm_get_install_method_required_fields()
 function scm_get_install_method_validation_errors()
 {
 	return array(
+		'rsync'          => 'Please enter the files server folder.',
 		'download_zip'   => 'Please enter a download URL.',
 		'config_edit'    => 'Please enter the config target and edit action.',
 		'post_script'    => 'Please enter the installer script/action.',
@@ -398,6 +402,10 @@ function scm_validate_install_method_payload($install_method, array $payload, &$
 		return false;
 	}
 
+	if ($install_method === 'rsync') {
+		require_once(__DIR__ . '/server_content_rsync.php');
+		return scm_validate_rsync_content($payload, $message);
+	}
 	if ($install_method === 'download_zip') {
 		return scm_validate_download_content($payload, $message);
 	}
@@ -615,7 +623,8 @@ function scm_ensure_phase2_schema($db)
 		) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
 	);
 
-	return scm_seed_server_bot_catalog($db);
+	require_once(__DIR__ . '/server_content_rsync.php');
+	return scm_seed_server_bot_catalog($db) && scm_seed_rsync_content_catalog($db);
 }
 
 /**
