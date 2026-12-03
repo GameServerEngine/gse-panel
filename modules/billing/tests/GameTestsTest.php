@@ -282,6 +282,14 @@ foreach (glob(gt_store_root() . '/*') ?: array() as $leftover) { is_dir($leftove
 @unlink(gt_store_root() . '/.htaccess');
 @rmdir(gt_store_root());
 
+// watchdog: limits and the process pattern
+gt_check(GT_MAX_MINUTES <= 60 && GT_STALL_MINUTES >= 5 && GT_STALL_MINUTES < GT_MAX_MINUTES, 'a test never runs over an hour and a stall is caught well before that');
+$kp = '~' . gt_kill_pattern('/home/gameserver/gse-gametest-run/test33') . '~';
+gt_check(preg_match($kp, '"/home/gameserver/gse-gametest-run/test33/work/homes/aoc/gamefiles/srcds_run" -game x') === 1, 'the kill pattern matches a game started inside the test folder');
+gt_check(preg_match($kp, '/home/gameserver/gse-gametest-run/test33') === 1, 'the kill pattern matches the folder itself');
+gt_check(preg_match($kp, '/home/gameserver/gse-gametest-run/test330/work/x') === 0 && preg_match($kp, '/home/gameserver/gse-gametest-run/test3/work') === 0, 'the kill pattern leaves other tests alone');
+gt_check(preg_match($kp, 'pkill -TERM -f ' . gt_kill_pattern('/home/gameserver/gse-gametest-run/test33')) === 0, 'the kill pattern does not match the command that carries it');
+
 gt_check(is_file(gt_tool_path()), 'the tester script is part of the panel');
 echo $fail === 0 ? "\nAll game test checks passed.\n" : "\n$fail check(s) FAILED.\n";
 exit($fail === 0 ? 0 : 1);
