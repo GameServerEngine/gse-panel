@@ -2,6 +2,8 @@
 
 Updated: 2026-12-02 UTC. See project TODO and permanent engineering history for additional detail.
 
+Selected feature (2026-12-03, Claude, branch `feature/unified-game-installation`, worktree gse-panel-unified-install): [unified game installation (SteamCMD + rsync)](features/unified-game-installation.md). Phase 0 baseline done; nothing implemented, not pushed or deployed. Next action: Phase 1 XML contract and OS-resolution fix.
+
 Selected feature (2026-12-02, Codex, branch `working`): [independent storefront agent locations](features/storefront-agent-locations.md). Implemented locally, not committed or deployed. Next action: review the remaining storefront compatibility tests and run the full billing test directory.
 
 Selected feature (2026-12-01, Claude, branch `working`): fresh schema build fix [features/fresh-schema-build-fix.md](features/fresh-schema-build-fix.md). Billing install step 8 now adds server_homes.billing_enabled and last_invoice_id before its index steps; the schema build exits 0 on the dev scratch database and the drift check passes. Open: one pass-1 guard line for billing_status (owner decision), and the map-images test setup (docs/TODO.md). Not pushed.
