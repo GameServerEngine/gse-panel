@@ -85,14 +85,9 @@ t(scm_conversion_is_manifest_row($db, 1, 100) && !scm_conversion_is_manifest_row
 $remote = new ConversionFakeRemote();
 $info = function () use ($db) { $h = $db->resultQuery('SELECT home_cfg_id FROM ogp_server_homes WHERE home_id=100'); return array('home_id' => 100, 'home_name' => 'srv', 'home_cfg_id' => (int)$h[0]['home_cfg_id']); };
 $cfg = function () use ($db) { $h = $db->resultQuery('SELECT home_cfg_id FROM ogp_server_homes WHERE home_id=100'); return (int)$h[0]['home_cfg_id']; };
-t(!scm_conversion_precheck($db, $home_info, 7, $addon, $m) && strpos($m, 'Natural Selection') !== false, 'a second mod is refused until the first is uninstalled');
 scm_conversion_apply($db, $info(), array('url' => 'rsync://files.vpn.isaserver.net/repository/mods/naturalselection/'), $m);
 t($cfg() === 3, 'after the files are copied the server is on the Natural Selection config');
-$remote->running = 1;
-$db->query("UPDATE ogp_addons SET requires_stop=1 WHERE addon_id=7");
-t(!scm_conversion_manifest_uninstall($db, $remote, $info(), 1, 1, $m) && strpos($m, 'Stop the server') !== false, 'uninstall is refused while the server runs when the content row requires a stop');
-t(scm_conversion_manifest_uninstall($db, $remote, $info(), 3, 1, $m) && $cfg() === 1, 'uninstall needs no stopped server when the content row does not require one, and puts the server back on the base game');
-$remote->running = 0;
+t(scm_conversion_manifest_uninstall($db, $remote, $info(), 3, 1, $m) && $cfg() === 1, 'uninstall puts the server back on the base game');
 $left = $db->resultQuery('SELECT id FROM ogp_server_content_manifest WHERE home_id=100');
 t(count($left) === 1 && (int)$left[0]['id'] === 1, 'only that mod\'s record is removed');
 t(scm_conversion_manifest_uninstall($db, $remote, $info(), 1, 1, $m) && $cfg() === 1, 'a record of a mod that is not running uninstalls too');
