@@ -40,3 +40,11 @@ administrator's change-game-type list.
   write to the game files today, so a tool install is refused with a message until the agent can target that folder.
 - Source Forts and Zombie Master Reborn are on the files server but have no base game yet (they need Source SDK 2013
   Multiplayer as a game XML), so they are not offered.
+
+## Database tables (DayZ Epoch)
+
+If the content's files-server folder has `sql/install.list` (file names, one per line, run in that order), the panel
+imports them into the game server's own linked MySQL database after the files are copied. It runs only while that
+database has no tables, so reinstalling never touches existing data. The server must have a database linked to it
+(MySQL module). `cfg/hiveext.ini` gets the database host, port, name, user and password from replace texts
+(`db_host`, `db_port`, `db_name`, `db_user`, `db_pass`) at every start.
