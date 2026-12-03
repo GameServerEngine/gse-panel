@@ -21,7 +21,7 @@ class ConversionFakeDb
 		$this->pdo->exec('CREATE TABLE ogp_config_mods (mod_cfg_id INTEGER PRIMARY KEY, home_cfg_id TEXT, mod_key TEXT, mod_name TEXT)');
 		$this->pdo->exec('CREATE TABLE ogp_server_homes (home_id INTEGER PRIMARY KEY, home_cfg_id INTEGER)');
 		$this->pdo->exec('CREATE TABLE ogp_game_mods (mod_id INTEGER PRIMARY KEY, home_id INTEGER, mod_cfg_id INTEGER, max_players INTEGER)');
-		$this->pdo->exec('CREATE TABLE ogp_addons (addon_id INTEGER PRIMARY KEY, name TEXT, addon_type TEXT)');
+		$this->pdo->exec('CREATE TABLE ogp_addons (addon_id INTEGER PRIMARY KEY, name TEXT, addon_type TEXT, requires_stop INTEGER DEFAULT 0)');
 		$this->pdo->exec('CREATE TABLE ogp_server_content_manifest (id INTEGER PRIMARY KEY, home_id INTEGER, addon_id INTEGER, install_state TEXT)');
 	}
 	function realEscapeSingle($s) { return str_replace("'", "''", (string)$s); }
@@ -36,7 +36,7 @@ $db->query("INSERT INTO ogp_config_homes VALUES (1, 'hldm', 'Half Life: Death Ma
 $db->query("INSERT INTO ogp_config_mods VALUES (10, '1', 'valve', 'none'), (20, '2', 'ahl', 'Action Half-Life'), (30, '3', 'ns', 'Natural Selection'), (40, '4', 'cstrike', 'none')");
 $db->query("INSERT INTO ogp_server_homes VALUES (100, 1), (101, 4)");
 $db->query("INSERT INTO ogp_game_mods VALUES (1000, 100, 10, 24)");
-$db->query("INSERT INTO ogp_addons VALUES (7, 'Action Half-Life (mod)', 'total_conversion'), (8, 'A plugin', 'file_download')");
+$db->query("INSERT INTO ogp_addons (addon_id, name, addon_type) VALUES (7, 'Action Half-Life (mod)', 'total_conversion'), (8, 'A plugin', 'file_download')");
 
 // Keys.
 t(gse_is_conversion_game_key('hldm_mod_actionhalflife') && !gse_is_conversion_game_key('hldm') && !gse_is_conversion_game_key('_mod_x') && !gse_is_conversion_game_key('hldm_mod_'), 'conversion keys are recognised, ordinary and malformed keys are not');
@@ -73,7 +73,7 @@ $home_info = array('home_id' => 100, 'home_cfg_id' => 1);
 t(scm_conversion_precheck($db, $home_info, 7, $addon, $m), 'install is allowed when the conversion config is imported');
 $addon_missing = array('url' => 'rsync://files.vpn.isaserver.net/repository/mods/vampireslayer/', 'addon_type' => 'total_conversion');
 t(!scm_conversion_precheck($db, $home_info, 9, $addon_missing, $m) && strpos($m, 'hldm_mod_vampireslayer') !== false, 'install is refused, naming the key, when the XML is not imported');
-$db->query("INSERT INTO ogp_addons VALUES (9, 'Natural Selection (mod)', 'total_conversion')");
+$db->query("INSERT INTO ogp_addons (addon_id, name, addon_type) VALUES (9, 'Natural Selection (mod)', 'total_conversion')");
 $db->query("ALTER TABLE ogp_addons ADD COLUMN url TEXT");
 $db->query("ALTER TABLE ogp_addons ADD COLUMN bot_uninstall_script TEXT");
 $db->query("UPDATE ogp_addons SET url='rsync://files.vpn.isaserver.net/repository/mods/actionhalflife/' WHERE addon_id=7");
@@ -89,9 +89,10 @@ t(!scm_conversion_precheck($db, $home_info, 7, $addon, $m) && strpos($m, 'Natura
 scm_conversion_apply($db, $info(), array('url' => 'rsync://files.vpn.isaserver.net/repository/mods/naturalselection/'), $m);
 t($cfg() === 3, 'after the files are copied the server is on the Natural Selection config');
 $remote->running = 1;
-t(!scm_conversion_manifest_uninstall($db, $remote, $info(), 3, 1, $m) && strpos($m, 'Stop the server') !== false && $cfg() === 3, 'uninstall is refused while the server runs');
+$db->query("UPDATE ogp_addons SET requires_stop=1 WHERE addon_id=7");
+t(!scm_conversion_manifest_uninstall($db, $remote, $info(), 1, 1, $m) && strpos($m, 'Stop the server') !== false, 'uninstall is refused while the server runs when the content row requires a stop');
+t(scm_conversion_manifest_uninstall($db, $remote, $info(), 3, 1, $m) && $cfg() === 1, 'uninstall needs no stopped server when the content row does not require one, and puts the server back on the base game');
 $remote->running = 0;
-t(scm_conversion_manifest_uninstall($db, $remote, $info(), 3, 1, $m) && $cfg() === 1, 'uninstall puts the server back on the base game');
 $left = $db->resultQuery('SELECT id FROM ogp_server_content_manifest WHERE home_id=100');
 t(count($left) === 1 && (int)$left[0]['id'] === 1, 'only that mod\'s record is removed');
 t(scm_conversion_manifest_uninstall($db, $remote, $info(), 1, 1, $m) && $cfg() === 1, 'a record of a mod that is not running uninstalls too');
