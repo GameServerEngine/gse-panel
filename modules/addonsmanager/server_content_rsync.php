@@ -13,6 +13,7 @@
 
 require_once(__DIR__ . '/../../includes/installation_state.php');
 require_once(__DIR__ . '/server_content_conversion.php');
+require_once(__DIR__ . '/server_content_database.php');
 
 if (!defined('SCM_RSYNC_CONTENT_PREFIX')) {
 	define('SCM_RSYNC_CONTENT_PREFIX', 'rsync://files.vpn.isaserver.net/repository/');
@@ -137,6 +138,11 @@ function scm_rsync_content_flow($db, $remote, array $home_info, $home_id, $addon
 			scm_record_install_done($db, (int)$_SESSION[$history_key], 'installed', 0);
 			unset($_SESSION[$history_key]);
 		}
+		if (!scm_database_install($home_id, $addon_info, $message)) {
+			print_failure('The files were copied, but the content database tables could not be installed: ' . htmlentities($message));
+			echo $back;
+			return true;
+		}
 		if ($is_conversion && !scm_conversion_apply($db, $home_info, $addon_info, $message)) {
 			print_failure('The files were copied, but the server could not be moved to the mod configuration: ' . htmlentities($message));
 			echo $back;
@@ -210,6 +216,15 @@ function scm_rsync_content_catalog()
 			'post_script' => $steam,
 		);
 	}
+	$packages[] = array(
+		'name' => 'DayZ Epoch (mod)',
+		'type' => 'total_conversion',
+		'game_keys' => array('arma2oa'),
+		'version' => '1.0.7.1',
+		'url' => SCM_RSYNC_CONTENT_PREFIX . 'mods/epochmod/',
+		'description' => 'The DayZ Epoch total conversion for Arma 2 OA: mod files, keys, missions and the HiveExt DLLs are copied from the files server, the panel puts the Epoch tables into the server\'s own database (only when it is still empty), and the server starts as DayZ Epoch. The database settings in cfg/hiveext.ini are filled in at every start.',
+		'post_script' => '',
+	);
 	return $packages;
 }
 

@@ -65,6 +65,21 @@ foreach (reserved_port_values($server_xml, $server_home['port']) as $reserved_id
 	}
 }
 
+// <text key="db_host|db_port|db_name|db_user|db_pass"> take the server's own linked MySQL database.
+$wants_database = false;
+foreach ($server_xml->replace_texts->text as $database_text) {
+	if (strpos((string)$database_text['key'], 'db_') === 0) {
+		$wants_database = true;
+	}
+}
+if ($wants_database) {
+	require_once(__DIR__ . '/../../includes/home_database.php');
+	foreach (gse_home_database_values($server_home['home_id']) as $database_key => $database_value) {
+		// The value goes into a preg_replace replacement text: keep backslashes and dollar signs literal.
+		$server_home[$database_key] = str_replace(array('\\', '$'), array('\\\\', '\\$'), $database_value);
+	}
+}
+
 $replace_texts = $server_xml->replace_texts->text;
 $replace_id = 0;
 if($replace_texts)

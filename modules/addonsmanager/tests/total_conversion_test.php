@@ -107,11 +107,29 @@ foreach (scm_rsync_content_catalog() as $c) {
 		t((string)$xml->game_key === gse_conversion_game_key($base, $p['key']), 'its game key is base + _mod_ + folder: ' . $c['name']);
 		$mod = $xml->mods->mod[0];
 		$dir = (string)$mod['key'];
-		t($dir !== 'valve' && strpos((string)$xml->maps_location, $dir . '/') === 0, 'it launches the mod folder, not valve: ' . $c['name']);
-		t(strpos(file_get_contents($file), 'valve/') === false && strpos(file_get_contents($file), 'cstrike/') === false, 'no config path still points at another game folder: ' . $c['name']);
-		t(!isset($xml->os->windows), 'Linux only, like its files-server tree: ' . $c['name']);
+		if ($base === 'hldm') {
+			t($dir !== 'valve' && strpos((string)$xml->maps_location, $dir . '/') === 0, 'it launches the mod folder, not valve: ' . $c['name']);
+			t(strpos(file_get_contents($file), 'valve/') === false && strpos(file_get_contents($file), 'cstrike/') === false, 'no config path still points at another game folder: ' . $c['name']);
+			t(!isset($xml->os->windows), 'Linux only, like its files-server tree: ' . $c['name']);
+		}
+		if ($base === 'arma2oa') {
+			$keys = array();
+			foreach ($xml->replace_texts->text as $text) { $keys[] = (string)$text['key']; }
+			t(isset($xml->os->windows) && !isset($xml->os->linux), 'Windows only, like its files-server tree: ' . $c['name']);
+			t(count(array_intersect(array('db_host', 'db_port', 'db_name', 'db_user', 'db_pass'), $keys)) === 5, 'cfg/hiveext.ini gets the server database at every start: ' . $c['name']);
+			t(scm_database_sql_source($c['url']) === $c['url'] . 'sql/', 'its database tables come from the sql/ folder next to its files: ' . $c['name']);
+		}
 	}
 }
 t(count(array_unique($types)) === 1 && reset($types) === 'total_conversion', 'every seeded Half-Life mod is a Total Conversion');
 
 exit($failures ? 1 : 0);
+
+require_once __DIR__ . '/../server_content_database.php';
+$vals = gse_home_database_values_from_row(array('mysql_ip' => '10.0.0.5', 'mysql_port' => 3306, 'db_name' => 'server_50', 'db_user' => 'u50', 'db_passwd' => 'pw'));
+t($vals === array('db_host' => '10.0.0.5', 'db_port' => '3306', 'db_name' => 'server_50', 'db_user' => 'u50', 'db_pass' => 'pw'), 'database values come from the linked database row');
+t(gse_home_database_values_from_row(null)['db_name'] === '', 'a server without a database gives empty values');
+t(scm_database_sql_source('rsync://files.vpn.isaserver.net/repository/mods/epochmod/') === 'rsync://files.vpn.isaserver.net/repository/mods/epochmod/sql/', 'the sql folder is found next to the content files');
+t(scm_database_sql_source('https://example.com/x.zip') === '', 'a url that is not a files-server folder has no database part');
+t(scm_database_parse_list("# order\nepoch.sql\n\n../evil.sql\n/abs.sql\n events.sql \n") === array('epoch.sql', 'events.sql'), 'install.list keeps plain file names in order');
+t(scm_database_install(1, array('url' => 'https://example.com/x.zip'), $m) === true, 'content without a files-server folder installs no tables');

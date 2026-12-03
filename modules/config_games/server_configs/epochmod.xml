@@ -53,6 +53,36 @@
       <filepath>bec/config/config.cfg</filepath>
       <options>key-regex</options>
     </text>
+    <text key="db_host">
+      <default>^;?\s*Host\s*=.*</default>
+      <var>Host = %key%</var>
+      <filepath>cfg/hiveext.ini</filepath>
+      <options>key-regex</options>
+    </text>
+    <text key="db_port">
+      <default>^;?\s*Port\s*=.*</default>
+      <var>Port = %key%</var>
+      <filepath>cfg/hiveext.ini</filepath>
+      <options>key-regex</options>
+    </text>
+    <text key="db_name">
+      <default>^;?\s*Database\s*=.*</default>
+      <var>Database = %key%</var>
+      <filepath>cfg/hiveext.ini</filepath>
+      <options>key-regex</options>
+    </text>
+    <text key="db_user">
+      <default>^;?\s*Username\s*=.*</default>
+      <var>Username = %key%</var>
+      <filepath>cfg/hiveext.ini</filepath>
+      <options>key-regex</options>
+    </text>
+    <text key="db_pass">
+      <default>^;?\s*Password\s*=.*</default>
+      <var>Password = %key%</var>
+      <filepath>cfg/hiveext.ini</filepath>
+      <options>key-regex</options>
+    </text>
   </replace_texts>
   <server_params>
     <param id="MODLIST" key="-mod=" type="text">
