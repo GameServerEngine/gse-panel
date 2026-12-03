@@ -1193,6 +1193,7 @@ function scm_render_installed_content_table($db, array $home_info, $home_id, $mo
 	$out .= "<tr><th>Installed Content ID</th><th>Content</th><th>Type</th><th>Status</th><th>Version</th><th>Install Path</th><th>Actions</th></tr>\n";
 	foreach ($rows as $row) {
 		$is_server_bot = ((isset($row['addon_install_method']) && $row['addon_install_method'] === 'server_bot') || (isset($row['addon_type']) && $row['addon_type'] === 'server_bot'));
+		$is_conversion = (isset($row['addon_type']) && $row['addon_type'] === 'total_conversion');
 		$state = isset($row['install_state']) ? (string)$row['install_state'] : '';
 		$enabled = !isset($row['enabled']) || (int)$row['enabled'] === 1;
 		$installed_version = isset($row['content_version']) ? (string)$row['content_version'] : '';
@@ -1221,6 +1222,13 @@ function scm_render_installed_content_table($db, array $home_info, $home_id, $mo
 			}
 			$out .= "<button type='submit' name='scm_manifest_action' value='update'>" . ($has_update ? 'Update' : 'Reinstall') . "</button> ";
 			$out .= "<button type='submit' name='scm_manifest_action' value='uninstall'>Uninstall</button>\n";
+			$out .= "</form>";
+		}
+		elseif ($is_conversion && $state !== 'uninstalled') {
+			$out .= "<form action='?m=addonsmanager&amp;p=user_addons&amp;home_id=" . (int)$home_id .
+				"&amp;mod_id=" . (int)$mod_id . "&amp;ip=" . scm_h($ip) . "&amp;port=" . scm_h($port) . "' method='post' style='display:inline;'>\n";
+			$out .= "<input type='hidden' name='manifest_id' value='" . (int)$row['id'] . "' />\n";
+			$out .= "<button type='submit' name='scm_manifest_action' value='uninstall'>Uninstall (back to the base game)</button>\n";
 			$out .= "</form>";
 		}
 		else {

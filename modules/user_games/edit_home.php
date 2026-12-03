@@ -607,7 +607,7 @@ function exec_module()
 		// Form to change game type
 		echo "<tr><td rowspan='2' class='right'>". get_lang("game_type") .":</td><td class='left'>";
 		echo "<form action='?m=user_games&p=edit&home_id=".$home_id."' method='post'>";
-		$game_cfgs = $db->getGameCfgs();
+		$game_cfgs = $db->getGameCfgs(true);
 		$host_stat = $remote->status_chk();
 		if( $host_stat === 1)
 			$os = $remote->what_os();

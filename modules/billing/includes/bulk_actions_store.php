@@ -28,7 +28,7 @@ function bulk_action_names(): array
 /** Every game id the Game Catalog knows (config_homes): "all records". */
 function bulk_actions_all_ids(mysqli $db, string $prefix): array
 {
-    return array_map('intval', array_column(catalog_admin_rows($db, "SELECT home_cfg_id FROM `{$prefix}config_homes`"), 'home_cfg_id'));
+    return array_map('intval', array_column(catalog_admin_rows($db, "SELECT home_cfg_id FROM `{$prefix}config_homes` WHERE game_key NOT LIKE '%\\_mod\\_%'"), 'home_cfg_id'));
 }
 
 /** Loads games for the builders in bulk_actions.php: home_cfg_id => game array. */

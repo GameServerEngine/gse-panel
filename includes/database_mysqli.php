@@ -1181,9 +1181,10 @@ class DatabaseMySQL extends Database
 		return true;
 	}
 
-	public function getGameCfgs()
+	/** Total Conversion configs (hldm_mod_*) are left out unless asked for: they are not sold or chosen when adding a server. */
+	public function getGameCfgs($include_conversions = false)
 	{
-		$query = sprintf('SELECT * FROM `%sconfig_homes`
+		$query = sprintf('SELECT * FROM `%sconfig_homes`' . ($include_conversions ? '' : " WHERE `game_key` NOT LIKE '%%\\_mod\\_%%'") . '
 			ORDER BY `game_name` ASC',
 			$this->table_prefix);
 		return $this->listQuery($query);

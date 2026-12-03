@@ -79,7 +79,8 @@ function catalog_admin_game_list(mysqli $db, string $prefix, string $search, str
             FROM `{$prefix}config_homes` ch
             LEFT JOIN `{$prefix}catalog_game` cg ON cg.home_cfg_id = ch.home_cfg_id
             LEFT JOIN `{$prefix}catalog_offer` co ON co.home_cfg_id = ch.home_cfg_id
-            WHERE ch.game_name LIKE '{$like}' OR cg.display_name LIKE '{$like}'
+            WHERE (ch.game_name LIKE '{$like}' OR cg.display_name LIKE '{$like}')
+              AND ch.game_key NOT LIKE '%\\_mod\\_%'
             GROUP BY ch.home_cfg_id, ch.game_name, ch.home_cfg_file, cg.display_name, cg.img_url
             {$having}
             ORDER BY ch.game_name";

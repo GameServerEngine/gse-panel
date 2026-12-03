@@ -12,6 +12,7 @@
  */
 
 require_once(__DIR__ . '/../../includes/installation_state.php');
+require_once(__DIR__ . '/server_content_conversion.php');
 
 if (!defined('SCM_RSYNC_CONTENT_PREFIX')) {
 	define('SCM_RSYNC_CONTENT_PREFIX', 'rsync://files.vpn.isaserver.net/repository/');
@@ -75,7 +76,14 @@ function scm_rsync_content_flow($db, $remote, array $home_info, $home_id, $addon
 
 	$installation_id = isset($_REQUEST['installation_id']) ? preg_replace('/[^A-Za-z0-9._-]/', '', (string)$_REQUEST['installation_id']) : '';
 
+	$is_conversion = (isset($addon_info['addon_type']) && $addon_info['addon_type'] === SCM_CONVERSION_TYPE);
+
 	if ($state === 'start') {
+		if ($is_conversion && !scm_conversion_precheck($db, $home_info, $addon_id, $addon_info, $message)) {
+			print_failure($message);
+			echo $back;
+			return true;
+		}
 		$capability = $remote->rsync_install_capability();
 		if (!$capability['supported']) {
 			print_failure($capability['message']);
@@ -123,6 +131,11 @@ function scm_rsync_content_flow($db, $remote, array $home_info, $home_id, $addon
 		if (!empty($_SESSION[$history_key])) {
 			scm_record_install_done($db, (int)$_SESSION[$history_key], 'installed', 0);
 			unset($_SESSION[$history_key]);
+		}
+		if ($is_conversion && !scm_conversion_apply($db, $home_info, $addon_info, $message)) {
+			print_failure('The files were copied, but the server could not be moved to the mod configuration: ' . htmlentities($message));
+			echo $back;
+			return true;
 		}
 		scm_upsert_manifest($db, $home_id, $addon_id, array(
 			'install_method' => 'rsync',
@@ -184,10 +197,11 @@ function scm_rsync_content_catalog()
 	foreach ($half_life_mods as $mod) {
 		$packages[] = array(
 			'name' => $mod['name'] . ' (mod)',
+			'type' => 'total_conversion',
 			'game_keys' => array('hldm'),
 			'version' => $mod['version'],
 			'url' => SCM_RSYNC_CONTENT_PREFIX . 'mods/' . $mod['key'] . '/',
-			'description' => 'The ' . $mod['name'] . ' mod layer for the Half-Life server, copied from the files server over the game files.',
+			'description' => 'The ' . $mod['name'] . ' total conversion for the Half-Life server: its files are copied from the files server over the game, and the server then starts as ' . $mod['name'] . '. Uninstalling returns it to Half-Life Deathmatch.',
 			'post_script' => $steam,
 		);
 	}
@@ -210,7 +224,7 @@ function scm_seed_rsync_content_catalog($db)
 			 SELECT '" . $db->realEscapeSingle($package['name']) . "',
 			        '" . $db->realEscapeSingle($package['url']) . "',
 			        '.',
-			        'plugin',
+			        '" . $db->realEscapeSingle(isset($package['type']) ? $package['type'] : 'plugin') . "',
 			        ch.home_cfg_id,
 			        '" . $db->realEscapeSingle($package['post_script']) . "',
 			        0,

@@ -43,6 +43,7 @@ function get_server_content_categories()
         'config_edit'        => 'Configuration Package',
         'scripted_installer' => 'Scripted Installer',
         'server_bot'         => 'Server Bot',
+        'total_conversion'   => 'Total Conversion (mod)',
     );
 }
 

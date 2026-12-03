@@ -1098,7 +1098,7 @@ function exec_module() {
         . "<p><input type='submit' name='reconfig' value='" . get_lang('update_configs') . "'></p></form>";
     echo $configurationFeedback;
 
-	$game_cfgs = $db->getGameCfgs();
+	$game_cfgs = $db->getGameCfgs(true);
 	echo "<table class='center'>\n
 		  <form action='' method='GET'>\n
 		  <input type='hidden' name='m' value='config_games'/>
