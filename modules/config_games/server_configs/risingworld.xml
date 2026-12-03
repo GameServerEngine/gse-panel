@@ -14,6 +14,7 @@
     </windows>
     <linux arch="x64">
       <exe>RisingWorldServer.x64</exe>
+      <console_log>Logs/*.log</console_log>
       <post_install><![CDATA[
 # steamclient.so for the Steam API (LinuxGSM fix_steamcmd.sh does the same).
 for bits in 64 32; do

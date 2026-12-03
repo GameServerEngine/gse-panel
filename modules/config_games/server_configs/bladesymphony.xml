@@ -34,8 +34,9 @@
     </windows>
     <linux arch="x64">
       <exe>srcds_run.sh</exe>
+      <console_log>berimbau/console.log</console_log>
       <exe_location>bin</exe_location>
-      <cli_template>-game &quot;%HOME_PATH%/berimbau&quot; -autoupdate -strictportbind -ip %IP% -port %PORT% +clientport %CLIENTPORT% +tv_port %SOURCETVPORT% %GSLT% +map %MAP% +servercfgfile server.cfg -maxplayers %PLAYERS%</cli_template>
+      <cli_template>-game &quot;%HOME_PATH%/berimbau&quot; -autoupdate -strictportbind -ip %IP% -port %PORT% +clientport %CLIENTPORT% +tv_port %SOURCETVPORT% %GSLT% +map %MAP% +servercfgfile server.cfg -maxplayers %PLAYERS% -condebug</cli_template>
       <cli_params>
         <cli_param id="HOME_PATH" cli_string=""/>
         <cli_param id="IP" cli_string=""/>

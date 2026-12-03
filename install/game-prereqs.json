@@ -303,6 +303,74 @@
       "evidence": "game test #34: 'libatomic.so.1: cannot open shared object file', exit 127"
     },
     {
+      "id": "linux-java",
+      "os": "linux",
+      "description": "Java runtime (Minecraft family and other Java servers)",
+      "required": true,
+      "applies_to": {
+        "games": [
+          "minecraft"
+        ]
+      },
+      "check": {
+        "type": "dpkg",
+        "package": "openjdk-21-jre-headless"
+      },
+      "install": {
+        "method": "apt",
+        "packages": [
+          "openjdk-21-jre-headless"
+        ]
+      },
+      "evidence": "game test #99: 'java: command not found', exit 127. Java version per game not yet recorded (some need 17 or 8)."
+    },
+    {
+      "id": "linux-libcurl-gnutls-i386",
+      "os": "linux",
+      "description": "32-bit libcurl-gnutls (Don't Starve Together)",
+      "required": true,
+      "applies_to": {
+        "games": [
+          "dontstarvetogether"
+        ]
+      },
+      "check": {
+        "type": "dpkg",
+        "package": "libcurl4-gnutls-dev:i386"
+      },
+      "install": {
+        "method": "apt",
+        "packages": [
+          "libcurl4-gnutls-dev:i386"
+        ],
+        "needs_arch": "i386"
+      },
+      "evidence": "game test #69: ldd missing libcurl-gnutls.so.4"
+    },
+    {
+      "id": "linux-libcxx",
+      "os": "linux",
+      "description": "LLVM libc++ and libc++abi (Pavlov)",
+      "required": true,
+      "applies_to": {
+        "games": [
+          "pavlov"
+        ]
+      },
+      "check": {
+        "type": "dpkg",
+        "package": "libc++1"
+      },
+      "install": {
+        "method": "apt",
+        "packages": [
+          "libc++1",
+          "libc++abi1"
+        ]
+      },
+      "evidence": "game test #109: ldd missing libc++.so.1, libc++abi.so.1"
+    },
+    {
       "id": "linux-csgo-libgcc-fix",
       "os": "linux",
       "description": "CS:GO's bundled bin/libgcc_s.so.1 must be removed so the system copy is used",

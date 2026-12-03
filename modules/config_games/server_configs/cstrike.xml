@@ -81,10 +81,11 @@
     </windows>
     <linux>
       <exe>hlds_run</exe>
+      <console_log>cstrike/qconsole.log</console_log>
       <reserve_ports>
         <port type="add" id="CLIENTPORT" cli_string="+clientport" options="s">10</port>
       </reserve_ports>
-      <cli_template>-game cstrike +servercfgfile csserver.cfg %MAP% %IP% %PORT% %PLAYERS% -strictportbind -norestart %CLIENTPORT%</cli_template>
+      <cli_template>-game cstrike +servercfgfile csserver.cfg %MAP% %IP% %PORT% %PLAYERS% -strictportbind -norestart %CLIENTPORT% -condebug</cli_template>
       <cli_params>
         <cli_param id="PID_FILE" cli_string="-pidfile" options="s"/>
         <cli_param id="MAP" cli_string="+map" options="s"/>

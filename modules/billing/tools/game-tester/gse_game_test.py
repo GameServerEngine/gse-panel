@@ -895,6 +895,8 @@ def ensure_steamcmd(args, fakehome, rec):
 
 
 def classify_steam_failure(text, used_account=False):
+    if re.search(r"Failed to install app '\d+' \(Invalid platform\)", text):
+        return "WRONG_PLATFORM"          # the app has no build for this OS (a Windows-only server asked for on Linux)
     if used_account:
         if re.search(r"Steam Guard code was invalid|Invalid Login Auth Code|code (has )?expired", text, re.I):
             return "STEAM_GUARD_INVALID"
@@ -996,6 +998,9 @@ def _steam_run(plan, game_root, args, steamcmd, fakehome, outdir, rec, use_accou
             if cls == "STEAM_BAD_LOGIN":
                 raise StageFail("FAIL_STEAM_LOGIN", "Steam refused the panel's Steam account (wrong password, rate limit or locked); "
                                 "see install_steamcmd.log. Not retried, to avoid locking the account")
+            if cls == "WRONG_PLATFORM":
+                raise StageFail("SKIPPED_WRONG_OS", f"Steam app {mod['installer_name']} has no {plan['os']} build ('Invalid platform'): test this game on a "
+                                "Windows agent, or the XML's Linux section is wrong for this app")
             if cls == "STEAM_NOT_OWNED":
                 raise StageFail("SKIPPED_NOT_OWNED", f"the panel's Steam account has no license for app {mod['installer_name']}")
             if cls == "NEEDS_LOGIN" and not use_account:

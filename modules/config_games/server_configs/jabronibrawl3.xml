@@ -26,7 +26,8 @@
     </windows>
     <linux arch="x64">
       <exe>srcds_run.sh</exe>
-      <cli_template>-game jbep3 -strictportbind -ip %IP% -port %PORT% +clientport %CLIENTPORT% +tv_port %SOURCETVPORT% +map %MAP% +servercfgfile server.cfg -maxplayers %PLAYERS%</cli_template>
+      <console_log>jbep3/console.log</console_log>
+      <cli_template>-game jbep3 -strictportbind -ip %IP% -port %PORT% +clientport %CLIENTPORT% +tv_port %SOURCETVPORT% +map %MAP% +servercfgfile server.cfg -maxplayers %PLAYERS% -condebug</cli_template>
       <cli_params>
         <cli_param id="IP" cli_string=""/>
         <cli_param id="PORT" cli_string=""/>

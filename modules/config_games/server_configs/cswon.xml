@@ -8,7 +8,8 @@
   <os>
     <linux arch="x64">
       <exe>hlds_run</exe>
-      <cli_template>-game cstrike -binary ./hlds_i686 -noipx -insecure +ip %IP% -port %PORT% +clientport %CLIENTPORT% +map %MAP% +servercfgfile server.cfg -maxplayers %PLAYERS%</cli_template>
+      <console_log>cstrike/qconsole.log</console_log>
+      <cli_template>-game cstrike -binary ./hlds_i686 -noipx -insecure +ip %IP% -port %PORT% +clientport %CLIENTPORT% +map %MAP% +servercfgfile server.cfg -maxplayers %PLAYERS% -condebug</cli_template>
       <cli_params>
         <cli_param id="IP" cli_string=""/>
         <cli_param id="PORT" cli_string=""/>
