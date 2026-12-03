@@ -43,6 +43,7 @@ function get_server_content_categories()
         'config_edit'        => 'Configuration Package',
         'scripted_installer' => 'Scripted Installer',
         'server_bot'         => 'Server Bot',
+        'total_conversion'   => 'Total Conversion (mod)',
     );
 }
 
@@ -77,6 +78,7 @@ function scm_get_addon_type_from_install_method($install_method)
 {
     $install_method = trim((string)$install_method);
     $map = array(
+        'rsync'          => 'file_download',
         'download_zip'   => 'file_download',
         'config_edit'    => 'config_edit',
         'post_script'    => 'scripted_installer',

@@ -65,7 +65,7 @@ if ($order_id <= 0 || $user_id <= 0) {
 }
 
 // Fetch order and verify ownership (get all needed fields for invoice creation)
-$stmt = $db->prepare("SELECT order_id, user_id, service_id, qty, invoice_duration, price, home_id, home_name, ip, max_players, remote_control_password, ftp_password FROM {$table_prefix}billing_orders WHERE order_id = ? LIMIT 1");
+$stmt = $db->prepare("SELECT order_id, user_id, service_id, offer_id, home_cfg_id, service_name, qty, invoice_duration, price, home_id, home_name, ip, max_players, remote_control_password, ftp_password FROM {$table_prefix}billing_orders WHERE order_id = ? LIMIT 1");
 if (!$stmt) {
     header('Location: ' . $redirect_to);
     exit;
@@ -88,24 +88,13 @@ if (intval($order['user_id']) !== intval($user_id)) {
 }
 
 // Determine price for selected duration by looking up service prices
+require_once __DIR__ . '/includes/order_product.php';
 $service_id = intval($order['service_id'] ?? 0);
 $price_val = floatval($order['price'] ?? 0.0);
-if ($service_id > 0) {
-    $sstmt = $db->prepare("SELECT price_monthly, price_year FROM {$table_prefix}billing_services WHERE service_id = ? LIMIT 1");
-    if ($sstmt) {
-        $sstmt->bind_param('i', $service_id);
-        $sstmt->execute();
-        $sres = $sstmt->get_result();
-        if ($sres && $sres->num_rows > 0) {
-            $srow = $sres->fetch_assoc();
-            if ($duration === 'year' && !empty($srow['price_year']) && floatval($srow['price_year']) > 0) {
-                $price_val = floatval($srow['price_year']);
-            } else {
-                $price_val = floatval($srow['price_monthly']);
-            }
-        }
-        $sstmt->close();
-    }
+// The price the customer locked when the order was paid, stated for the period chosen now.
+$lock = billing_order_lock($db, $table_prefix, intval($order['order_id'] ?? 0));
+if ($lock && (float)$lock['unit_price'] > 0) {
+    $price_val = billing_locked_period_price((float)$lock['unit_price'], (string)$lock['period'], $duration === 'year' ? 'year' : 'month');
 }
 
 // Get user email for invoice
@@ -130,18 +119,7 @@ if ($user_stmt) {
 }
 
 // Get service name for invoice description
-$service_name = '';
-$service_stmt = $db->prepare('SELECT service_name FROM ' . $table_prefix . 'billing_services WHERE service_id = ? LIMIT 1');
-if ($service_stmt) {
-    $service_stmt->bind_param('i', $service_id);
-    $service_stmt->execute();
-    $service_res = $service_stmt->get_result();
-    if ($service_res && $service_res->num_rows > 0) {
-        $service_row = $service_res->fetch_assoc();
-        $service_name = $service_row['service_name'] ?? 'Game Server';
-    }
-    $service_stmt->close();
-}
+$service_name = trim((string)($order['service_name'] ?? ''));
 
 // Create invoice for renewal
 $qty = 1;
@@ -160,6 +138,9 @@ $invoiceResult = $lifecycle->createRenewalInvoice([
 ], [
     'order_id' => $order_id,
     'service_id' => $service_id,
+    'offer_id' => intval($order['offer_id'] ?? 0),
+    'home_cfg_id' => intval($order['home_cfg_id'] ?? 0),
+    'service_name' => $service_name,
     'description' => $description,
     'invoice_duration' => $duration,
     'rate_type' => $duration === 'year' ? 'yearly' : 'monthly',

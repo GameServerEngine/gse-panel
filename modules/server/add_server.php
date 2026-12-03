@@ -27,6 +27,18 @@ require_once(dirname(__DIR__, 2) . '/includes/game_ip.php');
  * A new agent inherits the games that are on sale in the Billing module (Game Catalog rules: disabled and unpriced
  * games, other operating systems and agents with installs switched off get nothing). Never stops adding the agent.
  */
+function save_class_for_new_agent($db, $agentId) {
+	if (!$agentId || !method_exists($db, 'getMysqli')) {
+		return;
+	}
+	try {
+		require_once dirname(__DIR__) . '/billing/includes/hardware_class.php';
+		hardware_class_save_agent($db->getMysqli(), $db->getTablePrefix(), (int)$agentId, $_POST['hardware_class'] ?? '');
+	} catch (Throwable $e) {
+		// the class can be set later on the agent's Edit page
+	}
+}
+
 function inherit_games_for_new_agent($db, $agentId) {
 	$file = dirname(__DIR__) . '/billing/includes/bulk_actions_store.php';
 	if (!is_file($file) || !method_exists($db, 'getMysqli')) {
@@ -100,6 +112,8 @@ function exec_module() {
 				$view->refresh("?m=server");
 				return;
 			}
+			save_class_for_new_agent($db, $rhost_id);
+			inherit_games_for_new_agent($db, $rhost_id);
 			print_success( "Saved $rhost_ip. No agent is running there yet. Install it with the agent installer "
 				. "(gse-agent-linux-install.sh or gse-agent-windows-install.ps1 from the agent's GitHub release) "
 				. "and give it this panel's address and the agent key you entered." );
@@ -125,6 +139,7 @@ function exec_module() {
 		}
 
 		print_success( get_lang("added_server") ." $rhost_ip ". get_lang("with_port") ." $rhost_port ". get_lang("to_db_succesfully") );
+		save_class_for_new_agent($db, $rhost_id);
 		inherit_games_for_new_agent($db, $rhost_id);
 
 		$iplist = $remote->discover_ips();

@@ -34,3 +34,27 @@ if (!function_exists('get_query_port')) {
 		return (int)$server_port + ($offset === null ? 0 : $offset);
 	}
 }
+
+if (!function_exists('reserved_port_values')) {
+	/**
+	 * Every <reserve_ports> entry of a game XML as id => port, the number the start command gets for
+	 * %ID% (game port plus the offset, or minus it for type="subtract"). cfg_text_replace.php offers
+	 * these as keys, so a config file can be told the same port the start line uses.
+	 */
+	function reserved_port_values($server_xml, $server_port)
+	{
+		$values = array();
+		if (!isset($server_xml->reserve_ports->port)) {
+			return $values;
+		}
+		foreach ($server_xml->reserve_ports->port as $port) {
+			$id = (string)$port['id'];
+			if ($id === '') {
+				continue;
+			}
+			$offset = (int)trim((string)$port);
+			$values[$id] = (int)$server_port + ((string)$port['type'] === 'add' ? $offset : -$offset);
+		}
+		return $values;
+	}
+}

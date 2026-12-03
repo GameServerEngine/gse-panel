@@ -1,19 +1,31 @@
 <?php
-require_once __DIR__ . '/placement_capacity.php';
 require_once __DIR__ . '/storefront_locations.php';
 require_once __DIR__ . '/placement_estimate.php';
 require_once __DIR__ . '/catalog_os.php';
 
 function placement_offer(mysqli $db, string $prefix, int $id): ?array
 {
+    $storefront = storefront_remote_server_has_column($db, $prefix, 'storefront_enabled') ? 'rs.storefront_enabled' : '1';
     return $db->query("SELECT co.*, ch.game_key, ch.home_cfg_file, rs.location_id, rs.server_os, rs.enabled AS host_enabled,
-            rs.install_enabled, c.enabled AS city_enabled, c.parent_id, r.enabled AS region_enabled
+            rs.install_enabled, {$storefront} AS storefront_enabled, c.enabled AS city_enabled, c.parent_id, r.enabled AS region_enabled
         FROM `{$prefix}catalog_offer` co
         JOIN `{$prefix}config_homes` ch USING (home_cfg_id)
         JOIN `{$prefix}remote_servers` rs USING (remote_server_id)
         LEFT JOIN `{$prefix}billing_locations` c ON c.location_id=rs.location_id AND c.kind='city'
         LEFT JOIN `{$prefix}billing_locations` r ON r.location_id=c.parent_id AND r.kind='region'
         WHERE co.offer_id=$id")->fetch_assoc() ?: null;
+}
+
+/**
+ * Makes sure the machine has a placement_host row. The cart locks that row (the only InnoDB row that belongs to one
+ * machine) so two customers cannot take the last room together. A machine nobody has benchmarked has no row yet:
+ * it gets one with the purpose "bootstrap", which means "judge by the live readings and what the game needs".
+ * A machine that already has a row is left exactly as it is.
+ */
+function placement_host_ensure(mysqli $db, string $prefix, int $agentId): void
+{
+    $db->query("INSERT IGNORE INTO `{$prefix}placement_host` (remote_server_id, purpose, calibration_json)
+        VALUES (" . (int)$agentId . ", 'bootstrap', '{}')");
 }
 
 /** A decision that says no for one plain reason, in the same shape placement_allocation_decide() returns. */
@@ -32,7 +44,7 @@ function placement_decision(mysqli $db, string $prefix, int $id, int $slots, int
 {
     try {
         $o = placement_offer($db, $prefix, $id);
-        if (!$o || !$o['enabled'] || !$o['host_enabled'] || !$o['install_enabled'] ||
+        if (!$o || !$o['enabled'] || !$o['host_enabled'] || !$o['install_enabled'] || !$o['storefront_enabled'] ||
             ($o['location_id'] !== null && !$o['city_enabled']) || ($o['parent_id'] !== null && !$o['region_enabled']))
             return placement_refused('disabled', 'offer, machine or location disabled');
         $osReason = catalog_offer_os_reason($o);
@@ -82,8 +94,8 @@ function placement_decision(mysqli $db, string $prefix, int $id, int $slots, int
                 $held[$k] = ($held[$k] ?? 0) + $d[$k];
             }
         }
-        // The approved-profile check uses the same scoped allowances as the estimate path.
-        $limits = placement_load_limits($db, $prefix, $sid, (int)$o['home_cfg_id']);
+        // The approved-profile check uses the same RAM and disk allowances as the estimate path.
+        $limits = placement_load_limits($db, $prefix, $sid);
         $result = resource_decision($h, json_decode($cal['calibration_json'], true) ?: [],
             json_decode($prof['profile_json'] ?? '', true) ?: [], $held, $limits, $slots, time());
         if ($result['reason'] !== '') return placement_refused('approved_profile_refused', $result['reason']);
@@ -120,12 +132,14 @@ function placement_invoice(mysqli $db, string $prefix, array $inv, int $expires)
 {
     if (($inv['invoice_kind'] ?? '') === 'service' || (int)($inv['home_id'] ?? 0) > 0) return '';
     $sid = (int)($inv['ip'] ?? 0);
-    $service = (int)($inv['service_id'] ?? 0);
-    $cfg = $db->query("SELECT home_cfg_id FROM `{$prefix}billing_services` WHERE service_id=$service")->fetch_assoc();
-    $game = (int)($cfg['home_cfg_id'] ?? 0);
-    if (!$game || !$sid) return 'unknown game or target on invoice';
     $snapshot = json_decode($inv['catalog_snapshot'] ?? '', true);
-    $offer = (int)($snapshot['offer_id'] ?? 0);
+    $offer = (int)($snapshot['offer_id'] ?? 0) ?: (int)($inv['offer_id'] ?? 0);
+    $game = (int)($inv['home_cfg_id'] ?? 0);
+    if (!$game && $offer) {
+        $row = $db->query("SELECT home_cfg_id FROM `{$prefix}catalog_offer` WHERE offer_id=$offer")->fetch_assoc();
+        $game = (int)($row['home_cfg_id'] ?? 0);
+    }
+    if (!$game || !$sid) return 'unknown game or target on invoice';
     if (!$offer) {
         $old = $db->query("SELECT offer_id FROM `{$prefix}catalog_offer` WHERE home_cfg_id=$game
             AND remote_server_id=$sid AND enabled=1 LIMIT 1")->fetch_assoc();

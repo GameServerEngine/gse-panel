@@ -41,7 +41,7 @@ function get_function_args($main_request)
 	$functions["gamemanager/restart"] = array("token" => true, "ip" => true, "port" => true, "mod_key" => false);
 	$functions["gamemanager/status"] = array("token" => true, "ip" => true, "port" => true, "mod_key" => false);
 	$functions["gamemanager/rcon"] = array("token" => true, "ip" => true, "port" => true, "mod_key" => false, "command" => true);
-	$functions["gamemanager/update"] = array("token" => true, "ip" => true, "port" => true, "mod_key" => false, "type" => true, "manual_url" => false);
+	$functions["gamemanager/update"] = array("token" => true, "ip" => true, "port" => true, "mod_key" => false, "type" => false, "manual_url" => false);
 
 	//______________ Game Manager Admin
 	$functions["gamemanager_admin/reorder"] = array("token" => true);

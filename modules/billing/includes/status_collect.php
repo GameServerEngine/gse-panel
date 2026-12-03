@@ -111,7 +111,7 @@ if (!function_exists('billing_status_collect')) {
             $previousState[(int)$server['id']] = (string)$server['status'];
         }
 
-        // remote_servers has no enable flag on upgraded panels (see add_remote_server_enabled_column.sql),
+        // remote_servers has no enable flag on upgraded panels (see sql/legacy/add_remote_server_enabled_column.sql),
         // so every registered agent is listed, as on the status history page.
         $rows = array();
         $result = $db->query(

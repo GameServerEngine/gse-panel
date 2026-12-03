@@ -8,6 +8,7 @@
   <os>
     <windows arch="x86">
       <exe>srcds.exe</exe>
+      <console_log>left4dead2/console.log</console_log>
       <cli_template>-console %GAME_TYPE% %PID_FILE% %MAP% %IP% %PORT% %PLAYERS% -condebug</cli_template>
       <server_params>
         <param key="-insecure" type="checkbox_key_value">
@@ -29,10 +30,11 @@
     </windows>
     <linux arch="x86">
       <exe>srcds_run</exe>
+      <console_log>left4dead2/console.log</console_log>
       <reserve_ports>
         <port type="add" id="CLIENTPORT" cli_string="+clientport" options="s">10</port>
       </reserve_ports>
-      <cli_template>%GAME_TYPE% %PID_FILE% %MAP% %IP% %PORT% %PLAYERS% -strictportbind -norestart %CLIENTPORT%</cli_template>
+      <cli_template>%GAME_TYPE% %PID_FILE% %MAP% %IP% %PORT% %PLAYERS% -strictportbind -norestart %CLIENTPORT% -condebug</cli_template>
       <server_params>
         <param key="-autoupdate -steam_dir {GSP_STEAM_CMD_DIR} -steamcmd_script {STEAMCMD_INSTALL_FILE}" type="checkbox_key_value">
           <caption>Auto-Update</caption>

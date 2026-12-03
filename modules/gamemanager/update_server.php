@@ -25,6 +25,51 @@
 require_once("includes/lib_remote.php");
 require_once("modules/config_games/server_config_parser.php");
 require_once("modules/gamemanager/update_actions.php");
+require_once("includes/installation_state.php");
+
+// The lines under the heading of the update screen: method, phase, progress and failure reason.
+function update_screen_details($state, array $status, $installer)
+{
+	$record = $status['record'];
+	$html = "<p class='note'>" . get_lang('install_method') . ": " . htmlentities(installation_method_label($installer)) . "</p>\n";
+	if (!$status['found']) {
+		return $html;
+	}
+	$html .= "<p class='note'>" . get_lang('install_phase') . ": " . htmlentities((string)($record['phase'] ?? '')) . " (" . htmlentities((string)$status['state']) . ")";
+	if (($record['progress_percent'] ?? '') !== '') {
+		$html .= " &nbsp; " . get_lang('install_progress') . ": " . intval($record['progress_percent']) . "%";
+	}
+	$html .= "</p>\n";
+	if (installation_state_is_failure($status['state']) && ($record['error_message'] ?? '') !== '') {
+		$html .= "<p class='note'>" . get_lang('install_failure_reason') . ": " . htmlentities((string)($record['error_code'] ?? '') . ' ' . $record['error_message']) . "</p>\n";
+	}
+	return $html;
+}
+
+// Prints the result line for a finished state. Completed is only ever said for a completed record.
+function update_screen_outcome($state)
+{
+	if ($state === 'completed') {
+		print_success(get_lang("update_completed"));
+		return;
+	}
+	$messages = array('failed' => 'install_failed', 'cancelled' => 'install_cancelled', 'interrupted' => 'install_interrupted', 'ended_unverified' => 'install_ended_unverified');
+	print_failure(get_lang($messages[$state]));
+}
+
+// Cancels the rsync job of the home (installation_cancel), or the old screen update for other installers.
+function update_screen_cancel($remote, $home_id, $is_rsync)
+{
+	if (!$is_rsync) {
+		$remote->stop_update($home_id);
+		return print_success("Update stopped.");
+	}
+	$reply = $remote->installation_cancel($home_id);
+	if (!empty($reply['success'])) {
+		return print_success(get_lang('install_cancel_requested'));
+	}
+	return print_failure(sprintf(get_lang('install_cancel_failed'), htmlentities((string)($reply['message'] ?? $reply['status'] ?? ''))));
+}
 
 function exec_module() {
 
@@ -49,13 +94,7 @@ function exec_module() {
 
 	$home_id = $home_info['home_id'];
 
-	$game_type = $home_info['game_key'];
-
 	echo "<h2>Updating game server <em>".htmlentities($home_info['home_name'])."</em></h2>";
-
-	$server_xml = read_server_config(SERVER_CONFIG_LOCATION."/".$home_info['home_cfg_file'], os_for_install_row($home_info));
-
-	$use_steamcmd = ((string)$server_xml->installer === "steamcmd");
 
 	$remote = new RemoteLibrary($home_info['agent_ip'],$home_info['agent_port'],$home_info['encryption_key'], $home_info['timeout']);
 	$host_stat = $remote->status_chk();
@@ -65,101 +104,115 @@ function exec_module() {
 		$view->refresh("?m=gamemanager&amp;p=update&amp;update=".$_GET['update']."&amp;home_id=$home_id&amp;mod_id=$mod_id",5);
 		return;
 	}
-	else
+
+	// The game XML is read for the operating system of the agent, as the controller does.
+	$os_error = '';
+	$agent_os = gamemanager_agent_os($remote, $home_info, $os_error);
+	if ($agent_os === '')
 	{
-		if ( $remote->is_screen_running(SCREEN_TYPE_HOME,$home_id) == 1 )
-		{
-			print_failure( get_lang("server_running_cant_update") );
-			echo create_back_button("gamemanager");
-			return;
-		}
-
-		$log_txt = '';
-		$update_active = $remote->get_log(SCREEN_TYPE_UPDATE,
-			// Note exec location should not be added here as the log is in root where steam is executed.
-			$home_id,clean_path($home_info['home_path']),
-			$log_txt);
-
-		$modkey = $home_info['mods'][$mod_id]['mod_key'];
-		$mod_xml = xml_get_mod($server_xml, $modkey);
-
-		if (!$mod_xml)
-		{
-			print_failure(get_lang_f('mod_key_not_found_from_xml',$modkey));
-			return;
-		}
-
-		// Start update.
-		else if ($_GET['update'] == 'update' && $update_active != 1)
-		{
-			$start_result = gamemanager_trigger_update_install(
-				$db,
-				$home_info,
-				intval($mod_id),
-				array(
-					'master_server_home_id' => isset($_REQUEST['master_server_home_id']) ? intval($_REQUEST['master_server_home_id']) : 0,
-					'settings' => $db->getSettings(),
-				)
-			);
-			$mod_id = intval($start_result['mod_id'] ?? $mod_id);
-			if (empty($start_result['ok'])) {
-				print_failure(!empty($start_result['message']) ? $start_result['message'] : get_lang("failed_to_start_steam_update"));
-				return;
-			}
-			if (!empty($start_result['started'])) {
-				print_success(get_lang("update_started"));
-			} else {
-				print_success(get_lang("update_completed"));
-				$view->refresh("?m=gamemanager&amp;p=game_monitor&amp;home_id=$home_id", 3);
-				return;
-			}
-		}
-		// Refresh update page.
-		else
-		{
-			if(isset($_POST['sgc']))
-			{
-				$remote->send_steam_guard_code($home_id, $_POST['sgc']);
-				return;
-			}
-			if ( isset( $_POST['stop_update_x'] ) )
-			{
-				$remote->stop_update($home_id);
-				print_success("Update stopped.");
-				$view->refresh("?m=gamemanager&amp;p=update&amp;update=refresh&amp;home_id=$home_id&amp;mod_id=$mod_id", 2);
-				return;
-			}
-			$update_complete = false;
-			if ( $update_active == 1 )
-			{
-				echo "<p class='note'>". get_lang("update_in_progress") ."</p>\n";
-				echo "<form method=POST><input type='image' name='stop_update' onsubmit='submit-form();' src='modules/administration/images/remove.gif'>". get_lang("stop_update") ."</input></form>";
-			}
-			else
-			{
-				$view->refresh("{CURRENT_PAGE}", 60);
-				print_success( get_lang("update_completed") );
-				echo "<table class='center'><tr><td><a href='?m=gamemanager&amp;p=game_monitor&amp;home_id=".$home_info['home_id']."'><< ". get_lang("back") ."</a></td></tr></table>";
-				$update_complete = true;
-			}
-			if (empty($log_txt))
-				$log_txt = get_lang("not_available");
-
-			echo "<pre>".$log_txt."</pre>\n<script type=\"text/javascript\" src=\"js/modules/gamemanager_update.js\"></script>\n<div id='dialog' ></div>\n";
-			if(preg_match('/Two-factor code:$/m', $log_txt) and !isset($_GET['get_sgc']))
-			{
-				$view->refresh("?m=gamemanager&amp;p=update&amp;update=refresh&amp;home_id=$home_id&amp;mod_id=$mod_id&amp;get_sgc=show", 0);
-				return;
-			}
-			if(isset($_GET['get_sgc']) && $_GET['get_sgc'] == 'show')
-				return;
-			if ( $update_complete )
-				return;
-		}
-		echo "<p><a href=\"?m=gamemanager&amp;p=update&amp;update=refresh&amp;home_id=$home_id&amp;mod_id=$mod_id\">";
-		echo get_lang("refresh_steam_status") ."</a></p>";
-		$view->refresh("?m=gamemanager&amp;p=update&amp;update=refresh&amp;home_id=$home_id&amp;mod_id=$mod_id",5);
+		print_failure(htmlentities($os_error));
 		return;
 	}
+	$server_xml = read_server_config(SERVER_CONFIG_LOCATION."/".$home_info['home_cfg_file'], $agent_os);
+	$installer = strtolower(trim((string)$server_xml->installer));
+	$is_rsync = ($installer === 'rsync');
+
+	if ( $remote->is_screen_running(SCREEN_TYPE_HOME,$home_id) == 1 )
+	{
+		print_failure( get_lang("server_running_cant_update") );
+		echo create_back_button("gamemanager");
+		return;
+	}
+
+	$log_txt = '';
+	$update_active = $remote->get_log(SCREEN_TYPE_UPDATE,
+		// Note exec location should not be added here as the log is in root where steam is executed.
+		$home_id,clean_path($home_info['home_path']),
+		$log_txt);
+
+	$modkey = $home_info['mods'][$mod_id]['mod_key'];
+	$mod_xml = xml_get_mod($server_xml, $modkey);
+
+	if (!$mod_xml)
+	{
+		print_failure(get_lang_f('mod_key_not_found_from_xml',$modkey));
+		return;
+	}
+
+	// Start update. The controller decides the installer from the game XML.
+	if ($_GET['update'] == 'update' && $update_active != 1)
+	{
+		$start_result = gamemanager_trigger_update_install(
+			$db,
+			$home_info,
+			intval($mod_id),
+			array(
+				'master_server_home_id' => isset($_REQUEST['master_server_home_id']) ? intval($_REQUEST['master_server_home_id']) : 0,
+				'settings' => $db->getSettings(),
+				'install_mode' => 'update',
+			)
+		);
+		$mod_id = intval($start_result['mod_id'] ?? $mod_id);
+		if (empty($start_result['ok'])) {
+			print_failure(!empty($start_result['message']) ? htmlentities($start_result['message']) : get_lang("failed_to_start_steam_update"));
+			return;
+		}
+		if (!empty($start_result['started'])) {
+			print_success(get_lang("update_started"));
+		} else {
+			print_success(get_lang("update_completed"));
+			$view->refresh("?m=gamemanager&amp;p=game_monitor&amp;home_id=$home_id", 3);
+			return;
+		}
+	}
+	// Refresh update page.
+	else
+	{
+		if(isset($_POST['sgc']))
+		{
+			// Steam Guard is a SteamCMD feature only.
+			$remote->send_steam_guard_code($home_id, $_POST['sgc']);
+			return;
+		}
+		if ( isset( $_POST['stop_update_x'] ) )
+		{
+			update_screen_cancel($remote, $home_id, $is_rsync);
+			$view->refresh("?m=gamemanager&amp;p=update&amp;update=refresh&amp;home_id=$home_id&amp;mod_id=$mod_id", 2);
+			return;
+		}
+		$status = $is_rsync ? installation_status_for_home($remote, $home_id) : array('found' => false, 'state' => '', 'record' => array(), 'error' => '');
+		$state = installation_screen_state($status, $update_active == 1);
+		echo update_screen_details($state, $status, $installer);
+		if ($state === 'running')
+		{
+			echo "<p class='note'>". get_lang("update_in_progress") ."</p>\n";
+			echo "<form method=POST><input type='image' name='stop_update' onsubmit='submit-form();' src='modules/administration/images/remove.gif'>". get_lang($is_rsync ? "install_cancel" : "stop_update") ."</input></form>";
+		}
+		else
+		{
+			$view->refresh("{CURRENT_PAGE}", 60);
+			update_screen_outcome($state);
+			echo "<table class='center'><tr><td><a href='?m=gamemanager&amp;p=game_monitor&amp;home_id=".$home_info['home_id']."'><< ". get_lang("back") ."</a></td></tr></table>";
+		}
+		if ($status['found'] && isset($status['record']['log_tail']))
+			$log_txt = (string)$status['record']['log_tail'];
+		if (empty($log_txt))
+			$log_txt = get_lang("not_available");
+
+		echo "<pre>".htmlentities($log_txt)."</pre>\n<script type=\"text/javascript\" src=\"js/modules/gamemanager_update.js\"></script>\n<div id='dialog' ></div>\n";
+		if(preg_match('/Two-factor code:$/m', $log_txt) and !isset($_GET['get_sgc']))
+		{
+			$view->refresh("?m=gamemanager&amp;p=update&amp;update=refresh&amp;home_id=$home_id&amp;mod_id=$mod_id&amp;get_sgc=show", 0);
+			return;
+		}
+		if(isset($_GET['get_sgc']) && $_GET['get_sgc'] == 'show')
+			return;
+		if ( $state !== 'running' )
+			return;
+	}
+	echo "<p><a href=\"?m=gamemanager&amp;p=update&amp;update=refresh&amp;home_id=$home_id&amp;mod_id=$mod_id\">";
+	echo get_lang($is_rsync ? "refresh_install_status" : "refresh_steam_status") ."</a></p>";
+	$view->refresh("?m=gamemanager&amp;p=update&amp;update=refresh&amp;home_id=$home_id&amp;mod_id=$mod_id",5);
+	return;
 }
 ?>

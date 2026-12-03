@@ -47,7 +47,7 @@ start "" /wait "%CD%\setup-x86_64.exe" ^
   --quiet-mode ^
   --root "%WD%" ^
   --local-package-dir "%WD%\cygTemp" ^
-  --packages "screen,perl,perl-HTTP-Daemon,perl_vendor,perl-Path-Class,perl-XML-Parser,perl-Archive-Zip,perl-XML-Simple,wget,unzip,gawk,rsync,curl,bzip2,zip,cygrunsrv,dos2unix,mutt,ssmtp,nano,git,subversion,perl-Archive-Extract" ^
+  --packages "screen,perl,perl-HTTP-Daemon,perl_vendor,perl-Path-Class,perl-XML-Parser,perl-Archive-Zip,perl-XML-Simple,wget,unzip,gawk,rsync,curl,bzip2,zip,cygrunsrv,dos2unix,mutt,ssmtp,nano,git,subversion,perl-Archive-Extract,python3,procps-ng,psmisc,jq" ^
   > "Cygwin64_Agent_Setup.log" 2>&1
 
 set "RC=%ERRORLEVEL%"

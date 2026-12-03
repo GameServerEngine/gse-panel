@@ -103,7 +103,7 @@ function sv_attention_reasons($db, $sid, $sample, $effective)
 	}
 	if ($games > 0) {
 		$reasons[] = array("Games restricted by resources: $games - review in Game Catalog",
-			'home.php?m=billing&p=billing&s=game_catalog&f_agent=' . (int)$sid . '&f_status=pending#allocation-dashboard');
+			'home.php?m=billing&p=billing&s=game_catalog#allocation-review');
 	}
 	if ($telemetry > 0) {
 		$reasons[] = array('Agent numbers missing or stale - see the notification', 'home.php?m=notifications&p=my_notifications');

@@ -2,7 +2,7 @@
 // Replays the real migration runner against a real, EMPTY MySQL database.
 //
 //   GSE_PLACEMENT_TEST_SOCKET or _HOST/_PORT, _USER, _PASSWORD  (see placement_mysql.inc)
-//   GSE_PLACEMENT_TEST_DB   must start with gse_resource_validation_replay
+//   GSE_PLACEMENT_TEST_DB   must start with gse_resource_validation_replay (or be gse_storefront_test)
 //   GSE_REPLAY_MIGRATIONS   optional comma list of migration numbers, e.g. 0009,0013,0017,0018
 //
 // The database must hold no tables when the test starts, so it can never
@@ -13,8 +13,8 @@ if (getenv('GSE_PLACEMENT_TEST_SOCKET') === false && getenv('GSE_PLACEMENT_TEST_
     exit(0);
 }
 $name = getenv('GSE_PLACEMENT_TEST_DB') ?: '';
-if (strpos($name, 'gse_resource_validation_replay') !== 0) {
-    fwrite(STDERR, "Refusing database '$name': use a name starting with gse_resource_validation_replay\n");
+if (strpos($name, 'gse_resource_validation_replay') !== 0 && $name !== 'gse_storefront_test') {
+    fwrite(STDERR, "Refusing database '$name': use a name starting with gse_resource_validation_replay, or gse_storefront_test\n");
     exit(2);
 }
 require_once __DIR__ . '/../migration_runner.php';
@@ -94,12 +94,23 @@ $logger = function ($line) use (&$log) { $log[] = $line; };
 
 $first = migrations_run_pending($db, $dir, $logger);
 expect_resource($first['success'], 'first run succeeds: ' . ($first['error'] ?? ''));
-expect_resource(count($first['applied']) === $first['available'] && $first['available'] > 0,
-    'first run applied all ' . $first['available'] . ' migrations');
+// The dump already records the older migrations, so the first run applies only the newer ones.
+expect_resource($first['available'] > 0 && count($first['applied']) + count($first['skipped']) === $first['available'],
+    'first run applied or skipped all ' . $first['available'] . ' migrations');
+expect_resource($first['applied'] !== [], 'the migrations newer than the dump were applied: ' . implode(', ', $first['applied']));
+expect_resource((int)$link->query('SELECT COUNT(*) FROM schema_migrations')->fetch_row()[0] === $first['available'],
+    'every migration is recorded after the first run');
 expect_resource(replay_has_column($link, 'status_sample', 'resource_json'), 'status_sample.resource_json exists');
 expect_resource(replay_has_column($link, 'game_sample', 'cpu_gru'), 'game_sample.cpu_gru exists');
 expect_resource(replay_has_column($link, 'game_day', 'main_thread_gru_max'), 'game_day.main_thread_gru_max exists');
-foreach (['placement_host', 'placement_profile', 'placement_hold', 'agent_cpu_score'] as $table) {
+// 0028 (allocation) and 0029 (policies) on a fresh install.
+expect_resource(!replay_has_column($link, 'placement_limits', 'home_cfg_id') && !replay_has_column($link, 'placement_limits', 'cpu_pct'),
+    'placement_limits has only the per-agent layout after 0028');
+expect_resource(!in_array('placement_measured', replay_tables($link), true), 'placement_measured is dropped by 0028');
+foreach (['billing_config' => 'refund_policy', 'billing_invoices' => 'policy_snapshot', 'billing_orders' => 'policy_snapshot'] as $table => $column) {
+    expect_resource(replay_has_column($link, $table, $column), "$table.$column exists after 0029");
+}
+foreach (['placement_host', 'placement_profile', 'placement_hold', 'agent_cpu_score', 'billing_refunds', 'billing_refund_attempts', 'billing_compensation'] as $table) {
     expect_resource(in_array($table, replay_tables($link), true), "table $table exists");
 }
 
@@ -109,7 +120,7 @@ expect_resource($second['success'] && $second['applied'] === [] && count($second
 
 // Crash recovery: forget the record of 0017 and 0018, as if the process died after the
 // ALTERs but before the schema_migrations insert. Identical columns must be accepted.
-$applied_ids = array_values(array_intersect(['0017_hardware_neutral_game_usage', '0018_resource_placement'], $first['applied']));
+$applied_ids = ['0017_hardware_neutral_game_usage', '0018_resource_placement'];
 foreach ($applied_ids as $id) {
     $link->query("DELETE FROM schema_migrations WHERE migration_id='$id'");
 }
@@ -118,13 +129,11 @@ expect_resource($third['success'] && $third['applied'] === $applied_ids,
     'unrecorded 0017/0018 are finished when every column is identical: ' . ($third['error'] ?? ''));
 
 // A column whose definition differs must stop the migration and record nothing.
-if (in_array('0018_resource_placement', $applied_ids, true)) {
-    $link->query("ALTER TABLE status_sample MODIFY resource_json TEXT NULL");
-    $link->query("DELETE FROM schema_migrations WHERE migration_id='0018_resource_placement'");
-    $fourth = migrations_run_pending($db, $dir, $logger);
-    expect_resource(!$fourth['success'] && $fourth['failed_migration'] === '0018_resource_placement',
-        'a different existing column definition fails closed');
-    $recorded = $link->query("SELECT 1 FROM schema_migrations WHERE migration_id='0018_resource_placement'")->num_rows;
-    expect_resource($recorded === 0, 'the conflicting migration is not recorded');
-}
+$link->query("ALTER TABLE status_sample MODIFY resource_json TEXT NULL");
+$link->query("DELETE FROM schema_migrations WHERE migration_id='0018_resource_placement'");
+$fourth = migrations_run_pending($db, $dir, $logger);
+expect_resource(!$fourth['success'] && $fourth['failed_migration'] === '0018_resource_placement',
+    'a different existing column definition fails closed');
+$recorded = $link->query("SELECT 1 FROM schema_migrations WHERE migration_id='0018_resource_placement'")->num_rows;
+expect_resource($recorded === 0, 'the conflicting migration is not recorded');
 echo "Migration replay passed on real MySQL\n";

@@ -1,0 +1,12 @@
+{
+  "config_mods": [
+    {"mod_cfg_id": 1, "def_precmd": "", "def_postcmd": "chmod +x server\n[ -f server.cfg ] || cp default.cfg server.cfg"},
+    {"mod_cfg_id": 2, "def_precmd": "./steamcmd.sh +login anonymous +app_update 740 validate +quit", "def_postcmd": ""},
+    {"mod_cfg_id": 3, "def_precmd": "# wget is only in a comment\nmkdir -p cfg", "def_postcmd": "rsync -a rsync://mirror.example/game/ ./"}
+  ],
+  "game_mods": [
+    {"mod_id": 10, "home_id": 7, "precmd": "wget https://example.invalid/game.tar.gz\ntar -xzf game.tar.gz\nrm -rf old", "postcmd": ""},
+    {"mod_id": 11, "home_id": 8, "precmd": null, "postcmd": "cp base.cfg server.cfg"},
+    {"mod_id": 12, "home_id": 9, "precmd": "", "postcmd": "echo hello > motd.txt"}
+  ]
+}

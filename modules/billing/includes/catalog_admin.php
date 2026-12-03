@@ -6,12 +6,11 @@
  * Tables used:
  *   catalog_game                  name, description and picture of a game
  *   catalog_offer, catalog_tier   what is sold: one offer per game and agent, with its pricing
- *   billing_service_requirements  minimum machine size for a game
- *   billing_services              the old services list, only read by the import
  */
 
 require_once __DIR__ . '/catalog_games.php';
 require_once __DIR__ . '/catalog_os.php';
+require_once __DIR__ . '/storefront_locations.php';
 
 /** Runs a SELECT and returns every row. */
 function catalog_admin_rows(mysqli $db, string $sql): array
@@ -52,8 +51,8 @@ function catalog_admin_agents(mysqli $db, string $prefix): array
 {
     return catalog_admin_rows(
         $db,
-        "SELECT rs.remote_server_id, rs.remote_server_name, rs.server_os, rs.install_enabled, rs.location_id, c.name AS city_name, c.enabled AS city_enabled,
-                r.name AS region_name
+        "SELECT rs.remote_server_id, rs.remote_server_name, rs.server_os, rs.install_enabled, rs.hardware_class, rs.location_id, " . (storefront_remote_server_has_column($db, $prefix, 'storefront_enabled') ? 'rs.storefront_enabled' : '1 AS storefront_enabled') . ", c.name AS city_name, c.enabled AS city_enabled,
+                r.name AS region_name, r.enabled AS region_enabled
          FROM `{$prefix}remote_servers` rs
          LEFT JOIN `{$prefix}billing_locations` c ON c.location_id = rs.location_id AND c.kind = 'city'
          LEFT JOIN `{$prefix}billing_locations` r ON r.location_id = c.parent_id AND r.kind = 'region'
@@ -80,7 +79,8 @@ function catalog_admin_game_list(mysqli $db, string $prefix, string $search, str
             FROM `{$prefix}config_homes` ch
             LEFT JOIN `{$prefix}catalog_game` cg ON cg.home_cfg_id = ch.home_cfg_id
             LEFT JOIN `{$prefix}catalog_offer` co ON co.home_cfg_id = ch.home_cfg_id
-            WHERE ch.game_name LIKE '{$like}' OR cg.display_name LIKE '{$like}'
+            WHERE (ch.game_name LIKE '{$like}' OR cg.display_name LIKE '{$like}')
+              AND ch.game_key NOT LIKE '%\\_mod\\_%'
             GROUP BY ch.home_cfg_id, ch.game_name, ch.home_cfg_file, cg.display_name, cg.img_url
             {$having}
             ORDER BY ch.game_name";
@@ -132,31 +132,6 @@ function catalog_admin_tiers(mysqli $db, string $prefix, array $offerIds): array
     return $tiers;
 }
 
-/** Minimum machine size for a game: cpu cores, ram in MB, disk in GB. */
-function catalog_admin_requirements(mysqli $db, string $prefix, int $homeCfgId): array
-{
-    $rows = catalog_admin_rows(
-        $db,
-        "SELECT min_cpu_cores, min_ram_mb, min_disk_gb FROM `{$prefix}billing_service_requirements` WHERE home_cfg_id = {$homeCfgId}"
-    );
-    $row = $rows[0] ?? array('min_cpu_cores' => 0, 'min_ram_mb' => 0, 'min_disk_gb' => 0);
-    return array(
-        'cpu' => (float)$row['min_cpu_cores'],
-        'ram' => (int)$row['min_ram_mb'],
-        'disk' => (int)$row['min_disk_gb'],
-    );
-}
-
-/** Reads the minimum machine size from the form. */
-function catalog_admin_read_requirements(array $post): array
-{
-    return array(
-        'cpu' => max(0.0, (float)($post['min_cpu_cores'] ?? 0)),
-        'ram' => max(0, (int)($post['min_ram_mb'] ?? 0)),
-        'disk' => max(0, (int)($post['min_disk_gb'] ?? 0)),
-    );
-}
-
 function catalog_admin_save_details(mysqli $db, string $prefix, int $homeCfgId, array $details): void
 {
     catalog_admin_run(
@@ -167,19 +142,6 @@ function catalog_admin_save_details(mysqli $db, string $prefix, int $homeCfgId, 
                                  img_url = VALUES(img_url), updated_at = NOW()",
         'isss',
         array($homeCfgId, $details['display_name'], $details['description'], $details['img_url'])
-    );
-}
-
-function catalog_admin_save_requirements(mysqli $db, string $prefix, int $homeCfgId, array $need): void
-{
-    catalog_admin_run(
-        $db,
-        "INSERT INTO `{$prefix}billing_service_requirements` (home_cfg_id, min_cpu_cores, min_ram_mb, min_disk_gb)
-         VALUES (?, ?, ?, ?)
-         ON DUPLICATE KEY UPDATE min_cpu_cores = VALUES(min_cpu_cores), min_ram_mb = VALUES(min_ram_mb),
-                                 min_disk_gb = VALUES(min_disk_gb)",
-        'idii',
-        array($homeCfgId, $need['cpu'], $need['ram'], $need['disk'])
     );
 }
 
@@ -228,6 +190,24 @@ function catalog_admin_unpublish_offer(mysqli $db, string $prefix, int $homeCfgI
     );
 }
 
+function catalog_admin_disable_os_mismatches(mysqli $db, string $prefix): int
+{
+    $count = 0;
+    $rows = catalog_admin_rows($db, "SELECT co.offer_id, ch.home_cfg_file, rs.server_os FROM `{$prefix}catalog_offer` co JOIN `{$prefix}config_homes` ch USING (home_cfg_id) JOIN `{$prefix}remote_servers` rs USING (remote_server_id) WHERE co.enabled = 1");
+    foreach ($rows as $row) {
+        if (!catalog_os_matches(catalog_game_os_list((string)$row['home_cfg_file']), (string)$row['server_os'])) {
+            catalog_admin_run($db, "UPDATE `{$prefix}catalog_offer` SET enabled = 0, updated_at = NOW() WHERE offer_id = ? AND enabled = 1", 'i', array((int)$row['offer_id']));
+            $count++;
+        }
+    }
+    return $count;
+}
+
+function catalog_admin_offer_is_os_mismatch(array $offer, array $gameOs, string $agentOs): bool
+{
+    return (int)($offer['enabled'] ?? 0) === 1 && !catalog_os_matches($gameOs, $agentOs);
+}
+
 /** Saves the four tiers of an offer. Used when the pricing mode is "tiers". */
 function catalog_admin_save_tiers(mysqli $db, string $prefix, int $homeCfgId, int $agentId, array $tiers): void
 {
@@ -254,7 +234,22 @@ function catalog_admin_save_tiers(mysqli $db, string $prefix, int $homeCfgId, in
 }
 
 /**
- * Saves a whole game: its details, its price on every ticked agent, and its minimum machine size.
+ * The agents (id => server_os) a game may be sold on are the ones whose OS the game's XML supports.
+ * Throws when a ticked agent is not one of them, so a forged form cannot sell a game on the wrong OS.
+ */
+function catalog_admin_require_matching_os(mysqli $db, string $prefix, int $homeCfgId, array $tickedAgentIds): void
+{
+    $gameOs = catalog_game_os_list((string)(catalog_admin_game($db, $prefix, $homeCfgId)['home_cfg_file'] ?? ''));
+    $agentOs = array_column(catalog_admin_agents($db, $prefix), 'server_os', 'remote_server_id');
+    foreach ($tickedAgentIds as $agentId) {
+        if (!catalog_os_matches($gameOs, (string)($agentOs[$agentId] ?? ''))) {
+            throw new RuntimeException('Agent #' . $agentId . ' is ' . ($agentOs[$agentId] ?? '?') . ' but the game needs ' . implode(' or ', $gameOs) . '. Untick it.');
+        }
+    }
+}
+
+/**
+ * Saves a whole game: its details and its price on every ticked agent.
  * Agents that are not ticked stop selling the game. All or nothing.
  * Returns an empty string on success, or the error text.
  */
@@ -265,19 +260,14 @@ function catalog_admin_save_game(
     array $details,
     array $settings,
     array $tickedAgentIds,
-    array $allAgentIds,
-    array $need
+    array $allAgentIds
 ): string {
     $db->begin_transaction();
     try {
         catalog_admin_save_details($db, $prefix, $homeCfgId, $details);
-        $gameOs = catalog_game_os_list((string)(catalog_admin_game($db, $prefix, $homeCfgId)['home_cfg_file'] ?? ''));
-        $agentOs = array_column(catalog_admin_agents($db, $prefix), 'server_os', 'remote_server_id');
+        catalog_admin_require_matching_os($db, $prefix, $homeCfgId, array_intersect($allAgentIds, $tickedAgentIds));
         foreach ($allAgentIds as $agentId) {
             if (in_array($agentId, $tickedAgentIds, true)) {
-                if (!catalog_os_matches($gameOs, (string)($agentOs[$agentId] ?? ''))) {
-                    throw new RuntimeException('Agent #' . $agentId . ' is ' . ($agentOs[$agentId] ?? '?') . ' but the game needs ' . implode(' or ', $gameOs) . '. Untick it.');
-                }
                 catalog_admin_publish_offer($db, $prefix, $homeCfgId, $agentId, $settings);
                 if ($settings['mode'] === 'tiers') {
                     catalog_admin_save_tiers($db, $prefix, $homeCfgId, $agentId, $settings['tiers']);
@@ -286,7 +276,6 @@ function catalog_admin_save_game(
                 catalog_admin_unpublish_offer($db, $prefix, $homeCfgId, $agentId);
             }
         }
-        catalog_admin_save_requirements($db, $prefix, $homeCfgId, $need);
         $db->commit();
     } catch (Throwable $e) {
         $db->rollback();
@@ -295,96 +284,37 @@ function catalog_admin_save_game(
     return '';
 }
 
-/* ---------------------------------------------------------------------------
-   Import from the old services list (billing_services)
---------------------------------------------------------------------------- */
-
-/** The old services that were enabled, oldest first. Empty when the old table is gone. */
-function catalog_admin_legacy_rows(mysqli $db, string $prefix): array
-{
-    if (!catalog_admin_table_exists($db, $prefix . 'billing_services')) {
-        return array();
-    }
-    return catalog_admin_rows(
-        $db,
-        "SELECT service_id, home_cfg_id, service_name, img_url, slot_min_qty, slot_max_qty, price_monthly, remote_server_id
-         FROM `{$prefix}billing_services` WHERE enabled = 1 ORDER BY service_id"
-    );
-}
-
-/** Builds the import plan for the ticked agents. Reads the database, changes nothing. */
-function catalog_admin_import_plan(mysqli $db, string $prefix, array $agentIds, array $images, bool $useSavedAgents = false): array
-{
-    $gameIdSet = array();
-    foreach (catalog_admin_rows($db, "SELECT home_cfg_id FROM `{$prefix}config_homes`") as $row) {
-        $gameIdSet[(int)$row['home_cfg_id']] = true;
-    }
-    $existingKeys = array();
-    foreach (catalog_admin_rows($db, "SELECT home_cfg_id, remote_server_id FROM `{$prefix}catalog_offer`") as $row) {
-        $existingKeys[$row['home_cfg_id'] . ':' . $row['remote_server_id']] = true;
-    }
-    $detailIdSet = array();
-    foreach (catalog_admin_rows($db, "SELECT home_cfg_id FROM `{$prefix}catalog_game`") as $row) {
-        $detailIdSet[(int)$row['home_cfg_id']] = true;
-    }
-    $legacyRows = catalog_admin_legacy_rows($db, $prefix);
-    $validAgentIds = array_map('intval', array_column(catalog_admin_agents($db, $prefix), 'remote_server_id'));
-    return catalog_plan_legacy_import(
-        $legacyRows, $gameIdSet, $agentIds, $existingKeys, $detailIdSet, $images, $useSavedAgents, $validAgentIds
-    );
-}
-
-/** Writes one planned game: its picture (if any) and its offers. Existing rows are left alone. */
-function catalog_admin_import_game(mysqli $db, string $prefix, array $game, int $enabled): void
-{
-    if ($game['img_url'] !== '') {
-        catalog_admin_run(
-            $db,
-            "INSERT IGNORE INTO `{$prefix}catalog_game` (home_cfg_id, display_name, description, img_url, updated_at)
-             VALUES (?, '', '', ?, NOW())",
-            'is',
-            array($game['home_cfg_id'], $game['img_url'])
-        );
-    }
-    $price = catalog_period_prices($game['price_monthly']);
-    foreach ($game['agent_ids'] as $agentId) {
-        catalog_admin_run(
-            $db,
-            "INSERT IGNORE INTO `{$prefix}catalog_offer`
-                (home_cfg_id, remote_server_id, enabled, pricing_mode, period_default, currency, slot_min_qty, slot_max_qty,
-                 per_slot_price_daily, per_slot_price_monthly, per_slot_price_year, updated_at)
-             VALUES (?, ?, ?, 'per_slot', 'monthly', 'USD', ?, ?, ?, ?, ?, NOW())",
-            'iiiiiddd',
-            array($game['home_cfg_id'], $agentId, $enabled, $game['slot_min'], $game['slot_max'],
-                  $price['daily'], $price['monthly'], $price['year'])
-        );
-    }
-}
-
 /**
- * Writes a whole import plan. $publish = true makes the new offers visible on the storefront,
- * false creates them as drafts. All or nothing. Returns an empty string on success, or the error text.
+ * Turns a game on for the ticked agents and off for the other agents, keeping each existing offer's price.
+ * An agent that never sold the game gets the price settings of the game's existing offers.
+ * Ticking an agent only allows selling there; the order page still checks RAM and disk. Throws on a wrong OS.
+ * The caller starts and ends the transaction.
  */
-function catalog_admin_apply_import(mysqli $db, string $prefix, array $plan, bool $publish): string
+function catalog_admin_set_servers(mysqli $db, string $prefix, int $homeCfgId, array $tickedAgentIds, array $allAgentIds): void
 {
-    $db->begin_transaction();
-    try {
-        foreach ($plan['games'] as $game) {
-            catalog_admin_import_game($db, $prefix, $game, $publish ? 1 : 0);
+    catalog_admin_require_matching_os($db, $prefix, $homeCfgId, array_intersect($allAgentIds, $tickedAgentIds));
+    $offers = catalog_admin_offers($db, $prefix, $homeCfgId);
+    $settings = catalog_settings_from_offers($offers, catalog_admin_tiers($db, $prefix, array_column($offers, 'offer_id')));
+    foreach ($allAgentIds as $agentId) {
+        if (!in_array($agentId, $tickedAgentIds, true)) {
+            catalog_admin_unpublish_offer($db, $prefix, $homeCfgId, $agentId);
+        } elseif (isset($offers[$agentId])) {
+            catalog_admin_run($db, "UPDATE `{$prefix}catalog_offer` SET enabled = 1, updated_at = NOW() WHERE home_cfg_id = ? AND remote_server_id = ?",
+                'ii', array($homeCfgId, $agentId));
+        } else {
+            catalog_admin_publish_offer($db, $prefix, $homeCfgId, $agentId, $settings);
+            if ($settings['mode'] === 'tiers') {
+                catalog_admin_save_tiers($db, $prefix, $homeCfgId, $agentId, $settings['tiers']);
+            }
         }
-        $db->commit();
-    } catch (Throwable $e) {
-        $db->rollback();
-        return 'Nothing was imported: ' . $e->getMessage();
     }
-    return '';
 }
 
 /** Tables the Game Catalog page needs that are not in the database yet (a migration has not run). */
 function catalog_admin_missing_tables(mysqli $db, string $prefix): array
 {
     $needed = array(
-        'config_homes', 'remote_servers', 'billing_locations', 'billing_service_requirements',
+        'config_homes', 'remote_servers', 'billing_locations',
         'catalog_offer', 'catalog_tier', 'catalog_game', 'placement_limits', 'placement_requirements',
     );
     $missing = array();
@@ -396,52 +326,28 @@ function catalog_admin_missing_tables(mysqli $db, string $prefix): array
     return $missing;
 }
 
-/** Placement headroom (the share of an agent that may be used before it is skipped). Defaults 70/70/85. */
-function catalog_admin_headroom(mysqli $db, string $prefix): array
-{
-    $out = array('cpu' => 70, 'ram' => 70, 'disk' => 85);
-    if (!catalog_admin_table_exists($db, $prefix . 'billing_config')) {
-        return $out;
-    }
-    $rows = catalog_admin_rows(
-        $db,
-        "SELECT headroom_cpu_pct, headroom_ram_pct, headroom_disk_pct
-         FROM `{$prefix}billing_config` WHERE game_key = '__global__' ORDER BY config_id ASC LIMIT 1"
-    );
-    if (!empty($rows)) {
-        $out = array(
-            'cpu' => (int)$rows[0]['headroom_cpu_pct'],
-            'ram' => (int)$rows[0]['headroom_ram_pct'],
-            'disk' => (int)$rows[0]['headroom_disk_pct'],
-        );
-    }
-    return $out;
-}
-
-/** Saves the global placement headroom on the '__global__' billing_config row, creating it when there is none. Returns an error text or ''. */
-function catalog_admin_save_headroom(mysqli $db, string $prefix, int $cpu, int $ram, int $disk): string
+/** Saves the global RAM and disk allowances on the '__global__' billing_config row, creating it when there is none. Returns an error text or ''. */
+function catalog_admin_save_headroom(mysqli $db, string $prefix, int $ram, int $disk): string
 {
     try {
         $rows = catalog_admin_rows($db, "SELECT config_id FROM `{$prefix}billing_config` WHERE game_key = '__global__' ORDER BY config_id ASC LIMIT 1");
         if (!empty($rows)) {
             catalog_admin_run(
                 $db,
-                "UPDATE `{$prefix}billing_config` SET headroom_cpu_pct = ?, headroom_ram_pct = ?, headroom_disk_pct = ?
-                 WHERE config_id = ?",
-                'iiii',
-                array($cpu, $ram, $disk, (int)$rows[0]['config_id'])
+                "UPDATE `{$prefix}billing_config` SET headroom_ram_pct = ?, headroom_disk_pct = ? WHERE config_id = ?",
+                'iii',
+                array($ram, $disk, (int)$rows[0]['config_id'])
             );
         } else {
             catalog_admin_run(
                 $db,
-                "INSERT INTO `{$prefix}billing_config` (game_key, headroom_cpu_pct, headroom_ram_pct, headroom_disk_pct)
-                 VALUES ('__global__', ?, ?, ?)",
-                'iii',
-                array($cpu, $ram, $disk)
+                "INSERT INTO `{$prefix}billing_config` (game_key, headroom_ram_pct, headroom_disk_pct) VALUES ('__global__', ?, ?)",
+                'ii',
+                array($ram, $disk)
             );
         }
     } catch (Throwable $e) {
-        return 'The headroom was not saved: ' . $e->getMessage();
+        return 'The allowances were not saved: ' . $e->getMessage();
     }
     return '';
 }
@@ -464,9 +370,8 @@ function catalog_admin_cities(mysqli $db, string $prefix): array
 }
 
 /**
- * The location columns of the grid. Agents in the same city share one column; an agent
- * with no city gets a column of its own, named after the agent.
- * Each column: key (c<city id> or a<agent id>), label, region (empty for a server with no city), city_id, agent_ids,
+ * The location columns of the grid. Each remote server is one column.
+ * Each column: key (a<agent id>), label, region, city_id, agent_ids,
  * agent_os (agent id => server_os).
  */
 function catalog_admin_grid_columns(array $agents): array
@@ -474,20 +379,15 @@ function catalog_admin_grid_columns(array $agents): array
     $columns = array();
     foreach ($agents as $agent) {
         $cityId = (int)($agent['location_id'] ?? 0);
-        $hasCity = $cityId > 0 && trim((string)($agent['city_name'] ?? '')) !== '';
-        $key = $hasCity ? 'c' . $cityId : 'a' . (int)$agent['remote_server_id'];
-        if (!isset($columns[$key])) {
-            $columns[$key] = array(
+        $key = 'a' . (int)$agent['remote_server_id'];
+        $columns[$key] = array(
                 'key' => $key,
-                'label' => $hasCity ? (string)$agent['city_name'] : (string)$agent['remote_server_name'],
-                'region' => $hasCity ? trim((string)($agent['region_name'] ?? '')) : '',
-                'city_id' => $hasCity ? $cityId : 0,
-                'agent_ids' => array(),
-                'agent_os' => array(),
+                'label' => (string)$agent['remote_server_name'],
+                'region' => trim((string)($agent['region_name'] ?? '')),
+                'city_id' => $cityId,
+                'agent_ids' => array((int)$agent['remote_server_id']),
+                'agent_os' => array((int)$agent['remote_server_id'] => (string)($agent['server_os'] ?? '')),
             );
-        }
-        $columns[$key]['agent_ids'][] = (int)$agent['remote_server_id'];
-        $columns[$key]['agent_os'][(int)$agent['remote_server_id']] = (string)($agent['server_os'] ?? '');
     }
     $columns = array_values($columns);
     // Grouped by region (servers without a city last), then by name.
@@ -580,7 +480,7 @@ function catalog_admin_grid_data(mysqli $db, string $prefix, string $search, str
                 $osReason[$col['key']] = catalog_os_missing_reason($gameOs);
             }
             foreach ($col['agent_ids'] as $agentId) {
-                if (isset($offers[$agentId]) && !catalog_os_matches($gameOs, (string)$col['agent_os'][$agentId])) {
+                if (isset($offers[$agentId]) && catalog_admin_offer_is_os_mismatch($offers[$agentId], $gameOs, (string)$col['agent_os'][$agentId])) {
                     $osMismatch[$col['key']] = true;
                 }
             }
@@ -648,8 +548,8 @@ function catalog_admin_apply_grid(mysqli $db, string $prefix, array $post): arra
     $added = array();
     $removed = array();
     $freeGames = array();
-    $cityOff = array();
-    $cityOn = array();
+    $agentOff = array();
+    $agentOn = array();
 
     $db->begin_transaction();
     try {
@@ -718,9 +618,7 @@ function catalog_admin_apply_grid(mysqli $db, string $prefix, array $post): arra
                 $want = !empty($post['loc'][$home][$col['key']]);
                 $have = false;
                 foreach ($col['agent_ids'] as $agentId) {
-                    if (isset($offers[$agentId]) && (int)$offers[$agentId]['enabled'] === 1) {
-                        $have = true;
-                    }
+                    if (isset($offers[$agentId]) && (int)$offers[$agentId]['enabled'] === 1) $have = true;
                 }
                 if ($want && !$have) {
                     $done = 0;
@@ -772,27 +670,27 @@ function catalog_admin_apply_grid(mysqli $db, string $prefix, array $post): arra
             }
         }
 
-        // cities switched on or off
-        $cityIds = array();
-        foreach ((array)($post['city_ids'] ?? array()) as $id) {
+        // storefront switches are per remote server; city and region switches remain on Locations.
+        $agentIds = array();
+        foreach ((array)($post['agent_ids'] ?? array()) as $id) {
             if ((int)$id > 0) {
-                $cityIds[(int)$id] = (int)$id;
+                $agentIds[(int)$id] = (int)$id;
             }
         }
-        if ($cityIds) {
+        if ($agentIds && storefront_remote_server_has_column($db, $prefix, 'storefront_enabled')) {
             foreach (catalog_admin_rows(
                 $db,
-                "SELECT location_id, name, enabled FROM `{$prefix}billing_locations`
-                 WHERE kind = 'city' AND location_id IN (" . implode(',', $cityIds) . ')'
-            ) as $city) {
-                $id = (int)$city['location_id'];
-                $want = !empty($post['city_enabled'][$id]) ? 1 : 0;
-                if ($want !== (int)$city['enabled']) {
-                    catalog_admin_run($db, "UPDATE `{$prefix}billing_locations` SET enabled = ? WHERE location_id = ?", 'ii', array($want, $id));
+                "SELECT remote_server_id, remote_server_name, storefront_enabled FROM `{$prefix}remote_servers`
+                 WHERE remote_server_id IN (" . implode(',', $agentIds) . ')'
+            ) as $agent) {
+                $id = (int)$agent['remote_server_id'];
+                $want = !empty($post['agent_enabled'][$id]) ? 1 : 0;
+                if ($want !== (int)$agent['storefront_enabled']) {
+                    catalog_admin_run($db, "UPDATE `{$prefix}remote_servers` SET storefront_enabled = ? WHERE remote_server_id = ?", 'ii', array($want, $id));
                     if ($want === 1) {
-                        $cityOn[] = $city['name'];
+                        $agentOn[] = $agent['remote_server_name'];
                     } else {
-                        $cityOff[] = $city['name'];
+                        $agentOff[] = $agent['remote_server_name'];
                     }
                 }
             }
@@ -815,11 +713,11 @@ function catalog_admin_apply_grid(mysqli $db, string $prefix, array $post): arra
     foreach ($removed as $label => $list) {
         $changes[] = 'Removed ' . $label . ' from ' . count($list) . ' game(s).';
     }
-    if ($cityOff) {
-        $changes[] = 'Switched off: ' . implode(', ', $cityOff) . '. Customers see it as Unavailable.';
+    if ($agentOff) {
+        $changes[] = 'Switched off: ' . implode(', ', $agentOff) . '. Customers see it as Unavailable.';
     }
-    if ($cityOn) {
-        $changes[] = 'Switched on: ' . implode(', ', $cityOn) . '.';
+    if ($agentOn) {
+        $changes[] = 'Switched on: ' . implode(', ', $agentOn) . '.';
     }
     return array('changes' => $changes, 'errors' => $errors);
 }

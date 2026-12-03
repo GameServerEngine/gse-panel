@@ -23,6 +23,7 @@
  */
 
 require_once("server_config_parser.php");
+require_once dirname(__DIR__, 2) . "/includes/game_installation.php";
 require_once(__DIR__ . "/xml_tag_descriptions.php");
 require_once __DIR__ . "/configuration_admin.php";
 
@@ -110,8 +111,12 @@ function config_games_schema_order(): array
         'lgsl_query_name'       => false,
         'gameq_query_name'      => false,
         'installer'             => false,
+        'rsync_source'          => false,
+        'rsync_protect'         => false,
         'game_name'             => true,
+        'workshop_support'      => false,
         'server_exec_name'      => true,
+        'os'                    => false,
         'query_port'            => false,
         'cli_template'          => false,
         'cli_params'            => false,
@@ -173,7 +178,47 @@ function config_games_validate_xml_file(string $config_file): array
     }
     libxml_clear_errors();
     libxml_use_internal_errors($prev);
-    return [];
+    return config_games_installation_errors($dom);
+}
+
+/**
+ * Checks the rsync fields the schema cannot check. rsync_protect must be valid whenever it is
+ * present; an rsync installer needs a valid rsync_source for each platform the game supports.
+ * Steam rules are not enforced here so older games can still be edited; the install path and
+ * the creator check them.
+ * Returns a list of messages, empty when fine.
+ */
+function config_games_installation_errors(DOMDocument $dom): array
+{
+    $errors = [];
+    $platforms = config_os_names($dom) ?: [null];
+    foreach ($platforms as $platform) {
+        $variant = clone $dom;
+        apply_os_block($variant, $platform);
+        $xml = simplexml_import_dom($variant);
+        $label = $platform === null ? 'game' : $platform;
+        $problem = isset($xml->rsync_protect) ? validate_rsync_protect((string)$xml->rsync_protect) : '';
+        if ($problem === '' && normalize_game_installer((string)$xml->installer, false) === 'rsync') {
+            $problem = config_games_rsync_source_error((string)$xml->rsync_source, $platform);
+        }
+        if ($problem !== '') {
+            $errors[] = $label . ': ' . $problem;
+        }
+    }
+    return $errors;
+}
+
+/**
+ * A game with no os block has no platform to compare with, so its source may point at either.
+ */
+function config_games_rsync_source_error(string $source, ?string $platform): string
+{
+    $source = trim($source);
+    if ($platform !== null) {
+        return validate_rsync_source($source, $platform);
+    }
+    $linux = validate_rsync_source($source, 'linux');
+    return $linux === '' ? '' : (validate_rsync_source($source, 'windows') === '' ? '' : $linux);
 }
 
 /**
@@ -583,6 +628,30 @@ function config_games_save_dom_and_refresh_cfg($db, $configFile, DOMDocument $do
     return $error === '' ? array(true, array()) : array(false, array($error));
 }
 
+/**
+ * Adds a new top-level element before the first existing element that comes later in the schema
+ * order. Elements the schema list does not know are left where they are; with no later element
+ * the new one goes last.
+ */
+function config_games_insert_in_schema_order(DOMElement $root, DOMElement $new)
+{
+    $schemaKeys = array_keys(config_games_schema_order());
+    $targetIndex = array_search($new->tagName, $schemaKeys, true);
+    if ($targetIndex !== false) {
+        foreach ($root->childNodes as $child) {
+            if (!($child instanceof DOMElement)) {
+                continue;
+            }
+            $childIndex = array_search($child->tagName, $schemaKeys, true);
+            if ($childIndex !== false && $childIndex > $targetIndex) {
+                $root->insertBefore($new, $child);
+                return;
+            }
+        }
+    }
+    $root->appendChild($new);
+}
+
 function config_games_upsert_top_level_section($db, $home_cfg_id, $sectionName, $sectionXml)
 {
     $configFile = config_games_get_config_file_path($db, $home_cfg_id);
@@ -613,25 +682,7 @@ function config_games_upsert_top_level_section($db, $home_cfg_id, $sectionName, 
     }
 
     if (!$replaced) {
-        $schemaKeys = array_keys(config_games_schema_order());
-        $targetIndex = array_search($sectionName, $schemaKeys, true);
-        $inserted = false;
-        if ($targetIndex !== false) {
-            foreach ($root->childNodes as $child) {
-                if (!($child instanceof DOMElement)) {
-                    continue;
-                }
-                $childIndex = array_search($child->tagName, $schemaKeys, true);
-                if ($childIndex !== false && $childIndex > $targetIndex) {
-                    $root->insertBefore($import, $child);
-                    $inserted = true;
-                    break;
-                }
-            }
-        }
-        if (!$inserted) {
-            $root->appendChild($import);
-        }
+        config_games_insert_in_schema_order($root, $import);
     }
 
     $errors = config_games_validate_document_or_errors($dom);
@@ -915,6 +966,11 @@ function exec_module() {
         if ($error !== '') print_failure(configuration_escape($error));
         else print_success('Removed configuration safely reconciled. Existing commercial and customer records were retained.');
     }
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete_config_file'])) {
+        $error = configuration_delete($db, (string)$_POST['delete_config_file']);
+        if ($error !== '') print_failure(configuration_escape($error));
+        else print_success('Configuration deleted: XML file and database records removed.');
+    }
     if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['activate_retired'])) {
         $error = configuration_activate_retired($db, (string)$_POST['activate_retired']);
         if ($error !== '') print_failure(configuration_escape($error));
@@ -1042,7 +1098,7 @@ function exec_module() {
         . "<p><input type='submit' name='reconfig' value='" . get_lang('update_configs') . "'></p></form>";
     echo $configurationFeedback;
 
-	$game_cfgs = $db->getGameCfgs();
+	$game_cfgs = $db->getGameCfgs(true);
 	echo "<table class='center'>\n
 		  <form action='' method='GET'>\n
 		  <input type='hidden' name='m' value='config_games'/>
@@ -1095,7 +1151,9 @@ function exec_module() {
 				$arch = "";
 
             {
-                echo '<p>To retire this configuration, remove its XML from the active configuration directory and use the review action above. Customer records and pricing are protected.</p>';
+                echo '<form method="post" action="?m=config_games" onsubmit="return confirm(\'Delete this configuration, its XML file, and its catalog and billing records? This cannot be undone.\');">' . configuration_csrf_field()
+                    . '<button class="xml-btn xml-btn--danger" name="delete_config_file" value="' . configuration_escape($cfg_info['home_cfg_file']) . '">Delete this configuration</button>'
+                    . ' Removes the XML file and all its database records. Blocked while any game server uses it.</form>';
 
 				$xml = @simplexml_load_file($config_file);
 				// Also show any schema validation errors on the current file (informational, before editing)

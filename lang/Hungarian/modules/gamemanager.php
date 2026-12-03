@@ -68,11 +68,9 @@ define('LANG_unsuitable_maxplayers_value_maximum_reachable_number_of_slots_has_b
 define('LANG_server_running_not_responding', "Szerver fut, de nem válaszol,<br>előfordulhat, hogy valamilyen hibát ejtett, ezért érdemes átnézni a konfigurációt");
 define('LANG_update_started', "Frissítés elkezdődött, kérlek várj...");
 define('LANG_failed_to_start_steam_update', "A Steam frissítés elindítása sikertelen. Nézd meg az Agent naplóját.");
-define('LANG_failed_to_start_rsync_update', "Az Rsync frissítés elindítása sikertelen. Nézd meg az Agent naplóját.");
 define('LANG_update_completed', "Frissítés sikeresen befejezve.");
 define('LANG_update_in_progress', "Frissítés folyamatban, kérlek várj...");
 define('LANG_refresh_steam_status', "Steam állapot frissítése");
-define('LANG_refresh_rsync_status', "Refresh Rsync status");
 define('LANG_server_running_cant_update', "Szerver fut, így a frissítés nem lehetséges. Állítsd le a szervert frissítés előtt.");
 define('LANG_xml_steam_error', "A kiválasztott szerver típus nem támogatja a Steam telepítést/frissítést.");
 define('LANG_mod_key_not_found_from_xml', "A(z) '%s' mod kulcs nem található az XML fájlban.");
@@ -130,7 +128,6 @@ define('LANG_error_occured_remote_host', "Hiba történt a távoli kiszolgálón
 define('LANG_follow_server_status', "A szerver státuszt követheted a");
 define('LANG_addons', "Kiegészítők");
 define('LANG_hostname', "Állomásnév");
-define('LANG_rsync_install', "[Rsync telepítés]");
 define('LANG_ping', "Ping");
 define('LANG_team', "Csapat");
 define('LANG_deaths', "Halálok");
@@ -142,7 +139,6 @@ define('LANG_player', "Játékos");
 define('LANG_port', "Port");
 define('LANG_rcon_presets', "Előre beállított RCON");
 define('LANG_update_from_local_master_server', "Frissítés a helyi Mester szerverről");
-define('LANG_update_from_selected_rsync_server', "Frissítés a kiválasztott Rsync szerverről");
 define('LANG_execute_selected_server_operations', "A kiválasztott szerver műveletek végrehajtása");
 define('LANG_execute_operations', "Műveletek végrehajtása");
 define('LANG_account_expiration', "Fiók lejárat");
@@ -205,6 +201,5 @@ define('LANG_admin', "Adminisztrátor");
 define('LANG_cid', "CID");
 define('LANG_phan', "Fantom");
 define('LANG_sec', "Másodpercek");
-define('LANG_unknown_rsync_mirror', "You attempted to start an update from a mirror which doesn't exist.");
 define('LANG_custom_fields', "Egyéni mezők");
 ?>

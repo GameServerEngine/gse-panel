@@ -186,7 +186,7 @@ function home()
 				$c = strcasecmp((string)$x['game_name'], (string)$y['game_name']);
 				return $c !== 0 ? $c : strcasecmp((string)$x['home_name'], (string)$y['home_name']);
 			});
-			$game_homes_list = "<ul id='submenu_0' >\n";
+			$game_homes_list = "<ul id='submenu_0' class='game_homes'>\n";
 			$game_homes_list .= "<li><a class='user_menu_link' href='?m=gamemanager&p=game_monitor'>".get_lang('game_monitor_all')."</a></li>\n";
 			require_once("modules/config_games/server_config_parser.php");
 			$icon_by_cfg = array();
@@ -226,7 +226,7 @@ function home()
 				$game_homes_list .= "<li><a title='".htmlentities($server_home['game_name'].' - '.$server_home['ip'].':'.$server_home['port'], ENT_QUOTES, 'UTF-8').
 									"' class='user_menu_link' href='?m=gamemanager&p=game_monitor&home_id-mod_id-ip-port=".
 									$server_home['home_id'].'-'.$server_home['mod_id'].'-'.$server_home['ip'].'-'.
-									$server_home['port']."'><span data-icon_path='".$icon_by_cfg[$cfg_key]."'>".$button_name."</span></a></li>\n";
+									$server_home['port']."'><span data-icon_path='".$icon_by_cfg[$cfg_key]."' data-home_id='".(int)$server_home['home_id']."'>".$button_name."</span></a></li>\n";
 			}
 			$game_homes_list .= "</ul>\n";
 		}

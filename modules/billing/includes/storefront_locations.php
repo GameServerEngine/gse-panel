@@ -18,6 +18,20 @@
 // The storefront and the placement decision share one freshness rule: PLACEMENT_SAMPLE_FRESH_SECONDS (placement_estimate.php).
 require_once __DIR__ . '/placement_estimate.php';
 
+if (!function_exists('storefront_remote_server_has_column')) {
+    function storefront_remote_server_has_column(mysqli $db, string $prefix, string $column): bool
+    {
+        $column = preg_replace('/[^A-Za-z0-9_]/', '', $column);
+        $table = preg_replace('/[^A-Za-z0-9_]/', '', $prefix . 'remote_servers');
+        try {
+            $res = $db->query("SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '{$table}' AND COLUMN_NAME = '{$column}' LIMIT 1");
+            return $res && $res->num_rows > 0;
+        } catch (Throwable $e) {
+            return false;
+        }
+    }
+}
+
 if (!function_exists('storefront_place_offer')) {
     /**
      * Picks the machine for a customer inside one city: the offer with the lowest pressure ($pressure is offer id => number,
@@ -44,8 +58,8 @@ if (!function_exists('storefront_agent_unavailable_reason')) {
      * Why one machine cannot take an order right now, or '' when it can. This is the machine-only part of the one
      * allocation decision (placement_allocation_decide) for a game that needs nothing: the same freshness, answering
      * and unknown-number rules, and a machine already over its allowance.
-     * $agent keys: install_enabled and the newest status_sample columns (sampled_at, is_up, cores, cpu_pct,
-     * mem_total_b, mem_used_b, disk_total_b, disk_used_b). $headroom keys: cpu, ram, disk.
+     * $agent keys: install_enabled and the newest status_sample columns (sampled_at, is_up, cpu_pct,
+     * mem_total_b, mem_used_b, disk_total_b, disk_used_b). $headroom keys: ram, disk. CPU is never a reason.
      */
     function storefront_agent_unavailable_reason(array $agent, array $headroom, int $now): string
     {
@@ -53,20 +67,20 @@ if (!function_exists('storefront_agent_unavailable_reason')) {
             return 'Installs are turned off on this machine';
         }
         $sample = ($agent['sampled_at'] ?? null) === null ? null : $agent;
-        $none = array('ram_bytes' => 0, 'disk_bytes' => 0, 'staging_bytes' => 0, 'cpu_cores' => 0);
+        $none = array('ram_bytes' => 0, 'disk_bytes' => 0, 'staging_bytes' => 0);
         return ucfirst(placement_allocation_decide($sample, $none, $none, $headroom, $now)['reason']);
     }
 }
 
 if (!function_exists('storefront_load_headroom')) {
-    /** The global placement allowances (billing_config row '__global__'), not whichever row comes first. Defaults 70/70/85 when none are saved. */
+    /** The global RAM and disk allowances (billing_config row '__global__'), not whichever row comes first. Defaults 70/85 when none are saved. */
     function storefront_load_headroom(mysqli $db, string $prefix): array
     {
-        $out = array('cpu' => 70, 'ram' => 70, 'disk' => 85);
+        $out = array('ram' => 70, 'disk' => 85);
         try {
-            $res = $db->query("SELECT headroom_cpu_pct, headroom_ram_pct, headroom_disk_pct FROM `{$prefix}billing_config` WHERE game_key = '__global__' ORDER BY config_id ASC LIMIT 1");
+            $res = $db->query("SELECT headroom_ram_pct, headroom_disk_pct FROM `{$prefix}billing_config` WHERE game_key = '__global__' ORDER BY config_id ASC LIMIT 1");
             if ($res && ($row = $res->fetch_assoc())) {
-                foreach (array('cpu' => 'headroom_cpu_pct', 'ram' => 'headroom_ram_pct', 'disk' => 'headroom_disk_pct') as $key => $col) {
+                foreach (array('ram' => 'headroom_ram_pct', 'disk' => 'headroom_disk_pct') as $key => $col) {
                     $value = (int)($row[$col] ?? 0);
                     if ($value >= 1 && $value <= 100) {
                         $out[$key] = $value;
@@ -98,13 +112,13 @@ if (!function_exists('storefront_agent_unavailable_reasons')) {
         $reasons = array_fill_keys($ids, 'No reading of the machine yet');
         try {
             $res = $db->query(
-                "SELECT rs.remote_server_id, rs.install_enabled, s.sampled_at, s.is_up, s.cores, s.cpu_pct,
+                "SELECT rs.remote_server_id, rs.install_enabled, " . (storefront_remote_server_has_column($db, $prefix, 'storefront_enabled') ? 'rs.storefront_enabled' : '1 AS storefront_enabled') . ", s.sampled_at, s.is_up, s.cpu_pct,
                         s.mem_total_b, s.mem_used_b, s.disk_total_b, s.disk_used_b
                  FROM `{$prefix}remote_servers` rs
                  LEFT JOIN `{$prefix}status_sample` s ON s.remote_server_id = rs.remote_server_id
                       AND s.sampled_at = (SELECT MAX(n.sampled_at) FROM `{$prefix}status_sample` n
                                           WHERE n.remote_server_id = rs.remote_server_id)
-                 WHERE rs.remote_server_id IN (" . implode(',', $ids) . ')'
+                WHERE rs.remote_server_id IN (" . implode(',', $ids) . ')'
             );
             while ($res && ($row = $res->fetch_assoc())) {
                 unset($reasons[(int)$row['remote_server_id']]);
@@ -173,6 +187,22 @@ if (!function_exists('storefront_build_location_groups')) {
      */
     function storefront_build_location_groups(array $offers, array $cities, array $blocked = array(), array $pressure = array())
     {
+        // A remote server is the customer-facing location. Cities and regions only group and gate it.
+        if (!empty($offers) && (!array_key_exists('region_name', reset($offers)) || !array_key_exists('city_enabled', reset($offers)))) {
+            // Keep the pure helper compatible with pre-agent fixtures and legacy callers.
+        } else {
+        $groups = array();
+        foreach ($offers as $offer) {
+            $region = trim((string)($offer['region_name'] ?? '')) ?: 'Other';
+            $enabled = (int)($offer['storefront_enabled'] ?? 1) === 1 && (int)($offer['city_enabled'] ?? 1) === 1
+                && (($offer['region_enabled'] ?? null) === null || (int)$offer['region_enabled'] === 1);
+            $state = storefront_location_state(array($offer), $enabled, $blocked, $pressure);
+            $groups[$region]['region'] = $region;
+            $groups[$region]['cities'][] = array('location_id' => (int)$offer['remote_server_id'], 'name' => (string)$offer['remote_server_name'], 'offer' => $state['offer'], 'state' => $state['state'], 'reason' => $state['reason']);
+        }
+        return array_values($groups);
+        }
+        /* Legacy city grouping below remains for callers passing legacy offer rows. */
         $cityIds = array();
         foreach ($cities as $city) {
             $cityIds[(int)$city['location_id']] = true;
@@ -217,6 +247,31 @@ if (!function_exists('storefront_build_location_groups')) {
             );
         }
         return array_values($groups);
+    }
+}
+
+if (!function_exists('storefront_visible_location_groups')) {
+    /**
+     * The groups the order page shows: a city where the game has no server (state not_sold) is left out, and so is a
+     * region left with no city. Because the order page only passes servers with a matching OS, a location without
+     * a matching-OS server is never listed.
+     */
+    function storefront_visible_location_groups(array $groups): array
+    {
+        $visible = array();
+        foreach ($groups as $group) {
+            $cities = array();
+            foreach ($group['cities'] as $city) {
+                if ($city['state'] !== 'not_sold') {
+                    $cities[] = $city;
+                }
+            }
+            if ($cities) {
+                $group['cities'] = $cities;
+                $visible[] = $group;
+            }
+        }
+        return $visible;
     }
 }
 

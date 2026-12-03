@@ -168,6 +168,30 @@ if (!function_exists('billing_trace_settings_summary')) {
 	}
 }
 
+if (!function_exists('billing_apply_rsync_install_state')) {
+	/**
+	 * An rsync installation is finished only when the agent's record says completed. An executable
+	 * on disk is not enough: an update that failed half way leaves one behind. A home with no record
+	 * at all keeps the executable check (it was installed before the record existed).
+	 */
+	function billing_apply_rsync_install_state(array $state, array $status): array
+	{
+		if (!$status['found']) {
+			return $state;
+		}
+		$state['installation_state'] = $status['state'];
+		if (installation_state_is_active($status['state'])) {
+			$state['complete'] = false;
+			$state['update_active'] = true;
+			$state['reason'] = 'Server installation is in progress.';
+		} elseif (!installation_state_is_completed($status['state'])) {
+			$state['complete'] = false;
+			$state['reason'] = 'The last installation ' . $status['state'] . '; it must be run again.';
+		}
+		return $state;
+	}
+}
+
 if (!function_exists('billing_detect_install_state')) {
 	function billing_detect_install_state(array $home_info): array
 	{
@@ -207,7 +231,21 @@ if (!function_exists('billing_detect_install_state')) {
 				'xml_is_readable' => is_readable($xml_abs),
 			));
 		}
-		$server_xml = read_server_config($xml_abs);
+		$remote = new RemoteLibrary($home_info['agent_ip'], $home_info['agent_port'], $home_info['encryption_key'], $home_info['timeout']);
+		$hostStat = $remote->status_chk();
+		$state['remote_status'] = ($hostStat === 1) ? 'online' : 'offline';
+		if ($hostStat !== 1) {
+			$state['reason'] = 'Agent is offline; install completion cannot be verified.';
+			return $state;
+		}
+		// The game XML is read for the operating system of the agent, never for a guessed one.
+		$os_error = '';
+		$agent_os = gamemanager_agent_os($remote, $home_info, $os_error);
+		if ($agent_os === '') {
+			$state['reason'] = "Install completion cannot be verified. {$os_error}";
+			return $state;
+		}
+		$server_xml = read_server_config($xml_abs, $agent_os);
 		if (!$server_xml) {
 			$state['reason'] = "Could not read server config XML; install completion cannot be verified. Tried: {$xml_abs}";
 			return $state;
@@ -221,13 +259,6 @@ if (!function_exists('billing_detect_install_state')) {
 		$server_exec_name = trim((string)($server_xml->server_exec_name ?? ''));
 		if ($server_exec_name === '') {
 			$state['reason'] = 'server_exec_name is empty; install completion cannot be verified.';
-			return $state;
-		}
-		$remote = new RemoteLibrary($home_info['agent_ip'], $home_info['agent_port'], $home_info['encryption_key'], $home_info['timeout']);
-		$hostStat = $remote->status_chk();
-		$state['remote_status'] = ($hostStat === 1) ? 'online' : 'offline';
-		if ($hostStat !== 1) {
-			$state['reason'] = 'Agent is offline; install completion cannot be verified.';
 			return $state;
 		}
 		$log_txt = '';
@@ -245,6 +276,9 @@ if (!function_exists('billing_detect_install_state')) {
 			$state['reason'] = 'Server installation is in progress.';
 		} else {
 			$state['reason'] = 'Expected executable is missing on the remote server.';
+		}
+		if (strtolower(trim((string)$server_xml->installer)) === 'rsync') {
+			$state = billing_apply_rsync_install_state($state, installation_status_for_home($remote, intval($home_info['home_id'])));
 		}
 		return $state;
 	}

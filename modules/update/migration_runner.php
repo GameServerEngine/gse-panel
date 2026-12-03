@@ -166,8 +166,10 @@ function sql_split_top_level_commas($text)
 /**
  * Reads "ALTER TABLE t ADD COLUMN a TYPE [NOT] NULL, ADD COLUMN b ..." into
  * ['table' => 't', 'columns' => [['name', 'type', 'nullable'], ...]].
+ * Each column is ['name', 'type', 'nullable', 'default'], where 'default' is the text of
+ * DEFAULT <number or 'text'> without quotes, or null when there is no default (or DEFAULT NULL).
  * Returns null for any other statement, or for any column clause that has
- * more than a name, a type and NULL / NOT NULL (a default, a comment, AFTER, ...).
+ * more than a name, a type, NULL / NOT NULL and a DEFAULT (a comment, AFTER, ...).
  * Crash recovery only trusts what it can compare exactly, so anything else
  * is left to run normally.
  */
@@ -178,24 +180,55 @@ function migrations_parse_add_columns($statement)
 	}
 	$columns = [];
 	foreach (sql_split_top_level_commas($m[2]) as $clause) {
-		$ok = preg_match('/^ADD\s+COLUMN\s+`?([A-Za-z0-9_]+)`?\s+([A-Za-z]+(?:\(\s*\d+(?:\s*,\s*\d+)?\s*\))?)(?:\s+(NOT\s+NULL|NULL))?$/is', $clause, $c);
-		if (!$ok) {
+		$pattern = '/^ADD\s+COLUMN\s+`?([A-Za-z0-9_]+)`?\s+([A-Za-z]+(?:\(\s*\d+(?:\s*,\s*\d+)?\s*\))?)'
+			. '(?:\s+(NOT\s+NULL|NULL))?(?:\s+DEFAULT\s+(-?\d+(?:\.\d+)?|\'[^\']*\'|NULL))?$/is';
+		if (!preg_match($pattern, $clause, $c)) {
 			return null;
+		}
+		$default = isset($c[4]) ? trim($c[4], "'") : null;
+		if ($default !== null && strtoupper($default) === 'NULL' && $c[4][0] !== "'") {
+			$default = null;
 		}
 		$columns[] = [
 			'name' => $c[1],
 			'type' => strtolower(preg_replace('/\s+/', '', $c[2])),
 			'nullable' => !(isset($c[3]) && stripos($c[3], 'NOT') === 0),
+			'default' => $default,
 		];
 	}
 	return ['table' => $m[1], 'columns' => $columns];
 }
 
 /**
+ * The default a live column reports, as plain text, or null for "no default".
+ * MySQL gives the bare value. MariaDB gives strings in quotes and the word NULL for no default.
+ */
+function migrations_live_default($value)
+{
+	if ($value === null || $value === 'NULL') {
+		return null;
+	}
+	return trim((string)$value, "'");
+}
+
+/** True when the default in the migration and the default of the live column are the same value. */
+function migrations_defaults_match($wanted, $live)
+{
+	if ($wanted === null || $live === null) {
+		return $wanted === $live;
+	}
+	if (is_numeric($wanted) && is_numeric($live)) {
+		return (float)$wanted === (float)$live;
+	}
+	return $wanted === $live;
+}
+
+/**
  * Compares the ADD COLUMN columns with the live table and answers:
  *   'missing'  none of the columns exist, so the statement must run
- *   'present'  every column exists with exactly the declared type and nullability
- *              and no default, which is what a crash after the ALTER leaves behind
+ *   'present'  every column exists with exactly the declared type, nullability and
+ *              default, which is what a crash after the ALTER leaves behind (or a
+ *              database installed from a dump that already has the columns)
  *   'conflict' anything else (some columns exist, or a definition differs)
  * Returns 'missing' if the live table cannot be read, so the ALTER itself reports the problem.
  */
@@ -223,7 +256,7 @@ function migrations_add_columns_state($db, array $parsed)
 		$found++;
 		if (strtolower($row['COLUMN_TYPE']) === $column['type']
 			&& ($row['IS_NULLABLE'] === 'YES') === $column['nullable']
-			&& $row['COLUMN_DEFAULT'] === null
+			&& migrations_defaults_match($column['default'], migrations_live_default($row['COLUMN_DEFAULT']))
 			&& (string)$row['EXTRA'] === '') {
 			$identical++;
 		}

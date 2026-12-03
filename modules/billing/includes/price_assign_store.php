@@ -87,7 +87,7 @@ function price_assign_cost_function(mysqli $db, string $prefix, array $gameRow, 
             $machines[$agentId] = capacity_machine_from_agent($agents[$agentId], $sample, price_assign_inventory($db, $prefix, $agentId), null);
         }
         $homeId = (int)$gameRow['home_cfg_id'];
-        $demand = placement_effective_demand((string)$gameRow['game_key'], $slots, $rows['manual'][$homeId] ?? null, $rows['manual'][0] ?? null, $rows['measured'][$homeId] ?? null);
+        $demand = placement_effective_demand((string)$gameRow['game_key'], $slots, $rows['manual'][$homeId] ?? null);
         $result = capacity_theoretical(array('machine' => $machines[$agentId], 'profile' => capacity_profile_from_demand($demand, $mainThread, $osList),
             'players' => $slots, 'settings' => $capacitySettings));
         $occupancy = ($costs['occupancy_pct'] ?? null) !== null ? (float)$costs['occupancy_pct'] : (float)$settings['occupancy_pct'];
@@ -99,7 +99,7 @@ function price_assign_cost_function(mysqli $db, string $prefix, array $gameRow, 
 function price_assign_headroom(mysqli $db, string $prefix): array
 {
     $headroom = storefront_load_headroom($db, $prefix);
-    return array('headroom_cpu_pct' => $headroom['cpu'], 'headroom_ram_pct' => $headroom['ram'], 'headroom_disk_pct' => $headroom['disk']);
+    return array('headroom_ram_pct' => $headroom['ram'], 'headroom_disk_pct' => $headroom['disk']);
 }
 
 /** The share of CPU work on one thread for a game (dataset family), used by the capacity rules. */
@@ -135,7 +135,7 @@ function price_assign_load_games(mysqli $db, string $prefix, array $ids): array
     $tiers = catalog_admin_tiers($db, $prefix, $offerIds);
     $groups = price_group_store_groups($db, $prefix);
     $assignments = price_group_store_assignments($db, $prefix);
-    $rows = array('manual' => allocation_all_requirement_rows($db, $prefix), 'measured' => allocation_all_measured_rows($db, $prefix));
+    $rows = array('manual' => allocation_all_requirement_rows($db, $prefix));
     $last = price_assign_last_assigned($db, $prefix, $ids);
     $competitors = price_assign_competitor_rows($db, $prefix, $ids);
     $discount = order_period_discount_pct(order_period_discounts($db, $prefix), 12);
@@ -143,7 +143,7 @@ function price_assign_load_games(mysqli $db, string $prefix, array $ids): array
     $games = array();
     foreach ($gameRows as $id => $row) {
         $key = (string)$row['game_key'];
-        $demand = price_group_demand_of_game($key, $rows['manual'][$id] ?? null, $rows['manual'][0] ?? null, $rows['measured'][$id] ?? null);
+        $demand = price_group_demand_of_game($key, $rows['manual'][$id] ?? null);
         $found = price_group_for_game($key, $demand, $groups, $assignments);
         $settings = cost_model_effective_values(cost_store_layers($db, $prefix, $key, price_group_layer($found['group'])));
         $offers = array_values($offersByGame[$id] ?? array());

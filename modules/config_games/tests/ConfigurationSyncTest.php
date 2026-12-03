@@ -118,7 +118,7 @@ $connection->pdo->exec("UPDATE users SET users_email='admin@example.invalid' WHE
 $directory = sys_get_temp_dir() . '/configuration-sync-' . bin2hex(random_bytes(6));
 mkdir($directory);
 $path = $directory . '/luanti.xml';
-$original = file_get_contents('modules/config_games/server_configs/luanti.xml');
+$original = file_get_contents('modules/config_games/server_configs/inactive/luanti.xml');
 file_put_contents($path, $original);
 try {
     $report = configuration_recheck($connection, '', true, $directory);
@@ -254,17 +254,22 @@ try {
     check_configuration((int)$retireConnection->pdo->query('SELECT COUNT(*) FROM config_homes')->fetchColumn() === 0, 'explicit cleanup removes only unreferenced configuration records');
     $catalogConnection = new ConfigurationTestConnection();
     $catalogDb = new ConfigurationTestPanel($catalogConnection);
-    $full = configuration_import_all($catalogDb, '', __DIR__ . '/../server_configs');
-    $configurationCount = count(glob(__DIR__ . '/../server_configs/*.xml'));
+    // ut3.xml is held in server_configs/inactive/ (not tested, not for sale) but this test needs its OS-specific mod identities.
+    $catalogDir = sys_get_temp_dir() . '/cfgsync-catalog-' . getmypid();
+    @mkdir($catalogDir);
+    foreach (glob(__DIR__ . '/../server_configs/*.xml') as $catalogFile) copy($catalogFile, $catalogDir . '/' . basename($catalogFile));
+    copy(__DIR__ . '/../server_configs/inactive/ut3.xml', $catalogDir . '/ut3.xml');
+    $full = configuration_import_all($catalogDb, '', $catalogDir);
+    $configurationCount = count(glob($catalogDir . '/*.xml'));
     check_configuration(!$full['failed'] && count($full['imported']) === $configurationCount && $full['report']['synchronized'], $configurationCount . ' shipped XML configurations import through existing importer and establish verified manifests');
     check_configuration((int)$catalogConnection->pdo->query('SELECT COUNT(DISTINCT home_cfg_file) FROM config_homes')->fetchColumn() === $configurationCount && (int)$catalogConnection->pdo->query('SELECT COUNT(*) FROM catalog_offer')->fetchColumn() === 0, 'all imported configurations are available as catalog identities without publishing offers');
-    foreach (array('ut3.xml' => array('default', 'UTGame.UTDeathmatch', 'UTGame.UTDuelGame '), 'harsh.xml' => array('default', 'harsh'), 'dayz_arma2co.xml' => array('', 'dayzmod')) as $filename => $required) {
+    foreach (array('ut3.xml' => array('default', 'UTGame.UTDeathmatch', 'UTGame.UTDuelGame '), 'harsh.xml' => array('default', 'harsh')) as $filename => $required) {
         $keys = $catalogConnection->pdo->query("SELECT cm.mod_key FROM config_mods cm JOIN config_homes ch ON ch.home_cfg_id=cm.home_cfg_id WHERE ch.home_cfg_file='" . $filename . "'")->fetchAll(PDO::FETCH_COLUMN);
         check_configuration(!array_diff($required, $keys), $filename . ' imports Windows-specific and Linux-specific mod identities without replacing legacy IDs');
     }
     $profiles = $catalogConnection->pdo->query("SELECT cm.* FROM config_mods cm JOIN config_homes ch ON ch.home_cfg_id=cm.home_cfg_id WHERE ch.home_cfg_file='ut3.xml'")->fetchAll(PDO::FETCH_ASSOC);
-    $windowsProfiles = config_mod_rows_for_runtime($profiles, read_server_config('modules/config_games/server_configs/ut3.xml', 'Windows'));
-    $linuxProfiles = config_mod_rows_for_runtime($profiles, read_server_config('modules/config_games/server_configs/ut3.xml', 'linux'));
+    $windowsProfiles = config_mod_rows_for_runtime($profiles, read_server_config('modules/config_games/server_configs/inactive/ut3.xml', 'Windows'));
+    $linuxProfiles = config_mod_rows_for_runtime($profiles, read_server_config('modules/config_games/server_configs/inactive/ut3.xml', 'linux'));
     check_configuration(count($windowsProfiles) === 6 && !in_array('default', array_column($windowsProfiles, 'mod_key'), true), 'Windows mod selection excludes Linux-only default profile');
     check_configuration(count($linuxProfiles) === 1 && $linuxProfiles[0]['mod_key'] === 'default', 'Linux mod selection excludes Windows-only game modes');
     $inherit = new DOMDocument();

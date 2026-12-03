@@ -33,11 +33,10 @@ if (!function_exists('billing_footer_link')) {
       <?php if (is_file(dirname(__DIR__) . '/development.php')) { echo billing_footer_link('development.php', 'Development'); } ?>
       <?php echo billing_footer_link('docs.php', 'Docs'); ?>
       <?php echo billing_footer_link('company.php', 'Company'); ?>
-      <?php echo billing_footer_link('contact.php', 'Contact'); ?>
       <?php echo billing_footer_link('privacy.php', 'Privacy'); ?>
       <?php echo billing_footer_link('tos.php', 'Terms'); ?>
-      <?php // Policy pages appear only once the administrator has written them. ?>
-      <?php if (billing_pages_published_text('refund') !== '') { echo billing_footer_link('policy.php?p=refund', 'Refund Policy'); } ?>
+      <?php // The refund page is always there: it is written from the policies chosen in Billing > Settings. The acceptable use page appears once the administrator has written it. ?>
+      <?php echo billing_footer_link('policy.php?p=refund', 'Refund Policy'); ?>
       <?php if (billing_pages_published_text('acceptable_use') !== '') { echo billing_footer_link('policy.php?p=acceptable_use', 'Acceptable Use'); } ?>
       <?php if (billing_text('careers.enabled') !== '') { echo billing_footer_link('careers.php', 'Careers'); } ?>
     </nav>

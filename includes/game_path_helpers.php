@@ -94,7 +94,8 @@ function remote_path_is_child_of($management_home, $candidate_path)
 }
 
 /**
- * Derives game_root as management_home/<validated game_key>.
+ * Derives game_root as <management_home>/gamefiles (the game payload directory).
+ * The game key is validated here but is not part of the path.
  */
 function resolve_game_root($management_home, $game_key, &$error = '')
 {

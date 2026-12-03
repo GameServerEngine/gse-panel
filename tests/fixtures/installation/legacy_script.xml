@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<game_config>
+  <game_key>fixture_legacy</game_key>
+  <installer>smokinguns</installer>
+  <game_name>Fixture fixture_legacy</game_name>
+  <server_exec_name>fixture_server</server_exec_name>
+  <mods>
+    <mod key="default">
+      <name>Default</name>
+
+    </mod>
+  </mods>
+  <pre_install>echo SECRETPRE</pre_install>
+  <post_install>echo SECRETPOST</post_install>
+</game_config>

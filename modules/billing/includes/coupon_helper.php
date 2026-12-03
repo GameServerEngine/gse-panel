@@ -33,7 +33,7 @@ if (!function_exists('billing_coupon_build_service_index')) {
     {
         $serviceIds = [];
         foreach ($invoices as $invoice) {
-            $serviceId = (int)($invoice['service_id'] ?? 0);
+            $serviceId = (int)($invoice['home_cfg_id'] ?? 0);
             if ($serviceId > 0) {
                 $serviceIds[$serviceId] = true;
             }
@@ -45,10 +45,9 @@ if (!function_exists('billing_coupon_build_service_index')) {
         $ids = array_keys($serviceIds);
         $placeholders = implode(',', array_fill(0, count($ids), '?'));
         $types = str_repeat('i', count($ids));
-        $sql = "SELECT bs.service_id, bs.service_name, ch.game_key, ch.home_cfg_file
-                FROM `{$tablePrefix}billing_services` bs
-                LEFT JOIN `{$tablePrefix}config_homes` ch ON ch.home_cfg_id = bs.home_cfg_id
-                WHERE bs.service_id IN ({$placeholders})";
+        $sql = "SELECT ch.home_cfg_id, ch.game_name AS service_name, ch.game_key, ch.home_cfg_file
+                FROM `{$tablePrefix}config_homes` ch
+                WHERE ch.home_cfg_id IN ({$placeholders})";
         $stmt = $db->prepare($sql);
         if (!$stmt) {
             return [];
@@ -58,7 +57,7 @@ if (!function_exists('billing_coupon_build_service_index')) {
         $result = $stmt->get_result();
         $index = [];
         while ($row = $result->fetch_assoc()) {
-            $index[(int)$row['service_id']] = $row;
+            $index[(int)$row['home_cfg_id']] = $row;
         }
         $stmt->close();
         return $index;
@@ -68,7 +67,7 @@ if (!function_exists('billing_coupon_build_service_index')) {
 if (!function_exists('billing_coupon_invoice_tokens')) {
     function billing_coupon_invoice_tokens(array $invoice, array $serviceIndex = []): array
     {
-        $serviceId = (int)($invoice['service_id'] ?? 0);
+        $serviceId = (int)($invoice['home_cfg_id'] ?? 0);
         $service = $serviceIndex[$serviceId] ?? [];
         $values = [
             $invoice['game_key'] ?? '',

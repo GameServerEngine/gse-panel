@@ -11,8 +11,8 @@ if ($host === '' && $socket === '') {
     exit(0);
 }
 $dbName = getenv('GSE_PLACEMENT_TEST_DB') ?: 'placement_test';
-if (!preg_match('/^(placement_test|gse_resource_validation)[A-Za-z0-9_]*$/', $dbName)) {
-    fwrite(STDERR, "Refusing database '$dbName': the name must start with placement_test or gse_resource_validation\n");
+if (!preg_match('/^(placement_test|gse_resource_validation|gse_storefront_test)[A-Za-z0-9_]*$/', $dbName)) {
+    fwrite(STDERR, "Refusing database '$dbName': the name must start with placement_test, gse_resource_validation or gse_storefront_test\n");
     exit(1);
 }
 
@@ -41,9 +41,12 @@ foreach (array(20, 21) as $step) {
     }
 }
 
-$dir = sys_get_temp_dir() . '/media_mysql_' . bin2hex(random_bytes(4));
+// Publishing checks that a chosen image is on disk in the real media folder (uploads/website, ignored by git),
+// so the test uploads there too. The test removes every file it adds, and the folder if it made it.
+$dir = billing_media_dir();
+$madeDir = !is_dir($dir);
 $im = imagecreatetruecolor(300, 200);
-$source = $dir . '_source.png';
+$source = sys_get_temp_dir() . '/media_mysql_' . bin2hex(random_bytes(4)) . '_source.png';
 imagepng($im, $source);
 
 $upload = function (string $name) use ($db, $prefix, $dir, $source): array {
@@ -86,5 +89,10 @@ check(billing_media_delete($db, $prefix, $dir, $first['media_id']) === '', 'an i
 
 foreach (array('billing_website_media', 'billing_website_revisions', 'billing_website_documents') as $table) {
     $db->query("DROP TABLE IF EXISTS `{$prefix}{$table}`");
+}
+unlink($source);
+if ($madeDir && count(scandir($dir)) === 2) {
+    rmdir($dir);
+    @rmdir(dirname($dir));
 }
 echo "WebsiteMediaMysqlTest OK\n";

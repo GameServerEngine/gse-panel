@@ -63,8 +63,7 @@ function exec_module()
 {
 	global $db, $view;
 
-	$blacklist = array ('/install.php',
-						'/modules/gamemanager/rsync_sites_local.list');
+	$blacklist = array ('/install.php');
 
 	$current_blacklist = array();
 

@@ -1,26 +1,121 @@
 <?php
-if (session_status()===PHP_SESSION_NONE) { session_name('gameserverpanel_web'); session_start(); }
-require_once __DIR__.'/bootstrap.php'; require_once __DIR__.'/includes/admin_auth.php'; require_once __DIR__.'/includes/action_security.php';
-require_once __DIR__.'/classes/BillingRepository.php'; require_once __DIR__.'/classes/RefundCalculator.php'; require_once __DIR__.'/classes/GatewayFactory.php'; require_once __DIR__.'/includes/stripe_billing.php';
-function h($v){return htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');}
-$db=(isset($db_host,$db_user,$db_pass,$db_name)) ? @mysqli_connect($db_host,$db_user,$db_pass,$db_name,isset($db_port)?(int)$db_port:null) : false;
-if (!$db && billing_is_panel_context()) { echo '<div class="failure billing-admin-failure">Billing admin: database connection failed.</div>'; return; }
-mysqli_set_charset($db,'utf8mb4'); $p=$table_prefix??'';
-$csrf=billing_action_csrf_token('billing_admin_cancellation_csrf'); $msg='';
-if ($_SERVER['REQUEST_METHOD']==='POST' && billing_action_validate_csrf($_POST['csrf']??'','billing_admin_cancellation_csrf')) {
-    $id=(int)($_POST['request_id']??0); $decision=$_POST['decision']??''; $admin=(int)($_SESSION['website_user_id']??$_SESSION['user_id']??0);
-    $q=$db->prepare("SELECT r.*, h.server_expiration_date, h.next_invoice_date, o.payment_txid, o.paypal_data, o.price, o.invoice_duration, i.invoice_id, i.total_due, i.period_start, i.period_end, i.currency, i.payment_txid AS invoice_txid, i.payment_method AS invoice_method FROM {$p}billing_cancellation_requests r JOIN {$p}server_homes h ON h.home_id=r.home_id LEFT JOIN {$p}billing_orders o ON o.order_id=r.order_id LEFT JOIN {$p}billing_invoices i ON i.home_id=r.home_id AND i.payment_status='paid' WHERE r.request_id=? ORDER BY i.invoice_id DESC LIMIT 1");
-    if ($q) { $q->bind_param('i',$id); $q->execute(); $r=$q->get_result()->fetch_assoc(); $q->close(); } else $r=null;
-    if ($r && ($r['status']??'')==='pending' && in_array($decision,['approve','reject'],true)) {
-        if ($decision==='reject') { $s=$db->prepare("UPDATE {$p}billing_cancellation_requests SET status='rejected',decided_at=NOW(),decided_by=?,note=? WHERE request_id=?"); $note=(string)($_POST['note']??''); $s->bind_param('isi',$admin,$note,$id); $s->execute(); $s->close(); $msg='Request rejected.'; }
-        elseif ($r['mode']==='end_of_term') { billing_autopay_disable($db,$p,(int)$r['home_id'],'cancelled at end of term'); $s=$db->prepare("UPDATE {$p}server_homes SET cancel_at_expiry=1 WHERE home_id=?"); $s->bind_param('i',$r['home_id']); $s->execute(); $s->close(); $s=$db->prepare("UPDATE {$p}billing_cancellation_requests SET status='completed',decided_at=NOW(),decided_by=? WHERE request_id=?"); $s->bind_param('ii',$admin,$id); $s->execute(); $s->close(); $msg='End-of-term cancellation approved.'; }
-        else { $amount=(float)($r['refund_amount']??$r['total_due']??$r['price']??0); $currency=$r['currency']??'USD'; $s=$db->prepare("UPDATE {$p}billing_cancellation_requests SET status='approved',decided_at=NOW(),decided_by=?,refund_amount=?,refund_status='pending' WHERE request_id=?"); $s->bind_param('idi',$admin,$amount,$id); $s->execute(); $s->close();
-            billing_autopay_disable($db,$p,(int)$r['home_id'],'cancelled with refund');
-            $gateway=GatewayFactory::make(strtolower((string)($r['invoice_method']??''))==='stripe'?'stripe':'paypal'); $refund=$gateway->refund(['capture_id'=>$r['invoice_txid']??$r['payment_txid']??'','amount'=>$amount,'currency'=>$currency,'idempotency_key'=>'cancel-'.$id]);
-            $status=!empty($refund['success'])?($refund['status']??'refunded'):'failed'; $final=$status==='failed'?'failed':'completed'; $s=$db->prepare("UPDATE {$p}billing_cancellation_requests SET status=?,refund_status=?,refund_txid=? WHERE request_id=?"); $tx=(string)($refund['transaction_id']??''); $s->bind_param('sssi',$final,$status,$tx,$id); $s->execute(); $s->close(); if ($final==='completed') { $s=$db->prepare("UPDATE {$p}server_homes SET billing_status='cancelled',billing_enabled=0 WHERE home_id=?"); $s->bind_param('i',$r['home_id']); $s->execute(); $s->close(); } $msg=$final==='completed'?'Cancellation approved and refund processed.':'Refund failed; service was not deleted.'; }
+// Billing > Cancellations: customer cancellation requests that need an administrator, and outages
+// waiting for a compensation decision. The rules are in includes/cancellation_flow.php,
+// includes/compensation.php and includes/policies.php.
+if (session_status() === PHP_SESSION_NONE) { session_name('gameserverpanel_web'); session_start(); }
+require_once __DIR__ . '/bootstrap.php';
+require_once __DIR__ . '/includes/admin_auth.php';
+require_once __DIR__ . '/includes/action_security.php';
+require_once __DIR__ . '/includes/stripe_billing.php';
+require_once __DIR__ . '/includes/cancellation_flow.php';
+require_once __DIR__ . '/includes/compensation.php';
+
+if (!function_exists('h')) {
+    function h($value) { return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8'); }
+}
+
+$db = (isset($db_host, $db_user, $db_pass, $db_name)) ? @mysqli_connect($db_host, $db_user, $db_pass, $db_name, isset($db_port) ? (int)$db_port : null) : false;
+if (!$db && billing_is_panel_context()) {
+    echo '<div class="failure billing-admin-failure">Billing admin: database connection failed.</div>';
+    return;
+}
+mysqli_set_charset($db, 'utf8mb4');
+$p = $table_prefix ?? '';
+$csrf = billing_action_csrf_token('billing_admin_cancellation_csrf');
+$msg = '';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && billing_action_validate_csrf($_POST['csrf'] ?? '', 'billing_admin_cancellation_csrf')) {
+    $admin = (int)($_SESSION['website_user_id'] ?? $_SESSION['user_id'] ?? 0);
+    $decision = (string)($_POST['decision'] ?? '');
+    if (in_array($decision, array('accept_outage', 'dismiss_outage'), true)) {
+        $compId = (int)($_POST['comp_id'] ?? 0);
+        list($ok, $msg) = $decision === 'accept_outage'
+            ? compensation_accept_review($db, $p, $compId, compensation_credit_function($db, $p))
+            : compensation_dismiss($db, $p, $compId);
+    } else {
+        $row = cancellation_row($db, $p, (int)($_POST['request_id'] ?? 0));
+        $open = $row && in_array($row['status'], array('pending', 'failed'), true);
+        if ($open && $decision === 'reject') {
+            list($ok, $msg) = cancellation_reject($db, $p, $row, $admin, (string)($_POST['note'] ?? ''));
+        } elseif ($open && $decision === 'approve' && $row['mode'] === 'end_of_term') {
+            list($ok, $msg) = cancellation_approve_end_of_term($db, $p, $row, $admin);
+        } elseif ($open && $decision === 'approve') {
+            // The administrator may change the suggested amount. RefundProcessor still never refunds more than was paid.
+            $amount = (float)str_replace(',', '.', (string)($_POST['refund_amount'] ?? '0'));
+            list($gateway, $gatewayName) = cancellation_gateway($row);
+            list($ok, $msg) = cancellation_approve_refund($db, $p, $row, $amount, $admin, $gateway, $gatewayName, 'admin');
+        }
     }
 }
-$rows=[]; $res=$db->query("SELECT r.*,u.users_email,h.home_name,o.price,i.period_start,i.period_end,i.currency FROM {$p}billing_cancellation_requests r LEFT JOIN {$p}users u ON u.user_id=r.user_id LEFT JOIN {$p}server_homes h ON h.home_id=r.home_id LEFT JOIN {$p}billing_orders o ON o.order_id=r.order_id LEFT JOIN {$p}billing_invoices i ON i.home_id=r.home_id AND i.payment_status='paid' WHERE r.status='pending' GROUP BY r.request_id ORDER BY r.requested_at");
-if($res) { $rows=$res->fetch_all(MYSQLI_ASSOC); foreach($rows as &$row) { $row['computed_refund']=RefundCalculator::calculate((float)($row['price']??0), (string)($row['period_start']??''), (string)($row['period_end']??''), time(), 30); } unset($row); }
+
+$requests = array();
+foreach (cancellation_open_ids($db, $p) as $requestId) {
+    $row = cancellation_row($db, $p, $requestId);
+    if ($row) {
+        $row['assess'] = cancellation_assess($row, time());
+        $requests[] = $row;
+    }
+}
+$outages = compensation_review_rows($db, $p);
+$customers = array();
+$result = $db->query("SELECT user_id, users_email FROM {$p}users");
+while ($result && ($user = $result->fetch_assoc())) {
+    $customers[(int)$user['user_id']] = $user['users_email'];
+}
 mysqli_close($db);
-?><?php if (!billing_is_panel_context()): ?><!doctype html><html><head><meta charset="utf-8"><title>Billing cancellations</title></head><body><?php endif; ?><h1>Pending cancellations</h1><p><?=h($msg)?></p><table><tr><th>Customer</th><th>Service</th><th>Mode</th><th>Refund</th><th>Requested</th><th>Action</th></tr><?php foreach($rows as $r): ?><tr><td><?=h($r['users_email'])?></td><td><?=h($r['home_name'])?></td><td><?=h($r['mode'])?></td><td><?=number_format((float)$r['computed_refund'],2)?> <?=h($r['currency']??'USD')?></td><td><?=h($r['requested_at'])?></td><td><form method="post"><input type="hidden" name="csrf" value="<?=h($csrf)?>"><input type="hidden" name="request_id" value="<?=(int)$r['request_id']?>"><button name="decision" value="approve">Approve</button><button name="decision" value="reject">Reject</button><input name="note" placeholder="rejection note"></form></td></tr><?php endforeach; ?></table><?php if (!billing_is_panel_context()): ?></body></html><?php endif; ?>
+?><?php if (!billing_is_panel_context()): ?><!doctype html><html><head><meta charset="utf-8"><title>Billing cancellations</title></head><body><?php endif; ?>
+<h1>Pending cancellations</h1>
+<p><?= h($msg) ?></p>
+<table>
+<tr><th>Customer</th><th>Service</th><th>Mode</th><th>Agreed policy</th><th>Refund</th><th>Requested</th><th>Action</th></tr>
+<?php foreach ($requests as $r): $a = $r['assess']; ?>
+<tr>
+    <td><?= h($customers[(int)$r['user_id']] ?? '') ?></td>
+    <td><?= h($r['home_name']) ?></td>
+    <td><?= h($r['mode']) ?><?= $r['status'] === 'failed' ? ' (refund failed, can be tried again)' : '' ?></td>
+    <td>
+        <?= h(policy_refund_presets()[$a['snapshot']['refund']['preset']]['label']) ?><?= $a['snapshot']['legacy'] ? ' (order from before policies)' : '' ?><br>
+        <small><?= h($a['quote']['text']) ?></small>
+        <?php if ($r['note'] !== '' && $r['note'] !== null): ?><br><small><?= h($r['note']) ?></small><?php endif; ?>
+        <?php if ($a['problem'] !== ''): ?><br><small>Not refundable automatically: <?= h($a['problem']) ?></small><?php endif; ?>
+    </td>
+    <td><?= number_format((float)$a['quote']['amount'], 2) ?> <?= h($r['currency'] ?? 'USD') ?> of <?= number_format((float)$a['paid'], 2) ?> paid</td>
+    <td><?= h($r['requested_at']) ?></td>
+    <td>
+        <form method="post">
+            <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
+            <input type="hidden" name="request_id" value="<?= (int)$r['request_id'] ?>">
+            <?php if ($r['mode'] !== 'end_of_term'): ?>
+                <input name="refund_amount" size="7" value="<?= h(number_format((float)$a['quote']['amount'], 2, '.', '')) ?>" title="Amount to refund">
+            <?php endif; ?>
+            <button name="decision" value="approve">Approve</button>
+            <button name="decision" value="reject">Reject</button>
+            <input name="note" placeholder="rejection note">
+        </form>
+    </td>
+</tr>
+<?php endforeach; ?>
+</table>
+
+<h1>Outages waiting for a decision</h1>
+<p>Days the machine was measured below the target, where the policy asks for a person to decide (manual review, or too few samples to trust). Accepting adds the measured downtime to the service time. It is never money.</p>
+<table>
+<tr><th>Service</th><th>Day</th><th>Measured</th><th>Time to add</th><th>Action</th></tr>
+<?php foreach ($outages as $o): ?>
+<tr>
+    <td><?= h($o['home_name']) ?></td>
+    <td><?= h(date('Y-m-d', (int)$o['window_start'])) ?></td>
+    <td><?= h($o['uptime_pct']) ?>%<br><small><?= h($o['note']) ?></small></td>
+    <td><?= (int)round($o['seconds'] / 60) ?> minutes</td>
+    <td>
+        <form method="post">
+            <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
+            <input type="hidden" name="comp_id" value="<?= (int)$o['comp_id'] ?>">
+            <button name="decision" value="accept_outage">Add the time</button>
+            <button name="decision" value="dismiss_outage">Dismiss</button>
+        </form>
+    </td>
+</tr>
+<?php endforeach; ?>
+</table>
+<?php if (!billing_is_panel_context()): ?></body></html><?php endif; ?>

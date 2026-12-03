@@ -28,7 +28,7 @@ function bulk_action_names(): array
 /** Every game id the Game Catalog knows (config_homes): "all records". */
 function bulk_actions_all_ids(mysqli $db, string $prefix): array
 {
-    return array_map('intval', array_column(catalog_admin_rows($db, "SELECT home_cfg_id FROM `{$prefix}config_homes`"), 'home_cfg_id'));
+    return array_map('intval', array_column(catalog_admin_rows($db, "SELECT home_cfg_id FROM `{$prefix}config_homes` WHERE game_key NOT LIKE '%\\_mod\\_%'"), 'home_cfg_id'));
 }
 
 /** Loads games for the builders in bulk_actions.php: home_cfg_id => game array. */
@@ -67,11 +67,10 @@ function bulk_actions_evaluate_games(mysqli $db, string $prefix, array $games): 
     $groups = price_group_store_groups($db, $prefix);
     $assignments = price_group_store_assignments($db, $prefix);
     $manual = allocation_all_requirement_rows($db, $prefix);
-    $measured = allocation_all_measured_rows($db, $prefix);
     foreach ($games as $id => $game) {
         $key = $game['game_key'];
-        $demand = placement_effective_demand($key, PRICE_GROUP_TYPICAL_SLOTS, $manual[$id] ?? null, $manual[0] ?? null, $measured[$id] ?? null);
-        $groupDemand = price_group_demand_of_game($key, $manual[$id] ?? null, $manual[0] ?? null, $measured[$id] ?? null);
+        $demand = placement_effective_demand($key, PRICE_GROUP_TYPICAL_SLOTS, $manual[$id] ?? null);
+        $groupDemand = price_group_demand_of_game($key, $manual[$id] ?? null);
         $auto = price_group_classify($groupDemand, $groups);
         $found = price_group_for_game($key, $groupDemand, $groups, $assignments);
         $games[$id]['profile_text'] = $demand['level'] . ' (' . $demand['source'] . '), ' . $demand['evidence']['class'] . ', confidence ' . $demand['evidence']['confidence'];
@@ -285,7 +284,15 @@ function catalog_inherit_new_agent(mysqli $db, string $prefix, int $agentId): in
     if (!$agents) {
         return 0;
     }
-    $ids = array_column(catalog_admin_rows($db, "SELECT DISTINCT home_cfg_id FROM `{$prefix}catalog_offer` WHERE enabled = 1"), 'home_cfg_id');
+    // A new agent takes only the games whose lowest class it meets; unclassified games wait for the hardware setup.
+    require_once __DIR__ . '/hardware_class.php';
+    $ids = array();
+    foreach (hardware_class_game_map($db, $prefix) as $homeId => $minClass) {
+        if (hardware_class_allows($agents[0]['hardware_class'] ?? null, $minClass)) {
+            $ids[] = $homeId;
+        }
+    }
+    $ids = array_column(catalog_admin_rows($db, "SELECT DISTINCT home_cfg_id FROM `{$prefix}catalog_offer` WHERE enabled = 1 AND home_cfg_id IN (" . implode(',', array_map('intval', $ids ?: array(0))) . ')'), 'home_cfg_id');
     $created = 0;
     try {
         $db->begin_transaction();

@@ -1,8 +1,18 @@
 # Active work status
 
-Updated: 2026-12-01 UTC. See project TODO and permanent engineering history for additional detail.
+Updated: 2026-12-03 UTC. See project TODO and permanent engineering history for additional detail.
 
-Selected feature: storefront website (Billing > Website).
+Selected feature (2026-12-03, Claude, branch `feature/unified-game-installation`, worktree gse-panel-unified-install): [unified game installation (SteamCMD + rsync)](features/unified-game-installation.md). Phases 1-3, 5 (audit tool, generator guard, Batch 1 and 2 migrated: urban_terror_4, factorio, etlegacy, quakeworld, unreal_tournament, teamspeak3; murmur not), 6 (dead mirror cleanup) and 7 (documents) committed locally; game tester 1.4.0 synced. Linux pilot on game4 passed (urban_terror_4); Windows NOT PILOTED (game3 VM powers itself off), so Windows platforms are blocked for production. Not pushed or deployed. Next action: owner pushes; Windows pilot on game3 (console access), panel-driven pilot, Steam regression, license review, updater race decision (docs/UNIFIED_INSTALLATION_RELEASE.md).
+
+Selected feature (2026-12-02, Codex, branch `working`): [independent storefront agent locations](features/storefront-agent-locations.md). Implemented locally, not committed or deployed. Next action: review the remaining storefront compatibility tests and run the full billing test directory.
+
+Selected feature (2026-12-01, Claude, branch `working`): fresh schema build fix [features/fresh-schema-build-fix.md](features/fresh-schema-build-fix.md). Billing install step 8 now adds server_homes.billing_enabled and last_invoice_id before its index steps; the schema build exits 0 on the dev scratch database and the drift check passes. Open: one pass-1 guard line for billing_status (owner decision), and the map-images test setup (docs/TODO.md). Not pushed.
+
+Previously selected feature: resource allocation simplification (2026-12-01, Claude, branch `working`): [features/resource-allocation-simplification.md](features/resource-allocation-simplification.md). Only RAM and disk decide, allowances are global plus per agent, one review table on Billing > Game Catalog, OS from the game XML, Resource Planner removed (migration 0028, administration db_version 3). Code and SQLite-stand-in tests done and committed on `working`; MySQL, migration 0028 and browser checks not run. Round 2 (2026-12-01): hidden fallback row no longer read, games with no saved numbers listed as "guess" rows, last CPU refusals removed from the approved-profile gate. Next action: run the update on a MySQL copy and the MySQL tests (docs/TODO.md).
+
+Refund and performance policies (2026-12-01, Claude, branch `working`, part A): [features/refund-performance-policies.md](features/refund-performance-policies.md). Presets, order snapshot, one-refund-per-payment ledger, automatic PayPal refund (off by default), outage compensation and generated storefront text are built and committed with SQLite-stand-in tests; MySQL, browser and PayPal sandbox are not run (part B). Next action: run migration 0029 on a MySQL copy, then the browser check and one sandbox refund (docs/TODO.md).
+
+Previously selected feature: storefront website (Billing > Website).
 
 | Feature | Status | Checkout | Next action |
 |---|---|---|---|
@@ -28,7 +38,7 @@ Commercial Intelligence phase 3 (capacity calculation, simplified planner), 2026
 
 Commercial Intelligence phase 4 (costs, margins), 2026-12-01 (Claude, branch working): modules/billing/includes/cost_model.php, cost_store.php, cost_view.php, migration 0026, Remote Agents Costs form, Game Catalog financial settings, planner connected. Local commits only. Next: phase 5.
 
-Storefront review fixes, 2026-12-01 (Claude, branch working): review findings 1-5 were already fixed in e5a372d7; re-verified, docs updated. Open: check_schema_drift.php fails on this HEAD (checker/schema naming mismatch).
+Storefront review follow-up, 2026-12-01 (Codex, branch working): configured region filter/order geography validation and concise custom-development copy implemented; existing manual billing cancellation/refund path retained because safe policy snapshot/automatic gateway lifecycle is not present. No production deployment. Next: browser/mobile/reduced-motion checks, isolated MySQL validation, and design or explicitly retain manual promise handling.
 
 Storefront imagery: 27 bundled defaults populated by ChatGPT/Leroy; no changes to active commercial intelligence work. Real sanitized screenshots pending.
 

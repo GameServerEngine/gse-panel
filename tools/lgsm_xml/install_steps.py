@@ -54,6 +54,22 @@ curl -fL --retry 3 -o {jar_name} "$url"
 """
 
 
+# Games installed by rsync from the private repository (spec 22). The table is the single source for
+# newly generated XML: such a game gets installer rsync, its rsync_source and rsync_protect, no Steam
+# fields and no download in post_install. The source must pass validate_rsync_source() in
+# includes/game_installation.php. Existing XML files are never rewritten by the generator.
+# rsync_protect lists customer data that an update must not overwrite (one path per line, a trailing
+# slash protects a folder); the reason for each path is in docs/features/unified-game-installation.md.
+REPOSITORY_PACKAGES = {
+    "etl": {"linux_source": "rsync://files.vpn.isaserver.net/repository/games/etlegacy/linux/",
+            "protect": ["etmain/server.cfg", "etmain/etl_server.cfg", "etmain/campaigncycle.cfg", "etmain/lmscycle.cfg",
+                        "etmain/mapvotecycle.cfg", "etmain/objectivecycle.cfg", "etmain/etconfig.cfg", "etmain/etkey",
+                        "legacy/banners.toml", "legacy/greetings.toml", "legacy/rules.toml", "legacy/wolfadmin.toml"]},
+    "qw": {"linux_source": "rsync://files.vpn.isaserver.net/repository/games/quakeworld/linux/",
+           "protect": ["ktx/server.cfg", "ktx/ktx.cfg", "ktx/mvdsv.cfg", "ktx/ban_ip.cfg", "ktx/listip.cfg", "ktx/vip_ip.cfg",
+                       "ktx/demos/", "logs/"]},
+}
+
 LEGACY = "https://linuxgsm.download"
 
 # Download steps for games that are not (only) on Steam.

@@ -46,7 +46,6 @@ if ($is_logged_in && file_exists(__DIR__ . '/cart_helper.php')) {
   }
 }
 
-// The brand name is two words on the GameServer Engine mark: "Game Server" / "Engine".
 $brandName = billing_header_site_name();
 $brandSplit = strrpos($brandName, ' ');
 $brandFirst = $brandSplit === false ? $brandName : substr($brandName, 0, $brandSplit);
@@ -59,8 +58,8 @@ $returnTo = (string)($_SERVER['REQUEST_URI'] ?? '/');
 <header class="gsw-header">
   <div class="gsw-header-inner">
     <a href="<?php echo billing_nav_escape(billing_url('index.php')); ?>" class="gsw-brand" aria-label="<?php echo billing_brand_e('name'); ?> home">
-      <?php echo billing_logo_html('gsw-brand-mark', 64, 64); ?>
-      <?php if ($brandName !== ''): ?><span class="gsw-brand-text"><strong><?php echo billing_nav_escape($brandFirst); ?></strong><?php if ($brandLast !== ''): ?> <span><?php echo billing_nav_escape($brandLast); ?></span><?php endif; ?></span><?php endif; ?>
+      <?php echo billing_logo_html('gsw-brand-mark', 180, 48); ?>
+      <span class="sr-only"><?php echo billing_nav_escape($brandName); ?></span>
     </a>
     <button class="gsw-nav-toggle" type="button" aria-controls="gsw-primary-nav" aria-expanded="false" aria-label="Open primary navigation">
       <span class="gsw-nav-toggle-bars" aria-hidden="true"></span>

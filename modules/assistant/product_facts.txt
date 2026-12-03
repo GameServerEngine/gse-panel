@@ -29,7 +29,7 @@ AI Assist
 
 Tools and files
 - Analyze Log lists likely problems in a log (crashes, missing libraries, plugin and config errors, failed connections) with how often each happened and what to try.
-- Utilities: port checker, TCP test, server query, traceroute, download speed test. Resource Planner for bandwidth and storage. Hardware pages show what a machine can run.
+- Utilities: port checker, TCP test, server query, traceroute, download speed test. Hardware pages show what a machine can run.
 - Expert mode edits a game's config files directly; otherwise common options are set in the panel and written to the config at start.
 - File manager in the browser, and an FTP login per game server, limited to its own folder.
 - Server Content installs, updates and removes add-ons, including Server Bot.

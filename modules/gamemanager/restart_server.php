@@ -202,7 +202,7 @@ function exec_module() {
 			}
 
 			// Additional files to lock
-			$lockFiles = $remote->lock_files_text($home_info['home_id'], $server_xml);
+			$lockFiles = $remote->lock_files_text($server_xml);
 			if(!empty($lockFiles)){
 				$lockedFilesStatus = $remote->lock_additional_home_files($home_info['game_root'], $lockFiles, "lock");
 			}

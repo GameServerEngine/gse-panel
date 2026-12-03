@@ -74,7 +74,11 @@ foreach (scandir($modules_dir) as $entry) {
         }
         $checked++;
         $table_name = $table_suffix;
-        if (strpos($schema_sql, '`' . $table_name . '`') === false) {
+        // The dump writes every table with the DB_PREFIX placeholder
+        // (for example `DB_PREFIXaddons`), so look for that form. MySQL table
+        // names are case-insensitive (lower_case_table_names), and the dump can
+        // store them in lowercase, so compare without case.
+        if (stripos($schema_sql, '`DB_PREFIX' . $table_name . '`') === false) {
             $missing[] = array('module' => $entry, 'table' => $table_name);
         }
     }

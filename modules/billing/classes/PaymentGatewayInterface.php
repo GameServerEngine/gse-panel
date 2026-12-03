@@ -3,7 +3,9 @@
  * Payment Gateway Interface
  * All payment providers must implement this contract.
  */
-interface PaymentGatewayInterface
+require_once __DIR__ . '/RefundGatewayInterface.php';
+
+interface PaymentGatewayInterface extends RefundGatewayInterface
 {
     /**
      * Create a payment/order on the provider side.
@@ -18,8 +20,7 @@ interface PaymentGatewayInterface
      * @return array { success: bool, transaction_id: string, amount: float, status: string, raw_response: array, error?: string }
      */
     public function handleCallback(array $params): array;
-    /** Refund a captured payment; manual gateways may return manual_required. */
-    public function refund(array $params): array;
+    // refund() is declared in RefundGatewayInterface. Manual gateways may return manual_required.
 
     /**
      * Verify that a payment/webhook is authentic.

@@ -247,6 +247,59 @@ function configuration_reconcile_removed($panelDb, string $name, bool $remove): 
     return '';
 }
 
+/** Administrator delete from the Game Configuration menu: removes the XML file and every database record for it, unless a customer server still uses it. */
+function configuration_delete($panelDb, string $name): string
+{
+    if ($name !== basename($name) || !preg_match('/\A[A-Za-z0-9_.-]+\.xml\z/', $name)) {
+        return 'Invalid configuration filename';
+    }
+    $prefix = configuration_prefix($panelDb->getTablePrefix());
+    $connection = $panelDb->getMysqli();
+    if (!configuration_lock($connection, $prefix)) {
+        return 'Another configuration update is running';
+    }
+    try {
+        $homes = array_column(configuration_query($connection, "SELECT home_cfg_id FROM `{$prefix}config_homes` WHERE home_cfg_file = ?", array($name)), 'home_cfg_id');
+        if ($homes) {
+            $ph = implode(',', array_fill(0, count($homes), '?'));
+            $used = (int)configuration_query($connection, "SELECT COUNT(*) AS total FROM `{$prefix}server_homes` WHERE home_cfg_id IN ({$ph})", $homes)[0]['total'];
+            if ($used) {
+                return "Cannot delete: {$used} game server(s) still use this configuration. Remove those servers first.";
+            }
+            $mods = array_column(configuration_query($connection, "SELECT mod_cfg_id FROM `{$prefix}config_mods` WHERE home_cfg_id IN ({$ph})", $homes), 'mod_cfg_id');
+            $refs = configuration_query($connection, "SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND COLUMN_NAME IN ('home_cfg_id', 'mod_cfg_id')");
+        }
+        $connection->begin_transaction();
+        if ($homes) {
+            foreach ($refs as $ref) {
+                $table = $ref['TABLE_NAME'];
+                if (!preg_match('/\A[A-Za-z0-9_]+\z/', $table) || strpos($table, $prefix) !== 0 ||
+                    in_array($table, array($prefix . 'config_homes', $prefix . 'config_mods'), true)) continue;
+                if ($ref['COLUMN_NAME'] === 'home_cfg_id') {
+                    configuration_query($connection, "DELETE FROM `{$table}` WHERE home_cfg_id IN ({$ph})", $homes);
+                } elseif ($mods) {
+                    configuration_query($connection, "DELETE FROM `{$table}` WHERE mod_cfg_id IN (" . implode(',', array_fill(0, count($mods), '?')) . ')', $mods);
+                }
+            }
+            configuration_query($connection, "DELETE FROM `{$prefix}config_mods` WHERE home_cfg_id IN ({$ph})", $homes);
+            configuration_query($connection, "DELETE FROM `{$prefix}config_homes` WHERE home_cfg_id IN ({$ph})", $homes);
+        }
+        configuration_query($connection, "DELETE FROM `{$prefix}configuration_import` WHERE xml_file = ?", array($name));
+        $connection->commit();
+        $path = __DIR__ . '/server_configs/' . $name;
+        if (is_file($path) && !@unlink($path)) {
+            return 'Database records removed, but the XML file could not be deleted. Remove it by hand.';
+        }
+    } catch (Throwable $e) {
+        $connection->rollback();
+        return 'Could not delete configuration: ' . $e->getMessage();
+    } finally {
+        configuration_lock($connection, $prefix, true);
+    }
+    configuration_recheck($connection, $prefix, true);
+    return '';
+}
+
 /** Separate from import: an administrator explicitly allows existing offers to apply again. */
 function configuration_activate_retired($panelDb, string $name, ?string $directory = null): string
 {

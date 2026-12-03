@@ -79,6 +79,7 @@ require_once("modules/config_games/server_config_parser.php");
 require_once("includes/lib_remote.php");
 require_once("modules/billing/classes/BillingRepository.php");
 require_once("modules/billing/classes/BillingLifecycleService.php");
+require_once("modules/billing/includes/order_product.php");
 require_once("modules/billing/includes/stripe_billing.php");
 require_once("modules/gamemanager/home_handling_functions.php");
 require_once(CONFIG_FILE);
@@ -231,15 +232,16 @@ $due_for_invoice = $db->resultQuery("
     SELECT sh.home_id, sh.home_name, sh.user_id_main AS user_id,
            sh.next_invoice_date, sh.server_expiration_date,
            bo.price, bo.discount_amount, bo.invoice_duration, bo.qty, bo.order_id, bo.service_id,
-           COALESCE(bs.price_monthly, 0) AS svc_price_monthly,
-           COALESCE(bs.price_year, 0) AS svc_price_year,
+           bo.offer_id, bo.home_cfg_id, bo.service_name,
+           COALESCE(cp.unit_price, 0) AS lock_unit_price,
+           COALESCE(cp.period, 'monthly') AS lock_period,
            u.users_email,
            CONCAT(COALESCE(u.users_fname,''), ' ', COALESCE(u.users_lname,'')) AS customer_name
     FROM {$table_prefix}server_homes sh
     LEFT JOIN {$table_prefix}users u ON u.user_id = sh.user_id_main
     LEFT JOIN {$table_prefix}billing_orders bo
            ON bo.home_id = sh.home_id AND bo.status = 'Active'
-    LEFT JOIN {$table_prefix}billing_services bs ON bs.service_id = bo.service_id
+    LEFT JOIN {$table_prefix}catalog_order_price cp ON cp.order_id = bo.order_id
     WHERE sh.billing_enabled = 1
       AND sh.billing_status  = 'Active'
       AND COALESCE(sh.server_expiration_date, sh.next_invoice_date) IS NOT NULL
@@ -268,7 +270,7 @@ if (is_array($due_for_invoice)) {
         // price_per_player is legacy configuration and is not used for renewals.
         $price_per_player = 0.0;
         $player_slots     = max(0, intval($srv['qty'] ?? 0));
-        $subtotal = ($raw_rate === 'year') ? (float)($srv['svc_price_year'] ?? 0) : (float)($srv['svc_price_monthly'] ?? 0);
+        $subtotal = billing_locked_period_price((float)($srv['lock_unit_price'] ?? 0), (string)($srv['lock_period'] ?? 'monthly'), $raw_rate === 'year' ? 'year' : 'month');
         // Renewal price: the order's locked catalog price, else its regular price, else the legacy service price.
         if ($billing_mysqli) {
             $subtotal = billing_renewal_amount($billing_mysqli, $table_prefix, (int)($srv['order_id'] ?? 0), (float)($srv['price'] ?? 0), (float)($srv['discount_amount'] ?? 0), $subtotal);
@@ -305,6 +307,9 @@ if (is_array($due_for_invoice)) {
         ], [
             'order_id' => intval($srv['order_id'] ?? 0),
             'service_id' => intval($srv['service_id'] ?? 0),
+            'offer_id' => intval($srv['offer_id'] ?? 0),
+            'home_cfg_id' => intval($srv['home_cfg_id'] ?? 0),
+            'service_name' => (string)($srv['service_name'] ?? ''),
             'description' => "Renewal: {$home_name}",
             'invoice_duration' => $raw_rate,
             'rate_type' => $rate_type,

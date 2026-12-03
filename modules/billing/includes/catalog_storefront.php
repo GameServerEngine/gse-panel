@@ -8,13 +8,14 @@ require_once __DIR__ . '/storefront_locations.php';
 
 require_once __DIR__ . '/catalog_pricing.php';
 require_once __DIR__ . '/catalog_games.php';
+require_once __DIR__ . '/catalog_os.php';
 
 if (!function_exists('catalog_load_enabled_games')) {
     /**
      * One row per game that has at least one enabled catalog_offer, with the
      * lowest monthly starting price across its enabled offers (for display on
      * the catalog grid). Mirrors the join shape serverlist.php used to build
-     * from billing_services.
+     * from the old services list.
      */
     function catalog_load_enabled_games(mysqli $db, string $prefix): array
     {
@@ -73,21 +74,39 @@ if (!function_exists('catalog_load_game_details')) {
     }
 }
 
+if (!function_exists('storefront_default_slots')) {
+    /** Where the order page slider starts: half of the largest size, never below the smallest or above the largest. */
+    function storefront_default_slots(int $minSlots, int $maxSlots): int
+    {
+        $half = (int)round($maxSlots / 2);
+        return max($minSlots, min($maxSlots, $half));
+    }
+}
+
 if (!function_exists('catalog_load_offers_for_game')) {
-    /** All enabled offers for one game, one row per location, with remote server name. */
+    /**
+     * All enabled offers for one game that a customer can order, one row per server, with remote server name.
+     * A server whose OS the game's XML does not support is left out, so the order page never lists it.
+     */
     function catalog_load_offers_for_game(mysqli $db, string $prefix, int $homeCfgId): array
     {
         $homeCfgId = (int)$homeCfgId;
-        $sql = "SELECT co.*, rs.remote_server_name, rs.server_os, rs.location_id AS city_location_id, ch.home_cfg_file
+        $storefront = storefront_remote_server_has_column($db, $prefix, 'storefront_enabled') ? 'rs.storefront_enabled' : '1';
+        $sql = "SELECT co.*, rs.remote_server_name, rs.server_os, rs.location_id AS city_location_id, {$storefront} AS storefront_enabled,
+                       c.name AS city_name, c.enabled AS city_enabled, r.name AS region_name, r.enabled AS region_enabled, ch.home_cfg_file
                 FROM `{$prefix}catalog_offer` co
                 INNER JOIN `{$prefix}remote_servers` rs ON rs.remote_server_id = co.remote_server_id
                 INNER JOIN `{$prefix}config_homes` ch ON ch.home_cfg_id = co.home_cfg_id
+                LEFT JOIN `{$prefix}billing_locations` c ON c.location_id = rs.location_id AND c.kind = 'city'
+                LEFT JOIN `{$prefix}billing_locations` r ON r.location_id = c.parent_id AND r.kind = 'region'
                 WHERE co.enabled = 1 AND NOT (co.slot_min_qty = 0 AND co.slot_max_qty = 0) AND co.home_cfg_id = {$homeCfgId}
                 ORDER BY rs.remote_server_name";
         $res = $db->query($sql);
         $rows = [];
         while ($res && ($row = $res->fetch_assoc())) {
-            $rows[] = $row;
+            if (catalog_offer_os_reason($row) === '') {
+                $rows[] = $row;
+            }
         }
         return $rows;
     }
@@ -104,7 +123,7 @@ if (!function_exists('catalog_load_game_content')) {
         $rows = [];
         try {
             $res = $db->query(
-                "SELECT addon_id, name, addon_type, description FROM `{$prefix}addons`
+                "SELECT addon_id, name, addon_type, description, requires_addons FROM `{$prefix}addons`
                  WHERE home_cfg_id = '" . (int)$homeCfgId . "' ORDER BY name, addon_id"
             );
             $seen = [];
@@ -120,8 +139,18 @@ if (!function_exists('catalog_load_game_content')) {
                     'name' => (string)$row['name'],
                     'type_label' => $type !== '' ? ucfirst(strtolower($type)) : 'Content',
                     'description' => trim(strip_tags((string)($row['description'] ?? ''))),
+                    'requires' => array_values(array_filter(explode('|', (string)($row['requires_addons'] ?? '')), 'strlen')),
                 ];
             }
+            // keep only requirements that are offered for this game
+            $offered = [];
+            foreach ($rows as $r) { $offered[strtolower($r['name'])] = $r['name']; }
+            foreach ($rows as &$r) {
+                $r['requires'] = array_values(array_filter(array_map(function ($n) use ($offered) {
+                    return $offered[strtolower($n)] ?? '';
+                }, $r['requires']), 'strlen'));
+            }
+            unset($r);
         } catch (Throwable $e) {
             return [];
         }

@@ -169,6 +169,9 @@ function resolve_config_os(DOMDocument $dom, $os)
 	return in_array('linux', $names, true) ? 'linux' : null;
 }
 
+/* Copies the chosen OS block over the root: every child replaces the root tag of the same name, and
+ * exe becomes server_exec_name. This is how a platform's own installer, rsync_source, rsync_protect,
+ * mods and scripts replace the root ones; tags the platform does not set keep the root value. */
 function apply_os_block(DOMDocument $dom, $os)
 {
 	if ($os === null) {

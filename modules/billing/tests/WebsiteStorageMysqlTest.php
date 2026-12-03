@@ -15,8 +15,8 @@ if ($host === '' && $socket === '') {
     exit(0);
 }
 $dbName = getenv('GSE_PLACEMENT_TEST_DB') ?: 'placement_test';
-if (!preg_match('/^(placement_test|gse_resource_validation)[A-Za-z0-9_]*$/', $dbName)) {
-    fwrite(STDERR, "Refusing database '$dbName': the name must start with placement_test or gse_resource_validation\n");
+if (!preg_match('/^(placement_test|gse_resource_validation|gse_storefront_test)[A-Za-z0-9_]*$/', $dbName)) {
+    fwrite(STDERR, "Refusing database '$dbName': the name must start with placement_test, gse_resource_validation or gse_storefront_test\n");
     exit(1);
 }
 

@@ -1,5 +1,5 @@
 <?php
-// Homepage layout: the default 14-part homepage, checking of what the form sends, and the section list actions.
+// Homepage layout: the compact storefront homepage, checking of what the form sends, and section actions.
 // Run with: timeout 120 php modules/billing/tests/HomepageSettingsTest.php
 // No database is used.
 require_once __DIR__ . '/../includes/website_settings.php';
@@ -28,35 +28,52 @@ function sectionIds(array $sections): array
     return $ids;
 }
 
-// The default homepage: hero plus 13 sections, in the order of handoff section 34 (hero is not in the list).
+// The default homepage: hero plus the compact product flow (hero is not in the list).
 $defaults = billing_homepage_defaults();
 assertSameValue(
-    array('games', 'benefits', 'build', 'customize', 'management', 'ai_assist', 'modes', 'files', 'backup', 'community', 'locations', 'ordering', 'closing'),
+    array('games', 'benefits', 'management', 'ai_assist', 'community', 'locations', 'closing'),
     sectionIds($defaults['sections']),
     'the default homepage lists the sections in the handoff order'
 );
 assertSameValue(false, $defaults['hero']['secondary_show'], 'the demo button is hidden until a destination is set');
 assertSameValue('', $defaults['hero']['headline'], 'the hero headline is empty so the content text is used');
 
-// Sections A to I are all present as default story sections (G and H share one section).
-$storyIds = array('build', 'customize', 'management', 'ai_assist', 'modes', 'files', 'backup', 'community');
+// The management section is the user tools card row, with a link to the full features page.
+// The two full-screen picture sections are listed but off by default.
 foreach ($defaults['sections'] as $section) {
-    if (in_array($section['id'], $storyIds, true)) {
-        assertTrueValue($section['type'] === 'story' || $section['type'] === 'showcase', $section['id'] . ' is an image section');
-        // A story has one picture; the showcase has one picture per screenshot item.
-        $picture = $section['type'] === 'story' ? $section['image'] : ($section['items'][0]['image'] ?? '');
-        assertTrueValue($picture !== '', $section['id'] . ' has a picture slot');
+    if ($section['id'] === 'management') {
+        $titles = billing_homepage_item_titles($section);
+        assertTrueValue($section['type'] === 'cards', 'management is a card section');
+        assertTrueValue(count($titles) >= 5, 'management has at least five tool cards');
+        assertTrueValue(in_array('One-Click Mod Installs', $titles, true) && in_array('Steam Workshop', $titles, true), 'management names one-click mods and Steam Workshop');
+        assertSameValue('features.php', $section['button_url'], 'management links to the features page');
+    }
+    if (in_array($section['id'], array('ai_assist', 'community'), true)) {
+        assertSameValue(false, $section['enabled'], $section['id'] . ' is off by default');
     }
 }
 
-// Alternating layout: A left, B right, the next picture-and-text sections alternate.
-$byId = array();
-foreach ($defaults['sections'] as $section) {
-    $byId[$section['id']] = $section;
-}
-assertSameValue('left', $byId['build']['align'], 'section A puts its picture on the left');
-assertSameValue('right', $byId['customize']['align'], 'section B puts its picture on the right');
-assertSameValue('left', $byId['ai_assist']['align'], 'section E puts its picture on the left');
+// A saved homepage that still has the cards shipped up to 2.43.0 gets the new cards and loses the picture sections.
+$old = array('sections' => array(
+    array('id' => 'benefits', 'type' => 'cards', 'items' => array(array('title' => 'A', 'text' => 'a'), array('title' => 'REAL HELP. SMARTER TOOLS.', 'text' => 'old'))),
+    array('id' => 'management', 'type' => 'cards', 'title' => 'Kept?', 'items' => array(
+        array('title' => 'Easy and Expert Controls'), array('title' => 'Mods and Custom Content'),
+        array('title' => 'Files and FTP'), array('title' => 'Backups and Automation'))),
+    array('id' => 'community', 'type' => 'story', 'title' => 'Better together.', 'enabled' => true),
+    array('id' => 'closing', 'type' => 'cta', 'title' => 'My own closing', 'enabled' => true),
+));
+$upgraded = billing_homepage_upgrade_old_defaults($old);
+assertTrueValue(in_array('Steam Workshop', billing_homepage_item_titles($upgraded['sections'][1]), true), 'old management cards are replaced');
+assertSameValue(false, $upgraded['sections'][2]['enabled'], 'the old picture section is turned off');
+assertSameValue('My own closing', $upgraded['sections'][3]['title'], 'other sections are left alone');
+assertSameValue('A', $upgraded['sections'][0]['items'][0]['title'], 'other benefit lines are kept');
+assertSameValue('REAL HELP. AI ASSISTANT.', $upgraded['sections'][0]['items'][1]['title'], 'the old help line now names the AI assistant');
+$edited = $old;
+$edited['sections'][1]['items'][0]['title'] = 'My controls';
+assertSameValue($edited, billing_homepage_upgrade_old_defaults($edited), 'an edited management section is not touched');
+
+assertSameValue('{refund_headline_caps}', $defaults['sections'][1]['items'][0]['title'], 'the refund benefit is written from the configured refund policy, not fixed text');
+assertSameValue('{refund_claim}', $defaults['sections'][1]['items'][0]['text'], 'the refund benefit sentence comes from the configured refund policy');
 
 // Button addresses: pages, anchors and https are allowed; script and other schemes are not.
 assertTrueValue(billing_homepage_url_ok('serverlist.php'), 'a page in this folder is allowed');
@@ -121,25 +138,25 @@ assertSameValue('none', billing_homepage_animation($animation, 'parallax'), 'not
 // List actions: move, add, remove and restore.
 $list = $defaults['sections'];
 $movedDown = billing_homepage_move($list, 'benefits', 'down');
-assertSameValue('build', sectionIds($movedDown)[1], 'move down swaps with the next section');
+assertSameValue('management', sectionIds($movedDown)[1], 'move down swaps with the next section');
 assertSameValue('benefits', sectionIds($movedDown)[2], 'move down puts the section after the next one');
 assertSameValue($list, billing_homepage_move($list, 'games', 'up'), 'the first section cannot move up');
 
 $added = billing_homepage_add($list, 'cards');
-assertSameValue(14, count($added), 'add puts one section at the end');
-$addedId = sectionIds($added)[13];
+assertSameValue(8, count($added), 'add puts one section at the end');
+$addedId = sectionIds($added)[7];
 assertTrueValue(strpos($addedId, 'added_') === 0, 'an added section gets an added_ id');
-assertSameValue('cards', $added[13]['type'], 'the Feature Cards template makes a cards section');
-assertSameValue(3, count($added[13]['items']), 'the Feature Cards template starts with three cards');
+assertSameValue('cards', $added[7]['type'], 'the Feature Cards template makes a cards section');
+assertSameValue(3, count($added[7]['items']), 'the Feature Cards template starts with three cards');
 assertSameValue($list, billing_homepage_add($list, 'not_a_template'), 'an unknown template adds nothing');
 
-assertSameValue(13, count(billing_homepage_remove($added, $addedId)), 'an added section can be removed');
-assertSameValue(14, count(billing_homepage_remove($added, 'build')), 'a shipped section cannot be removed (disable it instead)');
+assertSameValue(7, count(billing_homepage_remove($added, $addedId)), 'an added section can be removed');
+assertSameValue(8, count(billing_homepage_remove($added, 'management')), 'a shipped section cannot be removed (disable it instead)');
 
 $edited = $list;
 $edited[2]['title'] = 'Changed heading';
-$restored = billing_homepage_restore_section($edited, 'build');
-assertSameValue('Build something extraordinary.', $restored[2]['title'], 'restore puts the default heading back');
+$restored = billing_homepage_restore_section($edited, 'management');
+assertSameValue('Everything you need to run your community.', $restored[2]['title'], 'restore puts the default heading back');
 assertSameValue(array_keys($list), array_keys($restored), 'restore keeps the section where it was');
 
 // The Homepage form action router: a homepage action changes only the homepage part of the draft.

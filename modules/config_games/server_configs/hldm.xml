@@ -30,10 +30,11 @@
     </windows>
     <linux arch="x86">
       <exe>hlds_run</exe>
+      <console_log>valve/qconsole.log</console_log>
       <reserve_ports>
         <port type="add" id="CLIENTPORT" cli_string="+clientport" options="s">10</port>
       </reserve_ports>
-      <cli_template>%GAME_TYPE% %HOSTNAME% %PID_FILE% %MAP% %IP% %PORT% %PLAYERS% -strictportbind -norestart %CLIENTPORT%</cli_template>
+      <cli_template>%GAME_TYPE% %HOSTNAME% %PID_FILE% %MAP% %IP% %PORT% %PLAYERS% -strictportbind -norestart %CLIENTPORT% -condebug</cli_template>
       <server_params>
         <param key="-autoupdate -steam_dir {GSP_STEAM_CMD_DIR} -steamcmd_script {STEAMCMD_INSTALL_FILE}" type="checkbox_key_value">
           <caption>Auto-Update</caption>

@@ -168,12 +168,21 @@ if (!function_exists('billing_website_clean')) {
         $theme = is_array($input['theme'] ?? null) ? $input['theme'] : array();
         $errors = array_merge($errors, billing_website_clean_theme($theme, $settings));
         $settings['images'] = billing_website_clean_images($input['images'] ?? array());
-        $homepage = billing_homepage_clean($input['homepage'] ?? null);
+        $rawHomepage = is_array($input['homepage'] ?? null) ? $input['homepage'] : array();
+        $legacyIds = array('games', 'benefits', 'build', 'customize', 'management', 'ai_assist', 'modes', 'files', 'backup', 'community', 'locations', 'ordering', 'closing');
+        $savedIds = array();
+        foreach (($rawHomepage['sections'] ?? array()) as $section) {
+            if (is_array($section) && isset($section['id'])) $savedIds[] = (string)$section['id'];
+        }
+        if ($savedIds === $legacyIds) $rawHomepage = billing_homepage_defaults();
+        $rawHomepage = billing_homepage_upgrade_old_defaults($rawHomepage);
+        $homepage = billing_homepage_clean($rawHomepage);
         $settings['homepage'] = $homepage['homepage'];
         $errors = array_merge($errors, $homepage['errors']);
         $settings['content'] = is_array($input['content'] ?? null) ? billing_website_clean_content($input['content']) : array();
         // Product sections (featured games, features, navigation, pages, locations) are in website_product.php.
         $settings = array_merge($settings, billing_product_clean_all($input));
+        if (($settings['featured']['mode'] ?? '') === 'auto' && (int)($settings['featured']['limit'] ?? 0) === 4) $settings['featured']['limit'] = 3;
         $settings['seo'] = billing_seo_clean($input['seo'] ?? array());
         $settings['publishing'] = billing_publishing_clean($input['publishing'] ?? array());
         return array('settings' => $settings, 'errors' => $errors);

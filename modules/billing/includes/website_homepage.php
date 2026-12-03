@@ -51,10 +51,7 @@ if (!function_exists('billing_homepage_animations')) {
     {
         return array(
             'none' => 'No animation',
-            'parallax' => 'Parallax (image moves slower than the page)',
-            'zoom' => 'Scroll zoom (image grows as you scroll)',
-            'reveal' => 'Horizontal reveal (image slides in from its side)',
-            'layered' => 'Layered movement (image and text move at different speeds)',
+            'zoom' => 'Pinned zoom (pictures zoom toward you while the page holds still)',
             'sticky' => 'Sticky heading (heading stays while screenshots scroll)',
         );
     }
@@ -100,85 +97,50 @@ if (!function_exists('billing_homepage_default_sections')) {
     function billing_homepage_default_sections(): array
     {
         $sections = array();
+        $capabilities = function_exists('billing_product_capabilities') ? billing_product_capabilities() : array('ai_assist' => false);
 
         $games = billing_homepage_blank_section('games', 'games');
         $sections[] = $games;
 
         $benefits = billing_homepage_blank_section('benefits', 'cards');
         $benefits['items'] = array(
-            billing_homepage_item('Start after payment', 'Your server is created automatically when your payment clears.'),
-            billing_homepage_item('Manage from one panel', 'Start, stop, restart and back up your server from one control panel.'),
-            billing_homepage_item('Help when you need it', 'Get help from the team that runs the servers.'),
+            // Written from the refund policy chosen in Billing > Settings, so it can never say more than the policy does.
+            billing_homepage_item('{refund_headline_caps}', '{refund_claim}'),
+            billing_homepage_item('REAL HELP. AI ASSISTANT.', 'Real people for support, plus an AI assistant in your control panel for errors and settings.'),
+            billing_homepage_item('AFFORDABLE. NEVER OVERCROWDED.', 'Monitored servers, responsible resource allocation and performance without premium prices.'),
         );
         $sections[] = $benefits;
 
-        $build = billing_homepage_blank_section('build', 'story');
-        $build['title'] = 'Build something extraordinary.';
-        $build['text'] = 'Create your own worlds, adventures and communities. Your server is the foundation for whatever you want to build.';
-        $build['image'] = 'section_build';
-        $build['animation'] = 'zoom';
-        $sections[] = $build;
-
-        $customize = billing_homepage_blank_section('customize', 'story');
-        $customize['title'] = 'Play your way.';
-        $customize['text'] = 'Change gameplay settings, install supported mods and create the experience your community wants.';
-        $customize['image'] = 'section_customize';
-        $customize['align'] = 'right';
-        $customize['animation'] = 'reveal';
-        $sections[] = $customize;
-
-        $management = billing_homepage_blank_section('management', 'showcase');
-        $management['subtitle'] = 'Your server. Your control.';
+        $management = billing_homepage_blank_section('management', 'cards');
         $management['title'] = 'Everything you need to run your community.';
-        $management['text'] = 'Start, stop, restart and manage your game from one control panel.';
-        $management['animation'] = 'sticky';
+        $management['text'] = 'The tools in every game server control panel.';
         $management['items'] = array(
-            billing_homepage_item('Game Monitor', 'Watch your game run and act on it from one screen.', 'section_management'),
-            billing_homepage_item('AI Assist', 'Ask about errors and settings in plain language.', 'shot_ai'),
-            billing_homepage_item('File Manager', 'Edit files, maps and scripts with the built-in file manager and FTP.', 'shot_files'),
-            billing_homepage_item('Configuration Editor', 'Change server settings in a form instead of a text file.', 'shot_config'),
-            billing_homepage_item('Easy and Expert settings', 'Simple settings for beginners, full options for experts.', 'shot_modes'),
-            billing_homepage_item('Server Content', 'Manage maps, mods and supported custom content.', 'shot_content'),
-            billing_homepage_item('Backups', 'Back up before a change and restore when you need to.', 'shot_backups'),
-            billing_homepage_item('Scheduled Tasks', 'Run restarts and backups on a schedule.', 'shot_schedule'),
-            billing_homepage_item('Sub-Users', 'Give friends and staff access to only what they need.', 'shot_subusers'),
-            billing_homepage_item('Resource Monitoring', 'See CPU, memory and disk use at a glance.', 'shot_resources'),
+            billing_homepage_item('One-Click Mod Installs', 'Pick a supported mod, map or plugin and install it with one click. No manual uploads.'),
+            billing_homepage_item('Steam Workshop', 'Subscribe to Workshop content and the server downloads and updates it, for games that support it.'),
         );
+        if (!empty($capabilities['ai_assist'])) {
+            $management['items'][] = billing_homepage_item('AI Assistant', 'Ask about errors, logs and settings in plain language. You approve every change it suggests.');
+        }
+        $management['items'][] = billing_homepage_item('Easy and Expert Modes', 'Simple settings to start, and the full configuration when you want it.');
+        $management['items'][] = billing_homepage_item('Files and FTP', 'Edit configuration files in the browser, or connect with any FTP client.');
+        $management['items'][] = billing_homepage_item('Backups and Scheduled Tasks', 'Back up and restore your world, and schedule restarts and messages.');
+        $management['button_label'] = 'See All Features';
+        $management['button_url'] = 'features.php';
         $sections[] = $management;
+
+        // The two full-screen picture sections said one sentence each, so they are off by default.
+        // They stay in the list so an administrator can turn them back on in Billing > Website > Homepage.
 
         $ai = billing_homepage_blank_section('ai_assist', 'story');
         $ai['title'] = 'Your game server. Your AI assistant.';
         $ai['text'] = 'Investigate errors, understand configurations and get help creating scripts and server settings. You review every proposed change before it is applied.';
         $ai['image'] = 'section_ai_assist';
-        $ai['animation'] = 'parallax';
-        // The AI section is only shown when the AI Assist capability is on for this site.
-        $capabilities = function_exists('billing_product_capabilities') ? billing_product_capabilities() : array('ai_assist' => false);
+        $ai['animation'] = 'zoom';
+        $ai['enabled'] = false;
+        // The AI section is only listed when the AI Assist capability is on for this site.
         if (!empty($capabilities['ai_assist'])) {
             $sections[] = $ai;
         }
-
-        $modes = billing_homepage_blank_section('modes', 'story');
-        $modes['title'] = 'Easy to start. Powerful when you need it.';
-        $modes['text'] = 'Simple settings for beginners and advanced tools for experienced game administrators.';
-        $modes['image'] = 'section_modes';
-        $modes['align'] = 'right';
-        $sections[] = $modes;
-
-        $files = billing_homepage_blank_section('files', 'story');
-        $files['title'] = 'Make the game your own.';
-        $files['text'] = 'Manage configurations, scripts, maps and supported custom content with integrated file management and FTP.';
-        $files['image'] = 'section_files';
-        $files['align'] = 'left';
-        $files['animation'] = 'layered';
-        $sections[] = $files;
-
-        $backup = billing_homepage_blank_section('backup', 'story');
-        $backup['title'] = 'Protect what you build.';
-        $backup['text'] = 'Create backups before making changes and restore supported backups when an experiment does not go to plan. Scheduled operations and automatic restarts after a crash mean less for you to do while you are away.';
-        $backup['image'] = 'section_backup';
-        $backup['align'] = 'right';
-        $backup['animation'] = 'parallax';
-        $sections[] = $backup;
 
         $community = billing_homepage_blank_section('community', 'story');
         $community['title'] = 'Better together.';
@@ -186,18 +148,10 @@ if (!function_exists('billing_homepage_default_sections')) {
         $community['image'] = 'section_community';
         $community['align'] = 'left';
         $community['animation'] = 'zoom';
+        $community['enabled'] = false;
         $sections[] = $community;
 
         $sections[] = billing_homepage_blank_section('locations', 'locations');
-
-        $ordering = billing_homepage_blank_section('ordering', 'cards');
-        $ordering['title'] = 'Simple ordering process';
-        $ordering['items'] = array(
-            billing_homepage_item('1. Choose a game', 'Pick the game and the server size that fits your players.'),
-            billing_homepage_item('2. Pay for your server', 'Your server is created automatically when your payment clears.'),
-            billing_homepage_item('3. Start playing', 'Invite your friends and build your community.'),
-        );
-        $sections[] = $ordering;
 
         $closing = billing_homepage_blank_section('closing', 'cta');
         $closing['title'] = 'Your next adventure starts here.';
@@ -209,6 +163,72 @@ if (!function_exists('billing_homepage_default_sections')) {
         $sections[] = $closing;
 
         return $sections;
+    }
+}
+
+if (!function_exists('billing_homepage_upgrade_old_defaults')) {
+    /**
+     * A saved homepage whose management cards are still exactly the ones shipped up to 2.43.0 was never
+     * edited there. It gets the current defaults for the parts that changed: the management cards, the
+     * AI benefit line, and the two picture sections turned off. Anything the administrator wrote is kept.
+     * $homepage is the raw saved array, before billing_homepage_clean().
+     */
+    function billing_homepage_upgrade_old_defaults(array $homepage): array
+    {
+        $oldCards = array('Easy and Expert Controls', 'Mods and Custom Content', 'Files and FTP', 'Backups and Automation');
+        $oldPictureTitles = array('ai_assist' => 'Your game server. Your AI assistant.', 'community' => 'Better together.');
+        $sections = is_array($homepage['sections'] ?? null) ? $homepage['sections'] : array();
+        $managementIndex = null;
+        foreach ($sections as $index => $section) {
+            if (is_array($section) && ($section['id'] ?? '') === 'management') {
+                $managementIndex = $index;
+            }
+        }
+        if ($managementIndex === null || billing_homepage_item_titles($sections[$managementIndex]) !== $oldCards) {
+            return $homepage;
+        }
+        $defaults = array();
+        foreach (billing_homepage_default_sections() as $section) {
+            $defaults[$section['id']] = $section;
+        }
+        foreach ($sections as $index => $section) {
+            $id = is_array($section) ? (string)($section['id'] ?? '') : '';
+            if ($id === 'management') {
+                $sections[$index] = $defaults['management'];
+            } elseif (isset($oldPictureTitles[$id]) && ($section['title'] ?? '') === $oldPictureTitles[$id]) {
+                $sections[$index]['enabled'] = false;
+            } elseif ($id === 'benefits' && isset($defaults['benefits'])) {
+                $sections[$index]['items'] = billing_homepage_replace_item($section['items'] ?? array(), 'REAL HELP. SMARTER TOOLS.', $defaults['benefits']['items'][1]);
+            }
+        }
+        $homepage['sections'] = $sections;
+        return $homepage;
+    }
+}
+
+if (!function_exists('billing_homepage_item_titles')) {
+    /** The card titles of one saved section, in order. */
+    function billing_homepage_item_titles(array $section): array
+    {
+        $titles = array();
+        foreach (($section['items'] ?? array()) as $item) {
+            $titles[] = is_array($item) ? (string)($item['title'] ?? '') : '';
+        }
+        return $titles;
+    }
+}
+
+if (!function_exists('billing_homepage_replace_item')) {
+    /** The items with the one titled $title swapped for $new. Other items are left as they are. */
+    function billing_homepage_replace_item($items, string $title, array $new): array
+    {
+        $items = is_array($items) ? $items : array();
+        foreach ($items as $index => $item) {
+            if (is_array($item) && ($item['title'] ?? '') === $title) {
+                $items[$index] = $new;
+            }
+        }
+        return $items;
     }
 }
 
@@ -240,7 +260,6 @@ if (!function_exists('billing_homepage_animation_defaults')) {
         return array(
             'enabled' => true,
             'intensity' => 'normal',
-            'parallax' => true,
             'zoom' => true,
             'sticky' => true,
             'mobile' => true,
@@ -334,7 +353,7 @@ if (!function_exists('billing_homepage_clean_animation')) {
     function billing_homepage_clean_animation(array $input): array
     {
         $clean = billing_homepage_animation_defaults();
-        foreach (array('enabled', 'parallax', 'zoom', 'sticky', 'mobile') as $switch) {
+        foreach (array('enabled', 'zoom', 'sticky', 'mobile') as $switch) {
             $clean[$switch] = !empty($input[$switch]);
         }
         $clean['intensity'] = billing_homepage_choice($input['intensity'] ?? '', array('low', 'normal', 'high'), 'normal');
@@ -390,7 +409,9 @@ if (!function_exists('billing_homepage_clean_section')) {
         $section['image'] = billing_homepage_clean_slot($row['image'] ?? '');
         $section['align'] = billing_homepage_choice($row['align'] ?? '', array('left', 'right'), 'left');
         $section['background'] = billing_homepage_choice($row['background'] ?? '', array('dark', 'light', 'accent'), 'dark');
-        $section['animation'] = billing_homepage_choice($row['animation'] ?? '', array_keys(billing_homepage_animations()), 'none');
+        // Parallax, reveal and layered movement were replaced by the pinned zoom; saved sections that used them keep a moving picture.
+        $savedAnimation = in_array(($row['animation'] ?? ''), array('parallax', 'reveal', 'layered'), true) ? 'zoom' : ($row['animation'] ?? '');
+        $section['animation'] = billing_homepage_choice($savedAnimation, array_keys(billing_homepage_animations()), 'none');
         $section['button_label'] = billing_website_clean_text((string)($row['button_label'] ?? ''), 60);
         $section['button_url'] = billing_homepage_clean_link($row['button_url'] ?? '', $section['title'] . ' button address', $errors);
         $section['button2_label'] = billing_website_clean_text((string)($row['button2_label'] ?? ''), 60);

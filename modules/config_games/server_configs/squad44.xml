@@ -43,6 +43,8 @@ done
       <configuration_files>
         <file description="Server config">PostScriptum/ServerConfig/Server.cfg</file>
       </configuration_files>
+    
+      <console_log>PostScriptum/Saved/Logs/PostScriptum.log</console_log>
     </linux>
   </os>
   <mods>

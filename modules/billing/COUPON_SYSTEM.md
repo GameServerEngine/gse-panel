@@ -54,7 +54,7 @@ Added columns:
 
 1. **Run the SQL migration:**
    ```bash
-   mysql -u [username] -p [database_name] < modules/billing/create_coupons_table.sql
+   mysql -u [username] -p [database_name] < modules/billing/sql/legacy/create_coupons_table.sql
    ```
 
 2. **Verify installation:**

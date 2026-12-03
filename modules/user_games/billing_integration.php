@@ -50,18 +50,25 @@ if (!function_exists('admin_register_server_in_billing')) {
         $ftp_password = ''
     ) {
         // ------------------------------------------------------------------ //
-        // 1. Resolve service_id: find an existing billing_service matching   //
-        //    this game type.  Fall back to 0 (no catalogue entry) if none.   //
+        // 1. Resolve the product: game name and the catalog offer for this   //
+        //    game on this node (0 when there is none).                       //
         // ------------------------------------------------------------------ //
-        $service_id = 0;
-        $services = $db->resultQuery(
-            "SELECT service_id FROM DB_PREFIXbilling_services
-             WHERE home_cfg_id = " . intval($home_cfg_id) . "
-             AND enabled = 1
-             LIMIT 1"
+        $service_id = 0; // retired: the order and invoice carry the product themselves
+        $offer_id = 0;
+        $service_name = '';
+        $cfgRows = $db->resultQuery(
+            "SELECT game_name FROM DB_PREFIXconfig_homes WHERE home_cfg_id = " . intval($home_cfg_id) . " LIMIT 1"
         );
-        if (!empty($services[0]['service_id'])) {
-            $service_id = intval($services[0]['service_id']);
+        if (!empty($cfgRows[0]['game_name'])) {
+            $service_name = (string)$cfgRows[0]['game_name'];
+        }
+        $offerRows = $db->resultQuery(
+            "SELECT offer_id FROM DB_PREFIXcatalog_offer
+             WHERE home_cfg_id = " . intval($home_cfg_id) . " AND remote_server_id = " . intval($rserver_id) . "
+             ORDER BY enabled DESC, offer_id LIMIT 1"
+        );
+        if (!empty($offerRows[0]['offer_id'])) {
+            $offer_id = intval($offerRows[0]['offer_id']);
         }
 
         // ------------------------------------------------------------------ //
@@ -92,6 +99,9 @@ if (!function_exists('admin_register_server_in_billing')) {
             'order_id'                 => 0,
             'user_id'                  => intval($user_id),
             'service_id'               => $service_id,
+            'offer_id'                 => $offer_id,
+            'home_cfg_id'              => intval($home_cfg_id),
+            'service_name'             => $service_name,
             'home_id'                  => intval($home_id),
             'home_name'                => $home_name,
             'ip'                       => intval($rserver_id),
@@ -134,6 +144,9 @@ if (!function_exists('admin_register_server_in_billing')) {
         $order_fields = array(
             'user_id'                  => intval($user_id),
             'service_id'               => $service_id,
+            'offer_id'                 => $offer_id,
+            'home_cfg_id'              => intval($home_cfg_id),
+            'service_name'             => $service_name,
             'home_name'                => $home_name,
             'ip'                       => intval($rserver_id),
             'qty'                      => 1,

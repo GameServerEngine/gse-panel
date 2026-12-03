@@ -21,12 +21,12 @@ function ch_clean_range($value)
 	return isset(ch_ranges()[(string)$value]) ? (string)$value : '24h';
 }
 
-/** The headroom limits (percent) from the Game Catalog page, with the same defaults as the order site. */
+/** The RAM and disk allowance limits (percent) from the Game Catalog page, with the same defaults as the order site. CPU has no limit. */
 function ch_limits($row)
 {
-	$out = array('cpu' => 70, 'ram' => 70, 'disk' => 85);
+	$out = array('ram' => 70, 'disk' => 85);
 	if (is_array($row)) {
-		foreach (array('cpu' => 'headroom_cpu_pct', 'ram' => 'headroom_ram_pct', 'disk' => 'headroom_disk_pct') as $k => $col) {
+		foreach (array('ram' => 'headroom_ram_pct', 'disk' => 'headroom_disk_pct') as $k => $col) {
 			$v = isset($row[$col]) ? (int)$row[$col] : 0;
 			if ($v >= 1 && $v <= 100) {
 				$out[$k] = $v;

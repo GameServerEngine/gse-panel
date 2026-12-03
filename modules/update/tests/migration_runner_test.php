@@ -155,7 +155,10 @@ $p = migrations_parse_add_columns("ALTER TABLE `DB_PREFIXgame_hour`\n  ADD COLUM
 migtest_assert($p['table'] === 'DB_PREFIXgame_hour' && count($p['columns']) === 2, 'parser reads table and both columns, commas inside DECIMAL(6,3) do not split');
 migtest_assert($p['columns'][0]['type'] === 'decimal(6,3)' && $p['columns'][0]['nullable'] === true, 'parser reads type and NULL');
 migtest_assert($p['columns'][1]['nullable'] === false, 'parser reads NOT NULL');
-migtest_assert(migrations_parse_add_columns("ALTER TABLE t ADD COLUMN a INT NOT NULL DEFAULT 0") === null, 'a column with a DEFAULT is not trusted for recovery');
+$p = migrations_parse_add_columns("ALTER TABLE t ADD COLUMN a TINYINT NOT NULL DEFAULT 0, ADD COLUMN b VARCHAR(20) NOT NULL DEFAULT 'prorated', ADD COLUMN c TEXT NULL DEFAULT NULL, ADD COLUMN d DECIMAL(5,2) NOT NULL DEFAULT 99.00");
+migtest_assert($p !== null && $p['columns'][0]['default'] === '0' && $p['columns'][1]['default'] === 'prorated'
+    && $p['columns'][2]['default'] === null && $p['columns'][3]['default'] === '99.00', 'parser reads DEFAULT numbers, quoted text and DEFAULT NULL');
+migtest_assert(migrations_parse_add_columns("ALTER TABLE t ADD COLUMN a INT DEFAULT CURRENT_TIMESTAMP") === null, 'a default that is an expression is not trusted for recovery');
 migtest_assert(migrations_parse_add_columns("ALTER TABLE t ADD COLUMN a INT COMMENT 'x'") === null, 'a column with a comment is not trusted for recovery');
 migtest_assert(migrations_parse_add_columns("ALTER TABLE t DROP COLUMN a") === null, 'other ALTER statements are not recovered');
 migtest_assert(migrations_parse_add_columns("CREATE TABLE t (id INT)") === null, 'non-ALTER statements are not recovered');
@@ -212,9 +215,39 @@ $run = migrations_run_pending($cdb, $dir, $logger);
 migtest_assert(!$run['success'] && migtest_alter_count($cdb) === 0, 'only some of the columns exist: fail closed, do not guess');
 migtest_rmdir($dir);
 
+// Columns with a DEFAULT (the usual shape: migrations 0025 and 0029). A database installed from a dump that
+// already has them must not fail with "Duplicate column name" (found on MySQL 8.0, fresh install then update).
+$withDefaults = "ALTER TABLE `DB_PREFIXbilling_config` ADD COLUMN discount_3m_pct TINYINT NOT NULL DEFAULT 0;\n"
+    . "ALTER TABLE `DB_PREFIXbilling_config` ADD COLUMN refund_policy VARCHAR(20) NOT NULL DEFAULT 'prorated';\n"
+    . "ALTER TABLE `DB_PREFIXbilling_config` ADD COLUMN performance_target_pct DECIMAL(5,2) NOT NULL DEFAULT 99.00;";
+$dir = migtest_make_dir(['0001_defaults.sql' => $withDefaults]);
+$cdb = new ColumnStateDb();
+$cdb->live = [migtest_live('discount_3m_pct', 'tinyint', 'NO', '0'), migtest_live('refund_policy', 'varchar(20)', 'NO', 'prorated'),
+    migtest_live('performance_target_pct', 'decimal(5,2)', 'NO', '99.00')];
+$run = migrations_run_pending($cdb, $dir, $logger);
+migtest_assert($run['success'] && migtest_alter_count($cdb) === 0 && $run['applied'] === ['0001_defaults'],
+    'identical columns with DEFAULT already exist (MySQL): every ALTER is skipped and the migration is recorded');
+migtest_rmdir($dir);
+
+$dir = migtest_make_dir(['0001_defaults.sql' => $withDefaults]);
+$cdb = new ColumnStateDb();
+$cdb->live = [migtest_live('discount_3m_pct', 'tinyint', 'NO', '0'), migtest_live('refund_policy', 'varchar(20)', 'NO', "'prorated'"),
+    migtest_live('performance_target_pct', 'decimal(5,2)', 'NO', '99.00')];
+$run = migrations_run_pending($cdb, $dir, $logger);
+migtest_assert($run['success'] && migtest_alter_count($cdb) === 0, 'MariaDB reports string defaults in quotes: still the same column');
+migtest_rmdir($dir);
+
+$dir = migtest_make_dir(['0001_defaults.sql' => $withDefaults]);
+$cdb = new ColumnStateDb();
+$cdb->live = [migtest_live('discount_3m_pct', 'tinyint', 'NO', '5'), migtest_live('refund_policy', 'varchar(20)', 'NO', 'prorated'),
+    migtest_live('performance_target_pct', 'decimal(5,2)', 'NO', '99.00')];
+$run = migrations_run_pending($cdb, $dir, $logger);
+migtest_assert(!$run['success'] && migtest_alter_count($cdb) === 0, 'an existing column with a different DEFAULT fails the migration');
+migtest_rmdir($dir);
+
 foreach ([
     'wrong nullability' => migtest_live('a', 'decimal(6,3)', 'NO'),
-    'has a default' => migtest_live('a', 'decimal(6,3)', 'YES', '0.000'),
+    'has a default the migration does not declare' => migtest_live('a', 'decimal(6,3)', 'YES', '0.000'),
     'generated or auto column' => migtest_live('a', 'decimal(6,3)', 'YES', null, 'VIRTUAL GENERATED'),
 ] as $label => $aRow) {
     $dir = migtest_make_dir(['0001_alter.sql' => $alter]);

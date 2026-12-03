@@ -26,7 +26,7 @@ function placement_fixture(int $now): array
         'evidence'=>'fixture','active_samples'=>120,'idle_samples'=>45,'max_players_tested'=>16,
         'cpu_t'=>100,'cpu_s'=>44,'ram_bytes'=>2*$gib,'install_bytes'=>71106011864,'growth_bytes'=>2*$gib,
         'staging_bytes'=>4*$gib,'read_bps'=>10000,'write_bps'=>11000,'iops'=>20,'latency_budget_ms'=>5];
-    return [$host,$c,$p,['cpu'=>70,'ram'=>70,'disk'=>85]];
+    return [$host,$c,$p,['ram'=>70,'disk'=>85]];
 }
 
 function test_resource_model(): void
@@ -37,14 +37,16 @@ function test_resource_model(): void
         resource_decision($host+$h, $cal+$c, $profile+$p, $held, $limits, $slots, $now)['reason'];
     expect_resource($why() === '', 'game6 disk and all synthetic gates pass');
     expect_resource($why(['disk_available'=>43*1073741824]) === 'insufficient disk_bytes', 'game5 independent install refused');
-    expect_resource($why([], ['single_floor'=>50]) === 'single-thread capacity', 'only serial capacity fails');
-    expect_resource($why([], ['aggregate_floor'=>100]) === 'insufficient cpu_t', 'aggregate throughput independently fails');
+    // CPU never decides: a slow single thread, low aggregate throughput, a busy host and guest contention do not refuse.
+    expect_resource($why([], ['single_floor'=>50]) === '', 'serial capacity no longer refuses');
+    expect_resource($why([], ['aggregate_floor'=>100]) === '', 'aggregate throughput no longer refuses');
+    expect_resource($why(['busy_cpus'=>null, 'steal_fraction'=>null]) === '', 'unknown CPU use and steal no longer refuse');
     foreach ([['approved'=>false],['measured_at'=>$now-31*86400],['measured_at'=>$now+1],
         ['fingerprint'=>'old'],['single_floor'=>null]] as $bad) expect_resource($why([], $bad) !== '', 'unknown calibration');
     expect_resource($why([],[],['method'=>'incompatible']) !== '', 'method mismatch');
     expect_resource($why(['purpose'=>'profiling']) !== '', 'profiling host cannot sell');
     expect_resource($why(['sampled_at'=>$now-181]) !== '', 'stale host');
-    expect_resource($why(['steal_fraction'=>.3]) !== '', 'guest contention');
+    expect_resource($why(['steal_fraction'=>.3]) === '', 'guest contention (CPU steal) does not refuse');
     expect_resource($why(['mem_available'=>1000]) === 'insufficient ram_bytes', 'RAM in bytes');
     expect_resource($why([],[],['staging_bytes'=>120*1073741824]) === 'insufficient disk_bytes', 'update staging');
     expect_resource($why([],[],['write_bps'=>90000]) === 'insufficient write_bps', 'sustainable write budget');
@@ -101,9 +103,10 @@ function test_windows_host_report(): void
     $why = fn(array $change = []) => resource_decision($change + $host, $cal, $profile, [], $limits, 16, $now)['reason'];
     expect_resource($why() === '', 'a calibrated Windows host with the real report can place: ' . $why());
     expect_resource($why(['steal_fraction'=>null]) === '', 'Windows is not judged on CPU steal, which a guest cannot see');
-    foreach (['mem_available','disk_available','disk_total','mem_total','busy_cpus','read_bps','write_bps','iops'] as $key) {
+    foreach (['mem_available','disk_available','disk_total','mem_total','read_bps','write_bps','iops'] as $key) {
         expect_resource($why([$key=>null]) !== '', "unknown $key closes the host");
     }
+    expect_resource($why(['busy_cpus'=>null]) === '', 'unknown CPU use does not close the host: CPU never decides');
     expect_resource($why(['volume'=>'C:-FFFF0000']) !== '', 'a different drive serial does not match the calibration');
     $changedLimits = $window['limits']; $changedLimits['logical_cpus'] = 4;
     $other = resource_host_window(json_encode(['limits'=>$changedLimits] + json_decode($json, true)));

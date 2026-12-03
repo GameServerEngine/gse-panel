@@ -138,6 +138,7 @@ abstract class Database {
     abstract public function addModule($module_title,$module,$module_version,$db_version);
 
     abstract public function getModuleMenu($module_id);
+    abstract public function getModuleMenus($module_id);
 
     abstract public function getModuleIDByName($name);
 

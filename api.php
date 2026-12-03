@@ -39,7 +39,7 @@ api.php?gamemanager/stop 				(POST/GET {token}{ip}{port}{mod_key})
 api.php?gamemanager/restart 			(POST/GET {token}{ip}{port}{mod_key})
 api.php?gamemanager/status 				(POST/GET {token}{ip}{port}{mod_key})
 api.php?gamemanager/rcon				(POST/GET {token}{ip}{port}{mod_key}{command})
-api.php?gamemanager/update 				(POST/GET {token}{ip}{port}{mod_key}{type}{manual_url})
+api.php?gamemanager/update 				(POST/GET {token}{ip}{port}{mod_key}{type optional: "master" for a master-server update}{manual_url})
 
 ______________ Lite File Manager
 api.php?litefm/list 					(POST/GET {token}{ip}{port}{relative_path})
@@ -98,6 +98,7 @@ if(function_exists($function))
 	require_once INCLUDES.'config.inc.php';
 	require_once INCLUDES.'game_path_helpers.php';
 	require_once MODULES.'config_games/server_config_parser.php';
+	require_once MODULES.'gamemanager/update_actions.php';
 	require_once INCLUDES.'api_token_helpers.php';
 	require_once INCLUDES.'api_functions.php';
 
@@ -927,6 +928,16 @@ function api_gamemanager_admin()
 	return array("status" => $status, "message" => $message);
 }
 
+// The API answer for an install controller result: 200 only when an installation was accepted or is
+// already running (an accepted job is not a finished install), otherwise 335 with the reason.
+function api_install_response(array $result)
+{
+	if (empty($result['ok']) || (empty($result['started']) && empty($result['completed']))) {
+		return array("status" => '335', "message" => (string)($result['message'] ?? 'The installation could not be started.'), "error_code" => (string)($result['error_code'] ?? ''));
+	}
+	return array("status" => "200", "message" => !empty($result['already_running']) ? "An installation is already running." : "Installation started.");
+}
+
 function api_gamemanager()
 {
 	global $request, $db, $user_info, $settings;
@@ -1029,7 +1040,7 @@ function api_gamemanager()
 		}
 
 		// Additional files to lock
-		$lockFiles = $remote->lock_files_text($home_info['home_id'], $server_xml);
+		$lockFiles = $remote->lock_files_text($server_xml);
 		if(!empty($lockFiles)){
 			$lockedFilesStatus = $remote->lock_additional_home_files($home_info['game_root'], $lockFiles, "lock");
 		}
@@ -1192,7 +1203,7 @@ function api_gamemanager()
 		}
 
 		// Additional files to lock
-		$lockFiles = $remote->lock_files_text($home_info['home_id'], $server_xml);
+		$lockFiles = $remote->lock_files_text($server_xml);
 		if(!empty($lockFiles)){
 			$lockedFilesStatus = $remote->lock_additional_home_files($home_info['game_root'], $lockFiles, "lock");
 		}
@@ -1243,55 +1254,19 @@ function api_gamemanager()
 
 	if($request[0] == "update")
 	{
+		$update_type = isset($_POST['type']) ? strtolower(trim($_POST['type'])) : '';
 		if(!strstr($access_rights,'u'))
 			return array("status" => '352', "message" => "You don't have access right to update the server at $ip:$port.");
-		if($_POST['type'] == "steam")
+		// Any type except master goes through the one install controller. The installer comes from the
+		// game XML and the agent, so an old type=steam request does not force SteamCMD onto an rsync game.
+		if($update_type != "master")
 		{
-			if($server_xml->installer == "steamcmd")
-			{
-				$exec_folder_path = clean_path($home_info['game_root'] . "/" . $server_xml->exe_location);
-				$exec_path = clean_path($exec_folder_path . "/" . $server_xml->server_exec_name);
-				$mod_xml = xml_get_mod($server_xml, $home_info['mods'][$mod_id]['mod_key']);
-				$installer_name = $mod_xml->installer_name;
-				$modkey = $home_info['mods'][$mod_id]['mod_key'];
-				// Some games like L4D2 require anonymous login
-				if($mod_xml->installer_login){
-					$login = $mod_xml->installer_login;
-					$pass = '';
-				}else{
-					$login = $settings['steam_user'];
-					$pass = $settings['steam_pass'];
-				}
-				$modname = ( $installer_name == '90' and !preg_match("/(cstrike|valve)/", $modkey) ) ? $modkey : '';
-				$betaname = isset($mod_xml->betaname) ? $mod_xml->betaname : '';
-				$betapwd = isset($mod_xml->betapwd) ? $mod_xml->betapwd : '';
-				preg_match("/(win|linux)(32|64)?$/", $server_xml->game_key, $matches);
-				$os = strtolower($matches[1]) == 'linux'? 'linux':'windows';
-				$arch = isset($matches[2])?$matches[2]:'32';
-
-				$preInstallCMD = "";
-				if(isset($server_xml->post_install))
-					$preInstallCMD .= $server_xml->pre_install;
-
-				$postInstallCMD = "";
-				if(isset($server_xml->post_install))
-					$postInstallCMD .= $server_xml->post_install;
-				$postInstallCMD .= "\n{LOCK_FILE} " . $home_info['game_root'] . "/" . ($server_xml->exe_location ? $server_xml->exe_location . "/" : "") . $server_xml->server_exec_name;
-
-				$remote->steam_cmd($home_info['home_id'],$home_info['game_root'],$installer_name,$modname,
-								   $betaname,$betapwd,$login,$pass,$settings['steam_guard'],
-								   $exec_folder_path,$exec_path,$preInstallCMD,$postInstallCMD,$os,'',$arch);
-				$status = "200";
-				$message = "Steam installation started";
-			}
-			else
-			{
-				$status = "335";
-				$message = 'This game is not supported by Steam installation.';
-			}
+			$result = gamemanager_trigger_update_install($db, $home_info, intval($mod_id), array('settings' => $settings, 'install_mode' => 'update'));
+			return array_merge(api_install_response($result), array("installer" => $result['installer'] ?? '',
+				"installation_id" => $result['installation_id'] ?? '', "installation_state" => $result['installation_state'] ?? ''));
 		}
 
-		if($_POST['type'] == "master")
+		if($update_type == "master")
 		{
 			$ms_home_id = $db->getMasterServer($home_info['remote_server_id'], $home_info['home_cfg_id']);
 			if($ms_home_id !== FALSE)
