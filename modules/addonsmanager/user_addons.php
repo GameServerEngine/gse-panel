@@ -59,7 +59,10 @@ function exec_module() {
 				print_failure('Unable to load server XML configuration.');
 			}
 			elseif (scm_conversion_is_manifest_row($db, (int)$_POST['manifest_id'], (int)$home_id)) {
-				if (scm_conversion_manifest_action($db, $remote, $home_info, (int)$_POST['manifest_id'], (string)$_POST['scm_manifest_action'], $user_id, $action_message)) {
+				if ($_POST['scm_manifest_action'] !== 'uninstall') {
+					print_failure('A Total Conversion can only be uninstalled.');
+				}
+				elseif (scm_conversion_manifest_uninstall($db, $remote, $home_info, (int)$_POST['manifest_id'], $user_id, $action_message)) {
 					print_success($action_message);
 					$home_info = $db->getUserGameHome($user_id, $home_id);
 					$home_cfg_id = scm_content_cfg_id($db, (int)$home_info['home_cfg_id']);

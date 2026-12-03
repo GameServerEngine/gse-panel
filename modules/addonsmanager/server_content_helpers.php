@@ -1200,9 +1200,6 @@ function scm_render_installed_content_table($db, array $home_info, $home_id, $mo
 		$catalog_version = isset($row['addon_content_version']) ? (string)$row['addon_content_version'] : '';
 		$has_update = ($catalog_version !== '' && $catalog_version !== $installed_version);
 		$status = ucfirst($state !== '' ? $state : 'installed') . ' / ' . ($enabled ? 'Enabled' : 'Disabled');
-		if ($is_conversion) {
-			$status = ucfirst($state !== '' ? $state : 'installed') . ' / ' . (scm_conversion_is_active($db, $home_info, array('url' => isset($row['addon_url']) ? $row['addon_url'] : '')) ? 'Active' : 'Not active');
-		}
 		if ($has_update) {
 			$status .= ' / Update available';
 		}
@@ -1231,11 +1228,6 @@ function scm_render_installed_content_table($db, array $home_info, $home_id, $mo
 			$out .= "<form action='?m=addonsmanager&amp;p=user_addons&amp;home_id=" . (int)$home_id .
 				"&amp;mod_id=" . (int)$mod_id . "&amp;ip=" . scm_h($ip) . "&amp;port=" . scm_h($port) . "' method='post' style='display:inline;'>\n";
 			$out .= "<input type='hidden' name='manifest_id' value='" . (int)$row['id'] . "' />\n";
-			if (scm_conversion_is_active($db, $home_info, $row)) {
-				$out .= "<button type='submit' name='scm_manifest_action' value='deactivate'>Switch back to the base game</button> ";
-			} else {
-				$out .= "<button type='submit' name='scm_manifest_action' value='activate'>Switch to this mod</button> ";
-			}
 			$out .= "<button type='submit' name='scm_manifest_action' value='uninstall'>Uninstall</button>\n";
 			$out .= "</form>";
 		}
