@@ -108,3 +108,40 @@ Phase 4 pilot: install an rsync fixture game on game4 (Linux) and game3 (Windows
 Reviewed each phase commit and re-ran the tests myself: panel 108 scripts pass; Linux agent installation_test 221/0; Windows agent installation_test 220/0 (2 REQUIRES-WINDOWS lines not run). Failing before and after, not caused by this work: panel get_server_log_endpoint_test, start_port_test, includes/tests/game_path_helpers_test, includes/tests/lifecycle_contract_helpers_test, agent_parity_check (171 > 165); Linux validate_lifecycle_game_key_contract.sh, validate_linux_agent_contract.sh; Windows validate_agent_scripts_layout.sh, validate_offline_installer_contract.sh, validate_release_update_contract.sh.
 Merged github/working (2.43.1, 2.43.2, game tests) into feature/unified-game-installation in this worktree; only CHANGELOG.md conflicted (kept both). Tip 7168b26e plus this note. Agent repos: local `working` fast-forwarded to the feature tips (Linux 2c06fed, Windows 81de84d); these also carry the two earlier local-only commits (prerequisite manifest, game tester 1.3.2).
 NOT pushed: the leroy account has no GitHub credentials (HTTPS prompts for a username; its SSH key is rejected). No deploy done. The original panel checkout /home/dev/projects/gse-panel was not touched (working at 277fab53 with 22 uncommitted billing files). Next action: someone with GitHub access pushes (panel: `git push github HEAD:refs/heads/working` from this worktree, a fast-forward of github/working e567f836; agents: `git push origin working` in each main checkout). Then Phase 4 once hosts and release steps are authorised.
+
+## Phase 5c: Batch 1 catalog migration (2026-12-03, Claude)
+Migrated from the repository listing captured 2026-12-03 (`tests/fixtures/repository/games-listing-2026-12-03.txt.gz`; the executable of every platform below is in that listing). Nothing was installed on a real host; the Phase 4 pilot has not happened.
+
+| XML | Platforms | Old installer | New | Source (repository key) | Executable verified |
+|---|---|---|---|---|---|
+| urban_terror_4.xml | linux, windows | steamcmd with no Steam id (post_install downloaded UrbanTerror434_full.zip) | rsync | games/urban_terror_4/<os>/ | Quake3-UrT-Ded.x86_64 / Quake3-UrT-Ded.exe |
+| factorio.xml | linux | steamcmd, `installer_name` none (post_install wget of an unreachable mirror plus factorio.com) | rsync | games/factorio/linux/ | bin/x64/factorio |
+| etlegacy.xml | linux | none, post_install downloaded a GitHub release | rsync | games/etlegacy/linux/ | etlded |
+| quakeworld.xml | linux | none, post_install downloaded a GitHub release | rsync | games/quakeworld/linux/ | mvdsv |
+
+Teeworlds was NOT changed (valid SteamCMD, app 380840). `tests/fixtures/installation/teeworlds_rsync.xml` is the isolated rsync fixture for the pilot (game key `teeworlds_rsync_fixture`, repository key teeworlds, flat layout `teeworlds_srv` / `teeworlds_srv.exe`).
+
+Changed per XML: root `<installer>rsync</installer>`, per-platform `<rsync_source>` and `<rsync_protect>`, Steam fields removed (urban_terror_4 had none, factorio lost `installer_name` none), the game download removed from post_install. Kept untouched: game keys, mod identities, query setup, ports, start lines, configuration files, custom fields, replace_texts, pre_start, lock_files.
+
+post_install now only creates the customer's config files when they are missing (`[ -f x ] || cp ...`), so a repeat install or update never overwrites them. Added by this migration (they did not exist before): the `etmain/server.cfg` copy for ET: Legacy and the Factorio `data/*.json` creation from the shipped examples (the old Factorio script fetched them from a mirror). Not done on purpose: creating a Factorio save (`saves/save.zip` is the default start argument; the pilot must show whether the first start needs one).
+
+### Protection per game (`rsync_protect`; an existing protected path is never overwritten, a missing one is installed from the package)
+| Game | Path | Reason |
+|---|---|---|
+| urban_terror_4 | q3ut4/server.cfg, q3ut4/mapcycle.txt | created from the shipped examples, edited by the customer and by panel settings (hostname, rcon, slots) |
+| | q3ut4/autoexec.cfg | optional customer file in the same folder as the game paks |
+| | spunkybot/ | customer-installed bot (settings.conf, rules.conf, database); not in the package |
+| factorio | data/server-settings.json, server-whitelist.json, server-adminlist.json, server-banlist.json | the panel edits these (custom fields, configuration_files); they sit inside the package folder `data/`, so only these files are protected, not the folder |
+| | data/map-gen-settings.json, data/map-settings.json | customer map settings (the package ships `.example.json` only) |
+| | saves/, mods/, config/, script-output/, player-data.json | worlds, customer mods, game config and player data written beside the game |
+| etlegacy | etmain/server.cfg | the file the start line executes and the panel edits |
+| | etmain/etl_server.cfg, campaigncycle.cfg, lmscycle.cfg, mapvotecycle.cfg, objectivecycle.cfg | shipped example and map-cycle configs that customers edit |
+| | etmain/etconfig.cfg, etmain/etkey | written by the game on first run (profile, player key) |
+| | legacy/banners.toml, greetings.toml, rules.toml, wolfadmin.toml | WolfAdmin settings customers edit |
+| quakeworld | ktx/server.cfg, ktx/ktx.cfg, ktx/mvdsv.cfg | shipped server configs that customers edit |
+| | ktx/ban_ip.cfg, ktx/listip.cfg, ktx/vip_ip.cfg | ban and VIP lists written while the server runs |
+| | ktx/demos/, logs/ | recorded demos and logs |
+
+Logs the game writes are not deleted by an install (rsync runs without `--delete`). License notes: see `docs/audits/unified-install-catalog-2026-12-03.md` and `tools/lgsm_xml/audit_install.py` (`LICENSE_NOTES`); Factorio, ET: Legacy (pak0.pk3) and Urban Terror redistribution from the private repository are for the owner to confirm.
+
+Tests: `tests/catalog_installation_test.php` (panel parser + resolver for every migrated platform, source per OS, protect list, no Steam fields, no download in post_install, executable in the listing) and `tools/lgsm_xml/test_audit_install.py`.

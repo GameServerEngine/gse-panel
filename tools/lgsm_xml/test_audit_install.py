@@ -166,6 +166,17 @@ class CatalogTest(unittest.TestCase):
         marked = {r["xml"][:-4] for r in self.report["rows"] if r.get("known_invalid_steam_xml")}
         self.assertEqual(marked, set(ai.KNOWN_INVALID_STEAM_XML))
 
+    def test_migrated_platforms_audit_as_valid_rsync(self):
+        migrated = {("urban_terror_4.xml", "linux"), ("urban_terror_4.xml", "windows"), ("factorio.xml", "linux"),
+                    ("etlegacy.xml", "linux"), ("quakeworld.xml", "linux")}
+        migrated |= self.MORE_MIGRATED
+        by_key = {(r["xml"], r["platform"]): r for r in self.report["rows"]}
+        for key in migrated:
+            self.assertEqual(by_key[key]["class"], ai.VALID_RSYNC, key)
+            self.assertTrue(by_key[key]["repository"]["executable_verified"], key)
+
+    MORE_MIGRATED = set()
+
     def test_markdown_lists_the_summary(self):
         text = ai.markdown(self.report)
         self.assertIn("Effective platform configurations: 339", text)

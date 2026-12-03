@@ -8,15 +8,15 @@ Steam IDs are cross-checked against a LinuxGSM checkout where LinuxGSM covers th
 
 - XML files: 229
 - Effective platform configurations: 339 (spec: 339). Platforms the XML does not support: 119.
-- Effective installers: none 104, rsync 3, smokinguns 1, steamcmd 231
+- Effective installers: none 102, rsync 8, smokinguns 1, steamcmd 228
 
 | Classification | Platforms |
 |---|---:|
 | Valid SteamCMD | 221 |
-| Valid rsync | 0 |
+| Valid rsync | 5 |
 | Manual installation | 84 |
-| Legacy compatibility required | 21 |
-| Invalid or incomplete installer | 13 |
+| Legacy compatibility required | 19 |
+| Invalid or incomplete installer | 10 |
 | Missing repository package | 0 |
 | Missing platform support | 119 |
 
@@ -38,7 +38,7 @@ Steam IDs are cross-checked against a LinuxGSM checkout where LinuxGSM covers th
 |---|---|---|---|---|---|---|
 | bigbrotherbot.xml | linux | Invalid or incomplete installer | steamcmd | - | none | find the official Steam dedicated-server ID or obtain a repository package |
 | bigbrotherbot.xml | windows | Manual installation | none | - | none | manual installation; needs a repository package to automate |
-| factorio.xml | linux | Invalid or incomplete installer | steamcmd | none | factorio (exe verified) | rsync |
+| factorio.xml | linux | Valid rsync | rsync | - | factorio (exe verified) | keep |
 | fivem.xml | linux | Invalid or incomplete installer | steamcmd | - | none | find the official Steam dedicated-server ID or obtain a repository package |
 | fivem.xml | windows | Legacy compatibility required | none | - | none | keep the legacy script until a repository package or official Steam ID exists |
 | minecraft.xml | linux | Invalid or incomplete installer | steamcmd | - | none | find the official Steam dedicated-server ID or obtain a repository package |
@@ -47,8 +47,8 @@ Steam IDs are cross-checked against a LinuxGSM checkout where LinuxGSM covers th
 | spunkybot.xml | linux | Invalid or incomplete installer | steamcmd | spunkybot | none | find the official Steam dedicated-server ID or obtain a repository package |
 | terraria.xml | linux | Invalid or incomplete installer | steamcmd | - | none | find the official Steam dedicated-server ID or obtain a repository package |
 | terraria.xml | windows | Valid SteamCMD | steamcmd | 105600 | none | keep |
-| urban_terror_4.xml | linux | Invalid or incomplete installer | steamcmd | - | urban_terror_4 (exe verified) | rsync |
-| urban_terror_4.xml | windows | Invalid or incomplete installer | steamcmd | - | urban_terror_4 (exe verified) | rsync |
+| urban_terror_4.xml | linux | Valid rsync | rsync | - | urban_terror_4 (exe verified) | keep |
+| urban_terror_4.xml | windows | Valid rsync | rsync | - | urban_terror_4 (exe verified) | keep |
 | ut3.xml | linux | Invalid or incomplete installer | steamcmd | - | ut3 (exe verified) | rsync |
 | ut3.xml | windows | Manual installation | none | - | none | manual installation; needs a repository package to automate |
 
@@ -56,7 +56,6 @@ Steam IDs are cross-checked against a LinuxGSM checkout where LinuxGSM covers th
 
 | XML | Platform | Catalog ID | LinuxGSM appid |
 |---|---|---|---|
-| factorio.xml | linux | none |  |
 | killingfloor.xml | windows | 215350 | 215360 |
 | starbound.xml | linux | 533830 | 211820 |
 | starbound.xml | windows | 533830 | 211820 |
@@ -92,8 +91,6 @@ Steam IDs are cross-checked against a LinuxGSM checkout where LinuxGSM covers th
 | cspro_mod.xml | linux | Manual installation | none | 6 | none | manual installation; needs a repository package to automate |
 | cspro_mod.xml | windows | Manual installation | none | 6 | none | manual installation; needs a repository package to automate |
 | cswon.xml | linux | Legacy compatibility required | none | 4 | cswon (exe verified) | rsync |
-| etlegacy.xml | linux | Legacy compatibility required | none | 1 | etlegacy (exe verified) | rsync |
-| factorio.xml | linux | Invalid or incomplete installer | steamcmd | 1 | factorio (exe verified) | rsync |
 | feedthebeast.xml | linux | Manual installation | none | 6 | none | manual installation; needs a repository package to automate |
 | feedthebeast.xml | windows | Manual installation | none | 6 | none | manual installation; needs a repository package to automate |
 | fgms.xml | linux | Manual installation | none | 6 | none | manual installation; needs a repository package to automate |
@@ -136,7 +133,6 @@ Steam IDs are cross-checked against a LinuxGSM checkout where LinuxGSM covers th
 | quake2.xml | linux | Legacy compatibility required | none | 4 | quake2 (exe verified) | rsync |
 | quake3.xml | linux | Manual installation | none | 4 | quake3 (exe verified) | rsync |
 | quake4.xml | linux | Manual installation | none | 4 | quake4 (exe verified) | rsync |
-| quakeworld.xml | linux | Legacy compatibility required | none | 1 | quakeworld (exe verified) | rsync |
 | ror.xml | linux | Manual installation | none | 6 | none | manual installation; needs a repository package to automate |
 | ror.xml | windows | Manual installation | none | 6 | none | manual installation; needs a repository package to automate |
 | sanandreasmp.xml | linux | Manual installation | none | 4 | sanandreasmp (exe verified) | rsync |
@@ -162,8 +158,6 @@ Steam IDs are cross-checked against a LinuxGSM checkout where LinuxGSM covers th
 | trackmanianf.xml | linux | Manual installation | none | 6 | none | manual installation; needs a repository package to automate |
 | trackmanianf.xml | windows | Manual installation | none | 6 | none | manual installation; needs a repository package to automate |
 | unreal_tournament.xml | linux | Invalid or incomplete installer | rsync | 2 | unreal_tournament_99 (exe verified) | rsync |
-| urban_terror_4.xml | linux | Invalid or incomplete installer | steamcmd | 1 | urban_terror_4 (exe verified) | rsync |
-| urban_terror_4.xml | windows | Invalid or incomplete installer | steamcmd | 1 | urban_terror_4 (exe verified) | rsync |
 | ut2004.xml | linux | Manual installation | none | 4 | ut2004 (exe verified) | rsync |
 | ut2004.xml | windows | Manual installation | none | 6 | none | manual installation; needs a repository package to automate |
 | ut3.xml | linux | Invalid or incomplete installer | steamcmd | 3 | ut3 (exe verified) | rsync |

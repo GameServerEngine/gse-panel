@@ -7196,41 +7196,37 @@
   {
    "architecture": "x64",
    "batch": "1",
-   "class": "Legacy compatibility required",
+   "class": "Valid rsync",
    "effective": true,
    "executable_name": "etlded",
    "expected_executable": "etlded",
    "game_key": "etlegacy",
    "game_name": "ET: Legacy",
-   "installer": "none",
+   "installer": "rsync",
    "known_invalid_steam_xml": false,
    "license_note": "ET: Legacy is GPLv3. etmain/pak0.pk3 is the original Wolfenstein: Enemy Territory data (Activision freeware release); owner to confirm hosting terms.",
    "linuxgsm_appid": "",
    "linuxgsm_id": "etl",
    "lock_files": [],
    "platform": "linux",
-   "proposed_method": "rsync",
-   "proposed_source": "rsync://files.vpn.isaserver.net/repository/games/etlegacy/linux/",
+   "proposed_method": "keep",
+   "proposed_source": "",
    "protect_candidates": [
     "etmain/server.cfg"
    ],
-   "reasons": [
-    "No installer tag; the game files come from a pre/post-install script download."
-   ],
+   "reasons": [],
    "repository": {
     "executable_elsewhere": [],
     "executable_verified": true,
     "key": "etlegacy",
     "package": true
    },
-   "rsync_protect": "",
-   "rsync_source": "",
+   "rsync_protect": "etmain/server.cfg\netmain/etl_server.cfg\netmain/campaigncycle.cfg\netmain/lmscycle.cfg\netmain/mapvotecycle.cfg\netmain/objectivecycle.cfg\netmain/etconfig.cfg\netmain/etkey\nlegacy/banners.toml\nlegacy/greetings.toml\nlegacy/rules.toml\nlegacy/wolfadmin.toml",
+   "rsync_source": "rsync://files.vpn.isaserver.net/repository/games/etlegacy/linux/",
    "scripts": {
     "post_install": {
      "commands": [
-      "curl",
-      "tar -xf",
-      "unzip"
+      "rsync"
      ],
      "download_or_extract": true,
      "present": true
@@ -7339,21 +7335,21 @@
   {
    "architecture": "x64",
    "batch": "1",
-   "class": "Invalid or incomplete installer",
+   "class": "Valid rsync",
    "effective": true,
    "executable_name": "bin/x64/factorio",
    "expected_executable": "bin/x64/factorio",
    "game_key": "factorio",
    "game_name": "factorio",
-   "installer": "steamcmd",
+   "installer": "rsync",
    "known_invalid_steam_xml": true,
    "license_note": "Factorio headless is a free download from factorio.com but the Factorio EULA applies; owner to confirm redistribution from the private repository.",
    "linuxgsm_appid": "",
    "linuxgsm_id": "fctr",
    "lock_files": [],
    "platform": "linux",
-   "proposed_method": "rsync",
-   "proposed_source": "rsync://files.vpn.isaserver.net/repository/games/factorio/linux/",
+   "proposed_method": "keep",
+   "proposed_source": "",
    "protect_candidates": [
     "data/server-settings.json",
     "data/server-whitelist.json",
@@ -7361,22 +7357,19 @@
     "data/server-banlist.json",
     "factorio-current.log"
    ],
-   "reasons": [
-    "Mod(s) without a positive numeric Steam application ID: none"
-   ],
+   "reasons": [],
    "repository": {
     "executable_elsewhere": [],
     "executable_verified": true,
     "key": "factorio",
     "package": true
    },
-   "rsync_protect": "",
-   "rsync_source": "",
+   "rsync_protect": "data/server-settings.json\ndata/server-whitelist.json\ndata/server-adminlist.json\ndata/server-banlist.json\ndata/map-gen-settings.json\ndata/map-settings.json\nsaves/\nmods/\nconfig/\nscript-output/\nplayer-data.json",
+   "rsync_source": "rsync://files.vpn.isaserver.net/repository/games/factorio/linux/",
    "scripts": {
     "post_install": {
      "commands": [
-      "tar -xf",
-      "wget"
+      "rsync"
      ],
      "download_or_extract": true,
      "present": true
@@ -7387,15 +7380,13 @@
      "present": false
     }
    },
-   "steam_app_ids": [
-    "none"
-   ],
+   "steam_app_ids": [],
    "steam_login": [],
-   "steam_mismatch": true,
+   "steam_mismatch": false,
    "steam_mods": [
     {
      "installer_login": null,
-     "installer_name": "none",
+     "installer_name": null,
      "mod": "none"
     }
    ],
@@ -14459,44 +14450,38 @@
   {
    "architecture": "x64",
    "batch": "1",
-   "class": "Legacy compatibility required",
+   "class": "Valid rsync",
    "effective": true,
    "executable_name": "mvdsv",
    "expected_executable": "mvdsv",
    "game_key": "quakeworld",
    "game_name": "QuakeWorld",
-   "installer": "none",
+   "installer": "rsync",
    "known_invalid_steam_xml": false,
    "license_note": "mvdsv, KTX and QTV are GPL. Only loose id1 files are in the package; no commercial pak files seen in the listing.",
    "linuxgsm_appid": "",
    "linuxgsm_id": "qw",
    "lock_files": [],
    "platform": "linux",
-   "proposed_method": "rsync",
-   "proposed_source": "rsync://files.vpn.isaserver.net/repository/games/quakeworld/linux/",
+   "proposed_method": "keep",
+   "proposed_source": "",
    "protect_candidates": [
     "ktx/server.cfg"
    ],
-   "reasons": [
-    "No installer tag; the game files come from a pre/post-install script download."
-   ],
+   "reasons": [],
    "repository": {
     "executable_elsewhere": [],
     "executable_verified": true,
     "key": "quakeworld",
     "package": true
    },
-   "rsync_protect": "",
-   "rsync_source": "",
+   "rsync_protect": "ktx/server.cfg\nktx/ktx.cfg\nktx/mvdsv.cfg\nktx/ban_ip.cfg\nktx/listip.cfg\nktx/vip_ip.cfg\nktx/demos/\nlogs/",
+   "rsync_source": "rsync://files.vpn.isaserver.net/repository/games/quakeworld/linux/",
    "scripts": {
     "post_install": {
-     "commands": [
-      "curl",
-      "tar -xf",
-      "unzip"
-     ],
-     "download_or_extract": true,
-     "present": true
+     "commands": [],
+     "download_or_extract": false,
+     "present": false
     },
     "pre_install": {
      "commands": [],
@@ -19435,21 +19420,21 @@
   {
    "architecture": "x64",
    "batch": "1",
-   "class": "Invalid or incomplete installer",
+   "class": "Valid rsync",
    "effective": true,
    "executable_name": "Quake3-UrT-Ded.x86_64",
    "expected_executable": "Quake3-UrT-Ded.x86_64",
    "game_key": "urban_terror_4",
    "game_name": "Urban Terror 4",
-   "installer": "steamcmd",
+   "installer": "rsync",
    "known_invalid_steam_xml": true,
    "license_note": "Urban Terror 4.3 is freeware (ioquake3 based); the old script downloaded the same full release. Owner to confirm redistribution from the private repository.",
    "linuxgsm_appid": null,
    "linuxgsm_id": null,
    "lock_files": [],
    "platform": "linux",
-   "proposed_method": "rsync",
-   "proposed_source": "rsync://files.vpn.isaserver.net/repository/games/urban_terror_4/linux/",
+   "proposed_method": "keep",
+   "proposed_source": "",
    "protect_candidates": [
     "q3ut4/server.cfg",
     "q3ut4/mapcycle.txt",
@@ -19457,22 +19442,19 @@
     "spunkybot/conf/rules.conf",
     "q3ut4/games.log"
    ],
-   "reasons": [
-    "Mod(s) without a positive numeric Steam application ID: none"
-   ],
+   "reasons": [],
    "repository": {
     "executable_elsewhere": [],
     "executable_verified": true,
     "key": "urban_terror_4",
     "package": true
    },
-   "rsync_protect": "",
-   "rsync_source": "",
+   "rsync_protect": "q3ut4/server.cfg\nq3ut4/mapcycle.txt\nq3ut4/autoexec.cfg\nspunkybot/",
+   "rsync_source": "rsync://files.vpn.isaserver.net/repository/games/urban_terror_4/linux/",
    "scripts": {
     "post_install": {
      "commands": [
-      "unzip",
-      "wget"
+      "rsync"
      ],
      "download_or_extract": true,
      "present": true
@@ -19499,13 +19481,13 @@
   {
    "architecture": "x64",
    "batch": "1",
-   "class": "Invalid or incomplete installer",
+   "class": "Valid rsync",
    "effective": true,
    "executable_name": "Quake3-UrT-Ded.exe",
    "expected_executable": "Quake3-UrT-Ded.exe",
    "game_key": "urban_terror_4",
    "game_name": "Urban Terror 4",
-   "installer": "steamcmd",
+   "installer": "rsync",
    "known_invalid_steam_xml": true,
    "license_note": "Urban Terror 4.3 is freeware (ioquake3 based); the old script downloaded the same full release. Owner to confirm redistribution from the private repository.",
    "linuxgsm_appid": null,
@@ -19515,8 +19497,8 @@
     "Quake3-UrT-Ded.x86_64"
    ],
    "platform": "windows",
-   "proposed_method": "rsync",
-   "proposed_source": "rsync://files.vpn.isaserver.net/repository/games/urban_terror_4/windows/",
+   "proposed_method": "keep",
+   "proposed_source": "",
    "protect_candidates": [
     "q3ut4/server.cfg",
     "q3ut4/mapcycle.txt",
@@ -19524,22 +19506,19 @@
     "spunkybot/conf/rules.conf",
     "q3ut4/games.log"
    ],
-   "reasons": [
-    "Mod(s) without a positive numeric Steam application ID: none"
-   ],
+   "reasons": [],
    "repository": {
     "executable_elsewhere": [],
     "executable_verified": true,
     "key": "urban_terror_4",
     "package": true
    },
-   "rsync_protect": "",
-   "rsync_source": "",
+   "rsync_protect": "q3ut4/server.cfg\nq3ut4/mapcycle.txt\nq3ut4/autoexec.cfg\nspunkybot/",
+   "rsync_source": "rsync://files.vpn.isaserver.net/repository/games/urban_terror_4/windows/",
    "scripts": {
     "post_install": {
      "commands": [
-      "unzip",
-      "wget"
+      "rsync"
      ],
      "download_or_extract": true,
      "present": true
@@ -21671,20 +21650,20 @@
    "6": 73
   },
   "classification": {
-   "Invalid or incomplete installer": 13,
-   "Legacy compatibility required": 21,
+   "Invalid or incomplete installer": 10,
+   "Legacy compatibility required": 19,
    "Manual installation": 84,
    "Missing platform support": 119,
    "Missing repository package": 0,
    "Valid SteamCMD": 221,
-   "Valid rsync": 0
+   "Valid rsync": 5
   },
   "effective_configurations": 339,
   "effective_installers": {
-   "none": 104,
-   "rsync": 3,
+   "none": 102,
+   "rsync": 8,
    "smokinguns": 1,
-   "steamcmd": 231
+   "steamcmd": 228
   },
   "known_invalid_steam_xml": [
    "factorio",

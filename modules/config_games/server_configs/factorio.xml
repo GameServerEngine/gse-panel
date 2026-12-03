@@ -3,11 +3,25 @@
   <game_key>factorio</game_key>
   <protocol>gameq</protocol>
   <gameq_query_name>source</gameq_query_name>
-  <installer>steamcmd</installer>
+  <installer>rsync</installer>
   <game_name>factorio</game_name>
   <os>
     <linux arch="x64">
       <exe>./bin/x64/factorio</exe>
+      <rsync_source>rsync://files.vpn.isaserver.net/repository/games/factorio/linux/</rsync_source>
+      <rsync_protect>
+data/server-settings.json
+data/server-whitelist.json
+data/server-adminlist.json
+data/server-banlist.json
+data/map-gen-settings.json
+data/map-settings.json
+saves/
+mods/
+config/
+script-output/
+player-data.json
+      </rsync_protect>
     </linux>
   </os>
   <cli_template>%SAVES% --server-settings ./data/server-settings.json %WL% %PORT%</cli_template>
@@ -20,7 +34,6 @@
   <mods>
     <mod>
       <name>none</name>
-      <installer_name>none</installer_name>
     </mod>
   </mods>
   <server_params>
@@ -77,12 +90,12 @@
     </field>
   </custom_fields>
   <post_install>
-wget -r -np -nH --cut-dirs=2  -R "index.html*" http://files.iaregamer.com/installers/factorio/
-wget -o factorio.xz https://factorio.com/get-download/stable/headless/linux64
-tar -xf factorio.xz
-cp -r factorio/* .
-rm -r factorio
-rm factorio.xz
+# The game files come from the repository (rsync). Create the customer's files only once.
+mkdir -p saves mods config
+[ -f data/server-settings.json ] || cp data/server-settings.example.json data/server-settings.json
+[ -f data/server-whitelist.json ] || cp data/server-whitelist.example.json data/server-whitelist.json
+[ -f data/server-adminlist.json ] || echo '[]' > data/server-adminlist.json
+[ -f data/server-banlist.json ] || echo '[]' > data/server-banlist.json
 </post_install>
   <configuration_files>
     <file description="Server settings (use SERVER SETTINGS to edit this file">data/server-settings.json</file>
