@@ -99,7 +99,7 @@ function placement_test_seed(mysqli $db, string $p, int $now): void
     $db->query("INSERT INTO {$p}billing_locations VALUES (1,'Central USA','region',NULL,1),(2,'East USA','region',NULL,1),
         (6,'Kansas City','city',1,1),(4,'NYC','city',2,1),(12,'Empty','city',2,1)");
     $db->query("INSERT INTO {$p}remote_servers VALUES (7,'game3',6,'windows',1,1),(8,'game5',6,'linux',1,1),(9,'game6',4,'linux',1,1)");
-    $db->query("INSERT INTO {$p}config_homes VALUES (10,'cs2','cs2.xml')");
+    $db->query("INSERT INTO {$p}config_homes VALUES (10,'cs2','garrysmod.xml')");
     $db->query("INSERT INTO {$p}billing_config VALUES (1,'__global__',70,70,85)");
     [$h, $c, $prof] = placement_fixture($now);
     foreach ([7, 8, 9] as $sid) {

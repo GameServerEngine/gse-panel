@@ -32,6 +32,8 @@ done
       <configuration_files>
         <file description="Server config">system/default.ini</file>
       </configuration_files>
+    
+      <console_log>logs/server/gse-game.log</console_log>
     </linux>
   </os>
   <mods>

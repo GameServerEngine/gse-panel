@@ -9,10 +9,10 @@ function osExpect($condition, $message)
     }
 }
 
-// acc.xml lists only <windows>, aoc.xml only <linux>, 7daystodie.xml lists both.
+// acc.xml lists only <windows>, aoc.xml only <linux>, garrysmod.xml lists both.
 osExpect(catalog_game_os_list('acc.xml') === array('windows'), 'acc.xml is Windows only');
 osExpect(catalog_game_os_list('aoc.xml') === array('linux'), 'aoc.xml is Linux only');
-osExpect(count(catalog_game_os_list('7daystodie.xml')) === 2, '7daystodie.xml supports both');
+osExpect(count(catalog_game_os_list('garrysmod.xml')) === 2, 'garrysmod.xml supports both');
 osExpect(catalog_game_os_list('missing.xml') === array(), 'an unknown file is not restricted');
 
 osExpect(catalog_os_matches(array('windows'), 'windows'), 'Windows game on a Windows agent');

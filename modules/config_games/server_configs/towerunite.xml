@@ -33,6 +33,8 @@ mkdir -p "Tower/Binaries/Linux" && cp -f "$HOME/.steam/sdk64/steamclient.so" "To
       <configuration_files>
         <file description="Server config">Tower/Binaries/Linux/TowerServer.ini</file>
       </configuration_files>
+    
+      <console_log>Tower/Saved/Logs/Tower.log</console_log>
     </linux>
   </os>
   <mods>

@@ -42,6 +42,8 @@ done
       <configuration_files>
         <file description="Server config">FactoryGame/Saved/Config/LinuxServer/GameUserSettings.ini</file>
       </configuration_files>
+    
+      <console_log>FactoryGame/Saved/Logs/FactoryGame.log</console_log>
     </linux>
   </os>
   <mods>

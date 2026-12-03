@@ -133,8 +133,8 @@ $now = time();
 $db = new mysqli();
 $db->db->exec("INSERT INTO billing_locations VALUES (1, NULL, 'region', 'Central', 1), (2, 1, 'city', 'Dallas', 1)");
 $db->db->exec("INSERT INTO remote_servers (remote_server_id, remote_server_name, server_os, install_enabled, location_id) VALUES (3, 'game3', 'linux', 1, 2), (4, 'game4', 'linux', 1, 2), (5, 'winbox', 'windows', 1, 2), (6, 'mystery', '', 1, 2)");
-// rust.xml runs on Windows and Linux, acc.xml on Windows only.
-$db->db->exec("INSERT INTO config_homes VALUES (10, 'rust', 'Rust', 'rust.xml'), (11, 'acc', 'Assetto Corsa Competizione', 'acc.xml')");
+// garrysmod.xml runs on Windows and Linux, acc.xml on Windows only.
+$db->db->exec("INSERT INTO config_homes VALUES (10, 'rust', 'Rust', 'garrysmod.xml'), (11, 'acc', 'Assetto Corsa Competizione', 'acc.xml')");
 // game3: 16 GB RAM, 14 GB used, so Rust (about 6 GB) does not fit. game4: empty, fits. winbox: empty.
 $sample = function (int $agent, float $ramUsedGb, float $cpu = 12.0) use ($db, $now, $GB) {
     $db->db->exec("DELETE FROM status_sample WHERE remote_server_id = $agent");
@@ -224,7 +224,7 @@ $error = allocation_review_accept($db, '', array(
 ar_assert($error === '' && allocation_review_rows($db, '', $now) === array(), 'Accept selected saves every ticked row and clears them all');
 
 /* ---------- a sold game with no saved numbers is listed as a guess ---------- */
-$db->db->exec("INSERT INTO config_homes VALUES (12, 'some_game_nobody_knows', 'Mystery Game', 'rust.xml'), (13, 'another_unknown', 'Unsold Game', 'rust.xml')");
+$db->db->exec("INSERT INTO config_homes VALUES (12, 'some_game_nobody_knows', 'Mystery Game', 'garrysmod.xml'), (13, 'another_unknown', 'Unsold Game', 'garrysmod.xml')");
 // An old saved fallback row (home_cfg_id 0) must be ignored completely.
 $db->db->exec("INSERT INTO placement_requirements (home_cfg_id, mode, ram_base_mb, ram_slot_mb, disk_gb) VALUES (0, 'manual', 60000, 500, 900)");
 $offer(12, 4); // sold on the empty game4: it fits, so there is no restriction
