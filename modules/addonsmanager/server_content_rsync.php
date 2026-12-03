@@ -68,6 +68,11 @@ function scm_rsync_content_flow($db, $remote, array $home_info, $home_id, $addon
 		echo $back;
 		return true;
 	}
+	if ($parsed['area'] === 'tools') {
+		print_failure('Tools install into the server\'s tools folder, which the agent cannot target yet. Nothing was installed.');
+		echo $back;
+		return true;
+	}
 	if (trim((string)$addon_info['post_script']) !== '' && trim((string)$post_script) === '') {
 		print_failure('The content post script could not be prepared for this server, so nothing was installed.');
 		echo $back;

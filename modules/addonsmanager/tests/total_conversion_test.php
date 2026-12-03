@@ -74,28 +74,38 @@ t(scm_conversion_precheck($db, $home_info, 7, $addon, $m), 'install is allowed w
 $addon_missing = array('url' => 'rsync://files.vpn.isaserver.net/repository/mods/vampireslayer/', 'addon_type' => 'total_conversion');
 t(!scm_conversion_precheck($db, $home_info, 9, $addon_missing, $m) && strpos($m, 'hldm_mod_vampireslayer') !== false, 'install is refused, naming the key, when the XML is not imported');
 $db->query("INSERT INTO ogp_addons VALUES (9, 'Natural Selection (mod)', 'total_conversion')");
-$db->query("INSERT INTO ogp_server_content_manifest VALUES (1, 100, 9, 'installed')");
-t(!scm_conversion_precheck($db, $home_info, 7, $addon, $m) && strpos($m, 'Natural Selection') !== false, 'a second conversion is refused until the first is uninstalled');
-t(scm_conversion_precheck($db, $home_info, 9, array('url' => 'rsync://files.vpn.isaserver.net/repository/mods/naturalselection/', 'addon_type' => 'total_conversion'), $m), 'reinstalling the active conversion is allowed');
-t(scm_conversion_apply($db, array('home_id' => 100, 'home_cfg_id' => 1), array('url' => 'rsync://files.vpn.isaserver.net/repository/mods/naturalselection/'), $m), 'apply moves the server after the files are copied');
-$home = $db->resultQuery('SELECT home_cfg_id FROM ogp_server_homes WHERE home_id=100');
-t((int)$home[0]['home_cfg_id'] === 3, 'the server is on the Natural Selection config');
+$db->query("ALTER TABLE ogp_addons ADD COLUMN url TEXT");
+$db->query("ALTER TABLE ogp_addons ADD COLUMN bot_uninstall_script TEXT");
+$db->query("UPDATE ogp_addons SET url='rsync://files.vpn.isaserver.net/repository/mods/actionhalflife/' WHERE addon_id=7");
+$db->query("UPDATE ogp_addons SET url='rsync://files.vpn.isaserver.net/repository/mods/naturalselection/' WHERE addon_id=9");
+$db->query("INSERT INTO ogp_server_content_manifest VALUES (1, 100, 7, 'installed'), (3, 100, 9, 'installed')");
+t(scm_conversion_precheck($db, $home_info, 9, array('url' => 'rsync://files.vpn.isaserver.net/repository/mods/naturalselection/', 'addon_type' => 'total_conversion'), $m), 'a second mod can be installed next to the first');
 t(scm_conversion_is_manifest_row($db, 1, 100) && !scm_conversion_is_manifest_row($db, 1, 101), 'the installed record is recognised as a conversion only for its own server');
 
-// Uninstall.
+// Switching between installed mods, and back, without touching files.
 $remote = new ConversionFakeRemote();
-$info = array('home_id' => 100, 'home_name' => 'srv', 'home_cfg_id' => 3);
+$info = function () use ($db) { $h = $db->resultQuery('SELECT home_cfg_id FROM ogp_server_homes WHERE home_id=100'); return array('home_id' => 100, 'home_name' => 'srv', 'home_cfg_id' => (int)$h[0]['home_cfg_id']); };
+$cfg = function () use ($db) { $h = $db->resultQuery('SELECT home_cfg_id FROM ogp_server_homes WHERE home_id=100'); return (int)$h[0]['home_cfg_id']; };
+t(scm_conversion_manifest_action($db, $remote, $info(), 1, 'activate', 1, $m) && $cfg() === 2, 'Switch to this mod puts the server on Action Half-Life');
+t(scm_conversion_is_active($db, $info(), array('url' => 'rsync://files.vpn.isaserver.net/repository/mods/actionhalflife/')) && !scm_conversion_is_active($db, $info(), array('url' => 'rsync://files.vpn.isaserver.net/repository/mods/naturalselection/')), 'only the mod the server runs is active');
+t(scm_conversion_manifest_action($db, $remote, $info(), 3, 'activate', 1, $m) && $cfg() === 3, 'switching straight to another installed mod works');
+t(scm_conversion_manifest_action($db, $remote, $info(), 3, 'deactivate', 1, $m) && $cfg() === 1, 'Switch back returns to the base game');
+$left = $db->resultQuery('SELECT id FROM ogp_server_content_manifest WHERE home_id=100');
+t(count($left) === 2, 'both mods stay installed after switching');
 $remote->running = 1;
-t(!scm_conversion_manifest_uninstall($db, $remote, $info, 1, 1, $m) && strpos($m, 'Stop the server') !== false, 'uninstall is refused while the server runs');
-$home = $db->resultQuery('SELECT home_cfg_id FROM ogp_server_homes WHERE home_id=100');
-t((int)$home[0]['home_cfg_id'] === 3, 'a refused uninstall leaves the server on the conversion');
+t(!scm_conversion_manifest_action($db, $remote, $info(), 1, 'activate', 1, $m) && strpos($m, 'Stop the server') !== false && $cfg() === 1, 'switching is refused while the server runs');
 $remote->running = 0;
-t(scm_conversion_manifest_uninstall($db, $remote, $info, 1, 1, $m), 'uninstall succeeds on a stopped server');
-$home = $db->resultQuery('SELECT home_cfg_id FROM ogp_server_homes WHERE home_id=100');
-$rec = $db->resultQuery('SELECT id FROM ogp_server_content_manifest WHERE id=1');
-t((int)$home[0]['home_cfg_id'] === 1 && empty($rec), 'the server is back on hldm and the installed record is gone');
-$db->query("INSERT INTO ogp_server_content_manifest VALUES (2, 100, 8, 'installed')");
-t(!scm_conversion_manifest_uninstall($db, $remote, array('home_id' => 100, 'home_name' => 'srv', 'home_cfg_id' => 1), 2, 1, $m), 'other content types are not handled by the conversion uninstall');
+t(!scm_conversion_manifest_action($db, $remote, $info(), 1, 'explode', 1, $m), 'an unknown action is refused');
+
+// Uninstall: removes the record, switches back when active, the content row's script decides the rest.
+scm_conversion_manifest_action($db, $remote, $info(), 3, 'activate', 1, $m);
+t(scm_conversion_manifest_action($db, $remote, $info(), 3, 'uninstall', 1, $m) && $cfg() === 1, 'uninstalling the active mod moves the server back to the base game');
+$left = $db->resultQuery('SELECT id FROM ogp_server_content_manifest WHERE home_id=100');
+t(count($left) === 1 && (int)$left[0]['id'] === 1, 'only that mod\'s record is removed');
+scm_conversion_manifest_action($db, $remote, $info(), 1, 'activate', 1, $m);
+t(scm_conversion_manifest_action($db, $remote, $info(), 1, 'uninstall', 1, $m) && $cfg() === 1, 'the last mod uninstalls the same way');
+$db->query("INSERT INTO ogp_server_content_manifest VALUES (4, 100, 8, 'installed')");
+t(!scm_conversion_manifest_action($db, $remote, $info(), 4, 'uninstall', 1, $m), 'other content types are not handled by the conversion actions');
 
 // Shipped catalog and XMLs.
 $types = array();

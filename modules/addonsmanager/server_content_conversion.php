@@ -4,8 +4,10 @@
  *
  * Installing one copies the mod's files from the files server over the game (the same rsync install as other
  * Server Content) and then moves the server onto the mod's own game XML (<base>_mod_<mod>), which carries the
- * mod's launch folder, config paths and replace texts.  Uninstalling moves the server back to the base game XML.
- * The copied files stay in the game folder; the base game XML never launches them.
+ * mod's launch folder, config paths and replace texts.  The files stay installed, so a server switches between its
+ * installed mods (or back to the base game) by changing only the XML: "Switch to this mod" / "Switch back".
+ * Uninstall removes the record, switches back when the mod is active, and runs the content row's uninstall script
+ * if the administrator wrote one; what an uninstall deletes is decided by that script, by default nothing.
  *
  * Content for a server on a conversion XML is still the base game's content, so other mods can be chosen.
  */
@@ -61,22 +63,10 @@ function scm_conversion_target_row($db, array $home_info, array $addon_info, &$m
 	return $target;
 }
 
-/** Refuses an install when another conversion is active on the server. */
+/** An install needs the mod's game XML imported (the server is moved onto it afterwards). */
 function scm_conversion_precheck($db, array $home_info, $addon_id, array $addon_info, &$message = '')
 {
-	$target = scm_conversion_target_row($db, $home_info, $addon_info, $message);
-	if ($target === null) {
-		return false;
-	}
-	$rows = $db->resultQuery("SELECT a.name FROM `" . DB_PREFIX . "server_content_manifest` m
-		INNER JOIN `" . DB_PREFIX . "addons` a ON a.addon_id = m.addon_id
-		WHERE m.home_id=" . (int)$home_info['home_id'] . " AND a.addon_type='" . SCM_CONVERSION_TYPE . "'
-		  AND m.addon_id<>" . (int)$addon_id . " AND m.install_state<>'uninstalled' LIMIT 1");
-	if (is_array($rows) && !empty($rows)) {
-		$message = 'Uninstall ' . $rows[0]['name'] . ' first. A server can use only one Total Conversion at a time.';
-		return false;
-	}
-	return true;
+	return scm_conversion_target_row($db, $home_info, $addon_info, $message) !== null;
 }
 
 /**
@@ -147,32 +137,84 @@ function scm_conversion_apply($db, array $home_info, array $addon_info, &$messag
 	return scm_conversion_switch_home($db, (int)$home_info['home_id'], (int)$target['home_cfg_id'], $message);
 }
 
-/** Uninstall button handler: back to the base game config, then the installed-content record is removed. */
-function scm_conversion_manifest_uninstall($db, $remote, array $home_info, $manifest_id, $user_id, &$message = '')
+/** True when the server currently runs this conversion. */
+function scm_conversion_is_active($db, array $home_info, array $addon_info)
 {
-	$manifest_id = (int)$manifest_id;
-	$home_id = (int)$home_info['home_id'];
-	$rows = $db->resultQuery("SELECT m.id, a.addon_type, a.name FROM `" . DB_PREFIX . "server_content_manifest` m
+	$msg = '';
+	$target = scm_conversion_target_row($db, $home_info, $addon_info, $msg);
+	return $target !== null && (int)$target['home_cfg_id'] === (int)$home_info['home_cfg_id'];
+}
+
+/** The installed-content record with its content row, for a conversion on this server, or null. */
+function scm_conversion_manifest_row($db, $manifest_id, $home_id)
+{
+	$rows = $db->resultQuery("SELECT m.id, a.addon_id, a.addon_type, a.name, a.url, a.bot_uninstall_script
+		FROM `" . DB_PREFIX . "server_content_manifest` m
 		INNER JOIN `" . DB_PREFIX . "addons` a ON a.addon_id = m.addon_id
-		WHERE m.id=" . $manifest_id . " AND m.home_id=" . $home_id . " LIMIT 1");
+		WHERE m.id=" . (int)$manifest_id . " AND m.home_id=" . (int)$home_id . " LIMIT 1");
 	if (!is_array($rows) || empty($rows) || $rows[0]['addon_type'] !== SCM_CONVERSION_TYPE) {
+		return null;
+	}
+	return $rows[0];
+}
+
+/**
+ * Buttons of the installed-content table: 'activate' (switch to this installed mod), 'deactivate' (back to the base
+ * game, the mod stays installed) and 'uninstall' (remove the record; the content row's uninstall script decides what
+ * is deleted).  Switching needs a stopped server.
+ */
+function scm_conversion_manifest_action($db, $remote, array $home_info, $manifest_id, $action, $user_id, &$message = '')
+{
+	$home_id = (int)$home_info['home_id'];
+	$row = scm_conversion_manifest_row($db, $manifest_id, $home_id);
+	if ($row === null) {
 		$message = 'Installed content record was not found for this server.';
 		return false;
 	}
-	if ((int)$remote->is_screen_running($home_info['home_name'], $home_id) === 1) {
-		$message = 'Stop the server before uninstalling ' . $rows[0]['name'] . '.';
+	if (!in_array($action, array('activate', 'deactivate', 'uninstall'), true)) {
+		$message = 'Invalid action.';
 		return false;
 	}
-	$base_id = scm_content_cfg_id($db, (int)$home_info['home_cfg_id']);
-	if (!scm_conversion_switch_home($db, $home_id, $base_id, $message)) {
-		return false;
+	$active = scm_conversion_is_active($db, $home_info, $row);
+	if (($action === 'activate' && !$active) || ($action === 'deactivate' && $active) || ($action === 'uninstall' && $active)) {
+		if ((int)$remote->is_screen_running($home_info['home_name'], $home_id) === 1) {
+			$message = 'Stop the server before switching its game configuration.';
+			return false;
+		}
 	}
-	if (!$db->query("DELETE FROM `" . DB_PREFIX . "server_content_manifest` WHERE id=" . $manifest_id . " AND home_id=" . $home_id)) {
-		$message = 'The server is back on its base game, but the installed-content record could not be removed.';
-		return false;
+	if ($action === 'activate') {
+		if ($active) {
+			$message = $row['name'] . ' is already active.';
+			return true;
+		}
+		if (!scm_conversion_apply($db, $home_info, $row, $message)) {
+			return false;
+		}
+		$message = 'The server now starts as ' . $row['name'] . '.';
 	}
-	$db->logger('total_conversion_uninstall home_id=' . $home_id . ' manifest_id=' . $manifest_id . ' user_id=' . (int)$user_id);
-	$message = $rows[0]['name'] . ' was uninstalled. The server now uses the base game configuration; the mod files stay in the game folder.';
+	else {
+		if ($active) {
+			if (!scm_conversion_switch_home($db, $home_id, scm_content_cfg_id($db, (int)$home_info['home_cfg_id']), $message)) {
+				return false;
+			}
+		}
+		if ($action === 'deactivate') {
+			$message = 'The server is back on the base game. ' . $row['name'] . ' stays installed.';
+		}
+		else {
+			$script_error = '';
+			if (trim((string)$row['bot_uninstall_script']) !== '' && !scm_server_bot_run_optional_script($remote, $home_info, $row['bot_uninstall_script'], $script_error)) {
+				$message = $script_error !== '' ? $script_error : 'The uninstall script failed.';
+				return false;
+			}
+			if (!$db->query("DELETE FROM `" . DB_PREFIX . "server_content_manifest` WHERE id=" . (int)$manifest_id . " AND home_id=" . $home_id)) {
+				$message = 'The installed-content record could not be removed.';
+				return false;
+			}
+			$message = $row['name'] . ' was uninstalled.';
+		}
+	}
+	$db->logger('total_conversion_' . $action . ' home_id=' . $home_id . ' manifest_id=' . (int)$manifest_id . ' user_id=' . (int)$user_id);
 	return true;
 }
 
