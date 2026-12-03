@@ -141,7 +141,7 @@ class GtFakeAgent
         if (strpos($command, 'setsid nohup') !== false) {
             return '4242';
         }
-        if (strpos($command, 'kill -0') === 0) {
+        if (strpos($command, 'kill -0') !== false) {
             return 'alive';
         }
         if (strpos($command, 'test -e') === 0) {
@@ -193,13 +193,16 @@ $poll->out = array('progress.json' => '{"status":"running","phase":"start-run1"}
 $st = gt_remote_poll($poll, '/home/agent/gse-gametest-run/test7', 4242, 'cs2');
 gt_check(!$st['finished'] && $st['alive'] && $st['progress']['phase'] === 'start-run1', 'a running tester is not finished');
 $poll = new GtFakeAgent();
-$poll->out = array('progress.json' => '{"status":"finished"}', 'kill -0' => '', 'test -f' => 'yes');
+$poll->out = array('progress.json' => '{"status":"finished"}', 'kill -0' => 'dead', 'test -f' => 'yes');
 $st = gt_remote_poll($poll, '/home/agent/gse-gametest-run/test7', 4242, 'cs2');
 gt_check($st['finished'] && $st['has_report'], 'a finished tester with a report is finished');
 $poll = new GtFakeAgent();
-$poll->out = array('progress.json' => '', 'kill -0' => '', 'test -f' => '', 'tail -n' => 'Traceback: boom');
+$poll->out = array('progress.json' => '', 'kill -0' => 'dead', 'test -f' => '', 'tail -n' => 'Traceback: boom');
 $st = gt_remote_poll($poll, '/home/agent/gse-gametest-run/test7', 4242, 'cs2');
 gt_check($st['finished'] && !$st['has_report'] && $st['tail'] === 'Traceback: boom', 'a tester that died without a report gives its last log lines');
+$poll->out = array('progress.json' => '', 'kill -0' => '', 'test -f' => '');
+$st = gt_remote_poll($poll, '/home/gameserver/gse-gametest-run/test9', 4321, 'x');
+gt_check($st['alive'] && !$st['finished'], 'a silent agent is not taken as a dead tester');
 
 $col = new GtFakeAgent();
 $col->out = array('report.json' => '{"verdict":"PASS"}', 'report.md' => '# ok', 'tar czf' => base64_encode('TGZDATA'));

@@ -386,7 +386,19 @@ function gt_remote_poll($remote, string $dir, int $pid, string $gameFile): array
         return array('finished' => true, 'alive' => false, 'progress' => array(), 'tail' => 'unsafe folder', 'has_report' => false);
     }
     $progress = gt_parse_progress(gt_exec($remote, 'cat ' . gt_q($dir . '/progress.json') . ' 2>/dev/null'));
-    $alive = $pid > 1 && gt_exec($remote, 'kill -0 ' . (int)$pid . ' 2>/dev/null && echo alive') === 'alive';
+    // "alive" / "dead" are both answers the agent has to give. An empty or odd answer means the agent did not reply
+    // (busy, timed out), and that is never taken as "the tester died": ask again, and treat a second silence as alive
+    // (the time limit and the stall rule still stop a test that is really stuck).
+    $alive = false;
+    if ($pid > 1) {
+        $probe = 'if kill -0 ' . (int)$pid . ' 2>/dev/null; then echo alive; else echo dead; fi';
+        $ans = gt_exec($remote, $probe);
+        if ($ans !== 'alive' && $ans !== 'dead') {
+            usleep(1500000);
+            $ans = gt_exec($remote, $probe);
+        }
+        $alive = $ans !== 'dead';
+    }
     $hasReport = gt_exec($remote, 'test -f ' . gt_q($dir . '/reports/' . $gameFile . '/report.json') . ' && echo yes') === 'yes';
     $done = in_array($progress['status'] ?? '', array('finished', 'aborted'), true) || !$alive;
     $tail = $done && !$hasReport ? gt_exec($remote, 'tail -n 15 ' . gt_q($dir . '/run.log') . ' 2>/dev/null') : '';
