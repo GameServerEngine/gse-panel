@@ -12,6 +12,7 @@ into GSE game XML files and check the result the way the panel reads it.
 | `generate.py` | Writes an XML for every game in `NEW` and `extra_games.py`. Never overwrites a file. |
 | `steam_info.py` | Looks up Steam app info (name, OS, launch executable) for the Windows blocks. |
 | `ports_survey.py` | Lists the ports every LinuxGSM game uses and whether our XML keeps them inside the 100-port block (reserved port plus a rule that writes it into the config). Writes `<prefix>.json` and `<prefix>.md`. |
+| `audit_install.py` | Installation audit of every XML and platform (SteamCMD, rsync, manual, legacy, invalid, missing package or platform) against a saved repository listing; writes `docs/audits/unified-install-catalog.json` and the dated `.md` summary. |
 | `compare.py` | Prints how our existing XMLs differ from LinuxGSM (app id, executable, start options). |
 | `check_xml.php` | Loads every XML with the panel's `read_server_config()` and builds the start line; fails on leftover placeholders. |
 | `check_merged.php` | Proves an edit did not change what one OS sees after the panel's OS merge. |
@@ -48,3 +49,21 @@ A read-only installation snapshot from `timeout 120 php tools/audit_game_catalog
 `python3 tools/lgsm_xml/test_audit_catalog.py` tests parsing and stage separation. The dated 2026-11-30 reference accounts for 148 LinuxGSM identifiers and 152 matching XMLs. All 236 shipped XMLs pass local schema/startup-placeholder checks; these checks do not establish successful installation or runtime behavior. Refresh the LinuxGSM checkout and run the existing method comparison before real agent testing.
 
 The importer now includes mods from all OS blocks, rather than only the default Linux view. Runtime and billing profile selection remain OS-specific. See [configuration and artwork management](../../docs/GAME_CONFIGURATION_MANAGEMENT.md).
+
+## Installation audit (unified SteamCMD + rsync)
+
+```bash
+# One read-only listing of the file server (rsync --list-only, nothing is downloaded):
+python3 tools/lgsm_xml/audit_install.py --fetch-listing /tmp/games-listing.txt
+# Offline audit from a saved listing (a plain or .gz file); --lgsm adds the Steam ID cross-check:
+python3 -I tools/lgsm_xml/audit_install.py --listing tests/fixtures/repository/games-listing-2026-12-03.txt.gz \
+    --captured 2026-12-03 --lgsm /tmp/LinuxGSM \
+    --json docs/audits/unified-install-catalog.json --markdown docs/audits/unified-install-catalog-2026-12-03.md
+python3 -I tools/lgsm_xml/test_audit_install.py
+```
+
+Every XML is read the way the panel reads it (a platform block replaces the root value) and each platform gets one class:
+Valid SteamCMD, Valid rsync, Manual installation, Legacy compatibility required, Invalid or incomplete installer,
+Missing repository package, Missing platform support. A repository folder alone never makes a game installable: the
+expected executable (`exe_location` + `exe`) must be in the listing. The proposal columns are proposals only; the tool
+never edits an XML. The `.gz` listing in `tests/fixtures/repository/` is the one the 2026-12-03 audit used.
