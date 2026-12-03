@@ -1181,13 +1181,32 @@ class DatabaseMySQL extends Database
 		return true;
 	}
 
-	/** Total Conversion configs (hldm_mod_*) are left out unless asked for: they are not sold or chosen when adding a server. */
-	public function getGameCfgs($include_conversions = false)
+	/**
+	 * Game configurations offered when choosing a game.
+	 * Total Conversion configs (hldm_mod_*) are left out unless $include_conversions is set.
+	 * Unless $include_inactive is set, a row is also left out when its XML is not in server_configs/
+	 * (moved to inactive/ or backup/, so not for sale) and when it is an OS-suffixed duplicate
+	 * (game_linux64, game_win64) of a row that shares its XML. The rows stay in the database.
+	 */
+	public function getGameCfgs($include_conversions = false, $include_inactive = false)
 	{
-		$query = sprintf('SELECT * FROM `%sconfig_homes`' . ($include_conversions ? '' : " WHERE `game_key` NOT LIKE '%%\\_mod\\_%%'") . '
+		$query = sprintf('SELECT * FROM `%sconfig_homes`' . ($include_conversions ? '' : " WHERE `game_key` NOT LIKE '%%\\\\_mod\\\\_%%'") . '
 			ORDER BY `game_name` ASC',
 			$this->table_prefix);
-		return $this->listQuery($query);
+		$rows = $this->listQuery($query);
+		if ($include_inactive || !is_array($rows)) return $rows;
+		$dir = dirname(__DIR__) . '/modules/config_games/server_configs/';
+		$baseFiles = array();
+		foreach ($rows as $row) {
+			if (!preg_match('/_(win|linux)(32|64)?$/', $row['game_key'])) $baseFiles[$row['home_cfg_file']] = true;
+		}
+		$out = array();
+		foreach ($rows as $row) {
+			if (!is_file($dir . $row['home_cfg_file'])) continue;
+			if (preg_match('/_(win|linux)(32|64)?$/', $row['game_key']) && isset($baseFiles[$row['home_cfg_file']])) continue;
+			$out[] = $row;
+		}
+		return $out ? $out : false;
 	}
 
 	public function getGameCfg($home_cfg_id)
