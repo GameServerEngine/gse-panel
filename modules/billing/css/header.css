@@ -1051,9 +1051,7 @@ p {
     display: none;
 }
 
-.gsw-catalog-card .gsw-card-actions {
-    margin-top: auto;          /* buttons line up at the bottom of every card */
-}
+
 
 .gsw-feature-grid {
     display: grid;
@@ -1125,9 +1123,9 @@ p {
 }
 
 .gsw-catalog-meta span {
-    padding: 4px 10px;
+    padding: 3px 8px;
     border: 1px solid var(--line);
-    border-radius: 999px;
+    border-radius: 0;          /* square tags */
     color: var(--muted);
     background: var(--page);
     font-size: 0.82rem;
@@ -1142,8 +1140,26 @@ p {
 }
 
 .gsw-card-actions {
-    margin-top: auto;
-    padding-top: 6px;
+    padding-top: 2px;
+}
+
+/* Every card has the same three bands: picture + name, a one-line note (mods), and a footer that is pinned to the bottom. */
+.gsw-catalog-note {
+    margin: 0;
+    min-height: 1.3em;
+    font-size: 0.85rem;
+    color: var(--muted);
+}
+
+.gsw-catalog-note b {
+    color: var(--ink);
+}
+
+.gsw-catalog-foot {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: auto;          /* price tags and the button sit at the bottom of every card */
 }
 
 /* ---- Tables ---- */

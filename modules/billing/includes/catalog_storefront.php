@@ -123,7 +123,7 @@ if (!function_exists('catalog_load_game_content')) {
         $rows = [];
         try {
             $res = $db->query(
-                "SELECT addon_id, name, addon_type, description FROM `{$prefix}addons`
+                "SELECT addon_id, name, addon_type, description, requires_addons FROM `{$prefix}addons`
                  WHERE home_cfg_id = '" . (int)$homeCfgId . "' ORDER BY name, addon_id"
             );
             $seen = [];
@@ -139,8 +139,18 @@ if (!function_exists('catalog_load_game_content')) {
                     'name' => (string)$row['name'],
                     'type_label' => $type !== '' ? ucfirst(strtolower($type)) : 'Content',
                     'description' => trim(strip_tags((string)($row['description'] ?? ''))),
+                    'requires' => array_values(array_filter(explode('|', (string)($row['requires_addons'] ?? '')), 'strlen')),
                 ];
             }
+            // keep only requirements that are offered for this game
+            $offered = [];
+            foreach ($rows as $r) { $offered[strtolower($r['name'])] = $r['name']; }
+            foreach ($rows as &$r) {
+                $r['requires'] = array_values(array_filter(array_map(function ($n) use ($offered) {
+                    return $offered[strtolower($n)] ?? '';
+                }, $r['requires']), 'strlen'));
+            }
+            unset($r);
         } catch (Throwable $e) {
             return [];
         }

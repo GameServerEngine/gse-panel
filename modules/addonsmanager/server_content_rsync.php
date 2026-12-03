@@ -46,6 +46,26 @@ function scm_rsync_content_parse_source($url, $os, &$message = '')
 	return array('area' => $m[1], 'key' => $m[2], 'source' => SCM_RSYNC_CONTENT_PREFIX . $m[1] . '/' . $m[2] . '/' . $os . '/');
 }
 
+/** Lists the folders that really exist on the files server (area "mods" or "tools"); empty when the server cannot be reached. */
+function scm_rsync_list_folders($area)
+{
+	static $cache = array();
+	if ($area !== 'mods' && $area !== 'tools') { return array(); }
+	if (isset($cache[$area])) { return $cache[$area]; }
+	$names = array();
+	if (function_exists('exec')) {
+		$out = array(); $rc = 1;
+		@exec('timeout 8 rsync --list-only ' . escapeshellarg(SCM_RSYNC_CONTENT_PREFIX . $area . '/') . ' 2>/dev/null', $out, $rc);
+		if ($rc === 0) {
+			foreach ($out as $line) {
+				if (preg_match('/^d\S+\s+[\d,]+\s+\S+\s+\S+\s+([A-Za-z0-9][A-Za-z0-9._-]*)$/', $line, $m)) { $names[] = $m[1]; }
+			}
+		}
+	}
+	sort($names);
+	return $cache[$area] = $names;
+}
+
 /** Administrator form check for an rsync content row (the OS is only needed to build the source, so linux is used). */
 function scm_validate_rsync_content(array $payload, &$message = '')
 {
@@ -218,6 +238,7 @@ function scm_rsync_content_catalog()
 	}
 	$packages[] = array(
 		'name' => 'DayZ Epoch (mod)',
+		'requires' => array('Arma 2 Combined Operations (content)'),
 		'type' => 'total_conversion',
 		'game_keys' => array('arma2oa'),
 		'version' => '1.0.7.1',
@@ -227,11 +248,21 @@ function scm_rsync_content_catalog()
 	);
 	$packages[] = array(
 		'name' => 'DayZ Mod (mod)',
+		'requires' => array('Arma 2 Combined Operations (content)'),
 		'type' => 'total_conversion',
 		'game_keys' => array('arma2oa'),
 		'version' => '1.9.0',
 		'url' => SCM_RSYNC_CONTENT_PREFIX . 'mods/dayzmod/',
 		'description' => 'The DayZ Mod total conversion for Arma 2 OA: mod files, key, mission and the HiveExt DLLs are copied from the files server, the panel puts the DayZ tables into the server\'s own database (only when it is still empty), and the server starts as DayZ Mod. The database settings in cfg/hiveext.ini are filled in at every start.',
+		'post_script' => '',
+	);
+	$packages[] = array(
+		'name' => 'Arma 2 Combined Operations (content)',
+		'type' => 'plugin',
+		'game_keys' => array('arma2oa'),
+		'version' => '1.0.0',
+		'url' => SCM_RSYNC_CONTENT_PREFIX . 'mods/arma2/',
+		'description' => 'The Arma 2 part of Combined Operations (AddOns and keys) laid over Arma 2 Operation Arrowhead, required by DayZ Mod and DayZ Epoch. Needs a licensed Arma 2 copy.',
 		'post_script' => '',
 	);
 	return $packages;
@@ -270,6 +301,11 @@ function scm_seed_rsync_content_catalog($db)
 			    )";
 		if (!$db->query($sql)) {
 			return false;
+		}
+		if (!empty($package['requires'])) {
+			// the relation is kept on the row by name; only filled in while still empty, so an administrator's edit is never overwritten
+			$db->query("UPDATE `{$prefix}addons` SET requires_addons = '" . $db->realEscapeSingle(implode('|', $package['requires'])) . "'
+			              WHERE name = '" . $db->realEscapeSingle($package['name']) . "' AND (requires_addons IS NULL OR requires_addons = '')");
 		}
 	}
 	return true;

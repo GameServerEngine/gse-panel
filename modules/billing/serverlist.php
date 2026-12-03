@@ -2,6 +2,7 @@
 <?php
 require_once(__DIR__ . '/bootstrap.php');
 require_once(__DIR__ . '/includes/configuration_quote.php');
+require_once(__DIR__ . '/includes/catalog_storefront.php');
 
 function billing_service_price_is_free($value): bool
 {
@@ -147,15 +148,20 @@ if ($db instanceof mysqli) {
             <img class="gsw-catalog-card-image" src="<?php echo billing_serverlist_e(game_image_url((string)$row['img_url'])); ?>" alt="" loading="lazy">
           <?php endif; ?>
           <h2 class="gsw-catalog-name <?php echo billing_serverlist_name_size($serviceDisplayName); ?>"><?php echo billing_serverlist_e($serviceDisplayName); ?></h2>
-          <?php $excerpt = billing_serverlist_excerpt((string)($row['description'] ?? '')); ?>
-          <?php if ($excerpt !== ''): ?><p><?php echo billing_serverlist_e($excerpt); ?></p><?php endif; ?>
-          <div class="gsw-catalog-meta" aria-label="Server details">
-            <?php if ($slots !== ''): ?><span><?php echo billing_serverlist_e($slots); ?></span><?php endif; ?>
-            <span class="gsw-chip-price"><?php echo billing_serverlist_e($priceLabel); ?></span>
-          </div>
-          <?php if ($availableCfg === null): ?><span class="muted">Unavailable</span><?php endif; ?>
-          <div class="gsw-card-actions">
-            <a data-order-link href="<?php echo billing_serverlist_e(billing_url('order.php?home_cfg_id=' . urlencode((string)($availableCfg ?? $row['home_cfg_id'])))); ?>" class="gsw-btn">Configure Server</a>
+          <?php
+            $cardCfg = (int)($availableCfg ?? $row['home_cfg_id']);
+            $cardContent = function_exists('catalog_load_game_content') ? catalog_load_game_content($db, $table_prefix, $cardCfg) : [];
+          ?>
+          <p class="gsw-catalog-note"><?php if (!empty($cardContent)): ?><b>Mods available</b> for this game<?php endif; ?></p>
+          <div class="gsw-catalog-foot">
+            <?php if ($availableCfg === null): ?><span class="muted">Unavailable</span><?php endif; ?>
+            <div class="gsw-catalog-meta" aria-label="Server details">
+              <?php if ($slots !== ''): ?><span><?php echo billing_serverlist_e($slots); ?></span><?php endif; ?>
+              <span class="gsw-chip-price"><?php echo billing_serverlist_e($priceLabel); ?></span>
+            </div>
+            <div class="gsw-card-actions">
+              <a data-order-link href="<?php echo billing_serverlist_e(billing_url('order.php?home_cfg_id=' . urlencode((string)($availableCfg ?? $row['home_cfg_id'])))); ?>" class="gsw-btn">Configure Server</a>
+            </div>
           </div>
         </article>
       <?php endforeach; ?>

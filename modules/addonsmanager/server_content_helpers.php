@@ -538,6 +538,7 @@ function scm_ensure_phase2_schema($db)
 		'bot_enable_default'    => "TINYINT(1) NOT NULL DEFAULT 1",
 		'bot_uninstall_script'  => "TEXT NULL",
 		'checksum_sha256'       => "VARCHAR(64) NULL",
+		'requires_addons'       => "VARCHAR(500) NOT NULL DEFAULT ''",   // names of other content of the same game that this one needs, separated by |
 	);
 	foreach ($new_columns as $col => $definition) {
 		$escaped_col   = $db->realEscapeSingle($col);
