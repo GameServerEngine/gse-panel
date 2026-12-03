@@ -367,7 +367,8 @@ def load_plan(xml_path, os_name, mod_key=None):
     rp = []
     for el in list(blk.iter("port")) + [x for x in root.iter("port") if x not in list(blk.iter("port"))]:
         if el.get("id") and (el.text or "").strip().lstrip("-").isdigit():
-            rp.append({"id": el.get("id"), "offset": int((el.text or "0").strip()), "type": el.get("type", "add")})
+            rp.append({"id": el.get("id"), "offset": int((el.text or "0").strip()), "type": el.get("type", "add"),
+                       "cli_string": el.get("cli_string") or ""})
     plan["reserve_ports"] = rp
     return plan
 
@@ -408,7 +409,8 @@ def build_cmdline(plan, base_port, ip, players, ctx):
                 return ""
             return f"{cs}{sep}{val}" if cs else val
         if ident in ports:
-            return str(ports[ident])
+            cs = next((r.get("cli_string", "") for r in plan.get("reserve_ports", []) if r["id"] == ident), "")
+            return f"{cs} {ports[ident]}" if cs else str(ports[ident])
         sp = plan["server_params"].get(ident)
         if sp is not None:
             d = sp["default"].strip()

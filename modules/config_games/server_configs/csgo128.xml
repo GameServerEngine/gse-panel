@@ -14,6 +14,10 @@
         <port type="add" id="TVPORT" cli_string="+tv_port" options="s">5</port>
       </reserve_ports>
       <cli_template>%GAME_TYPE% -console -usercon %MAP% %MAPGROUP% %IP% %PORT% %PLAYERS% -pidfile game_startup.pid -strictportbind -norestart %CLIENTPORT% %TVPORT% -condebug</cli_template>
+      <post_install><![CDATA[
+# CS:GO ships an old bin/libgcc_s.so.1 that breaks against the system libstdc++ (GCC_7.0.0 not found); use the system copy
+rm -f bin/libgcc_s.so.1
+]]></post_install>
     </linux>
   </os>
   <cli_template>%GAME_TYPE% -console -usercon %MAP% %MAPGROUP% %IP% %PORT% %PLAYERS% -pidfile game_startup.pid -condebug</cli_template>

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Game prerequisite manifest (master):** `install/game-prereqs.json` is the single list of libraries, runtimes and files games need per OS (Linux apt packages, Windows runtimes), with a check, an install method and the evidence for each entry. `install/sync-game-prereqs.sh` copies it into both agent repos; `install/read-game-prereqs.php` reads it for panel code.
+- **CS:GO servers start on current Ubuntu:** `csgo.xml` and `csgo128.xml` remove the bundled `bin/libgcc_s.so.1` after install (it broke against the system libstdc++), and `csgo.xml` gains `-condebug` and `<console_log>` on Linux.
+- **Game tester 1.3.2:** reserved ports keep their `+clientport` / `+tv_port` flags in the command line.
+
 ## 2.43.3 (2026-12-03, game tester watchdog)
 - **Game tests could sit for hours, and the queue stood still until someone opened the Game tests page.** A finished test was only collected, and the next one started, when the page was open, and a hung test was only stopped after 120 minutes. A test now never runs longer than 60 minutes, and it is stopped after 10 minutes in which nothing in its folder changed (no log line, no downloaded file, no progress). Stopped tests get the verdict `FAIL_TIMEOUT` or `FAIL_STALLED` with the phase they were in, and stopping also ends any game server or steamcmd the test left running, so it cannot block the next test. To keep the queue moving without the page, run `gametest_advance.php` from cron every minute (`* * * * * flock -n /tmp/gametest_advance.lock php modules/billing/scripts/gametest_advance.php`, as the web server user).
 - **21 Source and GoldSrc game configs (Age of Chivalry, BrainBread 2, Left 4 Dead, Day of Infamy and others) did not name their game log, so the panel could not show it.** These games only write a log file when started with `-condebug`, so the configs now add that flag and point `<console_log>` at the game folder's `console.log` (`qconsole.log` on the older GoldSrc engine). Configs with several mods or no real game folder are left for the game tester to settle.
