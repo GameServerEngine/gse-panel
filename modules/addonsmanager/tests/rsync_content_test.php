@@ -33,7 +33,7 @@ t(scm_validate_install_method_payload('rsync', array('url' => ''), $m) === false
 t(isset(scm_get_install_methods()['rsync']) && scm_get_addon_type_from_install_method('rsync') === 'file_download', 'rsync is an install method');
 
 $cat = scm_rsync_content_catalog();
-t(count($cat) === 5, 'catalog lists the four Half-Life mods and DayZ Epoch');
+t(count($cat) === 6, 'catalog lists the four Half-Life mods, DayZ Epoch and DayZ Mod');
 foreach ($cat as $c) {
 	t(scm_rsync_content_parse_source($c['url'], 'linux', $m) !== null, 'catalog url is valid: ' . $c['name']);
 	if (in_array('hldm', $c['game_keys'], true)) {
@@ -43,7 +43,7 @@ foreach ($cat as $c) {
 
 class RsyncSeedFakeDb { public $queries = array(); function realEscapeSingle($s) { return addslashes($s); } function query($q) { $this->queries[] = $q; return true; } }
 $db = new RsyncSeedFakeDb();
-t(scm_seed_rsync_content_catalog($db) && count($db->queries) === 5, 'seed runs one insert per package');
+t(scm_seed_rsync_content_catalog($db) && count($db->queries) === 6, 'seed runs one insert per package');
 t(strpos($db->queries[0], "'rsync'") !== false && strpos($db->queries[0], 'NOT EXISTS') !== false, 'seed uses the rsync method and never inserts twice');
 
 exit($failures ? 1 : 0);

@@ -225,6 +225,15 @@ function scm_rsync_content_catalog()
 		'description' => 'The DayZ Epoch total conversion for Arma 2 OA: mod files, keys, missions and the HiveExt DLLs are copied from the files server, the panel puts the Epoch tables into the server\'s own database (only when it is still empty), and the server starts as DayZ Epoch. The database settings in cfg/hiveext.ini are filled in at every start.',
 		'post_script' => '',
 	);
+	$packages[] = array(
+		'name' => 'DayZ Mod (mod)',
+		'type' => 'total_conversion',
+		'game_keys' => array('arma2oa'),
+		'version' => '1.9.0',
+		'url' => SCM_RSYNC_CONTENT_PREFIX . 'mods/dayzmod/',
+		'description' => 'The DayZ Mod total conversion for Arma 2 OA: mod files, key, mission and the HiveExt DLLs are copied from the files server, the panel puts the DayZ tables into the server\'s own database (only when it is still empty), and the server starts as DayZ Mod. The database settings in cfg/hiveext.ini are filled in at every start.',
+		'post_script' => '',
+	);
 	return $packages;
 }
 
