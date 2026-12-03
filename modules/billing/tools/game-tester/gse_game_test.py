@@ -57,6 +57,18 @@ CLK = os.sysconf("SC_CLK_TCK") if hasattr(os, "sysconf") else 100
 PAGE = os.sysconf("SC_PAGE_SIZE") if hasattr(os, "sysconf") else 4096
 MARKER = ".gse-test-home"
 STEAMCMD_URL = "https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz"
+STEAMCMD_WIN_URL = "https://steamcdn-a.akamaihd.net/client/installer/steamcmd.zip"
+CYGWIN = sys.platform == "cygwin"          # the Windows agent: Cygwin python reports os.name posix, but games and steamcmd are native Windows
+
+
+def winpath(p):
+    """Windows form of a path for native .exe programs (steamcmd.exe); unchanged anywhere but Cygwin."""
+    if not CYGWIN:
+        return str(p)
+    try:
+        return subprocess.check_output(["cygpath", "-w", str(p)], text=True).strip()
+    except Exception:
+        return str(p)
 
 FINAL_VERDICT_PREFIXES = ("PASS", "FAIL", "SKIPPED")
 DEFAULT_PORT_RANGE = (28000, 28100)  # the range the panel assigns test servers from
@@ -504,6 +516,11 @@ def pick_default_map(game_root, plan):
     return maps[0] if maps else ""
 
 
+def _cli_sep(cli_string, sep):
+    """The agent glues the value straight on when the flag already ends in '=' or a space (-ip=1.2.3.4); only a bare flag gets the separator."""
+    return "" if cli_string[-1:] == "=" or cli_string[-1:].isspace() else sep
+
+
 def build_cmdline(plan, base_port, ip, players, ctx):
     """Replace %ID% placeholders the way the panel does (cli_params, server_params, reserved ports)."""
     unresolved = []
@@ -521,10 +538,10 @@ def build_cmdline(plan, base_port, ip, players, ctx):
             if val == "":
                 unresolved.append(ident)
                 return ""
-            return f"{cs}{sep}{val}" if cs else val
+            return f"{cs}{_cli_sep(cs, sep)}{val}" if cs else val
         if ident in ports:
             cs = next((r.get("cli_string", "") for r in plan.get("reserve_ports", []) if r["id"] == ident), "")
-            return f"{cs} {ports[ident]}" if cs else str(ports[ident])
+            return f"{cs}{_cli_sep(cs, ' ')}{ports[ident]}" if cs else str(ports[ident])
         sp = plan["server_params"].get(ident)
         if sp is not None:
             d = sp["default"].strip()
@@ -670,10 +687,38 @@ def _hex_ip(h):
         return h
 
 
+def _cyg_listeners(procs, pids):
+    """Cygwin has no socket inodes under /proc/<pid>/fd: map each Cygwin pid to its Windows pid and ask Windows."""
+    winmap = {}
+    for pid in pids:
+        try:
+            winmap[int(read_text(f"/proc/{pid}/winpid", 64).strip())] = pid
+        except (OSError, ValueError):
+            pass
+    if not winmap:
+        return []
+    ps = ("Get-NetTCPConnection -State Listen -ErrorAction SilentlyContinue | ForEach-Object { 'tcp ' + $_.LocalAddress + ' ' + $_.LocalPort + ' ' + $_.OwningProcess };"
+          " Get-NetUDPEndpoint -ErrorAction SilentlyContinue | ForEach-Object { 'udp ' + $_.LocalAddress + ' ' + $_.LocalPort + ' ' + $_.OwningProcess }")
+    try:
+        out = subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", ps], capture_output=True, text=True, timeout=30).stdout
+    except Exception:
+        return []
+    res = []
+    for line in out.splitlines():
+        f = line.split()
+        if len(f) != 4 or not f[2].isdigit() or not f[3].isdigit() or int(f[3]) not in winmap:
+            continue
+        pid = winmap[int(f[3])]
+        res.append({"proto": f[0], "ip": f[1], "port": int(f[2]), "pid": pid, "proc": procs.get(pid, {}).get("name", "?"), "v6": ":" in f[1]})
+    return res
+
+
 def listening_sockets(procs, pids):
     """Listening TCP + bound UDP sockets owned by `pids`: [{proto, ip, port, pid, proc}]."""
     res = []
-    if os.path.isdir("/proc/self"):
+    if CYGWIN:
+        res = _cyg_listeners(procs, pids)
+    if os.path.isdir("/proc/self") and not CYGWIN:
         inode_pid = {}
         for pid in pids:
             try:
@@ -977,6 +1022,18 @@ def disk_free(path):
 def ensure_steamcmd(args, fakehome, rec):
     if args.steamcmd and Path(args.steamcmd).exists():
         return args.steamcmd
+    if CYGWIN:
+        exe = Path.home() / "gse-steamcmd" / "steamcmd.exe"      # persistent (not in the purged work dir) so the Steam Guard login stays cached between tests
+        if not exe.exists():
+            rec.log("INFO", f"downloading steamcmd (Windows) from {STEAMCMD_WIN_URL}")
+            exe.parent.mkdir(parents=True, exist_ok=True)
+            import zipfile
+            zp = exe.parent / "steamcmd.zip"
+            urllib.request.urlretrieve(STEAMCMD_WIN_URL, str(zp))
+            with zipfile.ZipFile(str(zp)) as z:
+                z.extractall(str(exe.parent))
+            os.chmod(exe, 0o755)
+        return str(exe)
     cand = Path(fakehome) / "steamcmd" / "steamcmd.sh"
     if cand.exists():
         return str(cand)
@@ -1022,7 +1079,7 @@ def _steam_run(plan, game_root, args, steamcmd, fakehome, outdir, rec, use_accou
         lines.append("@sSteamCmdForcePlatformBitness 64")
     elif plan.get("arch") in ("x86", "32"):
         lines.append("@sSteamCmdForcePlatformBitness 32")
-    lines.append(f'force_install_dir "{game_root}"')
+    lines.append(f'force_install_dir "{winpath(game_root) if str(steamcmd).lower().endswith(".exe") else game_root}"')
     shown = list(lines)                      # the copy that goes into the report: never holds a secret
     if use_account:
         if with_guard and STEAM_CREDS.get("guard"):
@@ -1063,7 +1120,7 @@ def _steam_run(plan, game_root, args, steamcmd, fakehome, outdir, rec, use_accou
             with open(log, "ab") as lf:
                 lf.write(f"\n===== attempt {attempt} ({who}) {iso()} =====\n".encode())
                 lf.flush()
-                p = subprocess.Popen([steamcmd, "+runscript", str(script), "+exit"], stdout=lf, stderr=subprocess.STDOUT,
+                p = subprocess.Popen([steamcmd, "+runscript", (winpath(script) if str(steamcmd).lower().endswith(".exe") else str(script)), "+exit"], stdout=lf, stderr=subprocess.STDOUT,
                                      stdin=subprocess.DEVNULL, env=env, cwd=str(Path(steamcmd).parent),
                                      start_new_session=not IS_WIN)
                 last_beat = 0
@@ -1436,7 +1493,9 @@ def write_launcher(plan, home, game_root, run_dir, cmdline, fakehome, ctx):
     if ext == ".jar":
         command = cmdline
     else:
-        prefix = "wine " if ext in (".exe", ".bat") else ""
+        prefix = ("cmd /c " if ext == ".bat" else "") if CYGWIN else ("wine " if ext in (".exe", ".bat") else "")
+        if CYGWIN:
+            cmdline = re.sub(r'([\\\\;&|<>()$`])', r'\\\1', cmdline)       # bash would eat the backslashes of cfg\\server.cfg and split mod lists at ';'
         command = f'{prefix}"{exe_path}" {cmdline}'
     env = resolve_tokens(plan.get("env", ""), ctx)
     pre = resolve_tokens(plan.get("pre_start", ""), ctx)
