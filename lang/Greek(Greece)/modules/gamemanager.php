@@ -68,11 +68,9 @@ define('LANG_unsuitable_maxplayers_value_maximum_reachable_number_of_slots_has_b
 define('LANG_server_running_not_responding', "Ο διακομιστής εκτελείται, αλλά δεν ανταποκρίνεται,<br>μπορεί να υπάρχει κάποιο πρόβλημα και ίσως να θέλετε");
 define('LANG_update_started', "Η ενημέρωση ξεκίνησε, παρακαλώ περιμένετε...");
 define('LANG_failed_to_start_steam_update', "Αποτυχία έναρξης ενημέρωσης μέσω Steam. Δείτε την καταγραφή του agent.");
-define('LANG_failed_to_start_rsync_update', "Αποτυχία έναρξης ενημέρωσης Rsync. Δείτε την καταγραφή του agent.");
 define('LANG_update_completed', "Η ενημέρωση ολοκληρώθηκε με επιτυχία.");
 define('LANG_update_in_progress', "Ενημέρωση σε εξέλιξη, παρακαλώ περιμένετε...");
 define('LANG_refresh_steam_status', "Refresh Steam status");
-define('LANG_refresh_rsync_status', "Refresh Rsync status");
 define('LANG_server_running_cant_update', "Ο διακομιστής εκτελείται οπότε η ενημέρωση δεν είναι δυνατή. Σταματήστε τον διακομιστή πριν τον ενημερώσετε.");
 define('LANG_xml_steam_error', "Ο επιλεγμένος τύπος διακομιστή δεν υποστηρίζει εγκατάσταση / ενημέρωση μέσω Steam.");
 define('LANG_mod_key_not_found_from_xml', "Το mod κλειδί '%s' δεν βρέθηκε από το XML αρχείο.");
@@ -130,7 +128,6 @@ define('LANG_error_occured_remote_host', "Παρουσιάστηκε σφάλμ�
 define('LANG_follow_server_status', "Μπορείτε να ακολουθήσετε την κατάσταση του διακομιστή από");
 define('LANG_addons', "Πρόσθετα");
 define('LANG_hostname', "Όνομα κεντρικού υπολογιστή");
-define('LANG_rsync_install', "[Εγκατάσταση Rsync]");
 define('LANG_ping', "Ping");
 define('LANG_team', "Ομάδα");
 define('LANG_deaths', "Θάνατοι");
@@ -142,7 +139,6 @@ define('LANG_player', "Παίκτης");
 define('LANG_port', "Θύρα");
 define('LANG_rcon_presets', "Προεπιλογές RCON");
 define('LANG_update_from_local_master_server', "Ενημερώστε από τον τοπικό κεντρικό διακομιστή");
-define('LANG_update_from_selected_rsync_server', "Ενημερώστε από τον επιλεγμένο διακομιστή Rsync");
 define('LANG_execute_selected_server_operations', "Εκτελέστε επιλεγμένες λειτουργίες διακομιστή");
 define('LANG_execute_operations', "Εκτελέστε λειτουργίες");
 define('LANG_account_expiration', "Λήξη λογαριασμού");
@@ -205,6 +201,5 @@ define('LANG_admin', "Διαχειριστής");
 define('LANG_cid', "CID");
 define('LANG_phan', "Φάντασμα");
 define('LANG_sec', "Δευτερόλεπτα");
-define('LANG_unknown_rsync_mirror', "Προσπαθήσατε να ξεκινήσετε μια ενημέρωση από έναν καθρέφτη που δεν υπάρχει.");
 define('LANG_custom_fields', "Προσαρμοσμένα Πεδία");
 ?>

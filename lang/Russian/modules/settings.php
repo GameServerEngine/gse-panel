@@ -72,9 +72,6 @@ define('LANG_old_dashboard_behavior', "Старый вид Главной стр
 define('LANG_old_dashboard_behavior_info', "Старая панель мониторинга работает медленнее, но отображает больше информации о сервере (например, текущие игроки, карту и т.д.).");
 define('LANG_rsync_available', "Доступные сервера Rsync");
 define('LANG_rsync_available_info', "Выберите список серверов, который будет показан в установке rsync.");
-define('LANG_all_available_servers', "Все доступные серверы ( rsync_sites.list + rsync_sites_local.list )");
-define('LANG_only_remote_servers', "Только удаленные сервера ( rsync_sites.list )");
-define('LANG_only_local_servers', "Только локальные сервер ( rsync_sites_local.list )");
 define('LANG_header_code', "Код в Header");
 define('LANG_header_code_info', "Здесь вы можете написать собственный код заголовка (например, HTML-код, код встроенного кода и т.д.) Без редактирования кода темы.");
 define('LANG_support_widget_title', "Название виджета поддержки");

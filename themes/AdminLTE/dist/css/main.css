@@ -404,7 +404,6 @@ table.tablesorter thead tr .tablesorter-headerDesc {
 .monitorButtonContainer [href^="home.php?m=gamemanager&p=rcon_presets"]:before,
 .nav-sidebar [href="?m=rcon&p=rcon"] > .nav-icon:before,
 .administration-table [href="?m=rcon&p=rcon"]:before { content: "\f120"; }
-.nav-sidebar [href^="?m=gamemanager&p=rsync_install"] > .nav-icon:before { content: "\f0ad"; }
 .nav-sidebar [href^="?m=support"] > .nav-icon:before { content: "\f095"; }
 .nav-sidebar [href^="?m=faq"] > .nav-icon:before,
 .administration-table [href^="?m=faq"]:before{ content: "\f059"; }
@@ -427,7 +426,6 @@ table.tablesorter thead tr .tablesorter-headerDesc {
 .monitorButtonContainer [href^="?m=litefm"]:before { content: "\f03a"; }
 .monitorbutton.size:before { content: "\f07c"; }
 .monitorbutton.getAutoUpdateLink:before { content: "\f0c1"; }
-.monitorButtonContainer [href^="?m=gamemanager&p=rsync_install"]:before { content: "\f381"; }
 .administration-table.externalLinks a:before { content: "\f0c1"; }
 .nav-sidebar [href^="?m=tickets"] > .nav-icon:before,
 .administration-table [href^="?m=tickets"]:before { content: "\f4c4"; }

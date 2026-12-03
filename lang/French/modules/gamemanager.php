@@ -68,11 +68,9 @@ define('LANG_unsuitable_maxplayers_value_maximum_reachable_number_of_slots_has_b
 define('LANG_server_running_not_responding', "Le serveur est démarré mais ne répond pas, <br>il pourrait y avoir un problème et vous voudrez peut-être ");
 define('LANG_update_started', "Mise à jour démarrée, veuillez patienter...");
 define('LANG_failed_to_start_steam_update', "Impossible de démarrer la mise à jour via Steam. Regardez le log de l'Agent.");
-define('LANG_failed_to_start_rsync_update', "Impossible de démarrer la mise à jour via Rsync. Regardez le log de l'Agent.");
 define('LANG_update_completed', "Mise à jour effectuée avec succès.");
 define('LANG_update_in_progress', "Mise à jour en cours, veuillez patienter...");
 define('LANG_refresh_steam_status', "Actualiser l'état de Steam");
-define('LANG_refresh_rsync_status', "Rafraîchir le statut Rsync");
 define('LANG_server_running_cant_update', "Serveur démarré donc mise à jour impossible. Stoppez le serveur avant la mise à jour.");
 define('LANG_xml_steam_error', "Le type de serveur sélectionné ne supporte pas l'installation ou la mise à jour via Steam.");
 define('LANG_mod_key_not_found_from_xml', "Clé du mod '%s' non trouvée dans le fichier XML.");
@@ -130,7 +128,6 @@ define('LANG_error_occured_remote_host', "Une erreur s'est produite sur l'hôte 
 define('LANG_follow_server_status', "Vous pouvez suivre le statut du serveur depuis");
 define('LANG_addons', "Addons");
 define('LANG_hostname', "Nom d'hôte");
-define('LANG_rsync_install', "[Installation Rsync]");
 define('LANG_ping', "Ping");
 define('LANG_team', "Equipe");
 define('LANG_deaths', "Morts");
@@ -142,7 +139,6 @@ define('LANG_player', "Joueur");
 define('LANG_port', "Port");
 define('LANG_rcon_presets', "RCON prédéfinis");
 define('LANG_update_from_local_master_server', "Mettre à jour à partir du Serveur Maitre local");
-define('LANG_update_from_selected_rsync_server', "Mettre à jour à partir du serveur Rsync sélectionné");
 define('LANG_execute_selected_server_operations', "Exécuter les opérations sélectionnées sur les serveurs");
 define('LANG_execute_operations', "Exécuter les opérations");
 define('LANG_account_expiration', "Expiration du compte");
@@ -205,6 +201,5 @@ define('LANG_admin', "Admin");
 define('LANG_cid', "CID");
 define('LANG_phan', "Phantom");
 define('LANG_sec', "Seconds");
-define('LANG_unknown_rsync_mirror', "Vous avez tenté de faire une mise à jour à partir d'un miroir qui n'existe pas.");
 define('LANG_custom_fields', "Champs Personnalisés");
 ?>

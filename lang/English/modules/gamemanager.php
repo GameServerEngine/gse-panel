@@ -68,11 +68,9 @@ define('LANG_unsuitable_maxplayers_value_maximum_reachable_number_of_slots_has_b
 define('LANG_server_running_not_responding', "Server is running, but its not responding,<br>there might be a some kind of problem and you might want to ");
 define('LANG_update_started', "Update started, please wait...");
 define('LANG_failed_to_start_steam_update', "Failed to start Steam update. See agent log.");
-define('LANG_failed_to_start_rsync_update', "Failed to start Rsync update. See agent log.");
 define('LANG_update_completed', "Update completed successfully.");
 define('LANG_update_in_progress', "Update in progress, please wait...");
 define('LANG_refresh_steam_status', "Refresh Steam status");
-define('LANG_refresh_rsync_status', "Refresh Rsync status");
 define('LANG_server_running_cant_update', "Server running so update is not possible. Stop the game server before update.");
 define('LANG_xml_steam_error', "Selected game server type does not support steam install/update.");
 define('LANG_mod_key_not_found_from_xml', "Mod key '%s' not found from the XML file.");
@@ -153,7 +151,6 @@ define('LANG_player', "Player");
 define('LANG_port', "Port");
 define('LANG_rcon_presets', "RCON presets");
 define('LANG_update_from_local_master_server', "Update from local Master Server");
-define('LANG_update_from_selected_rsync_server', "Update from selected server");
 define('LANG_execute_selected_server_operations', "Execute selected game server operations");
 define('LANG_execute_operations', "Execute operations");
 define('LANG_account_expiration', "Account expiration");
@@ -233,7 +230,6 @@ define('LANG_admin', "Admin");
 define('LANG_cid', "CID");
 define('LANG_phan', "Phantom");
 define('LANG_sec', "Seconds");
-define('LANG_unknown_rsync_mirror', "You attempted to start an update from a mirror which doesn't exist.");
 define('LANG_custom_fields', "Server Settings");
 
 define('LANG_no_saved_start_settings', "No saved start settings. Open the game server once to set them up.");

@@ -68,11 +68,9 @@ define('LANG_unsuitable_maxplayers_value_maximum_reachable_number_of_slots_has_b
 define('LANG_server_running_not_responding', "Сервер запущен, но не отвечает, <br> может возникла какая-то проблема, и вы хотите выполнить - ");
 define('LANG_update_started', "Обновление начато, пожалуйста подождите...");
 define('LANG_failed_to_start_steam_update', "Ошибка при обновлении через steam, подробности смотрите в логе.");
-define('LANG_failed_to_start_rsync_update', "Ошибка при обновлении через Rsync, подробности смотрите в логе.");
 define('LANG_update_completed', "Обновление прошло успешно.");
 define('LANG_update_in_progress', "Обновление в процессе, пожалуйста подождите...");
 define('LANG_refresh_steam_status', "Обновить статус steam");
-define('LANG_refresh_rsync_status', "Обновить статус Rsync");
 define('LANG_server_running_cant_update', "При запущеном сервере обновление невозможно. Остановите его прежде чем запускать обновление.");
 define('LANG_xml_steam_error', "Выбранный сервер не поддерживает установку/обновление через steam.");
 define('LANG_mod_key_not_found_from_xml', "Ключ '%s' не найден в XML файле.");
@@ -130,7 +128,6 @@ define('LANG_error_occured_remote_host', "Ошибка удалённого се
 define('LANG_follow_server_status', "Вы можете следить за состоянием сервера из");
 define('LANG_addons', "Аддоны");
 define('LANG_hostname', "Название сервера");
-define('LANG_rsync_install', "[Установить rsync]");
 define('LANG_ping', "пинг");
 define('LANG_team', "Команда");
 define('LANG_deaths', "Смертей");
@@ -142,7 +139,6 @@ define('LANG_player', "игрок");
 define('LANG_port', "Порт");
 define('LANG_rcon_presets', "RCON команды");
 define('LANG_update_from_local_master_server', "Обновление с локального Мастер Сервера");
-define('LANG_update_from_selected_rsync_server', "Обновление с выбранного сервера-rsync");
 define('LANG_execute_selected_server_operations', "Выполнить операции на выбранных серверах");
 define('LANG_execute_operations', "Выполнение операций");
 define('LANG_account_expiration', "Истечение срока действия учетной записи");
@@ -205,6 +201,5 @@ define('LANG_admin', "Админ");
 define('LANG_cid', "CID");
 define('LANG_phan', "Фантом");
 define('LANG_sec', "Секунд");
-define('LANG_unknown_rsync_mirror', "Вы попытались запустить обновление с зеркала, которого не существует.");
 define('LANG_custom_fields', "Кастомные поля");
 ?>

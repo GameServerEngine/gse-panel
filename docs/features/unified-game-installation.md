@@ -168,3 +168,18 @@ Tests: `tests/catalog_installation_test.php` (panel parser + resolver for every 
 | teamspeak3 | ts3server.sqlitedb (+ -shm, -wal), ts3server.ini, licensekey.dat | server database, settings and licence key written by the server |
 | | query_ip_whitelist/blacklist/allowlist/denylist.txt | ServerQuery IP lists (the panel writes the whitelist; names differ by server version) |
 | | ssh_host_rsa_key, files/, logs/ | generated SSH host key, uploaded files, logs |
+
+## Phase 6: compatibility cleanup (2026-12-03, Claude)
+Searched the whole repo for `rsync.gameserverpanel.org`, `rsync.list`, `rsync_sites*.list`, public mirror selection and old rsync install pages. The reseller code, the update screen, the API and billing no longer use any of them (Phase 3). Removed now because nothing refers to them:
+- `modules/update/blacklist.php`: the default blacklist entry `/modules/gamemanager/rsync_sites_local.list` (file does not exist).
+- Unused language strings in every language: `LANG_rsync_install`, `unknown_rsync_mirror`, `update_from_selected_rsync_server`, `refresh_rsync_status`, `failed_to_start_rsync_update`, and the mirror-list settings texts `all_available_servers`, `only_remote_servers`, `only_local_servers` (they named rsync_sites.list).
+- Dead theme rules for the removed page `?m=gamemanager&p=rsync_install` in MasterControlProgram, AdminLTE, AdminLTE-2 and SimpleBootstrap, and `themes/Evolution/modules/gamemanager/rsync_install.css`.
+Kept on purpose: the `noreply@gameserverpanel.org` mail default and the Evolution theme author comment (unrelated), `images/rsync.png` (used by the Obsidian theme script), and the tests that assert the old mirror strings are gone.
+
+### The deprecated legacy script-install path stays
+`gamemanager_dispatch_installation()` still runs the explicit, logged legacy path (steamcmd XML whose mod has no `installer_name`, an unknown installer tag with scripts, or no installer tag with scripts). It may be removed only when ALL of these are true:
+1. Every XML platform that is classed "Legacy compatibility required" or "Invalid or incomplete installer" in the audit (`docs/audits/unified-install-catalog.json`, 21 + 13 before Phase 5, 19 + 8 now) has been migrated to rsync or SteamCMD with a real ID, or is declared manual, and has passed a real install test on that OS.
+2. `php tools/audit_install_hooks.php` on the production database reports no saved hook that downloads a game, and each reported hook was handled one row at a time (see the hook migration procedure).
+3. The Windows pilot (game3, as the gameserver account) and the SteamCMD regression with a real Steam account have passed.
+4. No existing home still depends on it: homes whose game was installed by script need only an update, never a reinstall, so check that no customer update flow calls it (the `DEPRECATED legacy installation path used` log line must have been absent for one release cycle).
+5. The strict SteamCMD failure handling in spec section 18 is evaluated only after 1-4.
