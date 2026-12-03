@@ -106,7 +106,7 @@ spunkybot/
 [ -f q3ut4/mapcycle.txt ] || cp q3ut4/mapcycle_example.txt q3ut4/mapcycle.txt
 </post_install>
       <pre_start>
-	rm q3ut4/games.log
+	rm -f q3ut4/games.log
 	chmod +r q3ut4/mapcycle.txt
 </pre_start>
       <lock_files>

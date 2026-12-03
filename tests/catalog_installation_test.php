@@ -58,6 +58,8 @@ foreach ($migrated as $file => $platforms) {
 		check($label . ' has a protect list that validates', count($d['rsync_protect']) > 0 && validate_rsync_protect(implode("\n", $d['rsync_protect'])) === '');
 		$script = preg_replace('/^\s*#.*$/m', '', $d['post_install'] . "\n" . $d['pre_install']);
 		check($label . ' post_install downloads nothing', !preg_match($download_words, $script));
+		// A start step must not fail on a missing file: a plain rm of a file the game may not have yet is a bug.
+		check($label . ' pre_start uses rm -f only', !preg_match('/^\s*rm\s+(?!-[a-z]*f)/m', (string)$xml->pre_start));
 		check($label . ' mod has no installer_name', !isset(xml_get_mod($xml, $mod_key)->installer_name));
 		$relative = trim($d['executable_location'], '/') . '/' . preg_replace('#^\./#', '', $d['executable']);
 		$relative = ltrim(preg_replace('#/+#', '/', $relative), '/');
