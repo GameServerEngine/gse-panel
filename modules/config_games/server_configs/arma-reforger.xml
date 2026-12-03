@@ -80,6 +80,7 @@
     <mod key="ArmaReforger">
       <name>none</name>
       <installer_name>1874900</installer_name>
+      <installer_login>anonymous</installer_login>
     </mod>
   </mods>
   <post_install>

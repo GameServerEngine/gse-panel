@@ -17,6 +17,7 @@
         <mod key="default">
           <name>None</name>
           <installer_name>105600</installer_name>
+          <installer_login>anonymous</installer_login>
         </mod>
       </mods>
       <replace_texts>

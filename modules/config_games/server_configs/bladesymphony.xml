@@ -76,6 +76,7 @@ done
     <mod key="default">
       <name>Default</name>
       <installer_name>228780</installer_name>
+      <installer_login>anonymous</installer_login>
     </mod>
   </mods>
 </game_config>

@@ -49,7 +49,7 @@ try:  # optional
 except Exception:  # pragma: no cover
     psutil = None
 
-VERSION = "1.3.0"
+VERSION = "1.3.1"
 IS_WIN = os.name == "nt"
 HOST_OS = "windows" if IS_WIN else "linux"
 CLK = os.sysconf("SC_CLK_TCK") if hasattr(os, "sysconf") else 100
@@ -887,7 +887,7 @@ def classify_steam_failure(text, used_account=False):
             return "STEAM_BAD_LOGIN"
         if re.search(r"No subscription|Failed to install app .*\(No subscription\)", text, re.I):
             return "STEAM_NOT_OWNED"
-    if re.search(r"Invalid Password|Login Failure|No subscription|Missing configuration|Rate Limit Exceeded|requires? (a )?(valid )?(steam )?(login|account)|Failed to install app .*\(No subscription\)", text, re.I):
+    if re.search(r"Invalid Password|Login Failure|No subscription|Rate Limit Exceeded|requires? (a )?(valid )?(steam )?(login|account)|Failed to install app .*\(No subscription\)", text, re.I):
         return "NEEDS_LOGIN"
     m = re.search(r"Error! App '(\d+)' state is (0x[0-9a-f]+) after update job", text)
     if m:
@@ -1006,7 +1006,16 @@ def install_steam(plan, game_root, args, fakehome, outdir, rec):
     if mode == "account" and not have_account:
         raise StageFail("SKIPPED_NEEDS_LOGIN", "--steam-login account was asked for but no Steam account was supplied (--steam-cred-file)")
     steamcmd = ensure_steamcmd(args, fakehome, rec)
-    order = {"anonymous": [False], "account": [True], "auto": [False, True] if have_account else [False]}[mode]
+    # "auto" follows the XML: <installer_login>anonymous</installer_login> means anonymous works (never fall back to
+    # the account, a failure is then a real failure); no installer_login line means the game needs the account.
+    if xml_login == "anonymous":
+        auto_order = [False]
+    elif have_account:
+        auto_order = [True]
+    else:
+        raise StageFail("SKIPPED_NEEDS_LOGIN", "the XML has no <installer_login>anonymous</installer_login>, so the game needs a "
+                        "Steam account, and no account was supplied to the tester (Settings > Steam user)")
+    order = {"anonymous": [False], "account": [True], "auto": auto_order}[mode]
     for use_account in order:
         res = _steam_run(plan, game_root, args, steamcmd, fakehome, outdir, rec, use_account)
         if res == "NEEDS_GUARD":

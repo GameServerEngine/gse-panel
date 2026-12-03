@@ -29,6 +29,7 @@
     <mod key="ns2">
       <name>none</name>
       <installer_name>4940</installer_name>
+      <installer_login>anonymous</installer_login>
     </mod>
   </mods>
   <server_params>
