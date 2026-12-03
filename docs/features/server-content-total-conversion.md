@@ -9,7 +9,7 @@ They are not games you can buy, and not installers of their own: they are Server
 1. A server with the Half-Life base game (`hldm`) has a **Total Conversion (mod)** group in its Server Content.
 2. Installing one (the server must be stopped) copies the mod files from the files server and moves the server onto
    the mod's game configuration. The server's image, settings and start command are now the mod's.
-3. A server uses one Total Conversion at a time; the panel says which one to uninstall first.
+3. A server uses one Total Conversion at a time; the panel says which one to uninstall first. Whether the server must be stopped for an install or an uninstall is the Server Content row's own "requires stop" setting.
 4. **Uninstall** moves the server back to the base game, runs the uninstall script of the Server Content row (if the
    administrator wrote one) and removes the installed-content record. What gets deleted is decided by that script; the
    Half-Life mods have none, so their files stay in the game folder and installing a mod again is only the quick rsync

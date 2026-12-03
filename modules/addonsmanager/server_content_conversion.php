@@ -150,7 +150,7 @@ function scm_conversion_apply($db, array $home_info, array $addon_info, &$messag
 /** The installed-content record with its content row, for a conversion on this server, or null. */
 function scm_conversion_manifest_row($db, $manifest_id, $home_id)
 {
-	$rows = $db->resultQuery("SELECT m.id, a.addon_id, a.addon_type, a.name, a.url, a.bot_uninstall_script
+	$rows = $db->resultQuery("SELECT m.id, a.addon_id, a.addon_type, a.name, a.url, a.requires_stop, a.bot_uninstall_script
 		FROM `" . DB_PREFIX . "server_content_manifest` m
 		INNER JOIN `" . DB_PREFIX . "addons` a ON a.addon_id = m.addon_id
 		WHERE m.id=" . (int)$manifest_id . " AND m.home_id=" . (int)$home_id . " LIMIT 1");
@@ -162,7 +162,7 @@ function scm_conversion_manifest_row($db, $manifest_id, $home_id)
 
 /**
  * Uninstall: the server goes back to the base game config, the content row's uninstall script runs (if there is one),
- * and the installed-content record is removed.  The server must be stopped.
+ * and the installed-content record is removed.  The server must be stopped only when the content row says so.
  */
 function scm_conversion_manifest_uninstall($db, $remote, array $home_info, $manifest_id, $user_id, &$message = '')
 {
@@ -172,7 +172,8 @@ function scm_conversion_manifest_uninstall($db, $remote, array $home_info, $mani
 		$message = 'Installed content record was not found for this server.';
 		return false;
 	}
-	if ((int)$remote->is_screen_running($home_info['home_name'], $home_id) === 1) {
+	// Whether the server must be stopped is the content row's own "requires stop" setting; the code does not guess what a mod needs.
+	if (!empty($row['requires_stop']) && (int)$remote->is_screen_running($home_info['home_name'], $home_id) === 1) {
 		$message = 'Stop the server before uninstalling ' . $row['name'] . '.';
 		return false;
 	}
