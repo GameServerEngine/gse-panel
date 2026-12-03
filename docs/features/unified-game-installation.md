@@ -1,7 +1,7 @@
 # Unified game installation (SteamCMD + native rsync)
 
 ## Request and scope
-Owner: Claude (via Leroy), requested by Frank 2026-12-03. Restore rsync as a native installation method in the central install controller (`gamemanager_trigger_update_install`). The game XML plus the destination agent OS decide the installer; no admin or customer method selector. SteamCMD stays for Steam games, rsync installs from the private file repository (`rsync://files.vpn.isaserver.net/repository/`), post_install only configures. Spans three repos: this panel, gse-agent-linux, gse-agent-windows. Full specification: the owner's "GSE UNIFIED STEAMCMD AND RSYNC INSTALLATION" implementation document (33 sections, 8 phases, section 32 definition of done). It is not stored in a repo yet.
+Owner: Claude (via Leroy), requested by Frank 2026-12-03. Restore rsync as a native installation method in the central install controller (`gamemanager_trigger_update_install`). The game XML plus the destination agent OS decide the installer; no admin or customer method selector. SteamCMD stays for Steam games, rsync installs from the private file repository (`rsync://files.vpn.isaserver.net/repository/`), post_install only configures. Spans three repos: this panel, gse-agent-linux, gse-agent-windows. Full specification: the owner's "GSE UNIFIED STEAMCMD AND RSYNC INSTALLATION" implementation document (33 sections, 8 phases, section 32 definition of done). Stored verbatim at docs/plans/unified-game-installation-spec.md (the authoritative spec for all phases; read it before any phase).
 
 Acceptance criteria: section 32 of that document. Production deployment is NOT authorized. No existing customer game server is touched; tests use isolated homes on game4 (Linux) and game3 (Windows).
 
@@ -16,7 +16,7 @@ The original panel checkout (`working`) holds unrelated uncommitted billing/allo
 Spec baselines: panel 277fab53, Linux 24b2f9f, Windows 87b28ab. Linux and Windows `working` are 2 commits ahead of those (prerequisite manifest, game tester 1.3.2), local only, not pushed. Panel matches.
 
 ## Dependencies and next steps
-1. Phase 1: add `rsync_source` to schema, editor, parser, tag docs; conditional validator; fix OS resolution (agent OS first, then load XML; reject unknown OS instead of defaulting to Linux).
+1. Phase 1 (panel): add `rsync_source` to schema, editor, parser, tag docs; conditional validator; fix OS resolution (agent OS first, then load XML; reject unknown OS instead of defaulting to Linux).
 2. Phase 2: shared `GSE/Installation.pm` and `start_rsync_install_v2` + `installation_status` on both agents.
 3. Phase 3: RPC wrapper, controller dispatch, manual/reseller/API/billing entry points.
 4. Later phases per spec section 29.
