@@ -8,14 +8,19 @@
   <os>
     <linux>
       <exe>srcds_run</exe>
+      <console_log>csgo/console.log</console_log>
       <reserve_ports>
         <port type="add" id="CLIENTPORT" cli_string="+clientport" options="s">10</port>
         <port type="add" id="TVPORT" cli_string="+tv_port" options="s">5</port>
       </reserve_ports>
-      <cli_template>%GAME_TYPE% -console -usercon %MAP% %MAPGROUP% %IP% %PORT% %PLAYERS% -pidfile game_startup.pid -strictportbind -norestart %CLIENTPORT% %TVPORT%</cli_template>
+      <cli_template>%GAME_TYPE% -console -usercon %MAP% %MAPGROUP% %IP% %PORT% %PLAYERS% -pidfile game_startup.pid -strictportbind -norestart %CLIENTPORT% %TVPORT% -condebug</cli_template>
+      <post_install><![CDATA[
+# CS:GO ships an old bin/libgcc_s.so.1 that breaks against the system libstdc++ (GCC_7.0.0 not found); use the system copy
+rm -f bin/libgcc_s.so.1
+]]></post_install>
     </linux>
   </os>
-  <cli_template>%GAME_TYPE% -console -usercon %MAP% %MAPGROUP% %IP% %PORT% %PLAYERS% -pidfile game_startup.pid</cli_template>
+  <cli_template>%GAME_TYPE% -console -usercon %MAP% %MAPGROUP% %IP% %PORT% %PLAYERS% -pidfile game_startup.pid -condebug</cli_template>
   <cli_params>
     <cli_param id="MAP" cli_string="+map" options="s"/>
     <cli_param id="IP" cli_string="+ip" options="s"/>

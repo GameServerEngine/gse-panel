@@ -10,6 +10,7 @@
   <os>
     <linux arch="x64">
       <exe>gse_start.sh</exe>
+      <console_log>logs/gse-game.log</console_log>
       <cli_template>xvfb-run -a ./CoreKeeperServer -batchmode -ip %IP% -port %PORT% -datapath %HOME_PATH%/gamedata/gse -logfile %HOME_PATH%/logs/gse-game.log</cli_template>
       <cli_params>
         <cli_param id="IP" cli_string=""/>

@@ -22,6 +22,7 @@
         <mod key="cstrike">
           <name>none</name>
           <installer_name>232330</installer_name>
+          <installer_login>anonymous</installer_login>
         </mod>
       </mods>
       <server_params>

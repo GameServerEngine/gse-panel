@@ -141,7 +141,7 @@ class GtFakeAgent
         if (strpos($command, 'setsid nohup') !== false) {
             return '4242';
         }
-        if (strpos($command, 'kill -0') === 0) {
+        if (strpos($command, 'kill -0') !== false) {
             return 'alive';
         }
         if (strpos($command, 'test -e') === 0) {
@@ -193,13 +193,16 @@ $poll->out = array('progress.json' => '{"status":"running","phase":"start-run1"}
 $st = gt_remote_poll($poll, '/home/agent/gse-gametest-run/test7', 4242, 'cs2');
 gt_check(!$st['finished'] && $st['alive'] && $st['progress']['phase'] === 'start-run1', 'a running tester is not finished');
 $poll = new GtFakeAgent();
-$poll->out = array('progress.json' => '{"status":"finished"}', 'kill -0' => '', 'test -f' => 'yes');
+$poll->out = array('progress.json' => '{"status":"finished"}', 'kill -0' => 'dead', 'test -f' => 'yes');
 $st = gt_remote_poll($poll, '/home/agent/gse-gametest-run/test7', 4242, 'cs2');
 gt_check($st['finished'] && $st['has_report'], 'a finished tester with a report is finished');
 $poll = new GtFakeAgent();
-$poll->out = array('progress.json' => '', 'kill -0' => '', 'test -f' => '', 'tail -n' => 'Traceback: boom');
+$poll->out = array('progress.json' => '', 'kill -0' => 'dead', 'test -f' => '', 'tail -n' => 'Traceback: boom');
 $st = gt_remote_poll($poll, '/home/agent/gse-gametest-run/test7', 4242, 'cs2');
 gt_check($st['finished'] && !$st['has_report'] && $st['tail'] === 'Traceback: boom', 'a tester that died without a report gives its last log lines');
+$poll->out = array('progress.json' => '', 'kill -0' => '', 'test -f' => '');
+$st = gt_remote_poll($poll, '/home/gameserver/gse-gametest-run/test9', 4321, 'x');
+gt_check($st['alive'] && !$st['finished'], 'a silent agent is not taken as a dead tester');
 
 $col = new GtFakeAgent();
 $col->out = array('report.json' => '{"verdict":"PASS"}', 'report.md' => '# ok', 'tar czf' => base64_encode('TGZDATA'));
@@ -281,6 +284,14 @@ foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($work, Fil
 foreach (glob(gt_store_root() . '/*') ?: array() as $leftover) { is_dir($leftover) ? gt_store_remove((int)substr(basename($leftover), 4)) : @unlink($leftover); }
 @unlink(gt_store_root() . '/.htaccess');
 @rmdir(gt_store_root());
+
+// watchdog: limits and the process pattern
+gt_check(GT_MAX_MINUTES <= 60 && GT_STALL_MINUTES >= 5 && GT_STALL_MINUTES < GT_MAX_MINUTES, 'a test never runs over an hour and a stall is caught well before that');
+$kp = '~' . gt_kill_pattern('/home/gameserver/gse-gametest-run/test33') . '~';
+gt_check(preg_match($kp, '"/home/gameserver/gse-gametest-run/test33/work/homes/aoc/gamefiles/srcds_run" -game x') === 1, 'the kill pattern matches a game started inside the test folder');
+gt_check(preg_match($kp, '/home/gameserver/gse-gametest-run/test33') === 1, 'the kill pattern matches the folder itself');
+gt_check(preg_match($kp, '/home/gameserver/gse-gametest-run/test330/work/x') === 0 && preg_match($kp, '/home/gameserver/gse-gametest-run/test3/work') === 0, 'the kill pattern leaves other tests alone');
+gt_check(preg_match($kp, 'pkill -TERM -f ' . gt_kill_pattern('/home/gameserver/gse-gametest-run/test33')) === 0, 'the kill pattern does not match the command that carries it');
 
 gt_check(is_file(gt_tool_path()), 'the tester script is part of the panel');
 echo $fail === 0 ? "\nAll game test checks passed.\n" : "\n$fail check(s) FAILED.\n";

@@ -7,9 +7,10 @@
   <os>
     <linux>
       <exe>srcds_run</exe>
+      <console_log>hiddensource/console.log</console_log>
     </linux>
   </os>
-  <cli_template>%GAME_TYPE% %PID_FILE% %MAP% %IP% %PORT% %PLAYERS%</cli_template>
+  <cli_template>%GAME_TYPE% %PID_FILE% %MAP% %IP% %PORT% %PLAYERS% -condebug</cli_template>
   <cli_params>
     <cli_param id="PID_FILE" cli_string="-pidfile" options="s"/>
     <cli_param id="MAP" cli_string="+map" options="s"/>

@@ -22,7 +22,8 @@ const GT_PORT_START = 28000;
 const GT_PORT_END = 28100;
 const GT_PORT_STEP = 10;
 const GT_RUN_DIR = 'gse-gametest-run';
-const GT_MAX_MINUTES = 120;
+const GT_MAX_MINUTES = 60;    // hard limit for one test, install to uninstall
+const GT_STALL_MINUTES = 10;  // a test is stopped when nothing in its folder changed for this long
 const GT_ARTIFACT_LIMIT = 8000000;
 
 // --------------------------------------------------------------------------- paths
@@ -385,11 +386,32 @@ function gt_remote_poll($remote, string $dir, int $pid, string $gameFile): array
         return array('finished' => true, 'alive' => false, 'progress' => array(), 'tail' => 'unsafe folder', 'has_report' => false);
     }
     $progress = gt_parse_progress(gt_exec($remote, 'cat ' . gt_q($dir . '/progress.json') . ' 2>/dev/null'));
-    $alive = $pid > 1 && gt_exec($remote, 'kill -0 ' . (int)$pid . ' 2>/dev/null && echo alive') === 'alive';
+    // "alive" / "dead" are both answers the agent has to give. An empty or odd answer means the agent did not reply
+    // (busy, timed out), and that is never taken as "the tester died": ask again, and treat a second silence as alive
+    // (the time limit and the stall rule still stop a test that is really stuck).
+    $alive = false;
+    if ($pid > 1) {
+        $probe = 'if kill -0 ' . (int)$pid . ' 2>/dev/null; then echo alive; else echo dead; fi';
+        $ans = gt_exec($remote, $probe);
+        if ($ans !== 'alive' && $ans !== 'dead') {
+            usleep(1500000);
+            $ans = gt_exec($remote, $probe);
+        }
+        $alive = $ans !== 'dead';
+    }
     $hasReport = gt_exec($remote, 'test -f ' . gt_q($dir . '/reports/' . $gameFile . '/report.json') . ' && echo yes') === 'yes';
     $done = in_array($progress['status'] ?? '', array('finished', 'aborted'), true) || !$alive;
     $tail = $done && !$hasReport ? gt_exec($remote, 'tail -n 15 ' . gt_q($dir . '/run.log') . ' 2>/dev/null') : '';
-    return array('finished' => $done, 'alive' => $alive, 'progress' => $progress, 'tail' => $tail, 'has_report' => $hasReport);
+    // seconds since anything in the test folder (logs, downloaded game files, reports) was last written
+    $idle = 0;
+    if (!$done) {
+        $newest = (int)gt_exec($remote, 'find ' . gt_q($dir) . ' -type f -printf "%T@\\n" 2>/dev/null | sort -n | tail -n 1 | cut -d. -f1');
+        $now = (int)gt_exec($remote, 'date +%s');
+        if ($newest > 0 && $now > 0) {
+            $idle = max(0, $now - $newest);
+        }
+    }
+    return array('finished' => $done, 'alive' => $alive, 'progress' => $progress, 'tail' => $tail, 'has_report' => $hasReport, 'idle' => $idle);
 }
 
 /** Read the report files the tester wrote. Returns array(md, json, diff, fixed_xml, tgz, truncated). */
@@ -432,11 +454,26 @@ function gt_remote_cleanup($remote, string $dir): bool
 }
 
 /** Stop a running tester (it kills its game and uninstalls on SIGTERM) and wait briefly. */
-function gt_remote_stop($remote, int $pid): void
+function gt_remote_stop($remote, int $pid, string $dir = ''): void
 {
     if ($pid > 1) {
         gt_exec($remote, 'kill -TERM ' . (int)$pid . ' 2>/dev/null; sleep 5; kill -KILL ' . (int)$pid . ' 2>/dev/null; echo done');
     }
+    // also whatever the test started inside its folder (game server, steamcmd) so it cannot block the next test
+    if ($dir !== '' && gt_safe_remote_dir($dir)) {
+        $pat = gt_kill_pattern($dir);
+        gt_exec($remote, 'pkill -TERM -f ' . gt_q($pat) . ' 2>/dev/null; sleep 3; pkill -KILL -f ' . gt_q($pat) . ' 2>/dev/null; screen -wipe >/dev/null 2>&1; echo done');
+    }
+}
+
+/**
+ * Regex (for pkill -f) for processes whose command line names this test folder. The last character sits in a bracket
+ * so the pattern does not match the pkill command that carries it, and test33 never matches test330.
+ */
+function gt_kill_pattern(string $dir): string
+{
+    $dir = rtrim($dir, '/');
+    return substr($dir, 0, -1) . '[' . substr($dir, -1) . ']([^0-9]|$)';
 }
 
 // --------------------------------------------------------------------------- report reading
@@ -763,10 +800,19 @@ function gt_poll_test(mysqli $db, string $prefix, array $test, $remote = null): 
     $remote = $remote ?: gt_remote_for($agent);
     $state = gt_remote_poll($remote, (string)$test['remote_dir'], (int)$test['remote_pid'], (string)$test['game_file']);
     $started = $test['started_at'] ? strtotime($test['started_at']) : time();
-    if (!$state['finished'] && (time() - $started) > GT_MAX_MINUTES * 60) {
-        gt_remote_stop($remote, (int)$test['remote_pid']);
+    $why = '';
+    if (!$state['finished']) {
+        if ((time() - $started) > GT_MAX_MINUTES * 60) {
+            $why = 'timeout';
+        } elseif ((int)($state['idle'] ?? 0) > GT_STALL_MINUTES * 60) {
+            $why = 'stalled';
+        }
+    }
+    if ($why !== '') {
+        gt_remote_stop($remote, (int)$test['remote_pid'], (string)$test['remote_dir']);
         $state['finished'] = true;
-        $state['timeout'] = true;
+        $state[$why] = true;
+        $state['stopped_in'] = (string)($state['progress']['phase'] ?? '');
     }
     if (!$state['finished']) {
         $phase = (string)($state['progress']['phase'] ?? '');
@@ -779,6 +825,7 @@ function gt_poll_test(mysqli $db, string $prefix, array $test, $remote = null): 
     $art = gt_remote_collect($remote, (string)$test['remote_dir'], (string)$test['game_file']);
     $report = json_decode($art['json'], true);
     $fields = array('finished_at' => date('Y-m-d H:i:s'), 'phase' => 'done');
+    $summary = array();
     if (is_array($report)) {
         $summary = gt_summarize_report($report);
         $fields += array('status' => 'done', 'verdict' => $summary['verdict'], 'summary_json' => json_encode($summary),
@@ -789,6 +836,19 @@ function gt_poll_test(mysqli $db, string $prefix, array $test, $remote = null): 
     } else {
         $fields += array('status' => 'error', 'error' => !empty($state['timeout']) ? 'the test ran longer than ' . GT_MAX_MINUTES . ' minutes and was stopped'
             : 'the tester stopped without writing a report. ' . $state['tail']);
+    }
+    if ($why !== '') {
+        // stopped by the watchdog: a clear verdict and reason, whatever the tester managed to write
+        $reason = $why === 'timeout'
+            ? 'the test ran longer than ' . GT_MAX_MINUTES . ' minutes and was stopped'
+            : 'nothing happened for ' . GT_STALL_MINUTES . ' minutes (no progress, no file written) so the test was stopped';
+        $verdict = $why === 'timeout' ? 'FAIL_TIMEOUT' : 'FAIL_STALLED';
+        $summary['verdict'] = $verdict;
+        $summary['stop_reason'] = $reason . ($state['stopped_in'] !== '' ? ' (during ' . $state['stopped_in'] . ')' : '');
+        $fields['status'] = 'done';
+        $fields['verdict'] = $verdict;
+        $fields['summary_json'] = json_encode($summary);
+        $fields['error'] = $summary['stop_reason'];
     }
     gt_set($db, $prefix, $id, $fields);
     if ($art['tgz'] !== '') {
@@ -811,7 +871,7 @@ function gt_cancel_test(mysqli $db, string $prefix, array $test, $remote = null)
         $agent = gt_agent_row($db, $prefix, (int)$test['agent_id']);
         if ($agent !== null) {
             $remote = $remote ?: gt_remote_for($agent);
-            gt_remote_stop($remote, (int)$test['remote_pid']);
+            gt_remote_stop($remote, (int)$test['remote_pid'], (string)$test['remote_dir']);
             gt_set($db, $prefix, $id, array('cleaned' => gt_remote_cleanup($remote, (string)$test['remote_dir']) ? 1 : 0));
         }
     }

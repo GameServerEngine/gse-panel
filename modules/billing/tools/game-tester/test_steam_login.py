@@ -91,7 +91,7 @@ class SteamLogin(unittest.TestCase):
         with self.assertRaises(gt.StageFail) as c:
             gt.install_steam(self.plan(), self.root, self.args, self.fh, self.out, Rec())
         self.assertEqual(c.exception.verdict, "SKIPPED_NEEDS_LOGIN")
-        self.assertIn("no Steam account was supplied", c.exception.msg)
+        self.assertIn("no account was supplied", c.exception.msg)
 
     def test_account_used_after_anonymous_refused(self):
         self.creds()
@@ -110,9 +110,17 @@ class SteamLogin(unittest.TestCase):
     def test_anonymous_enough_does_not_touch_account(self):
         self.creds()
         os.environ["FAKE_MODE"] = "free"
-        r = gt.install_steam(self.plan("222"), self.root, self.args, self.fh, self.out, Rec())
+        r = gt.install_steam(self.plan("222", login="anonymous"), self.root, self.args, self.fh, self.out, Rec())
         self.assertEqual(r["login"], "anonymous")
         self.assertNotIn("acct_user", (self.out / "install_steamcmd.log").read_text())
+
+    def test_xml_says_anonymous_so_the_account_is_never_used(self):
+        self.creds()
+        with self.assertRaises(gt.StageFail) as c:      # the fake Steam refuses anonymous for this app
+            gt.install_steam(self.plan(login="anonymous"), self.root, self.args, self.fh, self.out, Rec())
+        self.assertEqual(c.exception.verdict, "SKIPPED_NEEDS_LOGIN")
+        self.assertNotIn("acct_user", (self.out / "install_steamcmd.log").read_text())
+        self.assertEqual(self.leaks(), [])
 
     def test_cached_login_never_sends_the_guard_code(self):
         self.creds(guard="STALE1")
@@ -154,7 +162,7 @@ class SteamLogin(unittest.TestCase):
         with self.assertRaises(gt.StageFail) as c:
             gt.install_steam(self.plan(), self.root, self.args, self.fh, self.out, Rec())
         self.assertEqual(c.exception.verdict, "FAIL_STEAM_LOGIN")
-        self.assertEqual((self.out / "install_steamcmd.log").read_text().count("===== attempt"), 2, "one anonymous attempt (x1) + one account attempt only")
+        self.assertEqual((self.out / "install_steamcmd.log").read_text().count("===== attempt"), 1, "the XML has no installer_login, so the account is used straight away, once, and a bad password is not retried")
 
     def test_named_xml_login_without_password_is_skipped(self):
         self.creds()
