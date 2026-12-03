@@ -183,5 +183,16 @@ class CatalogRulesTest(unittest.TestCase):
                     self.assertEqual(problems, [], file.name)
 
 
+class CommentTest(unittest.TestCase):
+    def test_comment_mentioning_rsync_is_not_a_download(self):
+        self.assertFalse(guard.downloads_a_game("# files come from rsync\n[ -f a ] || cp b a\n"))
+        self.assertFalse(guard.downloads_a_game("REM rsync note\n:: curl note\ncopy a b\n"))
+
+    def test_real_downloads_are_still_caught(self):
+        self.assertTrue(guard.downloads_a_game("# note\nwget http://x/y.tgz\n"))
+        self.assertTrue(guard.downloads_a_game("cp a b\ncurl -O x\n"))
+        self.assertTrue(guard.downloads_a_game("rsync -a src dst\n"))
+
+
 if __name__ == "__main__":
     unittest.main()

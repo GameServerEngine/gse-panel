@@ -13,6 +13,7 @@ platform, must not add a SteamCMD definition without a numeric application ID, a
 remove or change the hand-maintained GSE configuration (configuration_files, custom_fields,
 replace_texts).
 """
+import re
 import sys
 from pathlib import Path
 import xml.etree.ElementTree as ET
@@ -57,7 +58,14 @@ def effective_platforms(xml_text):
     return result
 
 
+def _without_comments(script):
+    """Drop shell (#) and batch (REM, ::) comment lines: a note that mentions rsync is not a download."""
+    return "\n".join(line for line in script.splitlines()
+                     if not re.match(r"\s*(#|::|rem\b)", line, re.I))
+
+
 def downloads_a_game(script):
+    script = _without_comments(script)
     return bool(DOWNLOAD_WORDS.search(script) or HTTP_WORDS.search(script))
 
 
