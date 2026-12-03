@@ -4,6 +4,7 @@
 <!-- Note: LinuxGSM starts this server without a port option; the port is read from mods/bfvietnam/settings/serversettings.con. Set it there to the port the panel assigned. -->
 <game_config>
   <game_key>bfvietnam</game_key>
+  <installer>rsync</installer>
   <protocol>lgsl</protocol>
   <lgsl_query_name>bfvietnam</lgsl_query_name>
   <game_name>Battlefield: Vietnam</game_name>
@@ -11,14 +12,11 @@
     <linux arch="x64">
       <exe>start.sh</exe>
       <cli_template>+statusMonitor 1</cli_template>
-      <post_install><![CDATA[
-unpack() {
-  if unzip -tq "$1" > /dev/null 2>&1; then unzip -oq "$1"; else tar -xf "$1"; fi
-  rm -f "$1"
-}
-curl -fL --retry 3 -o gse-download "https://linuxgsm.download/BattlefieldVietnam/bfv-1.21-linux-i386-linuxgsm-20261101.tar.xz"
-unpack gse-download
-]]></post_install>
+      <rsync_source>rsync://files.vpn.isaserver.net/repository/games/bfvietnam/linux/</rsync_source>
+      <rsync_protect>
+mods/bfvietnam/settings/serversettings.con
+mods/bfvietnam/settings/maplist.con
+      </rsync_protect>
       <environment_variables>
 export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:{GAME_HOME_DIR}
       </environment_variables>
