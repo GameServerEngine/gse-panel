@@ -11,7 +11,7 @@ class ModOsTestDatabase
         array('mod_cfg_id' => 12, 'mod_key' => 'UTGameContent.UTCTFGame_Content', 'mod_name' => 'Capture the Flag'));
     }
     function getRemoteServer($id) { return array('server_os' => array(1 => 'Windows', 2 => 'linux', 3 => 'unknown')[$id]); }
-    function getGameCfg($id) { return array('home_cfg_file' => 'ut3.xml'); }
+    function getGameCfg($id) { return array('home_cfg_file' => 'inactive/ut3.xml'); }
 }
 
 $db = new ModOsTestDatabase();

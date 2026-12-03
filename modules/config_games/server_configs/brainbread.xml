@@ -9,7 +9,7 @@
   <os>
     <linux arch="x64">
       <exe>hlds_run</exe>
-      <console_log>cstrike/qconsole.log</console_log>
+      <console_log>brainbread/qconsole.log</console_log>
       <cli_template>-game brainbread -strictportbind +ip %IP% -port %PORT% +clientport %CLIENTPORT% +map %MAP% +servercfgfile server.cfg -maxplayers %PLAYERS% -condebug</cli_template>
       <cli_params>
         <cli_param id="IP" cli_string=""/>

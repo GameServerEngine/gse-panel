@@ -9,10 +9,10 @@ function osExpect($condition, $message)
     }
 }
 
-// acc.xml lists only <windows>, aoc.xml only <linux>, 7daystodie.xml lists both.
-osExpect(catalog_game_os_list('acc.xml') === array('windows'), 'acc.xml is Windows only');
+// arma2oa.xml lists only <windows>, aoc.xml only <linux>, garrysmod.xml lists both.
+osExpect(catalog_game_os_list('arma2oa.xml') === array('windows'), 'arma2oa.xml is Windows only');
 osExpect(catalog_game_os_list('aoc.xml') === array('linux'), 'aoc.xml is Linux only');
-osExpect(count(catalog_game_os_list('7daystodie.xml')) === 2, '7daystodie.xml supports both');
+osExpect(count(catalog_game_os_list('garrysmod.xml')) === 2, 'garrysmod.xml supports both');
 osExpect(catalog_game_os_list('missing.xml') === array(), 'an unknown file is not restricted');
 
 osExpect(catalog_os_matches(array('windows'), 'windows'), 'Windows game on a Windows agent');
@@ -22,8 +22,8 @@ osExpect(catalog_os_matches(array('windows', 'linux'), 'Linux'), 'a game with bo
 osExpect(catalog_os_matches(array(), 'linux'), 'a game with no OS listed is not restricted');
 osExpect(catalog_os_missing_reason(array('windows')) === 'No Windows server at this location', 'reason text');
 
-osExpect(catalog_offer_os_reason(array('home_cfg_file' => 'acc.xml', 'server_os' => 'linux')) === 'No Windows server at this location', 'offer on the wrong OS has a reason');
-osExpect(catalog_offer_os_reason(array('home_cfg_file' => 'acc.xml', 'server_os' => 'windows')) === '', 'offer on the right OS has none');
+osExpect(catalog_offer_os_reason(array('home_cfg_file' => 'arma2oa.xml', 'server_os' => 'linux')) === 'No Windows server at this location', 'offer on the wrong OS has a reason');
+osExpect(catalog_offer_os_reason(array('home_cfg_file' => 'arma2oa.xml', 'server_os' => 'windows')) === '', 'offer on the right OS has none');
 
 // A grid column with a Linux and a Windows agent: a Windows game may only use the Windows one.
 $column = array('agent_ids' => array(1, 2), 'agent_os' => array(1 => 'linux', 2 => 'windows'));

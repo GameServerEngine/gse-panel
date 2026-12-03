@@ -107,7 +107,6 @@ return array(
         'cs2'                          => array('family' => 'cs2'),
         'cs2d'                         => array('family' => 'goldsrc'),
         'csgo'                         => array('family' => 'csgo'),
-        'csgo128'                      => array('family' => 'csgo'),
         'cspro_mod'                    => array('family' => 'general'),
         'cstrike'                      => array('family' => 'goldsrc'),
         'cswon'                        => array('family' => 'general'),

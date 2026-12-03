@@ -47,6 +47,8 @@ done
       <configuration_files>
         <file description="Server config">Unboxed/Saved/Config/LinuxServer/GameUserSettings.ini</file>
       </configuration_files>
+    
+      <console_log>Unboxed/Saved/Logs/Unboxed.log</console_log>
     </linux>
   </os>
   <max_user_amount>8</max_user_amount>

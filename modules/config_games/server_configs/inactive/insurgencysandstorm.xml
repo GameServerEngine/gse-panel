@@ -9,6 +9,8 @@
     <linux arch="x64">
       <exe>InsurgencyServer-Linux-Shipping</exe>
       <exe_location>Insurgency/Binaries/Linux/</exe_location>
+    
+      <console_log>Insurgency/Saved/Logs/Insurgency.log</console_log>
     </linux>
   </os>
   <cli_template>%MAP%%SCENARIO%%PLAYERS%%PASSWORD% %PORT% %QUERY_PORT% %SERVERNAME% %MAPCYCLE% %CONTROL_PASSWORD% %RCON_PORT%</cli_template>

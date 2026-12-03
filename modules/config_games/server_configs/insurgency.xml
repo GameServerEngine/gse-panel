@@ -83,6 +83,8 @@ mv insurgency/mapcycle.txt.example insurgency/mapcycle.txt
         <file description="Server settings">insurgency/cfg/server.cfg</file>
         <file description="Map Cycle">insurgency/mapcycle.txt</file>
       </configuration_files>
+    
+      <console_log>dbg_crashhandler_engine.log</console_log>
     </linux>
   </os>
   <cli_params>

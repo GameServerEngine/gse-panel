@@ -43,6 +43,7 @@ for bits in 64 32; do
     ln -sf "$(readlink -f "$lib")" "$HOME/.steam/sdk$bits/steamclient.so"
   fi
 done
+echo "eula=true" > eula.txt
 ]]></post_install>
     </linux>
   </os>
