@@ -1,47 +1,64 @@
 // Game catalog search and filter (serverlist.php). Without this script every card is still shown.
-// A card remains visible for every location view; unavailable variants are explained on the order page.
+// Filter boxes: within one group (locations, collections) a game must match ANY ticked box; across groups it must
+// match both. Nothing ticked in a group means that group does not restrict anything.
 (function () {
   'use strict';
 
   var search = document.getElementById('catalog-search');
-  var filter = document.getElementById('catalog-filter');
   var grid = document.getElementById('catalog-grid');
   var empty = document.getElementById('catalog-empty');
-  if (!search || !filter || !grid) {
+  var boxes = document.querySelectorAll('.catalog-filter-box');
+  if (!search || !grid) {
     return;
   }
 
-  function cardMatches(card, text, region) {
-    var nameOk = card.getAttribute('data-name').indexOf(text) !== -1;
-    var regions = (card.getAttribute('data-regions') || '').split('|');
-    var regionOk = region === 'all' || regions.indexOf(region.replace(/^region-/, '')) !== -1;
-    return nameOk && regionOk;
+  function ticked(group) {
+    var out = [];
+    for (var i = 0; i < boxes.length; i++) {
+      if (boxes[i].checked && boxes[i].getAttribute('data-group') === group) {
+        out.push(boxes[i].value);
+      }
+    }
+    return out;
+  }
+
+  function anyOf(wanted, have) {
+    if (!wanted.length) { return true; }
+    for (var i = 0; i < wanted.length; i++) {
+      if (have.indexOf(wanted[i]) !== -1) { return true; }
+    }
+    return false;
   }
 
   function applyFilter() {
     var text = search.value.trim().toLowerCase();
-    var region = filter.value;
+    var regions = ticked('region');
+    var collections = ticked('collection');
     var shown = 0;
     var cards = grid.querySelectorAll('.gsw-catalog-card');
     var links = document.querySelectorAll('[data-order-link]');
     for (var j = 0; j < links.length; j++) {
       var url = new URL(links[j].href, window.location.href);
       url.searchParams.delete('region');
-      if (region !== 'all') {
-        url.searchParams.set('region', region.replace(/^region-/, ''));
+      if (regions.length === 1) {
+        url.searchParams.set('region', regions[0]);
       }
       links[j].href = url.toString();
     }
     for (var i = 0; i < cards.length; i++) {
-      var visible = cardMatches(cards[i], text, region);
-      cards[i].hidden = !visible;
-      if (visible) {
-        shown++;
-      }
+      var card = cards[i];
+      var nameOk = card.getAttribute('data-name').indexOf(text) !== -1;
+      var regionOk = anyOf(regions, (card.getAttribute('data-regions') || '').split('|'));
+      var colOk = anyOf(collections, (card.getAttribute('data-collections') || '').split('|'));
+      var visible = nameOk && regionOk && colOk;
+      card.hidden = !visible;
+      if (visible) { shown++; }
     }
-    empty.hidden = shown !== 0;
+    if (empty) { empty.hidden = shown !== 0; }
   }
 
   search.addEventListener('input', applyFilter);
-  filter.addEventListener('change', applyFilter);
+  for (var b = 0; b < boxes.length; b++) {
+    boxes[b].addEventListener('change', applyFilter);
+  }
 })();

@@ -33,6 +33,7 @@ if (!function_exists('billing_admin_groups')) {
             )),
             'storefront' => array('label' => 'Storefront', 'tabs' => array(
                 'locations' => array('Locations', 'admin_locations.php'),
+                'collections' => array('Collections', 'admin_collections.php'),
                 'website' => array('Website', 'admin_website.php'),
             )),
             'settings' => array('label' => 'Settings', 'tabs' => array(
