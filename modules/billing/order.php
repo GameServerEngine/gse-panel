@@ -30,17 +30,25 @@ require_once __DIR__ . '/includes/brand.php';
         .order-form-table input[type="radio"] { margin-right: 8px; }
         .location-option { margin-bottom: 8px; }
         .location-unavailable { color: var(--muted, #777); }
-        .content-panel { border: 2px solid var(--orange-strong, #f5a04a); border-radius: var(--radius); background: #fff8ec; padding: 12px 14px; }
-        .content-panel-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+        .content-panel { border: 1px solid var(--orange-strong, #f5a04a); border-radius: var(--radius); background: #fff8ec; padding: 0; }
+        .content-panel-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 12px; cursor: pointer; list-style: none; }
+        .content-panel-head::-webkit-details-marker { display: none; }
+        .content-panel-head::after { content: "\25BE"; margin-left: auto; color: #8a6a3a; }
+        .content-panel[open] > .content-panel-head::after { content: "\25B4"; }
+        .content-panel-sel { color: #7a5a2a; font-size: 0.9rem; }
+        .content-panel-body { padding: 0 12px 10px; }
+        .content-scroll { max-height: 320px; overflow-y: auto; margin-top: 6px; padding-right: 4px; }
+        .content-filter { width: 100%; box-sizing: border-box; padding: 6px 8px; margin-top: 6px; }
         .content-panel-badge { background: var(--orange-strong, #f5a04a); color: #101215; font-weight: 850; padding: 2px 8px; text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.04em; }
         .content-list { margin: 8px 0 0; padding: 0; list-style: none; }
-        .content-list li { margin-bottom: 10px; padding: 8px 10px; background: #fff; border: 1px solid var(--line, #ddd); }
+        .content-list li { margin-bottom: 6px; padding: 6px 10px; background: #fff; border: 1px solid var(--line, #ddd); }
         .content-list li.content-forced { border-color: var(--orange-strong, #f5a04a); }
         .content-list label { cursor: pointer; display: block; }
         .content-list input[type="checkbox"] { width: 18px; height: 18px; margin-right: 8px; vertical-align: middle; }
         .content-tag { color: var(--muted); font-size: 0.8rem; border: 1px solid var(--line, #ddd); padding: 0 6px; }
         .content-requires { margin: 4px 0 0 28px; font-size: 0.85rem; font-weight: 650; color: #8a4b00; }
-        .content-desc { margin: 4px 0 0 28px; }
+        .content-desc { margin: 2px 0 0 28px; font-size: 0.9rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; }
+        .content-desc.open { display: block; }
         .content-note { margin: 8px 0 0; }
         .order-pick { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
         .order-pick select, .order-form-table .order-pick input[type="number"] { width: auto; min-width: 90px; }
@@ -263,11 +271,17 @@ foreach ($locationGroups as $group): ?>
 <tr>
   <td align="right"><b>Server content</b></td>
   <td align="left">
-    <div class="content-panel" id="contentPanel">
-      <div class="content-panel-head">
+    <details class="content-panel" id="contentPanel">
+      <summary class="content-panel-head">
         <span class="content-panel-badge">Mods &amp; extras</span>
-        <b><?php echo count($gameContent); ?> item(s) available for this game</b>
-      </div>
+        <b><?php echo count($gameContent); ?> available</b>
+        <span class="content-panel-sel" id="contentSel">none selected</span>
+      </summary>
+      <div class="content-panel-body">
+<?php if (count($gameContent) > 8): ?>
+      <input type="search" class="content-filter" id="contentFilter" placeholder="Filter <?php echo count($gameContent); ?> items" aria-label="Filter server content">
+<?php endif; ?>
+      <div class="content-scroll">
       <ul class="content-list">
 <?php foreach ($gameContent as $contentItem): ?>
         <li>
@@ -281,13 +295,15 @@ foreach ($locationGroups as $group): ?>
           <div class="content-requires">Requires: <?php echo order_e(implode(', ', $contentItem['requires'])); ?> (added automatically)</div>
 <?php endif; ?>
 <?php if ($contentItem['description'] !== ''): ?>
-          <div class="muted content-desc"><?php echo order_e($contentItem['description']); ?></div>
+          <div class="muted content-desc" title="Click to show all"><?php echo order_e($contentItem['description']); ?></div>
 <?php endif; ?>
         </li>
 <?php endforeach; ?>
       </ul>
+      </div>
       <p class="muted content-note">Tick what you want on your server. Anything it needs is ticked for you.</p>
-    </div>
+      </div>
+    </details>
     <script>
     (function () {
       var boxes = Array.prototype.slice.call(document.querySelectorAll('.content-input'));
@@ -308,7 +324,16 @@ foreach ($locationGroups as $group): ?>
           b.parentNode.parentNode.classList.toggle('content-forced', forced);
           b.title = forced ? 'Needed by another item you selected' : '';
         });
+        var on = boxes.filter(function (b) { return b.checked; }).map(function (b) { return b.getAttribute('data-name'); });
+        var sel = document.getElementById('contentSel');
+        if (sel) { sel.textContent = on.length ? on.length + ' selected: ' + on.join(', ') : 'none selected'; }
       }
+      var filt = document.getElementById('contentFilter');
+      if (filt) { filt.addEventListener('input', function () {
+        var q = filt.value.toLowerCase();
+        boxes.forEach(function (b) { b.parentNode.parentNode.style.display = (b.parentNode.parentNode.textContent.toLowerCase().indexOf(q) >= 0) ? '' : 'none'; });
+      }); }
+      Array.prototype.forEach.call(document.querySelectorAll('.content-desc'), function (d) { d.addEventListener('click', function () { d.classList.toggle('open'); }); });
       boxes.forEach(function (b) {
         b.addEventListener('change', function () {
           if (!b.checked && needed()[b.getAttribute('data-name')]) { b.checked = true; }   // cannot untick what a ticked item needs
