@@ -13,6 +13,13 @@
         <cli_param id="HOME_PATH" cli_string=""/>
         <cli_param id="PORT" cli_string=""/>
       </cli_params>
+      <replace_texts>
+        <text key="max_players">
+          <default>^max_users\s*=.*</default>
+          <var>max_users = </var>
+          <filepath>minetest.conf</filepath>
+        </text>
+      </replace_texts>
       <server_params>
         <param id="GAMEID" key="--gameid" type="text">
           <default>minetest</default>
@@ -31,6 +38,8 @@ mods/
 # The server files come from the repository (rsync). Create the customer's files only once.
 mkdir -p logs/server worlds/world
 [ -f minetest.conf ] || cp minetest.conf.example minetest.conf
+# The panel sets the player limit (the slots the customer bought) on this line before every start.
+grep -q '^max_users' minetest.conf || echo 'max_users = 16' >> minetest.conf
 ]]></post_install>
       <configuration_files>
         <file description="Server config">minetest.conf</file>
