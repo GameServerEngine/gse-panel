@@ -575,7 +575,13 @@ $install_queries[27] = array(
 
 // db_version 28 - optional per-game RAM ceiling.
 $install_queries[28] = array(
-    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXplacement_requirements', 'ram_max_mb', 'INT NULL'); }
+    // placement_requirements is created by sql/migrations/0021, which a fresh schema build runs after the module
+    // steps; migration 0032 adds the column there. Where the table already exists (an upgrade) add it here.
+    function($db) {
+        $t = $db->resultQuery("SELECT COUNT(*) AS cnt FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'DB_PREFIXplacement_requirements'");
+        if (!$t || (int)$t[0]['cnt'] === 0) return true;
+        return billing_add_column_if_missing($db, 'DB_PREFIXplacement_requirements', 'ram_max_mb', 'INT NULL');
+    }
 );
 
 // db_version 11 - game catalog on billing_services: one row per game, pricing modes on the game,
