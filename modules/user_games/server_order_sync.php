@@ -90,7 +90,10 @@ if (!function_exists('gse_ensure_orders_for_all_homes')) {
             "SELECT sh.home_id FROM DB_PREFIXserver_homes sh
              WHERE NOT EXISTS (SELECT 1 FROM DB_PREFIXbilling_orders o WHERE o.home_id = CAST(sh.home_id AS CHAR))"
         );
-        foreach ((array)$rows as $r) {
+        if (!is_array($rows)) {
+            return 0;
+        }
+        foreach ($rows as $r) {
             if (gse_ensure_order_for_home($db, (int)$r['home_id']) > 0) {
                 $made++;
             }
@@ -156,7 +159,7 @@ if (!function_exists('gse_convert_home_to_paid')) {
         }
         $db->query("UPDATE DB_PREFIXbilling_orders SET user_id = " . $userId . ", max_players = " . $maxPlayers
             . ", price = " . $priceSql . ", invoice_duration = '" . $period . "', end_date = '" . $end . "', status = 'Active',"
-            . " payment_txid = 'admin-converted', paid_ts = NOW() WHERE order_id = " . $orderId);
+            . " payment_txid = 'admin-converted', paid_ts = '" . date('Y-m-d H:i:s') . "' WHERE order_id = " . $orderId);
         $db->query("UPDATE DB_PREFIXgame_mods SET max_players = " . $maxPlayers . " WHERE home_id = " . intval($homeId));
         $db->query("UPDATE DB_PREFIXserver_homes SET billing_enabled = 1, billing_status = 'Active', billing_suspended = 0,"
             . " billing_price = " . $priceSql . ", billing_players = " . $maxPlayers . ", billing_rate_type = '" . ($period === 'year' ? 'yearly' : 'monthly') . "',"
