@@ -196,7 +196,7 @@ function configuration_compare(array $files, array $manifest, array $database, a
             continue;
         }
         if (in_array($name, $shelvedNames, true)) {
-            $shelved[] = $name; // Moved to inactive/ or backup/ on purpose: not scanned, not sold, rows kept.
+            $shelved[] = $name; // NAME.xml renamed to NAME.xml.inactive on purpose: not scanned, not sold, rows kept.
             continue;
         }
         $counts['removed']++;
@@ -303,10 +303,9 @@ function configuration_recheck($connection, string $prefix, bool $force = false,
         $scanDir = $directory ?? __DIR__ . '/server_configs';
         $files = configuration_scan($scanDir);
         $shelvedNames = array();
-        foreach (array('inactive', 'backup') as $shelf) {
-            foreach (glob($scanDir . '/' . $shelf . '/*.xml') ?: array() as $shelvedFile) $shelvedNames[] = basename($shelvedFile);
-        }
+        foreach (glob($scanDir . '/*.xml.inactive') ?: array() as $shelvedFile) $shelvedNames[] = substr(basename($shelvedFile), 0, -strlen('.inactive'));
         $report = configuration_compare($files, configuration_manifest($connection, $prefix), configuration_database_states($connection, $prefix), $shelvedNames);
+        $report['inactive_count'] = count($shelvedNames);
         require_once __DIR__ . '/../notifications/configuration_notice.php';
         configuration_update_notice($connection, $prefix, $report);
         configuration_query($connection, "UPDATE `{$prefix}configuration_check` SET checked_at = ?, report_json = ? WHERE check_id = 1", array(time(), json_encode($report)));

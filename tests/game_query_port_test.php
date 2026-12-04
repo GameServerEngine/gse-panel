@@ -3,7 +3,7 @@
 require_once __DIR__ . '/../includes/game_query_port.php';
 $failures = 0;
 function gqp_check($ok, $name) { global $failures; echo ($ok ? 'ok' : 'FAIL') . " - $name\n"; if (!$ok) $failures++; }
-function gqp_section($file, $index) { $x = simplexml_load_file(__DIR__ . '/../modules/config_games/server_configs/' . (is_file(__DIR__ . '/../modules/config_games/server_configs/' . $file) ? '' : 'inactive/') . $file); $s = $x->xpath('//reserve_ports/..'); return $s[$index]; }
+function gqp_section($file, $index) { $x = simplexml_load_file(__DIR__ . '/../modules/config_games/server_configs/' . $file . (is_file(__DIR__ . '/../modules/config_games/server_configs/' . $file) ? '' : '.inactive')); $s = $x->xpath('//reserve_ports/..'); return $s[$index]; }
 
 gqp_check(get_query_port(gqp_section('arkse.xml', 0), 2000) === 2015, 'ARK queries on the QueryPort its start command sets (game port + 15)');
 gqp_check(get_query_port(gqp_section('teamspeak3.xml', 0), 2000) === 2024, 'TeamSpeak 3 query port is game port + 24, from its XML');

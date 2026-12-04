@@ -144,6 +144,9 @@ function configuration_import_all($panelDb, string $prefix, string $directory): 
 /** Used by every XML editor save, under the same lock as bulk imports. */
 function configuration_import_saved_file($panelDb, string $path): string
 {
+    if (substr($path, -4) !== '.xml') {
+        return ''; // NAME.xml.inactive (or .bak) is only saved to disk; it is imported when it is made live.
+    }
     $prefix = $panelDb->getTablePrefix();
     $connection = $panelDb->getMysqli();
     if (!configuration_lock($connection, $prefix)) {
@@ -322,5 +325,69 @@ function configuration_activate_retired($panelDb, string $name, ?string $directo
         configuration_lock($connection, $prefix, true);
     }
     configuration_recheck($connection, $prefix, true, $directory);
+    return '';
+}
+
+
+/**
+ * Make a live configuration inactive: its offers are switched off and NAME.xml is renamed to
+ * NAME.xml.inactive. Database rows and IDs are kept (hidden and not sellable while the .xml is
+ * missing) so making it live again restores the same configuration unchanged.
+ */
+function configuration_deactivate($panelDb, string $name, ?string $directory = null): string
+{
+    if ($name !== basename($name) || !preg_match('/\A[A-Za-z0-9_.-]+\.xml\z/', $name)) return 'Invalid configuration filename';
+    $directory = $directory ?? __DIR__ . '/server_configs';
+    $live = $directory . '/' . $name;
+    $inactive = $live . '.inactive';
+    if (!is_file($live)) return 'Configuration file not found';
+    if (file_exists($inactive)) return 'An inactive copy of this configuration already exists. Rename or remove it first.';
+    $prefix = configuration_prefix($panelDb->getTablePrefix());
+    $connection = $panelDb->getMysqli();
+    if (!configuration_lock($connection, $prefix)) return 'Another configuration update is running';
+    try {
+        $homes = array_column(configuration_query($connection, "SELECT home_cfg_id FROM `{$prefix}config_homes` WHERE home_cfg_file = ?", array($name)), 'home_cfg_id');
+        if ($homes) {
+            $ph = implode(',', array_fill(0, count($homes), '?'));
+            $used = (int)configuration_query($connection, "SELECT COUNT(*) AS total FROM `{$prefix}server_homes` WHERE home_cfg_id IN ({$ph})", $homes)[0]['total'];
+            if ($used) {
+                return "Cannot make inactive: {$used} game server(s) still use this configuration. Remove or move those servers first.";
+            }
+            configuration_query($connection, "UPDATE `{$prefix}catalog_offer` SET enabled = 0 WHERE home_cfg_id IN ({$ph})", $homes);
+        }
+        if (!@rename($live, $inactive)) {
+            return 'Offers were switched off, but the XML file could not be renamed. Check the permissions of the server_configs folder.';
+        }
+    } catch (Throwable $e) {
+        return 'Could not make the configuration inactive: ' . $e->getMessage();
+    } finally {
+        configuration_lock($connection, $prefix, true);
+    }
+    configuration_recheck($connection, $prefix, true, $directory);
+    return '';
+}
+
+/**
+ * Make an inactive configuration live: NAME.xml.inactive is validated, renamed to NAME.xml and imported.
+ * If the import fails the file goes back to NAME.xml.inactive. Offers are never switched back on here.
+ */
+function configuration_activate_inactive($panelDb, string $name, ?string $directory = null): string
+{
+    if ($name !== basename($name) || !preg_match('/\A[A-Za-z0-9_.-]+\.xml\z/', $name)) return 'Invalid configuration filename';
+    $directory = $directory ?? __DIR__ . '/server_configs';
+    $live = $directory . '/' . $name;
+    $inactive = $live . '.inactive';
+    if (!is_file($inactive)) return 'Inactive configuration file not found';
+    if (file_exists($live)) return 'A live configuration with this name already exists.';
+    $state = configuration_file_state($inactive);
+    if ($state['error'] !== '') return 'Fix the XML before making it live: ' . $state['error'];
+    if (!@rename($inactive, $live)) return 'The XML file could not be renamed. Check the permissions of the server_configs folder.';
+    $error = configuration_import_saved_file($panelDb, $live);
+    if ($error !== '') {
+        @rename($live, $inactive);
+        configuration_recheck($panelDb->getMysqli(), $panelDb->getTablePrefix(), true, $directory);
+        return 'Not made live, the import failed and the file stays inactive: ' . $error;
+    }
+    configuration_recheck($panelDb->getMysqli(), $panelDb->getTablePrefix(), true, $directory);
     return '';
 }

@@ -971,6 +971,16 @@ function exec_module() {
         if ($error !== '') print_failure(configuration_escape($error));
         else print_success('Configuration deleted: XML file and database records removed.');
     }
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['make_inactive'])) {
+        $error = configuration_deactivate($db, (string)$_POST['make_inactive']);
+        if ($error !== '') print_failure(configuration_escape($error));
+        else print_success('Configuration is now inactive: its offers are off and the XML is stored as ' . configuration_escape((string)$_POST['make_inactive']) . '.inactive.');
+    }
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['make_live'])) {
+        $error = configuration_activate_inactive($db, (string)$_POST['make_live']);
+        if ($error !== '') print_failure(configuration_escape($error));
+        else print_success('Configuration is live again. Its offers stay off until you switch them on in the Billing catalog.');
+    }
     if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['activate_retired'])) {
         $error = configuration_activate_retired($db, (string)$_POST['activate_retired']);
         if ($error !== '') print_failure(configuration_escape($error));

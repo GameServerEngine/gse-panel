@@ -38,7 +38,7 @@ $migrated = array(
 
 $download_words = '/\b(wget|curl|steamcmd|rsync|git\s+clone|unzip|gunzip|bunzip2|7z|Invoke-WebRequest)\b|\btar\s+-?[a-z]*[xz][a-z]*\b|https?:\/\//i';
 foreach ($migrated as $file => $platforms) {
-	$path = 'modules/config_games/server_configs/' . (is_file('modules/config_games/server_configs/' . $file) ? '' : 'inactive/') . $file;
+	$path = 'modules/config_games/server_configs/' . $file . (is_file('modules/config_games/server_configs/' . $file) ? '' : '.inactive');
 	foreach ($platforms as $os => $info) {
 		list($repo_key, $mod_key) = $info;
 		$label = $file . ' ' . $os;
@@ -75,7 +75,7 @@ check('urban_terror_4 linux and windows use different sources', (string)$linux->
 	&& substr((string)$linux->rsync_source, -7) === '/linux/' && substr((string)$windows->rsync_source, -9) === '/windows/');
 check('urban_terror_4 uses the OS own executable', (string)$linux->server_exec_name === 'Quake3-UrT-Ded.x86_64' && (string)$windows->server_exec_name === 'Quake3-UrT-Ded.exe');
 check('a linux source is refused for a windows server', !resolve_game_installation_definition(
-	read_server_config('modules/config_games/server_configs/inactive/etlegacy.xml', 'linux'), 'windows', 'default', '64')['ok']);
+	read_server_config('modules/config_games/server_configs/etlegacy.xml.inactive', 'linux'), 'windows', 'default', '64')['ok']);
 
 // Identity is preserved: game keys, query setup, ports and start lines were not part of the migration.
 $expect = array(
@@ -87,7 +87,7 @@ $expect = array(
 	'teamspeak3.xml' => array('teamspeak3', 'protocol', 'teamspeak3'),
 );
 foreach ($expect as $file => $e) {
-	$xml = read_server_config('modules/config_games/server_configs/' . (is_file('modules/config_games/server_configs/' . $file) ? '' : 'inactive/') . $file, 'linux');
+	$xml = read_server_config('modules/config_games/server_configs/' . $file . (is_file('modules/config_games/server_configs/' . $file) ? '' : '.inactive'), 'linux');
 	check($file . ' keeps its game key and query name', (string)$xml->game_key === $e[0] && (string)$xml->{$e[1]} === $e[2]);
 }
 
@@ -99,7 +99,7 @@ foreach (array('linux' => 'teeworlds_srv', 'windows' => 'teeworlds_srv.exe') as 
 		&& $r['definition']['rsync_source'] === GAME_RSYNC_BASE . 'teeworlds/' . $os . '/' && $r['definition']['executable'] === $exe);
 	check('teeworlds fixture executable is in the listing (' . $os . ')', in_array($listing['teeworlds/' . $os . '/' . $exe] ?? '', array('-', 'l'), true));
 }
-$real = resolve_game_installation_definition(read_server_config('modules/config_games/server_configs/inactive/teeworlds.xml', 'linux'), 'linux', 'default', '64');
+$real = resolve_game_installation_definition(read_server_config('modules/config_games/server_configs/teeworlds.xml.inactive', 'linux'), 'linux', 'default', '64');
 check('the real teeworlds.xml is still SteamCMD with its Steam app id', $real['ok'] && $real['definition']['installer'] === 'steamcmd' && $real['definition']['app_id'] === '380840');
 
 echo $fail === 0 ? "All catalog installation checks passed.\n" : "$fail check(s) failed.\n";

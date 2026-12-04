@@ -22,7 +22,7 @@ function configuration_render_status($panelDb): void
         return;
     }
     echo '<p>XML configuration files: ' . (int)$report['xml_count'] . '<br>Imported configuration files: ' . (int)$report['imported_files']
-        . '<br>Imported database records: ' . (int)$report['imported_variants'] . '</p>';
+        . '<br>Imported database records: ' . (int)$report['imported_variants'] . '<br>Inactive configuration files (.xml.inactive): ' . (int)($report['inactive_count'] ?? 0) . '</p>';
     echo '<p><strong>Status: ' . ($report['synchronized'] ? 'Synchronized' : 'Update required') . '</strong></p>';
     foreach ($report['counts'] as $label => $count) {
         echo configuration_escape(ucfirst(str_replace('_', ' ', $label))) . ': ' . (int)$count . ' &nbsp; ';
@@ -57,5 +57,34 @@ function configuration_render_status($panelDb): void
             }
         }
     }
+    configuration_render_live_toggle();
     echo '</section>';
+}
+
+
+/**
+ * Every game configuration, live or inactive, with one button to switch it. Live is NAME.xml; inactive is
+ * NAME.xml.inactive (kept on disk with its database records, not sold, not scanned).
+ */
+function configuration_render_live_toggle(): void
+{
+    $dir = __DIR__ . '/server_configs';
+    $live = array();
+    foreach (glob($dir . '/*.xml') ?: array() as $file) $live[basename($file)] = true;
+    $inactive = array();
+    foreach (glob($dir . '/*.xml.inactive') ?: array() as $file) $inactive[substr(basename($file), 0, -strlen('.inactive'))] = true;
+    $names = array_keys($live + $inactive);
+    sort($names);
+    if (!$names) return;
+    echo '<h3>Live / Inactive games</h3>';
+    echo '<p>Live games are imported and can be sold. Inactive games stay on disk as NAME.xml.inactive with their records kept, '
+        . 'and are not sold. A game with servers on it cannot be made inactive.</p>';
+    echo '<table class="center"><thead><tr><th>Configuration</th><th>State</th><th></th></tr></thead><tbody>';
+    foreach ($names as $name) {
+        $isLive = isset($live[$name]);
+        echo '<tr><td>' . configuration_escape($name) . '</td><td>' . ($isLive ? 'Live' : 'Inactive') . '</td><td>'
+            . '<form method="post">' . configuration_csrf_field() . '<button name="' . ($isLive ? 'make_inactive' : 'make_live') . '" value="'
+            . configuration_escape($name) . '">' . ($isLive ? 'Make inactive' : 'Make live') . '</button></form></td></tr>';
+    }
+    echo '</tbody></table>';
 }

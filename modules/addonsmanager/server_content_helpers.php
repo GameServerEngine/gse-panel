@@ -864,7 +864,8 @@ function scm_server_bot_build_also_run_contents(array $bot_rows)
 			return false;
 		}
 	}
-	$wd = (strpos($bot['workdir'], '/') === 0) ? $bot['workdir'] : '%~dp0' . $bot['workdir'];
+	// Absolute paths (/srv/..., C:\\...) are used as they are; anything else is relative to the folder of this file.
+	$wd = (strpos($bot['workdir'], '/') === 0 || preg_match('/^[A-Za-z]:[\\\\\/]/', $bot['workdir'])) ? $bot['workdir'] : '%~dp0' . $bot['workdir'];
 	$lines = array(
 		'@echo off',
 		'REM ' . scm_server_bot_generated_marker(),

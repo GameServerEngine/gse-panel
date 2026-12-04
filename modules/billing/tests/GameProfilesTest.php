@@ -19,7 +19,7 @@ gp_assert(isset($data['version']) && $data['version'] >= 1 && !empty($data['date
 
 /* every game XML has its own row, and every row names a real family or general */
 $keys = array();
-foreach (array_merge(glob(__DIR__ . '/../../config_games/server_configs/*.xml'), glob(__DIR__ . '/../../config_games/server_configs/inactive/*.xml'), glob(__DIR__ . '/../../config_games/server_configs/*.xml.inactive')) as $file) {
+foreach (array_merge(glob(__DIR__ . '/../../config_games/server_configs/*.xml'), glob(__DIR__ . '/../../config_games/server_configs/*.xml.inactive')) as $file) {
     // Total Conversion configs (<base>_mod_<name>.xml) are not sold, so they need no sizing row of their own.
     if (strpos(basename($file), '_mod_') !== false) { // also covers <base>_mod_<name>.xml.inactive
         continue;

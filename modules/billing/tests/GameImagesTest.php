@@ -36,7 +36,7 @@ mkdir($root . '/images/games', 0700, true);
 mkdir($root . '/modules/config_games/server_configs', 0700, true);
 mkdir($root . '/modules/billing/images/games', 0700, true);
 try {
-    copy(dirname(__DIR__, 2) . '/config_games/server_configs/inactive/luanti.xml', $root . '/modules/config_games/server_configs/luanti.xml');
+    copy(dirname(__DIR__, 2) . '/config_games/server_configs/luanti.xml.inactive', $root . '/modules/config_games/server_configs/luanti.xml');
     $image = imagecreatetruecolor(128, 128);
     imagepng($image, $root . '/images/games/luanti.png');
     imagedestroy($image);

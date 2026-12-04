@@ -115,10 +115,10 @@ $error = '';
 scm_server_bot_test_assert(scm_generate_server_bot_also_run_file($remote, $linuxHome, $serverXml, $botRows, $error), 'generates Linux Server Bot launch file');
 scm_server_bot_test_assert(isset($remote->files['/srv/games/20/_alsoRun.cmd']), 'Linux launch file is written at management home root');
 $linuxFile = $remote->files['/srv/games/20/_alsoRun.cmd'];
-scm_server_bot_test_assert(strpos($linuxFile, "workdir=/srv/games/dayz/bot\n") !== false, 'Linux launch file includes workdir key');
-scm_server_bot_test_assert(strpos($linuxFile, "executable=./bot\n") !== false, 'Linux launch file includes executable key');
-scm_server_bot_test_assert(strpos($linuxFile, "arguments=--config bot.cfg --watch\n") !== false, 'Linux launch file includes arguments key');
-scm_server_bot_test_assert(strpos($linuxFile, "# SERVER_CONTENT_SERVER_BOT_GENERATED\n") === 0, 'launch file includes managed ownership marker');
+scm_server_bot_test_assert(strpos($linuxFile, "cd /d \"/srv/games/dayz/bot\"\r\n") !== false, 'Linux launch file changes to the bot working directory');
+scm_server_bot_test_assert(strpos($linuxFile, "\"./bot\" --config bot.cfg --watch\r\n") !== false, 'Linux launch file runs the executable with its arguments');
+scm_server_bot_test_assert(strpos($linuxFile, "@echo off\r\n") === 0, 'launch file is a batch script');
+scm_server_bot_test_assert(strpos($linuxFile, "REM " . scm_server_bot_generated_marker() . "\r\n") !== false, 'launch file includes managed ownership marker');
 
 $remote = new ScmServerBotFakeRemote();
 $winRows = array(array(
@@ -130,11 +130,11 @@ $winRows = array(array(
 scm_server_bot_test_assert(scm_generate_server_bot_also_run_file($remote, $windowsHome, $serverXml, $winRows, $error), 'generates Windows Server Bot launch file');
 scm_server_bot_test_assert(isset($remote->files['/cygdrive/c/GSE/Servers/21/_alsoRun.cmd']), 'Windows launch file is written at management home root');
 $windowsFile = $remote->files['/cygdrive/c/GSE/Servers/21/_alsoRun.cmd'];
-scm_server_bot_test_assert(strpos($windowsFile, "workdir=C:\\GSE\\Servers\\dayz\\bot\n") !== false, 'Windows launch file preserves Windows workdir value');
-scm_server_bot_test_assert(strpos($windowsFile, "executable=bot.exe\n") !== false, 'Windows launch file includes executable key');
+scm_server_bot_test_assert(strpos($windowsFile, "cd /d \"C:\\GSE\\Servers\\dayz\\bot\"\r\n") !== false, 'Windows launch file keeps an absolute Windows workdir as it is');
+scm_server_bot_test_assert(strpos($windowsFile, "\"bot.exe\" --config bot.cfg\r\n") !== false, 'Windows launch file runs the executable');
 
 $remote = new ScmServerBotFakeRemote();
-$remote->files['/srv/games/20/_alsoRun.cmd'] = scm_server_bot_generated_marker() . "\nworkdir=/old\n";
+$remote->files['/srv/games/20/_alsoRun.cmd'] = "@echo off\r\nREM " . scm_server_bot_generated_marker() . "\r\ncd /d \"/old\"\r\n";
 scm_server_bot_test_assert(scm_generate_server_bot_also_run_file($remote, $linuxHome, $serverXml, array(), $error), 'removes generated launch file when no enabled Server Bots remain');
 scm_server_bot_test_assert(in_array("rm -f '/srv/games/20/_alsoRun.cmd'", $remote->commands, true), 'empty Server Bot set removes generated launch file from management home');
 
@@ -155,9 +155,9 @@ $runtime = scm_resolve_server_bot_runtime_fields(array(
 	'ip' => '192.0.2.10',
 	'port' => '2302',
 ), $serverXml, array('bot_modlist' => '-mod=@CF;@Trader'));
-scm_server_bot_test_assert($runtime['bot_working_dir'] === '/srv/games/30/dayz_linux64/dzsa', 'Server Bot placeholders resolve GAME_ROOT');
+scm_server_bot_test_assert($runtime['bot_working_dir'] === '/srv/games/30/gamefiles/dzsa', 'Server Bot placeholders resolve GAME_ROOT');
 scm_server_bot_test_assert($runtime['bot_arguments'] === '"-port=2302" "-mod=@CF;@Trader"', 'Server Bot placeholders resolve port and mod list');
-scm_server_bot_test_assert(scm_server_bot_resolve_install_path(array('home_path' => '/srv/games/30', 'game_key' => 'dayz_linux64'), 'dzsa') === '/srv/games/30/dayz_linux64/dzsa', 'relative Server Bot payload installs under game_root');
+scm_server_bot_test_assert(scm_server_bot_resolve_install_path(array('home_path' => '/srv/games/30', 'game_key' => 'dayz_linux64'), 'dzsa') === '/srv/games/30/gamefiles/dzsa', 'relative Server Bot payload installs under game_root');
 scm_server_bot_test_assert(scm_server_bot_resolve_install_path(array('home_path' => '/srv/games/30', 'game_key' => 'dayz_linux64'), '/srv/games/30/shared-bots/dzsa') === '/srv/games/30/shared-bots/dzsa', 'absolute Server Bot payload may stay above game_root inside management home');
 scm_server_bot_test_assert(scm_server_bot_resolve_install_path(array('home_path' => '/srv/games/30', 'game_key' => 'dayz_linux64'), '/srv/games/30/../outside') === false, 'absolute Server Bot payload rejects parent segment escape');
 
@@ -165,7 +165,7 @@ $orderedContents = scm_server_bot_build_also_run_contents(scm_server_bot_sort_ro
 	array('addon_id' => 50, 'id' => 2, 'addon_name' => 'B', 'bot_working_dir' => '/b', 'bot_executable' => './b', 'bot_arguments' => ''),
 	array('addon_id' => 40, 'id' => 3, 'addon_name' => 'A', 'bot_working_dir' => '/a', 'bot_executable' => './a', 'bot_arguments' => ''),
 )));
-scm_server_bot_test_assert(strpos($orderedContents, "workdir=/a\n") !== false, 'enabled Server Bot ordering is deterministic by catalog item');
+scm_server_bot_test_assert(strpos($orderedContents, "cd /d \"/a\"\r\n") !== false, 'enabled Server Bot ordering is deterministic by catalog item');
 
 $seedDb = new ScmServerBotFakeDb();
 scm_server_bot_test_assert(scm_seed_server_bot_catalog($seedDb), 'seeds Server Bot catalog definitions');
@@ -255,6 +255,6 @@ $lifeDb->rows = array(array(
 ));
 $remote = new ScmServerBotFakeRemote();
 scm_server_bot_test_assert(scm_server_bot_manifest_action($lifeDb, $remote, $linuxHome, $serverXml, 1, 'uninstall', 99, $message), 'uninstall action succeeds');
-scm_server_bot_test_assert(strpos(implode("\n", $lifeDb->queries), 'DELETE FROM `DB_PREFIXserver_content_manifest`') !== false, 'uninstall removes installed-content row after generation');
+scm_server_bot_test_assert(strpos(implode("\n", $lifeDb->queries), 'DELETE FROM `' . DB_PREFIX . 'server_content_manifest`') !== false, 'uninstall removes installed-content row after generation');
 
 echo "All Server Bot helper smoke tests passed.\n";
