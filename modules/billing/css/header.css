@@ -925,8 +925,13 @@ p {
 
 .gsw-supported-game-card .gsw-btn,
 .gsw-supported-game-card .muted {
-    align-self: flex-start;
+    align-self: center;
     margin: 16px 18px 18px;
+}
+
+.gsw-catalog-card .gsw-card-actions {
+    display: flex;
+    justify-content: center;
 }
 
 /* Homepage card sections: three cards across, with larger titles and darker text so each card reads clearly. */
@@ -1538,7 +1543,7 @@ p {
 .gsw-page-header {
     position: relative;
     color: var(--white);
-    background: var(--midnight) url("../images/brand/gse-hero-artwork.webp") right center / cover no-repeat;
+    background: var(--midnight) url("../images/brand/gse-hero-tactical.svg") right center / cover no-repeat;
     border-bottom: 1px solid rgba(255, 138, 0, 0.26);
 }
 

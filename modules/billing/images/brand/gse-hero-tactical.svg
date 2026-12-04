@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-label="Dusty urban tactical game scene">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#59616a"/><stop offset="1" stop-color="#c09a6d"/></linearGradient>
+ <linearGradient id="fade"><stop stop-color="#07080c"/><stop offset=".5" stop-color="#101419" stop-opacity=".88"/><stop offset="1" stop-color="#101419" stop-opacity=".08"/></linearGradient>
+ <linearGradient id="dust" x2="1"><stop stop-color="#b89268" stop-opacity=".1"/><stop offset="1" stop-color="#e0b47b" stop-opacity=".5"/></linearGradient>
+</defs>
+<rect width="1600" height="900" fill="url(#sky)"/>
+<path fill="#343b3f" d="M620 370h300v360H620zM930 305h260v425H930zM1210 430h390v300h-390z"/>
+<path fill="#59605f" d="M650 395h240v335H650zm315-55h190v390H965zm285 120h310v270h-310z"/>
+<path fill="#252a2c" d="M700 470h65v72h-65zm105 0h65v72h-65zm205-82h52v75h-52zm92 0h52v75h-52zm170 145h62v70h-62zm100 0h62v70h-62z"/>
+<path fill="#1c2022" d="M0 735h1600v165H0z"/><path fill="url(#dust)" d="M0 690q410-100 800 20t800-20v210H0z"/><path fill="#777269" d="M0 770l500-55 430 35 670-45v195H0z"/>
+<g fill="#15191b" stroke="#090b0d" stroke-width="8"><path d="M1060 570l22-84 30-24 29 22 24 85-28 92-67 0z"/><circle cx="1112" cy="440" r="28"/><path d="M1080 530l-90 50 15 24 104-25zm77 30l105 26-8 28-124-18z"/><path d="M1330 640l14-76 26-20 27 19 20 77-25 76-62 0z"/><circle cx="1374" cy="512" r="25"/><path d="M1350 590l-100 35 8 24 119-19zm45 0l98 15-5 26-112-6z"/></g>
+<path fill="url(#fade)" d="M0 0h1600v900H0z"/>
+</svg>

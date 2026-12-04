@@ -9,6 +9,7 @@
  */
 
 require_once __DIR__ . '/website_settings.php';
+require_once __DIR__ . '/featured_recency.php';
 
 if (!function_exists('billing_product_section_keys')) {
     /** The settings keys that this file owns. A form that saves one of them keeps the others as they are. */
@@ -134,14 +135,31 @@ if (!function_exists('billing_featured_pick_rows')) {
         if ($featured['mode'] === 'auto') {
             $eligible = array_values($catalogRows);
             usort($eligible, function ($a, $b) { return strcasecmp((string)($a['display_name'] ?? ''), (string)($b['display_name'] ?? '')); });
-            $last = isset($_SESSION['billing_last_viewed_game_key']) ? billing_product_clean_key((string)$_SESSION['billing_last_viewed_game_key']) : '';
+            $last = '';
+            $recencyDb = function_exists('billing_website_connection') ? billing_website_connection() : null;
+            if ($recencyDb instanceof mysqli) {
+                $last = billing_featured_recent_game_key($recencyDb, (string)($GLOBALS['table_prefix'] ?? ''));
+            }
             $lastRow = null;
             foreach ($eligible as $index => $row) {
                 if ($last !== '' && billing_product_game_identity($row) === $last) { $lastRow = $row; unset($eligible[$index]); break; }
             }
             shuffle($eligible);
             if ($lastRow !== null) array_unshift($eligible, $lastRow);
-            foreach (array_slice($eligible, 0, $limit) as $row) {
+            $selected = array_slice($eligible, 0, $limit);
+            if ($lastRow !== null && count($selected) > 1) {
+                $recentIndex = null;
+                foreach ($selected as $index => $row) {
+                    if (billing_product_game_identity($row) === $last) { $recentIndex = $index; break; }
+                }
+                if ($recentIndex !== null) {
+                    $recent = $selected[$recentIndex];
+                    unset($selected[$recentIndex]);
+                    $selected = array_values($selected);
+                    array_splice($selected, 1, 0, array($recent));
+                }
+            }
+            foreach ($selected as $row) {
                 $picked[] = array('row' => $row, 'label' => '', 'description' => '', 'key' => billing_product_game_identity($row));
             }
             return $picked;
@@ -164,6 +182,22 @@ if (!function_exists('billing_featured_pick_rows')) {
                 'description' => $game['description'],
                 'key' => $game['game_key'],
             );
+        }
+        $last = '';
+        $recencyDb = function_exists('billing_website_connection') ? billing_website_connection() : null;
+        if ($recencyDb instanceof mysqli) {
+            $last = billing_featured_recent_game_key($recencyDb, (string)($GLOBALS['table_prefix'] ?? ''));
+        }
+        if ($last !== '' && count($picked) > 1) {
+            foreach ($picked as $index => $item) {
+                if ($item['key'] === $last) {
+                    $recent = $picked[$index];
+                    unset($picked[$index]);
+                    $picked = array_values($picked);
+                    array_splice($picked, 1, 0, array($recent));
+                    break;
+                }
+            }
         }
         return $picked;
     }

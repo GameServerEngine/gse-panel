@@ -3,6 +3,7 @@
 require_once(__DIR__ . '/includes/login_required.php');
 require_once(__DIR__ . '/bootstrap.php');
 require_once(__DIR__ . '/includes/configuration_quote.php');
+require_once(__DIR__ . '/includes/featured_recency.php');
 require_once __DIR__ . '/includes/brand.php';
 ?>
 <!DOCTYPE html>
@@ -151,7 +152,7 @@ if (!$gameRow || empty($offers)) {
 
 $gameDetails = catalog_load_game_details($db, $table_prefix, $homeCfgId);
 $displayName = $gameDetails['display_name'] !== '' ? $gameDetails['display_name'] : (string)$gameRow['game_name'];
-$_SESSION['billing_last_viewed_game_key'] = billing_product_game_identity($gameRow);
+billing_featured_record_view($db, $table_prefix, billing_product_game_identity($gameRow));
 $picture = $gameDetails['img_url'];
 if ($picture === '') {
     $picture = catalog_guess_image((string)($gameRow['home_cfg_file'] ?? ''), catalog_list_images(game_image_directory()));

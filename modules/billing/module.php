@@ -25,7 +25,7 @@
 // Module general information
 $module_title = "billing";
 $module_version = "3.9";
-$db_version = 29;
+$db_version = 30;
 $module_required = TRUE;
 // Module description
 $module_description = "Billing storefront / provisioning integration.";
@@ -1111,6 +1111,16 @@ $install_queries[26] = array(
         }
         return true;
     }
+);
+
+// db_version 30 — one bounded global record drives homepage featured-game recency.
+$install_queries[30] = array(
+    "CREATE TABLE IF NOT EXISTS `".DB_PREFIX."billing_featured_recency` (
+        `recency_id` TINYINT UNSIGNED NOT NULL,
+        `game_key` VARCHAR(64) NOT NULL,
+        `viewed_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        PRIMARY KEY (`recency_id`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
 );
 
 ?>
