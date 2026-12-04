@@ -146,6 +146,28 @@ function catalog_admin_save_details(mysqli $db, string $prefix, int $homeCfgId, 
 }
 
 /** Creates or updates the offer for one game on one agent and publishes it. */
+/**
+ * Bring every stored offer's slot range down to its game's XML player cap. Offers made before the
+ * cap existed (or before the XML changed) otherwise keep showing, and selling, the old range.
+ * Returns the number of offers changed.
+ */
+function catalog_admin_clamp_offers_to_caps(mysqli $db, string $prefix): int
+{
+    $changed = 0;
+    $rows = catalog_admin_rows($db, "SELECT co.offer_id, co.slot_min_qty, co.slot_max_qty, ch.home_cfg_file FROM `{$prefix}catalog_offer` co JOIN `{$prefix}config_homes` ch USING (home_cfg_id)");
+    foreach ($rows as $row) {
+        $cap = catalog_game_max_players((string)$row['home_cfg_file']);
+        if ($cap <= 0 || ((int)$row['slot_max_qty'] <= $cap && (int)$row['slot_min_qty'] <= $cap)) {
+            continue;
+        }
+        $max = min((int)$row['slot_max_qty'], $cap);
+        $min = min((int)$row['slot_min_qty'], $max);
+        catalog_admin_run($db, "UPDATE `{$prefix}catalog_offer` SET slot_min_qty = ?, slot_max_qty = ?, updated_at = NOW() WHERE offer_id = ?", 'iii', array($min, $max, (int)$row['offer_id']));
+        $changed++;
+    }
+    return $changed;
+}
+
 function catalog_admin_publish_offer(mysqli $db, string $prefix, int $homeCfgId, int $agentId, array $s): void
 {
     // A game's XML <max_user_amount> is the ceiling for what can be sold.

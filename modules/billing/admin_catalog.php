@@ -1096,6 +1096,9 @@ function billing_admin_catalog_render(): void
         return;
     }
     $missing = catalog_admin_missing_tables($db, $prefix);
+    if (!$missing) {
+        try { catalog_admin_clamp_offers_to_caps($db, $prefix); } catch (Throwable $e) { /* the page still works with the stored ranges */ }
+    }
     if (!empty($missing)) {
         echo '<div class="failure">These tables are missing: ' . cat_h(implode(', ', $missing))
             . '. Run the panel update so the database migrations are applied.</div>';

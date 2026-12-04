@@ -129,6 +129,11 @@ if (!function_exists('catalog_game_max_players')) {
             $xml = @simplexml_load_file($path, 'SimpleXMLElement', LIBXML_NONET);
             if ($xml !== false && isset($xml->max_user_amount)) {
                 $max = max(0, (int)$xml->max_user_amount);
+            } elseif ($xml !== false) {
+                // Some games declare the cap inside their per-OS block instead of at the top level.
+                foreach ((array)$xml->xpath('//max_user_amount') as $node) {
+                    $max = max($max, (int)$node);
+                }
             }
         }
         return $cache[$configFile] = $max;
