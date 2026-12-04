@@ -93,6 +93,23 @@ assertTrueValue($noVariant[0]['available'] === false, 'test 46: a catalog game w
 $html = billing_homepage_featured_card_html($shown[0]);
 assertTrueValue(strpos($html, 'order.php') === false && strpos($html, 'Unavailable') !== false, 'test 46: no order link on an unavailable card');
 
+// Global recency selection: no session state, always the second of three, no duplicate identities.
+$cs = fakeCatalogRow(9, 'cs16', 'Counter-Strike 1.6', 4.0, array(9));
+$ut = fakeCatalogRow(10, 'urban', 'Urban Terror', 4.0, array(10));
+$pool = array($rust, $dayz, $cs, $ut, $rust);
+$auto = billing_featured_defaults();
+for ($i = 0; $i < 20; $i++) {
+    $keys = array_column(billing_featured_pick_rows($pool, $auto, 'cs16'), 'key');
+    assertTrueValue(count($keys) === 3 && $keys[1] === 'cs16', 'global recent game is in the center');
+    assertTrueValue(count(array_unique($keys)) === 3, 'side games are distinct from each other and the center');
+}
+foreach (array('', 'deleted_game') as $missing) {
+    $keys = array_column(billing_featured_pick_rows($pool, $auto, $missing), 'key');
+    assertTrueValue(count($keys) === 3 && count(array_unique($keys)) === 3, 'missing recent game falls back to distinct random games');
+}
+assertTrueValue(array_column(billing_featured_pick_rows(array($cs), $auto, 'cs16'), 'key') === array('cs16'), 'one game remains one card');
+assertTrueValue(count(billing_featured_pick_rows(array(), $auto, 'cs16')) === 0, 'empty catalog returns no cards');
+
 // 47. Unavailable locations remain unavailable: the location list is built from storefront_load_enabled_cities(),
 // which keeps only enabled cities, and with no database the homepage prints no location at all.
 $locationSource = (string)file_get_contents(__DIR__ . '/../includes/storefront_locations.php');

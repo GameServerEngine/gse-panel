@@ -87,7 +87,7 @@ if (!function_exists('billing_homepage_image_url')) {
         if ($chosen !== '') {
             return billing_url('website_media.php?f=' . rawurlencode(billing_media_variant($chosen, $variant)));
         }
-        return billing_url('website_media.php?d=' . rawurlencode($slot));
+        return billing_url('website_media.php?d=' . rawurlencode($slot) . (in_array($slot, array('hero_background', 'hero_mobile'), true) ? '&v=tactical1' : ''));
     }
 }
 
