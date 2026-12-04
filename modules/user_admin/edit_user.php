@@ -70,6 +70,7 @@ function exec_module() {
 	}
 
 	echo "<h2>".($my_user_id !== $user_id ? get_lang_f('editing_profile', htmlentities($userInfo['users_login'] ?? '', ENT_QUOTES, 'UTF-8')) : get_lang('your_profile'))."</h2>";
+	if ($my_user_id === $user_id) echo "<p><a href=\"?m=notifications&amp;p=notification_settings\">Notification settings (phone and browser alerts)</a> | <a href=\"?m=notifications&amp;p=my_notifications\">My notifications</a></p>";
 	echo "<div align='center'>";
 	require_once("includes/form_table_class.php");
 

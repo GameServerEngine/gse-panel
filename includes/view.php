@@ -349,6 +349,8 @@ class View {
 			$page = str_replace("%bottom%",(string)$bottom,$page);
 			$page = str_replace("%footer%",(string)($footer ?? ''),$page);
 			$page = str_replace("%notifications%",(string)($notifications ?? ''),$page);
+			if (!empty($_SESSION['user_id']) && $dataType == "html" && stripos($page, '</body>') !== false)
+				$page = str_ireplace('</body>', '<script src="js/modules/notifications_bell.js"></script></body>', $page);
 		}
 
 		// Set the content-type header as this is needed by older browsers

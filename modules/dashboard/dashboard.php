@@ -183,10 +183,8 @@ function exec_module()
 	$dashCards = array();
 	if (isset($settings['dashboard_show_account']) && $settings['dashboard_show_account'] == '1')
 		$dashCards[] = dash_account_card($db);
-	$dashCards[] = dash_notifications_card($db);
+	$dashCards[] = dash_news_card();
 	$dashCards[] = dash_assistant_card($db, $settings, $isAdmin);
-	if (isset($settings['dashboard_show_news']) && $settings['dashboard_show_news'] == '1')
-		$dashCards[] = dash_news_card();
 	echo "<div class='dash-cards' style='display:flex;flex-wrap:wrap;gap:16px;align-items:stretch;'>" . implode('', $dashCards) . "</div>";
 
 	// Server status: stored history only, no agent is called here. Visible to all users.

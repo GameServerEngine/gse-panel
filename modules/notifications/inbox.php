@@ -30,6 +30,20 @@ function exec_module()
 		remove_notification($_GET['delete_notification']);
 
 	$notifications = get_notifications();
+	if(isset($_GET['type']) && $_GET['type'] === 'bell')
+	{
+		usort($notifications, function($a, $b){ $t = strcmp((string)$b['timestamp'], (string)$a['timestamp']); return $t !== 0 ? $t : ((int)$b['notification_id'] - (int)$a['notification_id']); });
+		$unread = 0; $items = array();
+		foreach ($notifications as $n)
+		{
+			if ((string)$n['status'] === '0') $unread++;
+			if (count($items) < 8)
+				$items[] = array('id' => (int)$n['notification_id'], 'subject' => preg_replace('/^(Blue|Yellow|Red|Green):\\s*/i', '', (string)$n['subject']), 'time' => (string)$n['timestamp'], 'unread' => (string)$n['status'] === '0');
+		}
+		header('Content-Type: application/json');
+		echo json_encode(array('unread' => $unread, 'total' => count($notifications), 'items' => $items));
+		return;
+	}
 	if(isset($_GET['list']))
 	{
 		echo '<h2>'.get_lang('your_notifications').'</h2>';
@@ -51,13 +65,16 @@ function exec_module()
 	}
 	elseif(isset($_GET['read_notification']) and is_numeric($_GET['read_notification']))
 	{
-		foreach ((array)$notifications as $notification)
-			if($notification['notification_id'] == $_GET['read_notification'])
-				break;
-		echo '<div id="notification_message">'.$notification['message']."</div>\n".
-			 '<p><a href="?m=notifications&p=inbox&list=true">&lt;&lt; '.get_lang('back')."</a></p>\n";
-		if($notification['status'] == "0")
-			set_notification_readed($notification['notification_id']);
+		$found = null;
+		foreach ((array)$notifications as $n)
+			if($n['notification_id'] == $_GET['read_notification']) { $found = $n; break; }
+		if($found === null) { echo '<p>Notification not found.</p><p><a href="?m=notifications&p=my_notifications">&lt;&lt; All notifications</a></p>'; return; }
+		$subject = preg_replace('/^(Blue|Yellow|Red|Green):\\s*/i', '', (string)$found['subject']);
+		echo '<h2>'.htmlspecialchars($subject).'</h2><p><small>'.htmlspecialchars((string)$found['timestamp']).'</small></p>'.
+			 '<div id="notification_message">'.$found['message']."</div>\n".
+			 '<p><a href="?m=notifications&p=my_notifications">&lt;&lt; All notifications</a></p>'."\n";
+		if($found['status'] == "0")
+			set_notification_readed($found['notification_id']);
 	}
 	else
 	{
