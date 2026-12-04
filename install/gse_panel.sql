@@ -1528,7 +1528,7 @@ INSERT INTO `DB_PREFIXmodules` (`id`, `title`, `folder`, `version`, `db_version`
 (3,'Administration','administration','1.2',3,1),
 (4,'AI Assist','assistant','1.1',2,1),
 (5,'Backup/Restore','backup-restore','1.2',1,1),
-(6,'billing','billing','3.9',26,1),
+(6,'billing','billing','3.9',29,1),
 (7,'Config games','config_games','1.0',0,1),
 (8,'Cron','cron','1.0',0,1),
 (9,'Dashboard','dashboard','1.0',0,1),
@@ -1913,6 +1913,7 @@ CREATE TABLE `DB_PREFIXremote_servers` (
   `location_id` int DEFAULT NULL,
   `install_enabled` tinyint(1) NOT NULL DEFAULT '1',
   `hardware_class` char(1) DEFAULT NULL,
+  `storefront_enabled` tinyint(1) NOT NULL DEFAULT '1',
   PRIMARY KEY (`remote_server_id`),
   UNIQUE KEY `agent_ip` (`agent_ip`,`agent_port`)
 ) ENGINE=MyISAM DEFAULT CHARSET=latin1 COMMENT='Remote servers and IPs';
@@ -2110,7 +2111,11 @@ INSERT INTO `DB_PREFIXschema_migrations` (`migration_id`, `applied_at`) VALUES (
 ('0026_commercial_costs','2000-01-01 00:00:00'),
 ('0027_price_groups','2000-01-01 00:00:00'),
 ('0028_simple_allocation','2000-01-01 00:00:00'),
-('0029_refund_performance_policies','2000-01-01 00:00:00');
+('0029_refund_performance_policies','2000-01-01 00:00:00'),
+('0030_hardware_classes','2000-01-01 00:00:00'),
+('0031_storefront_agent_switch','2000-01-01 00:00:00'),
+('0032_placement_ram_max','2000-01-01 00:00:00'),
+('0033_billing_invoice_content','2000-01-01 00:00:00');
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE `DB_PREFIXserver_content_install_history` (
