@@ -39,6 +39,7 @@ legacy/wolfadmin.toml
       </configuration_files>
     </linux>
   </os>
+  <max_user_amount>64</max_user_amount>
   <mods>
     <mod key="default">
       <name>Default</name>

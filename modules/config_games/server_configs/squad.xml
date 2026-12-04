@@ -93,7 +93,7 @@
     <cli_param id="PORT" cli_string="Port="/>
     <cli_param id="PLAYERS" cli_string="FIXEDMAXPLAYERS="/>
   </cli_params>
-  <max_user_amount>80</max_user_amount>
+  <max_user_amount>100</max_user_amount>
   <mods>
     <mod key="default">
       <name>None</name>

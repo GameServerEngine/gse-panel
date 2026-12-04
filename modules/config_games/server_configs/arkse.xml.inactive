@@ -284,7 +284,7 @@ ShooterGame/Binaries/Linux/ShooterGameServer
     <cli_param id="CONTROL_PASSWORD" cli_string="?ServerAdminPassword="/>
   </cli_params>
   <map_list>maplist.txt</map_list>
-  <max_user_amount>127</max_user_amount>
+  <max_user_amount>70</max_user_amount>
   <mods>
     <mod key="default">
       <name>None</name>

@@ -40,6 +40,7 @@ chmod +x "./gse_start.sh"
       </configuration_files>
     </linux>
   </os>
+  <max_user_amount>100</max_user_amount>
   <mods>
     <mod key="default">
       <name>Default</name>

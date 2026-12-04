@@ -36,6 +36,7 @@ export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:{GAME_HOME_DIR}:{GAME_HOME_DIR}/linux64
       </configuration_files>
     </linux>
   </os>
+  <max_user_amount>24</max_user_amount>
   <mods>
     <mod key="default">
       <name>Default</name>
