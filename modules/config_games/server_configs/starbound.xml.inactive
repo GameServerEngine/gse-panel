@@ -150,7 +150,7 @@
     </linux>
   </os>
   <console_log>storage/starbound_server.log</console_log>
-  <max_user_amount>128</max_user_amount>
+  <max_user_amount>16</max_user_amount>
   <mods>
     <mod key="default">
       <name>None</name>

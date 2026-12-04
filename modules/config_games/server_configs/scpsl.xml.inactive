@@ -47,6 +47,7 @@ echo "eula=true" > eula.txt
 ]]></post_install>
     </linux>
   </os>
+  <max_user_amount>25</max_user_amount>
   <mods>
     <mod key="default">
       <name>Default</name>
