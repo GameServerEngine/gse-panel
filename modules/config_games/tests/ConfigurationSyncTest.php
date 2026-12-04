@@ -118,7 +118,7 @@ $connection->pdo->exec("UPDATE users SET users_email='admin@example.invalid' WHE
 $directory = sys_get_temp_dir() . '/configuration-sync-' . bin2hex(random_bytes(6));
 mkdir($directory);
 $path = $directory . '/luanti.xml';
-$original = file_get_contents('modules/config_games/server_configs/luanti.xml.inactive');
+$original = file_get_contents('modules/config_games/server_configs/luanti.xml');
 file_put_contents($path, $original);
 try {
     $report = configuration_recheck($connection, '', true, $directory);
