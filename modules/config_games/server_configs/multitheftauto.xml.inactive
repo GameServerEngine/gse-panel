@@ -13,7 +13,7 @@
     </linux>
   </os>
   <console_log>mods/deathmatch/logs/server.log</console_log>
-  <max_user_amount>4096</max_user_amount>
+  <max_user_amount>16</max_user_amount>
   <control_protocol>lcon</control_protocol>
   <mods>
     <mod key="default">

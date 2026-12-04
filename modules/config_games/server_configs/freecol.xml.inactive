@@ -15,6 +15,7 @@
     <cli_param id="HOSTNAME" cli_string="--server-name" options="qs"/>
     <cli_param id="PORT" cli_string="--server-port" options="s"/>
   </cli_params>
+  <max_user_amount>16</max_user_amount>
   <mods>
     <mod key="freecol">
       <name>None</name>

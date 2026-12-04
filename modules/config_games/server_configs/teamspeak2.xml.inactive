@@ -11,7 +11,7 @@
     </windows>
     <linux>
       <exe>server_linux</exe>
-      <max_user_amount>1</max_user_amount>
+      <max_user_amount>16</max_user_amount>
       <exe_location>tss2_rc2</exe_location>
     </linux>
   </os>

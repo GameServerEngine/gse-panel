@@ -31,6 +31,7 @@ unpack gse-download
       </configuration_files>
     </linux>
   </os>
+  <max_user_amount>16</max_user_amount>
   <mods>
     <mod key="default">
       <name>Default</name>
