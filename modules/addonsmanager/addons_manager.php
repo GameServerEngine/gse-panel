@@ -49,7 +49,14 @@ function exec_module() {
 		$fields['url']                 = isset($_POST['url']) ? trim((string)$_POST['url']) : '';
 		$fields['path']                = isset($_POST['path']) ? trim((string)$_POST['path']) : '';
 		$fields['addon_type']          = '';
-		$fields['home_cfg_id']         = isset($_POST['home_cfg_id']) ? (int)$_POST['home_cfg_id'] : 0;
+		$posted_games = array();
+		if (isset($_POST['home_cfg_ids']) && is_array($_POST['home_cfg_ids'])) {
+			foreach ($_POST['home_cfg_ids'] as $g) { $g = (int)$g; if ($g > 0) { $posted_games[$g] = $g; } }
+		} elseif (!empty($_POST['home_cfg_id'])) {
+			$posted_games[(int)$_POST['home_cfg_id']] = (int)$_POST['home_cfg_id'];
+		}
+		$posted_games = array_values($posted_games);
+		$fields['home_cfg_id']         = $posted_games ? $posted_games[0] : 0;
 		$fields['post_script']         = isset($_POST['post_script']) ? trim((string)$_POST['post_script']) : '';
 		$fields['group_id']            = isset($_POST['group_id']) ? (int)$_POST['group_id'] : 0;
 		$posted_install_method         = isset($_POST['install_method']) ? $_POST['install_method'] : '';
@@ -122,11 +129,48 @@ function exec_module() {
 			{
 				print_failure($validation_message);
 			}
-			elseif (is_numeric($db->resultInsertId('addons', $fields)))
+			else
 			{
-				print_success(get_lang_f("addon_has_been_created", $fields['name']));
-				if (isset($_POST['addon_id']) && (int)$_POST['addon_id'] > 0 && isset($_POST['edit']))
-					$db->query("DELETE FROM DB_PREFIXaddons WHERE addon_id=" . (int)$_POST['addon_id']);
+				// One entry is kept per game. Editing updates the entry in place (its id stays the
+				// same, so installed-content records keep pointing at it); every other selected game
+				// gets its own copy, or an update when an entry with that name already exists for it.
+				$edit_id = (isset($_POST['addon_id']) && (int)$_POST['addon_id'] > 0 && isset($_POST['edit'])) ? (int)$_POST['addon_id'] : 0;
+				$edit_game = 0;
+				$orig_name = $fields['name'];
+				if ($edit_id > 0) {
+					$er = $db->resultQuery("SELECT home_cfg_id, name FROM DB_PREFIXaddons WHERE addon_id=" . $edit_id);
+					if (is_array($er) && isset($er[0])) { $edit_game = (int)$er[0]['home_cfg_id']; $orig_name = (string)$er[0]['name']; }
+				}
+				$mysqli = $db->getMysqli();
+				$tbl = '`' . $db->getTablePrefix() . 'addons`';
+				$done = 0;
+				foreach ($posted_games as $game_id)
+				{
+					$row_fields = $fields;
+					$row_fields['home_cfg_id'] = $game_id;
+					$target = 0;
+					if ($edit_id > 0 && $game_id === $edit_game) {
+						$target = $edit_id;
+					} else {
+						$ex = $db->resultQuery("SELECT addon_id FROM DB_PREFIXaddons WHERE home_cfg_id=" . $game_id . " AND name IN ('" . $mysqli->real_escape_string($fields['name']) . "','" . $mysqli->real_escape_string($orig_name) . "') ORDER BY addon_id LIMIT 1");
+						if (is_array($ex) && isset($ex[0])) { $target = (int)$ex[0]['addon_id']; }
+					}
+					if ($target > 0) {
+						$sets = array();
+						foreach ($row_fields as $col => $val) { $sets[] = '`' . $col . "`='" . $mysqli->real_escape_string((string)$val) . "'"; }
+						if ($mysqli->query("UPDATE " . $tbl . " SET " . implode(',', $sets) . " WHERE addon_id=" . $target)) { $done++; }
+					} elseif (is_numeric($db->resultInsertId('addons', $row_fields))) {
+						$done++;
+					}
+				}
+				// editing: games that were un-ticked no longer get this content
+				if ($edit_id > 0 && $done > 0) {
+					$keep = implode(',', array_map('intval', $posted_games));
+					$mysqli->query("DELETE FROM " . $tbl . " WHERE name IN ('" . $mysqli->real_escape_string($fields['name']) . "','" . $mysqli->real_escape_string($orig_name) . "') AND home_cfg_id NOT IN (" . $keep . ")");
+				}
+				if ($done > 0) {
+					print_success(get_lang_f("addon_has_been_created", $fields['name']) . ' (' . $done . ' game' . ($done == 1 ? '' : 's') . ')');
+				}
 			}
 		}
 	}
@@ -374,37 +418,39 @@ function exec_module() {
 					<b><?php print_lang('select_game_type'); ?></b>
 				</td>
 				<td align="left">
-				<select name='home_cfg_id'>
-		<?php
+<?php
 		$game_cfgs = $db->getGameCfgs();
-		if (!is_array($game_cfgs)) {
-			$game_cfgs = [];
-		}
-		echo "<option style='background:black;color:white;' value=''>".get_lang('linux_games')."</option>\n";
-
-		foreach ((array)$game_cfgs as $row)
-		{
-			if ( preg_match("/linux/", $row['game_key']) )
-			{
-				$selected = (isset($home_cfg_id) AND $row['home_cfg_id'] == $home_cfg_id) ? 'selected="selected"' : '';
-				echo "<option $selected value='".$row['home_cfg_id']."'>".$row['game_name'];
-				if  ( preg_match("/64/", $row['game_key']) ) echo " (64bit)";
-				echo "</option>\n";
-			}
-		}
-		echo "<option style='background:black;color:white;' value=''>".get_lang('windows_games')."</option>\n";
-		foreach ((array)$game_cfgs as $row)
-		{
-			if ( preg_match("/win/", $row['game_key']) )
-			{
-				$selected = (isset($home_cfg_id) AND $row['home_cfg_id'] == $home_cfg_id) ? 'selected=selected' : '';
-				echo "<option $selected value='".$row['home_cfg_id']."'>".$row['game_name'];
-				if  ( preg_match("/64/", $row['game_key']) ) echo " (64bit)";
-				echo "</option>\n";
+		if (!is_array($game_cfgs)) { $game_cfgs = []; }
+		usort($game_cfgs, function($a, $b) { return strcasecmp($a['game_name'], $b['game_name']); });
+		$picked_games = array();
+		if (isset($_POST['home_cfg_ids']) && is_array($_POST['home_cfg_ids'])) {
+			foreach ($_POST['home_cfg_ids'] as $g) { $picked_games[(int)$g] = true; }
+		} elseif ($home_cfg_id !== '' && (int)$home_cfg_id > 0) {
+			$picked_games[(int)$home_cfg_id] = true;
+			if (isset($_POST['edit']) && $name !== '') {
+				$same = $db->resultQuery("SELECT home_cfg_id FROM DB_PREFIXaddons WHERE name='" . $db->getMysqli()->real_escape_string($name) . "'");
+				if (is_array($same)) { foreach ($same as $sr) { $picked_games[(int)$sr['home_cfg_id']] = true; } }
 			}
 		}
 		?>
+				<input type="text" id="scmGameFilter" placeholder="Type to find a game..." style="width:99%;margin-bottom:4px" />
+				<select name="home_cfg_ids[]" id="scmGames" multiple="multiple" size="12" style="width:99%">
+		<?php
+		foreach ($game_cfgs as $row)
+		{
+			$sel = isset($picked_games[(int)$row['home_cfg_id']]) ? ' selected="selected"' : '';
+			echo '<option value="' . (int)$row['home_cfg_id'] . '"' . $sel . '>' . htmlspecialchars($row['game_name']) . ' (' . htmlspecialchars($row['game_key']) . ")</option>\n";
+		}
+		?>
 				</select>
+				<div><small>Ctrl/Cmd-click to pick several games. This content is offered only for the games ticked here (for example Arma 2 OA and Arma 3). Un-ticking a game when you edit removes this content from that game. Selected games always stay in the list while you filter.</small>
+				<a href="#" onclick="var s=document.getElementById('scmGames');for(var i=0;i<s.options.length;i++){s.options[i].selected=true;}return false;">Select all shown</a></div>
+				<script>
+				(function(){var s=document.getElementById('scmGames'),f=document.getElementById('scmGameFilter');if(!s||!f)return;var all=Array.prototype.slice.call(s.options);
+				f.addEventListener('input',function(){var q=f.value.toLowerCase();while(s.firstChild){s.removeChild(s.firstChild);}
+				all.forEach(function(o){if(o.selected||o.text.toLowerCase().indexOf(q)>-1){s.appendChild(o);}});});})();
+				</script>
+				
 				</td>
 			</tr>
 			<tr>
@@ -518,36 +564,15 @@ function exec_module() {
 				<input name="m" type="hidden" value="addonsmanager"/>
 				<input name="p" type="hidden" value="addons_manager"/>
 				<b><?php print_lang('game'); ?></b> <select name='home_cfg_id'>
+				<option value=''>All games</option>
 				<?php
-				echo "<option style='background:black;color:white;' value=''>".get_lang('linux_games')."</option>\n";
-				foreach ((array)$game_cfgs as $row)
+				$filter_games = (array)$game_cfgs;
+				usort($filter_games, function($a, $b) { return strcasecmp($a['game_name'], $b['game_name']); });
+				foreach ($filter_games as $row)
 				{
-					if ( preg_match("/linux/", $row['game_key']) )
-					{
-						if(isset($_GET['home_cfg_id']) AND $row['home_cfg_id'] == $_GET['home_cfg_id'])
-							$selected = "selected='selected'";
-						else
-							$selected = "";
-						echo "<option value='".$row['home_cfg_id']."' $selected >".$row['game_name'];
-						if  ( preg_match("/64/", $row['game_key']) ) echo " (64bit)";
-						echo "</option>\n";
-					}
+					$selected = (isset($_GET['home_cfg_id']) AND $row['home_cfg_id'] == $_GET['home_cfg_id']) ? " selected='selected'" : "";
+					echo "<option value='" . (int)$row['home_cfg_id'] . "'" . $selected . ">" . htmlspecialchars($row['game_name']) . "</option>\n";
 				}
-				echo "<option style='background:black;color:white;' value=''>".get_lang('windows_games')."</option>\n";
-				foreach ((array)$game_cfgs as $row)
-				{
-						if(isset($_GET['home_cfg_id']) AND $row['home_cfg_id'] == $_GET['home_cfg_id'])
-							$selected = "selected='selected'";
-						else
-							$selected = "";
-					if ( preg_match("/win/", $row['game_key']) )
-					{
-						echo "<option value='".$row['home_cfg_id']."' $selected >".$row['game_name'];
-						if  ( preg_match("/64/", $row['game_key']) ) echo " (64bit)";
-						echo "</option>\n";
-					}
-				}
-
 				?>
 				</select>
 				<b><?php print_lang('type'); ?></b>

@@ -109,11 +109,12 @@ function exec_module() {
 .scm-scroll{max-height:340px;overflow:auto}
 .scm-type{padding:6px 12px;font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;opacity:.7;background:rgba(255,255,255,.05)}
 .scm-row{display:flex;gap:12px;align-items:center;padding:8px 12px;border-top:1px solid rgba(255,255,255,.08)}
-.scm-row .scm-name{flex:1;min-width:0}
-.scm-row .scm-name small{display:block;opacity:.7;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.scm-row .scm-state{font-size:.8rem;opacity:.75;white-space:nowrap}
-.scm-row a.scm-btn{flex:0 0 96px;box-sizing:border-box;display:block;width:96px;height:34px;line-height:34px;padding:0;text-align:center;border-radius:3px;background:#3d8fc4;color:#fff;text-decoration:none;font-size:.9rem;white-space:nowrap;overflow:hidden}
-.scm-row a.scm-btn:hover{background:#4aa3dc}
+.scm-row .scm-name{flex:1;min-width:0;font-size:16px}
+.scm-row .scm-name small{display:block;font-size:14px;line-height:1.4;opacity:.85;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.scm-row .scm-state{font-size:.9rem;opacity:.85;white-space:nowrap}
+.scm-row a.scm-btn{flex:0 0 104px;box-sizing:border-box;display:block;width:104px;height:36px;line-height:34px;padding:0;text-align:center;border-radius:3px;background:#1e5f99!important;background-image:none!important;border:1px solid #6fb3e8;color:#fff!important;text-decoration:none;font-size:15px;font-weight:600;letter-spacing:.02em;text-shadow:none;box-shadow:none;white-space:nowrap;overflow:hidden}
+.scm-row a.scm-btn::before,.scm-row a.scm-btn::after{content:none!important;display:none!important}
+.scm-row a.scm-btn:hover{background:#2878bd!important}
 </style>";
 		if (!$avail) {
 			echo "<p class='info'>No server content is offered for this game yet.</p>\n";
