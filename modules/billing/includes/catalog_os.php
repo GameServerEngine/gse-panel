@@ -114,3 +114,36 @@ function catalog_configuration_retired(string $file): bool
         return false; // Existing installations can upgrade before the new tracking table is created.
     }
 }
+
+if (!function_exists('catalog_game_max_players')) {
+    /** Player cap a game's XML declares (<max_user_amount>); 0 when the XML sets none. */
+    function catalog_game_max_players(string $configFile): int
+    {
+        static $cache = array();
+        if (isset($cache[$configFile])) {
+            return $cache[$configFile];
+        }
+        $max = 0;
+        $path = dirname(__DIR__, 2) . '/config_games/server_configs/' . basename($configFile);
+        if ($configFile !== '' && is_file($path)) {
+            $xml = @simplexml_load_file($path, 'SimpleXMLElement', LIBXML_NONET);
+            if ($xml !== false && isset($xml->max_user_amount)) {
+                $max = max(0, (int)$xml->max_user_amount);
+            }
+        }
+        return $cache[$configFile] = $max;
+    }
+}
+
+if (!function_exists('catalog_offer_apply_game_cap')) {
+    /** Clamp an offer's slot range to the game's XML player cap. Offers keep their own lower limit. */
+    function catalog_offer_apply_game_cap(array $offer): array
+    {
+        $cap = catalog_game_max_players((string)($offer['home_cfg_file'] ?? ''));
+        if ($cap > 0) {
+            $offer['slot_max_qty'] = min((int)$offer['slot_max_qty'], $cap);
+            $offer['slot_min_qty'] = min((int)$offer['slot_min_qty'], $offer['slot_max_qty']);
+        }
+        return $offer;
+    }
+}

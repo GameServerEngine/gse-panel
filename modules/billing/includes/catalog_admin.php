@@ -148,6 +148,14 @@ function catalog_admin_save_details(mysqli $db, string $prefix, int $homeCfgId, 
 /** Creates or updates the offer for one game on one agent and publishes it. */
 function catalog_admin_publish_offer(mysqli $db, string $prefix, int $homeCfgId, int $agentId, array $s): void
 {
+    // A game's XML <max_user_amount> is the ceiling for what can be sold.
+    $cfgRes = $db->query("SELECT home_cfg_file FROM `{$prefix}config_homes` WHERE home_cfg_id = " . (int)$homeCfgId);
+    $cfgRow = $cfgRes ? $cfgRes->fetch_assoc() : null;
+    $gameCap = catalog_game_max_players((string)($cfgRow['home_cfg_file'] ?? ''));
+    if ($gameCap > 0) {
+        $s['slot_max'] = min((int)$s['slot_max'], $gameCap);
+        $s['slot_min'] = min((int)$s['slot_min'], (int)$s['slot_max']);
+    }
     $slot = catalog_period_prices($s['per_slot_monthly']);
     $base = catalog_period_prices($s['base_monthly']);
     $extra = catalog_period_prices($s['extra_monthly']);

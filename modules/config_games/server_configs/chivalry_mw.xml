@@ -56,6 +56,7 @@ echo 219640 > Binaries/Linux/steam_appid.txt
       </configuration_files>
     </linux>
   </os>
+  <max_user_amount>64</max_user_amount>
   <mods>
     <mod key="default">
       <name>Default</name>

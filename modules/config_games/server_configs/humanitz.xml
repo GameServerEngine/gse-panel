@@ -36,6 +36,7 @@ done
       <console_log>HumanitZServer/Saved/Logs/HumanitZServer.log</console_log>
     </linux>
   </os>
+  <max_user_amount>16</max_user_amount>
   <mods>
     <mod key="default">
       <name>Default</name>

@@ -105,7 +105,7 @@ if (!function_exists('catalog_load_offers_for_game')) {
         $rows = [];
         while ($res && ($row = $res->fetch_assoc())) {
             if (catalog_offer_os_reason($row) === '') {
-                $rows[] = $row;
+                $rows[] = catalog_offer_apply_game_cap($row);
             }
         }
         return $rows;
@@ -168,7 +168,7 @@ if (!function_exists('catalog_load_offer_by_id')) {
             LEFT JOIN `{$prefix}config_homes` ch ON ch.home_cfg_id = co.home_cfg_id
             WHERE co.offer_id = {$offerId} AND co.enabled = 1 AND NOT (co.slot_min_qty = 0 AND co.slot_max_qty = 0) LIMIT 1");
         $row = $res ? $res->fetch_assoc() : null;
-        return $row ?: null;
+        return $row ? catalog_offer_apply_game_cap($row) : null;
     }
 }
 

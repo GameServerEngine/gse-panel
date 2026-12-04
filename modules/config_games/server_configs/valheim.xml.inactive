@@ -16,6 +16,7 @@
     <cli_param id="PORT" cli_string="-port" options="s"/>
     <cli_param id="HOSTNAME" cli_string="-name" options="sq"/>
   </cli_params>
+  <max_user_amount>10</max_user_amount>
   <mods>
     <mod>
       <name>none</name>

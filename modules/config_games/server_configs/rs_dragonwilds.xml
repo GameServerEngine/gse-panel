@@ -40,6 +40,7 @@ done
       <console_log>RSDragonwilds/Saved/Logs/RSDragonwilds.log</console_log>
     </linux>
   </os>
+  <max_user_amount>6</max_user_amount>
   <mods>
     <mod key="default">
       <name>Default</name>

@@ -32,6 +32,7 @@ done
       <console_log>logs/jcmp.log</console_log>
     </linux>
   </os>
+  <max_user_amount>32</max_user_amount>
   <mods>
     <mod key="default">
       <name>Default</name>
