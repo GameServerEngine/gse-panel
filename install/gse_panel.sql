@@ -1714,6 +1714,7 @@ CREATE TABLE `DB_PREFIXplacement_requirements` (
   `mode` varchar(8) NOT NULL DEFAULT 'default',
   `ram_base_mb` decimal(10,1) DEFAULT NULL,
   `ram_slot_mb` decimal(10,2) DEFAULT NULL,
+  `ram_max_mb` int DEFAULT NULL,
   `cpu_base` decimal(6,3) DEFAULT NULL,
   `cpu_slot` decimal(6,3) DEFAULT NULL,
   `disk_gb` decimal(8,1) DEFAULT NULL,
