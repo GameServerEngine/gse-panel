@@ -214,6 +214,44 @@ done
 SH;
 }
 
+/**
+ * Post script for the Wasteland missions: makes this mission the one the server runs by replacing the
+ * "class Missions" block of the server's server.cfg (cfg/server.cfg for Arma 2 OA, profile/server.cfg for
+ * Arma 3). The old file is kept once as server.cfg.pre-wasteland; the old difficulty is kept. Runs in bash on
+ * the agent from the game folder. It uses no backslashes so the script survives the content settings round trip.
+ */
+function scm_wasteland_post_script($template)
+{
+	$template = preg_replace('/[^A-Za-z0-9._-]/', '', (string)$template);
+	$script = <<<'BASH'
+T='__TEMPLATE__'
+for CFG in cfg/server.cfg profile/server.cfg; do
+  [ -f "$CFG" ] || continue
+  [ -f "$CFG.pre-wasteland" ] || cp "$CFG" "$CFG.pre-wasteland"
+  awk -v t="$T" '
+  function out(s) { print s (cr ? sprintf("%c", 13) : "") }
+  function blk(   q) { q = sprintf("%c", 34); out("class Missions"); out("{"); out("    class Mission1"); out("    {"); out("        template = " q t q ";"); out("        difficulty = " q diff q ";"); out("    };"); out("};") }
+  BEGIN { diff = "regular"; inb = 0; d = 0; did = 0 }
+  NR == 1 { cr = ($0 ~ /[^[:print:][:blank:]]$/) }
+  { sub(/[^[:print:][:blank:]]$/, "") }
+  {
+    if (!inb && $0 ~ /^[ ]*class[ ]+Missions/) { inb = 1; d = 0; started = 0 }
+    if (inb) {
+      if ($0 ~ /difficulty/) { x = $0; sub(/^.*difficulty[ ]*=[ ]*"/, "", x); sub(/".*$/, "", x); if (x != "" && x !~ /difficulty/) diff = x }
+      n = gsub(/[{]/, "{"); m = gsub(/[}]/, "}"); d += n - m
+      if (n > 0) started = 1
+      if (started && d <= 0) { inb = 0; blk(); did = 1 }
+      next
+    }
+    out($0)
+  }
+  END { if (!did) blk() }' "$CFG" > "$CFG.wl-tmp" && mv "$CFG.wl-tmp" "$CFG"
+  echo "Wasteland mission set in $CFG"
+done
+BASH;
+	return str_replace('__TEMPLATE__', $template, $script);
+}
+
 /** Content kept on the files server (repository/mods/<key>/<os>/) and the base games it is offered for. */
 function scm_rsync_content_catalog()
 {
@@ -268,10 +306,10 @@ function scm_rsync_content_catalog()
 	// Wasteland survival missions, one item per map. Built by /srv/rsync/build-wasteland.py on the files server
 	// (a plain PBO into MPMissions; the server's mission list still has to name it).
 	$a2_wasteland = array(
-		array('key' => 'wasteland404-chernarus', 'map' => 'Chernarus', 'needs' => array('Arma 2 Combined Operations (content)'), 'note' => ' Chernarus is an Arma 2 map, so Arma 2 Combined Operations content is required.'),
-		array('key' => 'wasteland404-takistan',  'map' => 'Takistan',  'needs' => array(), 'note' => ''),
-		array('key' => 'wasteland404-utes',      'map' => 'Utes',      'needs' => array(), 'note' => ''),
-		array('key' => 'wasteland404-taviana',   'map' => 'Taviana',   'needs' => array(), 'note' => ' Players and the server also need the Taviana map mod.'),
+		array('key' => 'wasteland404-chernarus', 'tpl' => 'Wasteland_United_Chernarus.Chernarus', 'map' => 'Chernarus', 'needs' => array('Arma 2 Combined Operations (content)'), 'note' => ' Chernarus is an Arma 2 map, so Arma 2 Combined Operations content is required.'),
+		array('key' => 'wasteland404-takistan',  'tpl' => 'Wasteland_United_takistan.takistan', 'map' => 'Takistan',  'needs' => array(), 'note' => ''),
+		array('key' => 'wasteland404-utes',      'tpl' => 'Wasteland_United_Utes.utes', 'map' => 'Utes',      'needs' => array(), 'note' => ''),
+		array('key' => 'wasteland404-taviana',   'tpl' => 'Wasteland_United_Taviana.Taviana', 'map' => 'Taviana',   'needs' => array(), 'note' => ' Players and the server also need the Taviana map mod.'),
 	);
 	foreach ($a2_wasteland as $w) {
 		$p = array(
@@ -280,8 +318,8 @@ function scm_rsync_content_catalog()
 			'game_keys' => array('arma2oa'),
 			'version' => '2.4',
 			'url' => SCM_RSYNC_CONTENT_PREFIX . 'mods/' . $w['key'] . '/',
-			'description' => '404Wasteland V2 survival sandbox mission for ' . $w['map'] . ' (two teams plus independents, base building, hunger and thirst). The mission file is copied into MPMissions; add it to the server\'s mission list to play it.' . $w['note'],
-			'post_script' => '',
+			'description' => '404Wasteland V2 survival sandbox mission for ' . $w['map'] . ' (two teams plus independents, base building, hunger and thirst). The mission file is copied into MPMissions and set as the mission in server.cfg, replacing the current one (the old server.cfg is kept as server.cfg.pre-wasteland).' . $w['note'],
+			'post_script' => scm_wasteland_post_script($w['tpl']),
 		);
 		if ($w['needs']) { $p['requires'] = $w['needs']; }
 		$packages[] = $p;
@@ -294,7 +332,7 @@ function scm_rsync_content_catalog()
 			'version' => '2023-09-24',
 			'url' => SCM_RSYNC_CONTENT_PREFIX . 'mods/a3wasteland-' . strtolower($map) . '/',
 			'description' => 'A3Wasteland survival sandbox mission for ' . $map . ' (AGPL-3.0, from the A3Wasteland team): the mission file goes into MPMissions, with their A3Wasteland_settings folder and BattlEye filters. Add the mission to the server\'s mission list to play it; the optional extDB persistence database is not included.',
-			'post_script' => '',
+			'post_script' => scm_wasteland_post_script('ArmA3_Wasteland.' . $map),
 		);
 	}
 	return $packages;
@@ -333,6 +371,11 @@ function scm_seed_rsync_content_catalog($db)
 			    )";
 		if (!$db->query($sql)) {
 			return false;
+		}
+		if ($package['post_script'] !== '') {
+			// rows seeded earlier have no post script yet; an administrator's own script is never overwritten
+			$db->query("UPDATE `{$prefix}addons` SET post_script = '" . $db->realEscapeSingle($package['post_script']) . "', description = '" . $db->realEscapeSingle($package['description']) . "'
+			              WHERE name = '" . $db->realEscapeSingle($package['name']) . "' AND install_method = 'rsync' AND (post_script IS NULL OR post_script = '')");
 		}
 		if (!empty($package['requires'])) {
 			// the relation is kept on the row by name; only filled in while still empty, so an administrator's edit is never overwritten
