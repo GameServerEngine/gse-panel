@@ -125,7 +125,6 @@ return array(
         'empires'                      => array('family' => 'general'),
         'empyriongs'                   => array('family' => 'survival'),
         'enshrouded'                   => array('family' => 'general'),
-        'epochmod'                     => array('family' => 'arma2', 'note' => 'DayZ Epoch is an Arma 2 mod, not DayZ Standalone'),
         'esmod'                        => array('family' => 'general'),
         'etlegacy'                     => array('family' => 'quake3'),
         'ets2'                         => array('family' => 'general', 'note' => 'Euro Truck Simulator 2: the old "et" prefix wrongly gave it the Quake 3 family'),

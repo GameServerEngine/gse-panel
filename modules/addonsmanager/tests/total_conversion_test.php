@@ -99,6 +99,7 @@ $types = array();
 foreach (scm_rsync_content_catalog() as $c) {
 	$types[$c['name']] = isset($c['type']) ? $c['type'] : 'plugin';
 	$p = scm_rsync_content_parse_source($c['url'], 'linux', $m);
+	if ($types[$c['name']] !== 'total_conversion') { continue; } // plain content (for example Arma 2 Combined Operations) has no conversion XML
 	foreach ($c['game_keys'] as $base) {
 		$file = __DIR__ . '/../../config_games/server_configs/' . gse_conversion_game_key($base, $p['key']) . '.xml';
 		t(is_file($file), 'a conversion XML ships for ' . $c['name']);
@@ -121,7 +122,9 @@ foreach (scm_rsync_content_catalog() as $c) {
 		}
 	}
 }
-t(count(array_unique($types)) === 1 && reset($types) === 'total_conversion', 'every seeded Half-Life mod is a Total Conversion');
+$modTypes = array_filter($types, function ($t) { return $t !== 'plugin'; });
+t(count(array_unique($modTypes)) === 1 && reset($modTypes) === 'total_conversion', 'every seeded mod is a Total Conversion');
+t(($types['Arma 2 Combined Operations (content)'] ?? '') === 'plugin', 'Arma 2 Combined Operations is plain content (plugin), not a Total Conversion');
 
 exit($failures ? 1 : 0);
 
