@@ -112,6 +112,8 @@ function exec_module() {
 .scm-row .scm-name{flex:1;min-width:0}
 .scm-row .scm-name small{display:block;opacity:.7;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .scm-row .scm-state{font-size:.8rem;opacity:.75;white-space:nowrap}
+.scm-row a.scm-btn{flex:0 0 96px;box-sizing:border-box;display:block;width:96px;height:34px;line-height:34px;padding:0;text-align:center;border-radius:3px;background:#3d8fc4;color:#fff;text-decoration:none;font-size:.9rem;white-space:nowrap;overflow:hidden}
+.scm-row a.scm-btn:hover{background:#4aa3dc}
 </style>";
 		if (!$avail) {
 			echo "<p class='info'>No server content is offered for this game yet.</p>\n";
@@ -140,7 +142,7 @@ function exec_module() {
 				if (isset($have[$aid])) {
 					echo "<span class='scm-state'>Installed</span>";
 				}
-				echo "<a href='{$link}'><button type='button'>" . ($is_bot ? "Set up" : (isset($have[$aid]) ? "Reinstall" : "Install")) . "</button></a></div>";
+				echo "<a class='scm-btn' href='{$link}'>" . ($is_bot ? "Set up" : (isset($have[$aid]) ? "Reinstall" : "Install")) . "</a></div>";
 			}
 			echo "</div></div>\n";
 		}

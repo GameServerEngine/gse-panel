@@ -265,6 +265,38 @@ function scm_rsync_content_catalog()
 		'description' => 'The Arma 2 part of Combined Operations (AddOns and keys) laid over Arma 2 Operation Arrowhead, required by DayZ Mod and DayZ Epoch. Needs a licensed Arma 2 copy.',
 		'post_script' => '',
 	);
+	// Wasteland survival missions, one item per map. Built by /srv/rsync/build-wasteland.py on the files server
+	// (a plain PBO into MPMissions; the server's mission list still has to name it).
+	$a2_wasteland = array(
+		array('key' => 'wasteland404-chernarus', 'map' => 'Chernarus', 'needs' => array('Arma 2 Combined Operations (content)'), 'note' => ' Chernarus is an Arma 2 map, so Arma 2 Combined Operations content is required.'),
+		array('key' => 'wasteland404-takistan',  'map' => 'Takistan',  'needs' => array(), 'note' => ''),
+		array('key' => 'wasteland404-utes',      'map' => 'Utes',      'needs' => array(), 'note' => ''),
+		array('key' => 'wasteland404-taviana',   'map' => 'Taviana',   'needs' => array(), 'note' => ' Players and the server also need the Taviana map mod.'),
+	);
+	foreach ($a2_wasteland as $w) {
+		$p = array(
+			'name' => 'Wasteland V2 - ' . $w['map'] . ' (mission)',
+			'type' => 'plugin',
+			'game_keys' => array('arma2oa'),
+			'version' => '2.4',
+			'url' => SCM_RSYNC_CONTENT_PREFIX . 'mods/' . $w['key'] . '/',
+			'description' => '404Wasteland V2 survival sandbox mission for ' . $w['map'] . ' (two teams plus independents, base building, hunger and thirst). The mission file is copied into MPMissions; add it to the server\'s mission list to play it.' . $w['note'],
+			'post_script' => '',
+		);
+		if ($w['needs']) { $p['requires'] = $w['needs']; }
+		$packages[] = $p;
+	}
+	foreach (array('Altis', 'Stratis', 'Tanoa', 'Malden') as $map) {
+		$packages[] = array(
+			'name' => 'A3Wasteland - ' . $map . ' (mission)',
+			'type' => 'plugin',
+			'game_keys' => array('arma3'),
+			'version' => '2023-09-24',
+			'url' => SCM_RSYNC_CONTENT_PREFIX . 'mods/a3wasteland-' . strtolower($map) . '/',
+			'description' => 'A3Wasteland survival sandbox mission for ' . $map . ' (AGPL-3.0, from the A3Wasteland team): the mission file goes into MPMissions, with their A3Wasteland_settings folder and BattlEye filters. Add the mission to the server\'s mission list to play it; the optional extDB persistence database is not included.',
+			'post_script' => '',
+		);
+	}
 	return $packages;
 }
 
