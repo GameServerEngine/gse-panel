@@ -489,3 +489,13 @@ Each fixed issue gets an entry under the version that shipped it: a one-line tit
 - **Workshop search works from any page:** The search now calls the panel page that is showing it, so it works in both the main panel and the customer Game Monitor.
 - **Install strategy no longer set per server:** Removed the per-server install strategy choice. The admin's adapter settings now decide this.
 - **Post-install script no longer set per server:** Removed the per-server post-install script field. Hooks are now set only in the adapter settings.
+# Storefront location capacity lock
+
+- Show every order location's maximum player count and lock the player slider to the selected location.
+- RAM is modelled per game (empty-server RAM + RAM per player, optional ceiling `ram_max_mb`); Arma 2 / Arma 2 OA are 1536 MB empty, capped at 2048 MB. A flat one-number mode exists as a switch in `placement_estimate.php` but is off by default. New "Max RAM (MB)" field in the allocation review, migration 0032, billing db_version 28.
+
+### Storefront placement capacity and RAM modes
+
+- Ordering placement uses the per-game per-slot RAM (with the optional ceiling) by default; `placement_effective_demand()` exposes `ram_mode`, `flat_ram_mb` and `ram_max_mb`.
+- The demand helper accepts an optional RAM mode (`per_slot` default, `flat` available).
+- Location quotes report each offer's real maximum, clamp pricing to that maximum, and leave over-limit order requests refused by the order decision path.

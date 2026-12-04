@@ -37,6 +37,9 @@ function alloc_render_review_row(array $row): void
           <?php if ($row['guess']) { ?><small class="cat-muted" title="No numbers saved yet: these are the expected numbers for this kind of game">guess</small><?php } ?></td>
       <td>
         <input type="text" name="ram[<?php echo $home; ?>]" value="<?php echo cat_h(number_format($row['ram_gb'], 2, '.', '')); ?>" size="7">
+        <input type="hidden" name="ram_base_mb[<?php echo $home; ?>]" value="<?php echo cat_h((string)($row['ram_base_mb'] ?? 0)); ?>">
+        <label>Max RAM (MB) <input type="number" min="0" step="1" name="ram_max_mb[<?php echo $home; ?>]" value="<?php echo cat_h((string)($row['ram_max_mb'] ?? '')); ?>" size="7"></label>
+        <?php if (isset($row['ram_hint'])) { ?><small class="cat-muted"><?php echo cat_h($row['ram_hint']); ?></small><?php } ?>
         <?php if ($row['seen_ram'] !== '') { ?><small class="cat-muted">seen: <?php echo cat_h($row['seen_ram']); ?></small><?php } ?>
       </td>
       <td><input type="text" name="disk[<?php echo $home; ?>]" value="<?php echo cat_h(number_format($row['disk_gb'], 1, '.', '')); ?>" size="7"></td>

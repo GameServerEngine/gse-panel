@@ -9,6 +9,7 @@
  *   cpu_slot      extra CPU cores per player slot     main_thread  share of the CPU work that runs on ONE thread (0 to 1)
  *   difficulty    easy, normal or hard to install and run
  *   disk_bytes    (optional) exact install size in bytes, used instead of disk_gb
+ *   ram_max_mb    (optional) hard RAM ceiling in MB whatever the player count: RAM = min(ram_max_mb, ram_base_mb + ram_slot_mb * slots)
  * 'games': one row per game key, EXACT key (a key that is not listed here uses the general fallback; a test fails
  *   when a game XML has no row). Per game: family (a family name or 'general' for the conservative general fallback),
  *   optional number fields of the family (they beat the family numbers), optional 'note', optional 'identity'
@@ -69,8 +70,8 @@ return array(
         'arkascended'                  => array('family' => 'ark'),
         'arkse'                        => array('family' => 'ark'),
         'arma-reforger'                => array('family' => 'general'),
-        'arma2'                        => array('family' => 'arma2'),
-        'arma2oa'                      => array('family' => 'arma2'),
+        'arma2'                        => array('family' => 'arma2', 'ram_base_mb' => 1536, 'ram_max_mb' => 2048, 'note' => 'Owner: about 1.5 GB when empty, never more than 2 GB'),
+        'arma2oa'                      => array('family' => 'arma2', 'ram_base_mb' => 1536, 'ram_max_mb' => 2048, 'note' => 'Owner: about 1.5 GB when empty, never more than 2 GB'),
         'arma3'                        => array('family' => 'arma3'),
         'assettocorsa'                 => array('family' => 'light_misc'),
         'astroneer'                    => array('family' => 'general'),

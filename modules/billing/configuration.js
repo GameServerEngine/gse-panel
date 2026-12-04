@@ -14,13 +14,13 @@ function initConfiguration(form, initial, discounts) {
     let timer;
 
     function render() {
-        const offerRanges = Object.keys(quote.prices || {}).map(id => quote.prices[id]).filter(Boolean);
-        if (offerRanges.length && slotRange) {
-            const min = Math.min.apply(null, offerRanges.map(o => Number(o.min_slots || o.slot_min_qty || slotRange.min)));
-            const max = Math.max.apply(null, offerRanges.map(o => Number(o.max_slots || o.slot_max_qty || slotRange.max)));
-            slotRange.min = String(min); slotRange.max = String(Math.max(min, max));
-            if (Number(slots.value) < min) slots.value = String(min);
-            if (Number(slots.value) > max) slots.value = String(max);
+        const selected = radios.find(r => r.checked);
+        const selectedOffer = selected ? Number(quote.locations[selected.dataset.city] || 0) : 0;
+        const selectedPrice = selectedOffer ? quote.prices[selectedOffer] : null;
+        if (selectedPrice && slotRange) {
+            slotRange.max = String(selectedPrice.max_slots);
+            form.querySelector('#slotMax').textContent = String(selectedPrice.max_slots);
+            if (Number(slots.value) > selectedPrice.max_slots) slots.value = String(selectedPrice.max_slots);
             syncSlotRange();
         }
         let offer = null;
@@ -28,9 +28,16 @@ function initConfiguration(form, initial, discounts) {
             const id = quote.locations[radio.dataset.city] || 0;
             radio.disabled = !id;
             radio.value = String(id);
-            if (!id) radio.checked = false;
             radio.parentElement.classList.toggle('location-unavailable', !id);
-            radio.parentElement.querySelector('span').hidden = !!id;
+            // The label always says what the location can take: its max players, or why it cannot take an order.
+            const label = radio.parentElement.querySelector('span');
+            if (label) {
+                const reason = (quote.location_reasons || {})[radio.dataset.city] || '';
+                const price = id ? quote.prices[id] : null;
+                label.hidden = false;
+                label.textContent = id && price ? '\u2014 Max Players ' + Number(price.max_slots)
+                    : '\u2014 Unavailable' + (reason ? ' (' + reason + ')' : '');
+            }
             if (radio.checked) offer = quote.prices[id];
         }
         const monthly = offer ? offer.monthly : quote.preview;
@@ -60,7 +67,6 @@ function initConfiguration(form, initial, discounts) {
     function refresh() {
         const current = ++generation;
         clearTimeout(timer);
-        radios.forEach(r => { r.disabled = true; });
         if (checkout) checkout.disabled = true;
         timer = setTimeout(async () => {
             try {

@@ -22,12 +22,15 @@ require_once __DIR__ . '/game_profiles.php';
 if (!defined('PLACEMENT_SAMPLE_FRESH_SECONDS')) {
     define('PLACEMENT_SAMPLE_FRESH_SECONDS', 1800);
 }
+if (!function_exists('placement_ram_mode')) { function placement_ram_mode(): string { return 'per_slot'; } }
+if (!function_exists('placement_flat_ram_mb')) { function placement_flat_ram_mb(): int { return 8192; } }
 
 if (!function_exists('placement_guess_families')) {
     /**
      * INITIAL GUESSES of what a game server needs, by kind of game: the 'families' of the bundled dataset
      * (data/game_resource_profiles.php, the one place to edit). They are expectations, not measurements, and exist so
-     * capacity is not oversold while there is no data. Per family: ram_base_mb, ram_slot_mb, disk_gb, cpu_base, cpu_slot.
+     * capacity is not oversold while there is no data. Per family: ram_base_mb, ram_slot_mb, optional ram_max_mb,
+     * disk_gb, cpu_base, cpu_slot.
      */
     function placement_guess_families(): array
     {
@@ -75,7 +78,7 @@ if (!function_exists('placement_family_requirement')) {
     function placement_family_requirement(string $family): array
     {
         $f = placement_guess_families()[$family];
-        return array('ram_base_mb' => $f['ram_base_mb'], 'ram_slot_mb' => $f['ram_slot_mb'], 'cpu_base' => $f['cpu_base'],
+        return array('ram_base_mb' => $f['ram_base_mb'], 'ram_slot_mb' => $f['ram_slot_mb'], 'ram_max_mb' => $f['ram_max_mb'] ?? null, 'cpu_base' => $f['cpu_base'],
             'cpu_slot' => $f['cpu_slot'], 'disk_gb' => $f['disk_gb'], 'staging_gb' => max(1.0, round($f['disk_gb'] / 4, 1)));
     }
 }
@@ -123,12 +126,12 @@ if (!function_exists('placement_effective_demand')) {
      * Precedence per field, most trusted first: administrator manual numbers, researched game numbers, bundled game
      * numbers, family numbers, general fallback.
      * $manualRow is the game's placement_requirements row (mode, ram_base_mb, ... ; an empty field inherits) or null.
-     * Returns ram_bytes, disk_bytes (installed), staging_bytes, cpu_cores (information only), source (one word for the
+     * Returns ram_bytes, ram_max_mb, disk_bytes (installed), staging_bytes, cpu_cores (information only), source (one word for the
      * whole game: guess:<family>, general, manual, bundled:<key>, researched:<key> or mixed), sources (field => the
      * same words per field), level (manual, researched, bundled, family or general: the most trusted layer
      * used) and evidence (class, source, date, confidence, samples, approval of the bundled numbers).
      */
-    function placement_effective_demand(string $gameKey, int $slots, ?array $manualRow = null): array
+    function placement_effective_demand(string $gameKey, int $slots, ?array $manualRow = null, ?string $ramMode = null): array
     {
         $base = placement_base_requirement($gameKey);
         $mode = (string)($manualRow['mode'] ?? 'default');
@@ -142,6 +145,17 @@ if (!function_exists('placement_effective_demand')) {
                 $level = 'manual';
             }
         }
+        $ramMaxMb = null;
+        if (isset($base['fields']['ram_max_mb']) && is_numeric($base['fields']['ram_max_mb'])) {
+            $ramMaxMb = (float)$base['fields']['ram_max_mb'];
+        }
+        if ($mode === 'manual' && isset($manualRow['ram_max_mb']) && $manualRow['ram_max_mb'] !== '' && is_numeric($manualRow['ram_max_mb'])) {
+            $ramMaxMb = (float)$manualRow['ram_max_mb'];
+            $sources['ram_max_mb'] = 'manual';
+            $level = 'manual';
+        }
+        $ramMode = $ramMode ?? placement_ram_mode();
+        if (!in_array($ramMode, array('flat', 'per_slot'), true)) $ramMode = placement_ram_mode();
         $slots = max(0, $slots);
         $diskBytes = (int)round($fields['disk_gb'] * 1073741824);
         if ($base['disk_bytes'] !== null && $sources['disk_gb'] === $base['base_source']) {
@@ -155,8 +169,12 @@ if (!function_exists('placement_effective_demand')) {
         } else {
             $source = $distinct[0];
         }
+        $ramMb = (($mode === 'manual' || $ramMode === 'per_slot') ? ($fields['ram_base_mb'] + $fields['ram_slot_mb'] * $slots) : placement_flat_ram_mb());
+        if (($mode === 'manual' || $ramMode === 'per_slot') && $ramMaxMb !== null) {
+            $ramMb = min($ramMaxMb, $ramMb);
+        }
         return array(
-            'ram_bytes' => (int)round(($fields['ram_base_mb'] + $fields['ram_slot_mb'] * $slots) * 1048576),
+            'ram_bytes' => (int)round($ramMb * 1048576), 'ram_max_mb' => $ramMaxMb,
             'disk_bytes' => $diskBytes,
             'staging_bytes' => (int)round($fields['staging_gb'] * 1073741824),
             'cpu_cores' => round($fields['cpu_base'] + $fields['cpu_slot'] * $slots, 3),
@@ -164,6 +182,8 @@ if (!function_exists('placement_effective_demand')) {
             'sources' => $sources,
             'level' => $level,
             'evidence' => $base['evidence'],
+            'ram_mode' => $mode === 'manual' ? 'per_slot' : $ramMode,
+            'flat_ram_mb' => placement_flat_ram_mb(),
         );
     }
 }
@@ -386,7 +406,7 @@ if (!function_exists('placement_load_requirement_row')) {
     {
         $row = null;
         try {
-            $res = $db->query("SELECT home_cfg_id, mode, ram_base_mb, ram_slot_mb, cpu_base, cpu_slot, disk_gb, staging_gb
+            $res = $db->query("SELECT home_cfg_id, mode, ram_base_mb, ram_slot_mb, ram_max_mb, cpu_base, cpu_slot, disk_gb, staging_gb
                 FROM `{$prefix}placement_requirements` WHERE home_cfg_id = " . (int)$homeCfgId);
             $row = $res ? $res->fetch_assoc() : null;
         } catch (Throwable $e) {

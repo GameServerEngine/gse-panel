@@ -162,6 +162,12 @@ require_once __DIR__ . '/includes/order_options.php';
 $periodDiscounts = order_period_discounts($db, $table_prefix);
 $defaultSlots = storefront_default_slots($minSlots, $maxSlots);
 $quote = storefront_quote($db, $table_prefix, $offers, $defaultSlots, $cities);
+$bestMax = (int)($quote['best_max'] ?? 0);
+if ($bestMax > 0) {
+    $maxSlots = $bestMax;
+    $defaultSlots = max($minSlots, min($maxSlots, $defaultSlots));
+    $quote = storefront_quote($db, $table_prefix, $offers, $defaultSlots, $cities);
+}
 $locationGroups = storefront_visible_location_groups(storefront_build_location_groups($offers, $cities));
 if ($requestedRegion !== '') {
     $locationGroups = array_values(array_filter($locationGroups, function ($group) use ($requestedRegion) {
@@ -230,12 +236,14 @@ foreach ($locationGroups as $group): ?>
   <div class="location-region"><b><?php echo order_e($group['region']); ?></b></div>
   <?php foreach ($group['cities'] as $city):
       $cid = (int)$city['location_id'];
-      $id = $quote['locations'][$cid];
+      $id = (int)($quote['locations'][$cid] ?? 0);
+      $locationMax = $id ? (int)($quote['max_slots'][$id] ?? 0) : 0;
+      $reason = (string)($quote['location_reasons'][$cid] ?? $city['reason'] ?? '');
   ?>
   <label class="location-option<?php if (!$id) echo ' location-unavailable'; ?>" style="display:block">
     <input type="radio" name="offer_id" data-city="<?php echo $cid; ?>" value="<?php echo $id; ?>"
-       required <?php if (!$id) echo 'disabled'; elseif ($first) { echo 'checked'; $first = false; } ?>>
-    <?php echo order_e($city['name']); ?> <span <?php if ($id) echo 'hidden'; ?>>&mdash; Unavailable</span>
+       required <?php if (!$id) echo 'disabled'; elseif ($id === (int)$quote['best_location']) { echo 'checked'; $first = false; } ?>>
+    <?php echo order_e($city['name']); ?> <?php if ($id): ?><span>&mdash; Max Players <?php echo $locationMax; ?></span><?php else: ?><span>&mdash; Unavailable<?php if ($reason !== ''): ?> (<?php echo order_e($reason); ?>)<?php endif; ?></span><?php endif; ?>
   </label>
   <?php endforeach; ?>
 <?php endforeach; ?>
@@ -267,9 +275,9 @@ foreach ($locationGroups as $group): ?>
   <td align="left">
      <div class="order-pick">
        <b>Player slots</b>
-       <input type="range" id="slotRange" name="slots" min="<?php echo $minSlots; ?>" max="<?php echo $maxSlots; ?>" value="<?php echo $defaultSlots; ?>" required aria-label="Player slots">
+       <input type="range" id="slotRange" name="slots" min="<?php echo $minSlots; ?>" max="<?php echo $quote['best_max'] ?: $maxSlots; ?>" value="<?php echo $defaultSlots; ?>" required aria-label="Player slots">
        <output id="slotValue" for="slotRange"><?php echo $defaultSlots; ?></output>
-       <span class="muted">(<span id="slotMin"><?php echo $minSlots; ?></span>–<span id="slotMax"><?php echo $maxSlots; ?></span>)</span>
+       <span class="muted">(<span id="slotMin"><?php echo $minSlots; ?></span>–<span id="slotMax"><?php echo $quote['best_max'] ?: $maxSlots; ?></span>)</span>
      </div>
      <div class="order-pick">
        <b>Months</b>
