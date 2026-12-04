@@ -384,6 +384,18 @@ CREATE TABLE `DB_PREFIXbilling_coupons` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `DB_PREFIXbilling_invoice_content` (
+  `invoice_id` int NOT NULL,
+  `addon_id` int NOT NULL,
+  `name` varchar(80) NOT NULL,
+  `home_id` int NOT NULL DEFAULT '0',
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`invoice_id`,`addon_id`),
+  KEY `idx_bic_home` (`home_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE `DB_PREFIXbilling_invoice_options` (
   `invoice_id` int NOT NULL,
   `option_id` int NOT NULL,

@@ -78,6 +78,13 @@ function exec_module() {
 				print_failure($action_message);
 			}
 		}
+		// Content the customer ticked when ordering this server and has not installed yet.
+		$ordered_pending = array();
+		$ordered_helper = dirname(__DIR__) . '/billing/includes/order_content.php';
+		if (is_file($ordered_helper)) {
+			require_once($ordered_helper);
+			$ordered_pending = order_content_pending_for_home($db, DB_PREFIX, (int)$home_id);
+		}
 		echo "<h2>Server Content: ".htmlentities($home_info['home_name'])."</h2>\n".
 			 "<table class='center' >\n".
 			 "<tr>\n";
@@ -121,8 +128,14 @@ function exec_module() {
 			echo "</td>\n";
 
 		echo "</tr>\n".
-			 "</table>\n".
-			 scm_render_installed_content_table($db, $home_info, $home_id, $mod_id, $ip, $port) .
+			 "</table>\n";
+		if ($ordered_pending) {
+			$names = array();
+			foreach ($ordered_pending as $o) { $names[] = htmlspecialchars($o['name']); }
+			echo "<p><b>Ordered with this server, not installed yet:</b> " . implode(', ', $names)
+				. ". Open the content type above to install them.</p>\n";
+		}
+		echo scm_render_installed_content_table($db, $home_info, $home_id, $mod_id, $ip, $port) .
 			 "<form action='?m=gamemanager&amp;p=game_monitor&amp;home_id-mod_id-ip-port=$home_id-$mod_id-$ip-$port' method='POST'>\n".
 			 "<input type='submit' value='".get_lang('back')."' />\n".
 			 "</form>\n".

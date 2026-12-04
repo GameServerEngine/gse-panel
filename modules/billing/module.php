@@ -25,7 +25,7 @@
 // Module general information
 $module_title = "billing";
 $module_version = "3.9";
-$db_version = 28;
+$db_version = 29;
 $module_required = TRUE;
 // Module description
 $module_description = "Billing storefront / provisioning integration.";
@@ -571,6 +571,20 @@ $install_queries[10] = array(
 // db_version 27 - each remote server can be shown or hidden as its own storefront location.
 $install_queries[27] = array(
     function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXremote_servers', 'storefront_enabled', 'TINYINT(1) NOT NULL DEFAULT 1'); }
+);
+
+// db_version 29 - server content ticked on the order page, kept with the invoice (and linked to the server once it exists).
+// Same as sql/migrations/0033. Idempotent.
+$install_queries[29] = array(
+    "CREATE TABLE IF NOT EXISTS `DB_PREFIXbilling_invoice_content` (
+        `invoice_id` INT(11) NOT NULL,
+        `addon_id` INT(11) NOT NULL,
+        `name` VARCHAR(80) NOT NULL,
+        `home_id` INT(11) NOT NULL DEFAULT 0,
+        `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (`invoice_id`, `addon_id`),
+        KEY `idx_bic_home` (`home_id`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
 );
 
 // db_version 28 - optional per-game RAM ceiling.

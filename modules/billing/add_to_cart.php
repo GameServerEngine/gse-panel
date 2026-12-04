@@ -166,6 +166,7 @@ if (!$offer || (int)$offer['home_cfg_id'] !== $home_cfg_id) {
 // Optional free subdomain: make sure the chosen name is still available before the invoice is created.
 require_once(__DIR__ . '/includes/subdomain_bridge.php');
 require_once(__DIR__ . '/includes/order_options.php');
+require_once(__DIR__ . '/includes/order_content.php');
 require_once(__DIR__ . '/includes/policy_store.php');
 $sd_name = isset($_POST['sd_name']) ? strtolower(trim((string)$_POST['sd_name'])) : '';
 $sd_domain = isset($_POST['sd_domain']) ? strtolower(trim((string)$_POST['sd_domain'])) : '';
@@ -248,6 +249,8 @@ $subtotal = billing_cents_to_money((int)round(billing_money_to_cents($subtotal) 
 // One-time extras (Server Setup and similar) ticked on the order page; prices come from the database.
 $option_rows = order_options_selected($db, $table_prefix, $_POST['options'] ?? array());
 $subtotal = billing_cents_to_money(billing_money_to_cents($subtotal + order_options_total($option_rows)));
+// Server content ticked on the order page (free): checked against what is offered for this game, plus what it requires.
+$content_rows = order_content_resolve(catalog_load_game_content($db, $table_prefix, (int)$home_cfg_id), $_POST['content'] ?? array());
 $amount = $subtotal;
 $period_end = date('Y-m-d H:i:s', strtotime('+' . ($durationInfo['days'] * $qty) . ' days'));
 $catalog_snapshot = json_encode([
@@ -256,6 +259,7 @@ $catalog_snapshot = json_encode([
     'slots' => $resolved_slots,
     'tier_key' => $tier_key !== '' ? $tier_key : null,
     'period' => $period,
+    'content' => array_column($content_rows, 'addon_id'),
 ]);
 
 // Normal flow: process POST immediately. If debug=1 is passed, we'll still log SQL and show results in logs.
@@ -429,6 +433,10 @@ if (!$res || $err_no > 0) {
 
 if (!empty($option_rows) && isset($insert_id) && $insert_id > 0 && $res && $err_no === 0) {
     order_options_save_invoice($db, $table_prefix, (int)$insert_id, $option_rows);
+}
+
+if (!empty($content_rows) && isset($insert_id) && $insert_id > 0 && $res && $err_no === 0) {
+    order_content_save_invoice($db, $table_prefix, (int)$insert_id, $content_rows);
 }
 
 if ($stmt instanceof mysqli_stmt) {

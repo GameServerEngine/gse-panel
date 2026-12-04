@@ -820,6 +820,12 @@ function billing_run_provision_body()
 				));
 			}
 
+			// Server content ticked on the order page now belongs to this server (listed on its Server Content page).
+			if ($home_id > 0 && $provision_invoice_id > 0) {
+				require_once(__DIR__ . '/order_content.php');
+				order_content_link_home($db, $db_prefix, intval($provision_invoice_id), intval($home_id));
+			}
+
 			$provisionContext = array(
 				'order_id' => intval($order_id),
 				'invoice_id' => intval($provision_invoice_id),
