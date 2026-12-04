@@ -47,3 +47,5 @@ Storefront review follow-up, 2026-12-01 (Codex, branch working): configured regi
 Storefront imagery: 27 bundled defaults populated by ChatGPT/Leroy; no changes to active commercial intelligence work. Real sanitized screenshots pending.
 
 Storefront navigation (2026-12-01 09:07 UTC): source fix tested on working; production rollout and existing navigation settings review pending. No AI worker launched.
+
+Game artwork (2026-12-04 10:26 UTC, working): 20 requested banners added, all 20 exact config mappings verified; 32 game-image checks passed. Source manifest updated. See [catalog feature](features/game-catalog-sync.md). No production deployment; live display and third-party redistribution rights remain unverified.
