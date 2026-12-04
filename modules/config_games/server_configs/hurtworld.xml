@@ -9,7 +9,7 @@
     <windows arch="x64">
       <exe>Hurtworld.exe</exe>
       <map_list>maplist.txt</map_list>
-      <max_user_amount>120</max_user_amount>
+      <max_user_amount>60</max_user_amount>
       <post_install>
     maplist="maplist.txt"
     if [ -s "$maplist" ]

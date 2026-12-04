@@ -135,6 +135,7 @@ fi
     <cli_param id="PORT" cli_string="default_voice_port="/>
     <cli_param id="CONTROL_PASSWORD" cli_string="serveradmin_password="/>
   </cli_params>
+  <max_user_amount>64</max_user_amount>
   <mods>
     <mod key="default">
       <name>None</name>
