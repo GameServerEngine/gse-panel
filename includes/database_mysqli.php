@@ -4149,9 +4149,11 @@ class DatabaseMySQL extends Database
 				$ed = $dateTime->getTimestamp();
 			}
 			$type = $type != "group" ? $type : "user_group";
-			$query = sprintf("UPDATE `%sbilling_orders` SET `finish_date` = '%s' WHERE `home_id` = %d",
+			// billing_orders keeps the date as a DATETIME in end_date (NULL = no end date).
+			$endSql = $ed === 'X' ? 'NULL' : "'" . date('Y-m-d H:i:s', (int)$ed) . "'";
+			$query = sprintf("UPDATE `%sbilling_orders` SET `end_date` = %s WHERE `home_id` = '%d'",
 				$this->table_prefix,
-				$ed,
+				$endSql,
 				$this->realEscapeSingle($home_id));
 			if($assign_id != NULL)
 			{
@@ -4161,6 +4163,17 @@ class DatabaseMySQL extends Database
 			++$this->queries_;
 			if ( mysqli_query($this->link,$query) === FALSE )
 				return FALSE;
+			if ( $type == "server" )
+			{
+				// Renewal billing reads the date from the server record as well.
+				$homeDate = $ed === 'X' ? 'X' : date('Y-m-d H:i:s', (int)$ed);
+				$q2 = sprintf("UPDATE `%sserver_homes` SET `server_expiration_date` = '%s'%s WHERE `home_id` = %d",
+					$this->table_prefix, $homeDate,
+					$ed === 'X' ? '' : ", `billing_expires_at` = '" . $homeDate . "', `next_invoice_date` = '" . $homeDate . "'",
+					$this->realEscapeSingle($home_id));
+				++$this->queries_;
+				mysqli_query($this->link, $q2);
+			}
 			return TRUE;
 		}
 		return FALSE;

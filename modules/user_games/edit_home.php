@@ -23,6 +23,7 @@
  */
 
 require_once("modules/config_games/server_config_parser.php");
+require_once("modules/user_games/server_order_sync.php");
 
 function exec_module()
 {
@@ -805,6 +806,22 @@ document.addEventListener('DOMContentLoaded', function() {
 	}
 
 	echo "</table>";
+	if ( $isAdmin and gse_orders_table_exists($db) )
+	{
+		// Every server has one order. An admin-made one can be converted to a paid server here.
+		$convert_msg = '';
+		$convert_ok = true;
+		if ( isset($_POST['convert_to_paid']) )
+		{
+			$expires_ts = strtotime((string)($_POST['convert_expires'] ?? '') . ' 23:59:59');
+			list($convert_ok, $convert_msg) = gse_convert_home_to_paid($db, (int)$home_id, (int)($_POST['convert_user_id'] ?? 0),
+				(int)($_POST['convert_max_players'] ?? 0), (float)str_replace(',', '.', (string)($_POST['convert_price'] ?? '0')),
+				(string)($_POST['convert_period'] ?? 'month'), $expires_ts === false ? 0 : $expires_ts);
+			$home_info = $db->getGameHomeWithoutMods($home_id);
+		}
+		gse_ensure_order_for_home($db, (int)$home_id);
+		gse_render_convert_to_paid($db, $home_info, $convert_msg, $convert_ok);
+	}
 	if ( $isAdmin )
 	{
 		// Native or Docker for this server (admin only; customers keep the same panel either way).
