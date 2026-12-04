@@ -68,11 +68,9 @@ define('LANG_unsuitable_maxplayers_value_maximum_reachable_number_of_slots_has_b
 define('LANG_server_running_not_responding', "Serverje pokrenut, ali ne reagira,<br>možda postoji nekakav problem i možda želite");
 define('LANG_update_started', "Ažuriranje je počelo, molimo pričekajte...");
 define('LANG_failed_to_start_steam_update', "Neuspješno pokretanje Steam ažuriranje. Pogledajte zapisnik agenta.");
-define('LANG_failed_to_start_rsync_update', "Neuspješno pokretanje Rsync ažuriranje. Pogledajte zapisnik agenta.");
 define('LANG_update_completed', "Ažuriranje je uspješno dovršeno.");
 define('LANG_update_in_progress', "Ažuriranje u tijeku, molimo pričekajte...");
 define('LANG_refresh_steam_status', "Osvježiti Steam status");
-define('LANG_refresh_rsync_status', "Osvježiti Rsync status");
 define('LANG_server_running_cant_update', "Server je pokrenut tako da ažuriranje nije moguće. Zaustavite Server prije ažuriranja.");
 define('LANG_xml_steam_error', "Odabrana vrsta Servera ne podržava Steam Instaliracija/Ažuriranje");
 define('LANG_mod_key_not_found_from_xml', "Mod ključ '%s' nije pronađen iz XML datoteke.");
@@ -130,7 +128,6 @@ define('LANG_error_occured_remote_host', "Došlo je do pogreške na udaljenom po
 define('LANG_follow_server_status', "Možete pratiti status servera iz");
 define('LANG_addons', "Dodaci");
 define('LANG_hostname', "Naziv Hosta");
-define('LANG_rsync_install', "[Rsync Instalacija]");
 define('LANG_ping', "Ping");
 define('LANG_team', "Tim");
 define('LANG_deaths', "Smrti");
@@ -142,7 +139,6 @@ define('LANG_player', "Igrač");
 define('LANG_port', "Port");
 define('LANG_rcon_presets', "RCON predpodešavanje");
 define('LANG_update_from_local_master_server', "Ažurirati s lokalnog Master Servera");
-define('LANG_update_from_selected_rsync_server', "Ažurirati s odabranog Rsync servera");
 define('LANG_execute_selected_server_operations', "Izvršavanje odabranih operacija servera");
 define('LANG_execute_operations', "Izvršiti operacije");
 define('LANG_account_expiration', "Račun ističe");
@@ -205,6 +201,5 @@ define('LANG_admin', "Admin");
 define('LANG_cid', "CID");
 define('LANG_phan', "Fantom");
 define('LANG_sec', "Sekunde");
-define('LANG_unknown_rsync_mirror', "Pokušali ste pokrenuti ažuriranje iz nečega koje ne postoji.");
 define('LANG_custom_fields', "Prilagodljiva Polja");
 ?>

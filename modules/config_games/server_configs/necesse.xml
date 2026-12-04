@@ -10,6 +10,7 @@
   <os>
     <linux arch="x64">
       <exe>StartServer-nogui.sh</exe>
+      <console_log>latest-server-log.txt</console_log>
       <cli_template>-localdir %WORLDNAME%</cli_template>
       <server_params>
         <param id="WORLDNAME" key="-world" type="text">

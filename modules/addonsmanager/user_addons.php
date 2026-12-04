@@ -47,7 +47,8 @@ function exec_module() {
 	}
 	if ($home_info)
 	{
-		$home_cfg_id = $home_info['home_cfg_id'];
+		require_once(dirname(__FILE__) . '/server_content_rsync.php');
+		$home_cfg_id = scm_content_cfg_id($db, (int)$home_info['home_cfg_id']);
 		scm_ensure_phase2_schema($db);
 		$server_bot_os_filter = scm_server_bot_os_filter_sql($home_info);
 		if (isset($_POST['scm_manifest_action']) && isset($_POST['manifest_id'])) {
@@ -56,6 +57,19 @@ function exec_module() {
 			$action_message = '';
 			if ($server_xml === false) {
 				print_failure('Unable to load server XML configuration.');
+			}
+			elseif (scm_conversion_is_manifest_row($db, (int)$_POST['manifest_id'], (int)$home_id)) {
+				if ($_POST['scm_manifest_action'] !== 'uninstall') {
+					print_failure('A Total Conversion can only be uninstalled.');
+				}
+				elseif (scm_conversion_manifest_uninstall($db, $remote, $home_info, (int)$_POST['manifest_id'], $user_id, $action_message)) {
+					print_success($action_message);
+					$home_info = $db->getUserGameHome($user_id, $home_id);
+					$home_cfg_id = scm_content_cfg_id($db, (int)$home_info['home_cfg_id']);
+				}
+				else {
+					print_failure($action_message);
+				}
 			}
 			elseif (scm_server_bot_manifest_action($db, $remote, $home_info, $server_xml, (int)$_POST['manifest_id'], $_POST['scm_manifest_action'], $user_id, $action_message)) {
 				print_success($action_message);

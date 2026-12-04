@@ -68,11 +68,9 @@ define('LANG_unsuitable_maxplayers_value_maximum_reachable_number_of_slots_has_b
 define('LANG_server_running_not_responding', "El servidor esta en marcha, pero no responde,<br>podría haber algún tipo de problema y quizá usted quiera ");
 define('LANG_update_started', "Actualización iniciada, espere...");
 define('LANG_failed_to_start_steam_update', "Fallo la actualización de Steam. Compruebe los logs.");
-define('LANG_failed_to_start_rsync_update', "Fallo la actualización de Rsync. Compruebe los logs.");
 define('LANG_update_completed', "Actualización completa.");
 define('LANG_update_in_progress', "Actualización en progreso, espere...");
 define('LANG_refresh_steam_status', "Refrescar estado de Steam");
-define('LANG_refresh_rsync_status', "Actualizar el estado de Rsync");
 define('LANG_server_running_cant_update', "No se puede actualizar el juego mientras esté en marcha.");
 define('LANG_xml_steam_error', "El juego seleccionado no soporta instalación/actualización de Steam");
 define('LANG_mod_key_not_found_from_xml', "No se encontro mod_key en el XML");
@@ -130,7 +128,6 @@ define('LANG_error_occured_remote_host', "Ocurrio un error en el servidor remoto
 define('LANG_follow_server_status', "Puedes seguir el estado del servidor desde");
 define('LANG_addons', "Añadidos");
 define('LANG_hostname', "Nombre");
-define('LANG_rsync_install', "[Instalación Rsync]");
 define('LANG_ping', "Ping");
 define('LANG_team', "Equipo");
 define('LANG_deaths', "Muertes");
@@ -142,7 +139,6 @@ define('LANG_player', "Jugador");
 define('LANG_port', "Puerto");
 define('LANG_rcon_presets', "RCON preestablecidas");
 define('LANG_update_from_local_master_server', "Actualización desde el servidor maestro local");
-define('LANG_update_from_selected_rsync_server', "Actualizar desde el servidor Rsync seleccionado");
 define('LANG_execute_selected_server_operations', "Ejecutar operaciones del servidor seleccionadas");
 define('LANG_execute_operations', "Ejecutar operaciones");
 define('LANG_account_expiration', "Caducidad de su cuenta");
@@ -205,6 +201,5 @@ define('LANG_admin', "Admin");
 define('LANG_cid', "CID");
 define('LANG_phan', "Phantom");
 define('LANG_sec', "Segundos");
-define('LANG_unknown_rsync_mirror', "Usted intento iniciar una actualización desde un servidor que ya no existe.");
 define('LANG_custom_fields', "Campos personalizados");
 ?>

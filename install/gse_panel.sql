@@ -2656,3 +2656,65 @@ CREATE TABLE `DB_PREFIXwidgets_users` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 SET FOREIGN_KEY_CHECKS = 1;
+
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `DB_PREFIXbilling_services` (
+  `service_id` int NOT NULL AUTO_INCREMENT,
+  `home_cfg_id` int NOT NULL,
+  `mod_cfg_id` int NOT NULL,
+  `service_name` varchar(255) NOT NULL,
+  `remote_server_id` varchar(255) NOT NULL,
+  `out_of_stock` varchar(255) NOT NULL,
+  `slot_max_qty` int NOT NULL,
+  `slot_min_qty` int NOT NULL,
+  `price_daily` float(15,4) NOT NULL,
+  `price_monthly` float(15,4) NOT NULL,
+  `price_year` float(15,4) NOT NULL,
+  `description` varchar(1000) NOT NULL,
+  `img_url` varchar(255) NOT NULL,
+  `ftp` varchar(255) NOT NULL,
+  `install_method` varchar(255) NOT NULL,
+  `manual_url` varchar(255) NOT NULL,
+  `access_rights` varchar(255) NOT NULL,
+  `enabled` int NOT NULL,
+  `pricing_mode` varchar(16) NOT NULL DEFAULT 'per_slot',
+  `base_slots` int NOT NULL DEFAULT '0',
+  `per_slot_price_monthly` float(15,4) NOT NULL DEFAULT '0.0000',
+  `base_price_monthly` float(15,4) NOT NULL DEFAULT '0.0000',
+  `extra_price_per_slot_monthly` float(15,4) NOT NULL DEFAULT '0.0000',
+  PRIMARY KEY (`service_id`)
+) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `DB_PREFIXbilling_service_requirements` (
+  `home_cfg_id` int NOT NULL,
+  `min_cpu_cores` decimal(6,2) NOT NULL DEFAULT '0.00',
+  `min_ram_mb` int NOT NULL DEFAULT '0',
+  `min_disk_gb` int NOT NULL DEFAULT '0',
+  PRIMARY KEY (`home_cfg_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `DB_PREFIXbilling_service_agents` (
+  `service_id` int NOT NULL,
+  `remote_server_id` int NOT NULL,
+  PRIMARY KEY (`service_id`,`remote_server_id`),
+  KEY `idx_bsa_remote` (`remote_server_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `DB_PREFIXbilling_service_tiers` (
+  `service_id` int NOT NULL,
+  `tier_key` varchar(16) NOT NULL,
+  `slot_count` int NOT NULL DEFAULT '0',
+  `price_monthly` float(15,4) NOT NULL DEFAULT '0.0000',
+  PRIMARY KEY (`service_id`,`tier_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+/*!40101 SET character_set_client = @saved_cs_client */;

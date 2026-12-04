@@ -71,12 +71,10 @@ define('LANG_unsuitable_maxplayers_value_maximum_reachable_number_of_slots_has_b
 define('LANG_server_running_not_responding', "Server wurde gestartet aber antwortet nicht.<br>Es besteht möglicherweise ein bekanntes Problem.");
 define('LANG_update_started', "Update gestartet, bitte warten...");
 define('LANG_failed_to_start_steam_update', "Steam update ist fehlgeschlagen. Siehe Agenten Log.");
-define('LANG_failed_to_start_rsync_update', "Rsync update ist fehlgeschlagen. Siehe Agenten Log.");
 define('LANG_update_completed', "Update erfolgreich abgeschlossen.
 ");
 define('LANG_update_in_progress', "Update im Gange, bitte warten...");
 define('LANG_refresh_steam_status', "Steam-Status aktualisieren");
-define('LANG_refresh_rsync_status', "Aktualisiere Rsync-Status");
 define('LANG_server_running_cant_update', "Ein Update ist nicht möglich, da der Server derzeit läuft. Stoppe den Server bevor du ihn updatest.");
 define('LANG_xml_steam_error', "Der ausgewählte Servertyp unterstützt die Installation / Aktualisierung von Steam nicht.");
 define('LANG_mod_key_not_found_from_xml', "Mod key '%s' wurde von der XML Datei nicht gefunden.");
@@ -135,7 +133,6 @@ define('LANG_error_occured_remote_host', "Auf dem entfernten Host ist Fehler auf
 define('LANG_follow_server_status', "Sie können dem Serverstatus folgen von");
 define('LANG_addons', "Addons");
 define('LANG_hostname', "Hostnamen");
-define('LANG_rsync_install', "[Rsync Install]");
 define('LANG_ping', "Ping");
 define('LANG_team', "Team");
 define('LANG_deaths', "Tote");
@@ -148,7 +145,6 @@ define('LANG_port', "Port");
 define('LANG_rcon_presets', "RCON Voreinstellungen
 ");
 define('LANG_update_from_local_master_server', "Update von lokalen Hauptserver");
-define('LANG_update_from_selected_rsync_server', "Update von gewählten Rsync Server");
 define('LANG_execute_selected_server_operations', "Führe ausgewählte Serveroperationen aus");
 define('LANG_execute_operations', "Operationen ausführen");
 define('LANG_account_expiration', "Kontoablauf");
@@ -213,6 +209,5 @@ define('LANG_admin', "Admin");
 define('LANG_cid', "CID");
 define('LANG_phan', "Phantom");
 define('LANG_sec', "Sekunden");
-define('LANG_unknown_rsync_mirror', "Sie haben versucht, ein Update von einem nicht vorhandenen Backup zu starten.");
 define('LANG_custom_fields', "Benutzerdefinierte Felder");
 ?>

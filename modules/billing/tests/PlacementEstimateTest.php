@@ -140,7 +140,7 @@ $tight = $sample(array('mem_used_b' => (int)(3.5 * $GB)));
 pe_assert($decide($tight, $small)['allowed'] && !$decide($tight, $large)['allowed'], 'T39 a larger order gets its own evaluation and can be refused while the small one is allowed');
 
 /* ---------- the guesses ---------- */
-pe_assert(placement_game_family('csgo128') === 'csgo' && placement_game_family('csgo_win32') === 'csgo', 'CS:GO keys (with or without a platform suffix) are CS:GO');
+pe_assert(placement_game_family('csgo') === 'csgo' && placement_game_family('csgo_win32') === 'csgo', 'CS:GO keys (with or without a platform suffix) are CS:GO');
 pe_assert(placement_game_family('cs2') === 'cs2' && placement_guess_demand('cs2', 10)['disk_bytes'] === 71106011864, 'CS2 uses its measured install size (71,106,011,864 bytes)');
 pe_assert(placement_game_family('GarrysMod_win32') === 'garrysmod' && placement_game_family('dods_win32') === 'source' && placement_game_family('dod_win32') === 'goldsrc', 'Garry\'s Mod, DoD:S and DoD are told apart');
 pe_assert(placement_game_family('urban_terror_4') === 'quake3' && placement_game_family('feedthebeast_win32') === 'modpack' && placement_game_family('arma2oa') === 'arma2' && placement_game_family('arma3_win64') === 'arma3', 'Urban Terror, Feed The Beast, Arma 2 OA and Arma 3 are recognised');

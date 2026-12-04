@@ -1,6 +1,8 @@
 # Active work status
 
-Updated: 2026-12-02 UTC. See project TODO and permanent engineering history for additional detail.
+Updated: 2026-12-03 UTC. See project TODO and permanent engineering history for additional detail.
+
+Selected feature (2026-12-03, Claude, branch `feature/unified-game-installation`, worktree gse-panel-unified-install): [unified game installation (SteamCMD + rsync)](features/unified-game-installation.md). Phases 1-3, 5 (audit tool, generator guard, Batch 1 and 2 migrated: urban_terror_4, factorio, etlegacy, quakeworld, unreal_tournament, teamspeak3; murmur not), 6 (dead mirror cleanup) and 7 (documents) committed locally; game tester 1.4.0 synced. Linux pilot on game4 passed (urban_terror_4); Windows NOT PILOTED (game3 VM powers itself off), so Windows platforms are blocked for production. Not pushed or deployed. Next action: owner pushes; Windows pilot on game3 (console access), panel-driven pilot, Steam regression, license review, updater race decision (docs/UNIFIED_INSTALLATION_RELEASE.md).
 
 Selected feature (2026-12-02, Codex, branch `working`): [independent storefront agent locations](features/storefront-agent-locations.md). Implemented locally, not committed or deployed. Next action: review the remaining storefront compatibility tests and run the full billing test directory.
 

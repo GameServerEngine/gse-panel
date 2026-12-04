@@ -75,6 +75,14 @@ function exec_module() {
 		$fields['bot_enable_default']  = !empty($_POST['bot_enable_default']) ? 1 : 0;
 		$fields['bot_uninstall_script']= isset($_POST['bot_uninstall_script']) ? trim((string)$_POST['bot_uninstall_script']) : '';
 		$fields['checksum_sha256']     = isset($_POST['checksum_sha256']) ? trim((string)$_POST['checksum_sha256']) : '';
+		$req_names = array();
+		if (isset($_POST['requires_addons']) && is_array($_POST['requires_addons'])) {
+			foreach ($_POST['requires_addons'] as $req_name) {
+				$req_name = trim(str_replace('|', ' ', (string)$req_name));
+				if ($req_name !== '' && strcasecmp($req_name, $fields['name']) !== 0) { $req_names[$req_name] = $req_name; }
+			}
+		}
+		$fields['requires_addons']     = implode('|', array_values($req_names));
 		$fields['addon_type']          = scm_get_addon_type_from_install_method($fields['install_method']);
 		if ($fields['install_method'] === 'server_bot') {
 			$fields['post_script'] = '';
@@ -147,6 +155,7 @@ function exec_module() {
 	$bot_enable_default    = isset($_POST['bot_enable_default'])    ? (int)$_POST['bot_enable_default'] : 1;
 	$bot_uninstall_script  = isset($_POST['bot_uninstall_script'])  ? $_POST['bot_uninstall_script']  : "";
 	$checksum_sha256       = isset($_POST['checksum_sha256'])       ? $_POST['checksum_sha256']       : "";
+	$requires_addons       = isset($_POST['requires_addons']) && is_array($_POST['requires_addons']) ? implode('|', $_POST['requires_addons']) : "";
 
 	if (isset($_POST['addon_id']) && (int)$_POST['addon_id'] > 0 && isset($_POST['edit']))
 	{
@@ -178,6 +187,7 @@ function exec_module() {
 		$bot_enable_default    = isset($addon_info['bot_enable_default'])    ? (int)$addon_info['bot_enable_default'] : 1;
 		$bot_uninstall_script  = isset($addon_info['bot_uninstall_script'])  ? $addon_info['bot_uninstall_script']  : "";
 		$checksum_sha256       = isset($addon_info['checksum_sha256'])       ? $addon_info['checksum_sha256']       : "";
+		$requires_addons       = isset($addon_info['requires_addons'])       ? $addon_info['requires_addons']       : "";
 	}
 	?>
 	<form action="" method="post">
@@ -206,6 +216,29 @@ function exec_module() {
 					?>
 					</select>
 					<div id="scm-install-method-help" style="color:#666;margin-top:4px;"></div>
+				</td>
+			</tr>
+			<tr id="scm-row-rsync-folder">
+				<td align="right"><b>Files server folder</b></td>
+				<td align="left">
+<?php
+	require_once(__DIR__ . '/server_content_rsync.php');
+	$rsync_options = array();
+	foreach (array('mods', 'tools') as $rsync_area) {
+		foreach (scm_rsync_list_folders($rsync_area) as $rsync_folder) {
+			$rsync_options[SCM_RSYNC_CONTENT_PREFIX . $rsync_area . '/' . $rsync_folder . '/'] = $rsync_area . '/' . $rsync_folder;
+		}
+	}
+	$rsync_current = rtrim((string)$url, '/') . '/';
+?>
+					<select id="scm-rsync-folder-select">
+						<option value="">-- pick a folder from the files server --</option>
+<?php foreach ($rsync_options as $rsync_url => $rsync_label): ?>
+						<option value="<?php echo htmlspecialchars($rsync_url, ENT_QUOTES, 'UTF-8'); ?>"<?php echo $rsync_url === $rsync_current ? ' selected' : ''; ?>><?php echo htmlspecialchars($rsync_label, ENT_QUOTES, 'UTF-8'); ?></option>
+<?php endforeach; ?>
+						<option value="__other__">Other (type the path myself)</option>
+					</select>
+					<br><span class="info"><?php echo empty($rsync_options) ? 'The files server could not be listed, type the path instead.' : 'Folders found on the files server. The panel adds the operating system (linux or windows) itself.'; ?></span>
 				</td>
 			</tr>
 			<tr id="scm-row-url">
@@ -298,6 +331,26 @@ function exec_module() {
 						<input type="checkbox" name="bot_enable_default" value="1" <?php echo $bot_enable_default ? 'checked' : ''; ?> />
 						Enable after install
 					</label>
+				</td>
+			</tr>
+			<tr>
+				<td align="right" style="vertical-align:top;">
+					<b>Requires</b>
+				</td>
+				<td align="left">
+<?php
+					$req_selected = array_filter(explode('|', (string)$requires_addons), 'strlen');
+					$req_choices = array();
+					$req_rows = $db->resultQuery("SELECT DISTINCT name FROM DB_PREFIXaddons ORDER BY name");
+					if (is_array($req_rows)) { foreach ($req_rows as $req_row) { if ($req_row['name'] !== $name) { $req_choices[$req_row['name']] = true; } } }
+					foreach ($req_selected as $req_name) { $req_choices[$req_name] = true; }
+?>
+					<select name="requires_addons[]" multiple size="5" style="min-width:320px;">
+<?php foreach (array_keys($req_choices) as $req_name): ?>
+						<option value="<?php echo htmlspecialchars($req_name, ENT_QUOTES, 'UTF-8'); ?>"<?php echo in_array($req_name, $req_selected, true) ? ' selected' : ''; ?>><?php echo htmlspecialchars($req_name, ENT_QUOTES, 'UTF-8'); ?></option>
+<?php endforeach; ?>
+					</select>
+					<br><span class="info">Other content of the same game that must be installed with this one (for example Combined Operations for DayZ). The shop adds it automatically when this item is chosen. Ctrl/Cmd-click to pick several.</span>
 				</td>
 			</tr>
 			<tr class="scm-row-server-bot">

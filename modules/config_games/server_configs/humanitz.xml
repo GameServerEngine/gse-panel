@@ -32,6 +32,8 @@ done
       <configuration_files>
         <file description="Server config">HumanitZServer/GameServerSettings.ini</file>
       </configuration_files>
+    
+      <console_log>HumanitZServer/Saved/Logs/HumanitZServer.log</console_log>
     </linux>
   </os>
   <mods>

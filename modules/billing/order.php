@@ -30,9 +30,18 @@ require_once __DIR__ . '/includes/brand.php';
         .order-form-table input[type="radio"] { margin-right: 8px; }
         .location-option { margin-bottom: 8px; }
         .location-unavailable { color: var(--muted, #777); }
-        .content-picker summary { cursor: pointer; font-weight: 600; }
-        .content-list { margin: 8px 0 0; padding-left: 18px; }
-        .content-list li { margin-bottom: 6px; }
+        .content-panel { border: 2px solid var(--orange-strong, #f5a04a); border-radius: var(--radius); background: #fff8ec; padding: 12px 14px; }
+        .content-panel-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+        .content-panel-badge { background: var(--orange-strong, #f5a04a); color: #101215; font-weight: 850; padding: 2px 8px; text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.04em; }
+        .content-list { margin: 8px 0 0; padding: 0; list-style: none; }
+        .content-list li { margin-bottom: 10px; padding: 8px 10px; background: #fff; border: 1px solid var(--line, #ddd); }
+        .content-list li.content-forced { border-color: var(--orange-strong, #f5a04a); }
+        .content-list label { cursor: pointer; display: block; }
+        .content-list input[type="checkbox"] { width: 18px; height: 18px; margin-right: 8px; vertical-align: middle; }
+        .content-tag { color: var(--muted); font-size: 0.8rem; border: 1px solid var(--line, #ddd); padding: 0 6px; }
+        .content-requires { margin: 4px 0 0 28px; font-size: 0.85rem; font-weight: 650; color: #8a4b00; }
+        .content-desc { margin: 4px 0 0 28px; }
+        .content-note { margin: 8px 0 0; }
         .order-pick { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
         .order-pick select, .order-form-table .order-pick input[type="number"] { width: auto; min-width: 90px; }
         .order-toggle { display: inline-flex; flex-wrap: wrap; gap: 6px; }
@@ -254,19 +263,61 @@ foreach ($locationGroups as $group): ?>
 <tr>
   <td align="right"><b>Server content</b></td>
   <td align="left">
-    <details class="content-picker">
-      <summary><?php echo count($gameContent); ?> item(s) available for one-click install</summary>
+    <div class="content-panel" id="contentPanel">
+      <div class="content-panel-head">
+        <span class="content-panel-badge">Mods &amp; extras</span>
+        <b><?php echo count($gameContent); ?> item(s) available for this game</b>
+      </div>
       <ul class="content-list">
 <?php foreach ($gameContent as $contentItem): ?>
-        <li><b><?php echo order_e($contentItem['name']); ?></b> <span class="muted">(<?php echo order_e($contentItem['type_label']); ?>)</span>
+        <li>
+          <label>
+            <input type="checkbox" name="content[]" value="<?php echo (int)$contentItem['addon_id']; ?>" class="content-input"
+                   data-name="<?php echo order_e($contentItem['name']); ?>"
+                   data-requires="<?php echo order_e(json_encode($contentItem['requires'])); ?>">
+            <b><?php echo order_e($contentItem['name']); ?></b> <span class="content-tag"><?php echo order_e($contentItem['type_label']); ?></span>
+          </label>
+<?php if (!empty($contentItem['requires'])): ?>
+          <div class="content-requires">Requires: <?php echo order_e(implode(', ', $contentItem['requires'])); ?> (added automatically)</div>
+<?php endif; ?>
 <?php if ($contentItem['description'] !== ''): ?>
-          <br><span class="muted"><?php echo order_e($contentItem['description']); ?></span>
+          <div class="muted content-desc"><?php echo order_e($contentItem['description']); ?></div>
 <?php endif; ?>
         </li>
 <?php endforeach; ?>
       </ul>
-      <p class="muted">Once your server is ready, install any of these from the Server Content page of your control panel.</p>
-    </details>
+      <p class="muted content-note">Tick what you want on your server. Anything it needs is ticked for you.</p>
+    </div>
+    <script>
+    (function () {
+      var boxes = Array.prototype.slice.call(document.querySelectorAll('.content-input'));
+      var byName = {};
+      boxes.forEach(function (b) { byName[b.getAttribute('data-name')] = b; });
+      function reqs(b) { try { return JSON.parse(b.getAttribute('data-requires') || '[]'); } catch (e) { return []; } }
+      function needed() {
+        var n = {};
+        boxes.forEach(function (b) { if (b.checked) reqs(b).forEach(function (r) { n[r] = true; }); });
+        return n;
+      }
+      function refresh() {
+        var n = needed();
+        boxes.forEach(function (b) {
+          var forced = !!n[b.getAttribute('data-name')];
+          if (forced) { b.checked = true; }
+          b.disabled = false;
+          b.parentNode.parentNode.classList.toggle('content-forced', forced);
+          b.title = forced ? 'Needed by another item you selected' : '';
+        });
+      }
+      boxes.forEach(function (b) {
+        b.addEventListener('change', function () {
+          if (!b.checked && needed()[b.getAttribute('data-name')]) { b.checked = true; }   // cannot untick what a ticked item needs
+          refresh();
+        });
+      });
+      refresh();
+    })();
+    </script>
   </td>
 </tr>
 <?php endif; ?>

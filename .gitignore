@@ -64,3 +64,4 @@ modules/news/data/listings.xml
 
 # Runtime log of storefront logins
 modules/billing/logfile.txt
+tools/lgsm_xml/__pycache__/

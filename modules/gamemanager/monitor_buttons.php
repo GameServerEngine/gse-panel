@@ -55,9 +55,9 @@ if (preg_match("/u/",$server_home['access_rights']))
 		</a>";
 	}
 
-	// Update button — runs SteamCMD (validate) for steam games, or install scripts for others.
+	// Update button: one button for every game. The controller picks the installer from the game XML.
 	$module_buttons[] = "<a class='monitorbutton' href='?m=gamemanager&amp;p=update&amp;home_id=".$server_home['home_id']."&amp;mod_id=".$server_home['mod_id']."&amp;update=update'>
-		<img src='" . check_theme_image("images/steam.png") ."' title='". get_lang("update_server") ."'>
+		<img src='" . check_theme_image("modules/administration/images/update.png") ."' title='". get_lang("update_server") ."'>
 		<span>". get_lang("update_server") ."</span>
 	</a>";
 	$hasSteamAutoUpdate = true;

@@ -8,6 +8,7 @@
   <os>
     <linux arch="x64">
       <exe>avorion_ogpstarter.sh</exe>
+      <console_log>galaxy/main/serverlog*.txt</console_log>
     </linux>
   </os>
   <cli_template>--datapath ./galaxy/ --galaxy-name main %PORT% %QUERY_PORT% %STEAM_PORT% %PLAYERS% %HOSTNAME% %SEED% %ADMIN% %INFINITE_RESOURCES% %DIFFICULTY% %COLLISION_DAMAGE% %SAME_START_SECTOR% %PUBLIC% %LISTED% %USE_STEAM_NETWORKING%</cli_template>

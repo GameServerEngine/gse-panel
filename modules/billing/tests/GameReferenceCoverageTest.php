@@ -31,6 +31,10 @@ foreach (glob($configDir . '/*.xml') as $path) {
     if (str_contains($filename, '.bak.') || str_ends_with($filename, '.save')) {
         continue;
     }
+    // Total Conversion configs (<base>_mod_<name>.xml) are not games of their own: not sold, documented under the base game.
+    if (str_contains($filename, '_mod_')) {
+        continue;
+    }
     $parsed = game_reference_parse_xml($path, $problems);
     if ($parsed !== null) {
         $baseKeys[$parsed['base_game_key']] = true;

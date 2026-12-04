@@ -225,7 +225,8 @@ function scm_seed_server_bot_catalog($db)
 function scm_get_install_methods()
 {
 	return array(
-		'download_zip'   => 'Downloadable Mod',
+		'rsync'          => 'Files Server Content (rsync)',
+		'download_zip'   => 'Downloadable Mod (legacy, use rsync)',
 		'config_edit'    => 'Configuration Package',
 		'post_script'    => 'Scripted Installer',
 		'server_bot'     => 'Server Bot',
@@ -235,7 +236,8 @@ function scm_get_install_methods()
 function scm_get_install_method_help_text()
 {
 	return array(
-		'download_zip'   => 'Download and extract a ZIP, RAR, or archive file.',
+		'rsync'          => 'Copy a folder from the files server over the game with rsync. A post script can unpack an archive or change base game files.',
+		'download_zip'   => 'Download and extract a ZIP, RAR, or archive file (legacy: keep the file on the files server and use rsync).',
 		'config_edit'    => 'Install configuration files, profiles, or templates.',
 		'post_script'    => 'Run a custom scripted installation process.',
 		'server_bot'     => 'Register a managed companion process that starts with this server.',
@@ -245,6 +247,7 @@ function scm_get_install_method_help_text()
 function scm_get_install_method_required_fields()
 {
 	return array(
+		'rsync'          => array('url'),
 		'download_zip'   => array('url'),
 		'post_script'    => array('post_script'),
 		'config_edit'    => array('path', 'config_edit_rule'),
@@ -255,6 +258,7 @@ function scm_get_install_method_required_fields()
 function scm_get_install_method_validation_errors()
 {
 	return array(
+		'rsync'          => 'Please enter the files server folder.',
 		'download_zip'   => 'Please enter a download URL.',
 		'config_edit'    => 'Please enter the config target and edit action.',
 		'post_script'    => 'Please enter the installer script/action.',
@@ -398,6 +402,10 @@ function scm_validate_install_method_payload($install_method, array $payload, &$
 		return false;
 	}
 
+	if ($install_method === 'rsync') {
+		require_once(__DIR__ . '/server_content_rsync.php');
+		return scm_validate_rsync_content($payload, $message);
+	}
 	if ($install_method === 'download_zip') {
 		return scm_validate_download_content($payload, $message);
 	}
@@ -530,6 +538,7 @@ function scm_ensure_phase2_schema($db)
 		'bot_enable_default'    => "TINYINT(1) NOT NULL DEFAULT 1",
 		'bot_uninstall_script'  => "TEXT NULL",
 		'checksum_sha256'       => "VARCHAR(64) NULL",
+		'requires_addons'       => "VARCHAR(500) NOT NULL DEFAULT ''",   // names of other content of the same game that this one needs, separated by |
 	);
 	foreach ($new_columns as $col => $definition) {
 		$escaped_col   = $db->realEscapeSingle($col);
@@ -615,7 +624,8 @@ function scm_ensure_phase2_schema($db)
 		) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
 	);
 
-	return scm_seed_server_bot_catalog($db);
+	require_once(__DIR__ . '/server_content_rsync.php');
+	return scm_seed_server_bot_catalog($db) && scm_seed_rsync_content_catalog($db);
 }
 
 /**
@@ -633,7 +643,7 @@ function scm_get_manifest_rows($db, $home_id)
 	}
 	$rows = $db->resultQuery(
 		"SELECT m.*, a.name AS addon_name, a.addon_type, a.install_method AS addon_install_method,
-		        a.content_version AS addon_content_version,
+		        a.content_version AS addon_content_version, a.url AS addon_url,
 		        a.bot_working_dir AS addon_bot_working_dir,
 		        a.bot_executable AS addon_bot_executable,
 		        a.bot_arguments AS addon_bot_arguments
@@ -1184,6 +1194,7 @@ function scm_render_installed_content_table($db, array $home_info, $home_id, $mo
 	$out .= "<tr><th>Installed Content ID</th><th>Content</th><th>Type</th><th>Status</th><th>Version</th><th>Install Path</th><th>Actions</th></tr>\n";
 	foreach ($rows as $row) {
 		$is_server_bot = ((isset($row['addon_install_method']) && $row['addon_install_method'] === 'server_bot') || (isset($row['addon_type']) && $row['addon_type'] === 'server_bot'));
+		$is_conversion = (isset($row['addon_type']) && $row['addon_type'] === 'total_conversion');
 		$state = isset($row['install_state']) ? (string)$row['install_state'] : '';
 		$enabled = !isset($row['enabled']) || (int)$row['enabled'] === 1;
 		$installed_version = isset($row['content_version']) ? (string)$row['content_version'] : '';
@@ -1211,6 +1222,13 @@ function scm_render_installed_content_table($db, array $home_info, $home_id, $mo
 				$out .= "<button type='submit' name='scm_manifest_action' value='enable'>Enable</button> ";
 			}
 			$out .= "<button type='submit' name='scm_manifest_action' value='update'>" . ($has_update ? 'Update' : 'Reinstall') . "</button> ";
+			$out .= "<button type='submit' name='scm_manifest_action' value='uninstall'>Uninstall</button>\n";
+			$out .= "</form>";
+		}
+		elseif ($is_conversion && $state !== 'uninstalled') {
+			$out .= "<form action='?m=addonsmanager&amp;p=user_addons&amp;home_id=" . (int)$home_id .
+				"&amp;mod_id=" . (int)$mod_id . "&amp;ip=" . scm_h($ip) . "&amp;port=" . scm_h($port) . "' method='post' style='display:inline;'>\n";
+			$out .= "<input type='hidden' name='manifest_id' value='" . (int)$row['id'] . "' />\n";
 			$out .= "<button type='submit' name='scm_manifest_action' value='uninstall'>Uninstall</button>\n";
 			$out .= "</form>";
 		}

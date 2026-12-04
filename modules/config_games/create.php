@@ -22,6 +22,34 @@
  *
  */
 
+require_once dirname(__DIR__, 2) . '/includes/game_installation.php';
+
+/**
+ * Checks the installer choice of the creator wizard and the fields that belong to it.
+ * Returns '' when valid, otherwise what to fix. Only the chosen installer's fields are required.
+ */
+function config_games_create_installer_error($installer, $os, $rsync_source, $rsync_protect, array $mods)
+{
+	if (!in_array($installer, array('', 'steamcmd', 'rsync'), true)) {
+		return 'Unknown installer.';
+	}
+	if ($installer === 'steamcmd') {
+		if (empty($mods)) {
+			return 'The SteamCMD installer needs at least one mod with its Steam application ID.';
+		}
+		foreach ($mods as $mod) {
+			if (!is_steam_app_id($mod['mod_installer_name'] ?? '')) {
+				return 'Mod installer name must be a Steam application ID (a number), not a name.';
+			}
+		}
+	}
+	if ($installer === 'rsync') {
+		$problem = validate_rsync_source($rsync_source, (strpos($os, 'win') === 0) ? 'windows' : 'linux');
+		return $problem !== '' ? $problem : validate_rsync_protect($rsync_protect);
+	}
+	return '';
+}
+
 function exec_module() {
     global $db;
     if ($_SERVER['REQUEST_METHOD'] !== 'POST' || empty($_SESSION['configuration_csrf']) || !hash_equals($_SESSION['configuration_csrf'], (string)($_POST['configuration_csrf'] ?? ''))) {
@@ -58,6 +86,13 @@ function exec_module() {
 	@$cli_option = $_POST['cli_option'];
 	@$separator = $_POST['separator'];
 	@$main_params = $_POST['main_params'];
+	$rsync_source = trim((string)($_POST['rsync_source'] ?? ''));
+	$rsync_protect = trim((string)($_POST['rsync_protect'] ?? ''));
+	$problem = config_games_create_installer_error((string)$installer, (string)$os, $rsync_source, $rsync_protect, (array)($_SESSION['mods'] ?? array()));
+	if ($problem !== '') {
+		print_failure('Configuration not created: ' . htmlspecialchars($problem, ENT_QUOTES, 'UTF-8'));
+		return;
+	}
 	$template = "
 	<game_config>
 	<game_key>$key_name"."_"."$os$arch</game_key>";
@@ -70,6 +105,16 @@ function exec_module() {
 	if($installer != "" )
 	{
 		$template .= "<installer>$installer</installer>";
+	}
+	if($installer == "rsync")
+	{
+		$template .= "
+	<rsync_source>$rsync_source</rsync_source>";
+		if($rsync_protect != "")
+		{
+			$template .= "
+	<rsync_protect>".htmlspecialchars(implode("\n", rsync_protect_paths($rsync_protect)), ENT_QUOTES, 'UTF-8')."</rsync_protect>";
+		}
 	}
 	$template .= "
 	<game_name>$game_name</game_name>
@@ -127,17 +172,23 @@ function exec_module() {
 
 	if(!isset($_SESSION['mods']))
 	{
+		// No installer_name here: the game key is not a Steam application ID.
 		$_SESSION['mods'][1]['mod_name'] = "none";
 		$_SESSION['mods'][1]['mod_key'] = $key_name;
-		$_SESSION['mods'][1]['mod_installer_name'] = $key_name;
+		$_SESSION['mods'][1]['mod_installer_name'] = "";
 	}
 	$mods = $_SESSION['mods'];
 	foreach ((array)$mods as $mod)
 	{
 		$template .= "
 	 <mod key='".$mod['mod_key']."'>
-	  <name>".$mod['mod_name']."</name>
-	  <installer_name>".$mod['mod_installer_name']."</installer_name>
+	  <name>".$mod['mod_name']."</name>";
+		if(($mod['mod_installer_name'] ?? '') !== "")
+		{
+			$template .= "
+	  <installer_name>".$mod['mod_installer_name']."</installer_name>";
+		}
+		$template .= "
 	 </mod>";
 	}
 	unset($_SESSION['mods']);

@@ -47,6 +47,7 @@ for bits in 64 32; do
   fi
 done
 mkdir -p "Binaries/Linux/lib" && cp -f "$HOME/.steam/sdk32/steamclient.so" "Binaries/Linux/lib/steamclient.so" 2> /dev/null || true
+cp -f "$HOME/.steam/sdk32/steamclient.so" "Binaries/Linux/steamclient.so" 2> /dev/null || true
 
 echo 219640 > Binaries/Linux/steam_appid.txt
 ]]></post_install>
