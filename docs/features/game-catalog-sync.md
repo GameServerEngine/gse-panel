@@ -46,3 +46,6 @@ Added 20 canonical JPEGs (four user-approved generated banners transferred with 
 
 ### 2026-12-04 — ChatGPT/Leroy — second catalog artwork batch
 Added ten canonical JPEGs: two existing DayZ mod assets, four Steam publisher headers and four original stylized procedural illustrations for legacy Half-Life mods. Provenance and hashes recorded in images/game_image_sources.json; third-party redistribution permission remains unverified. Existing resolver maps all ten without XML edits. Audit: 63/73 valid, 10 missing, zero invalid; GameImagesTest: 32 checks passed. No production deployment.
+
+### 2026-12-04 — ChatGPT/Leroy — final catalog artwork batch
+Added ten matching Steam publisher headers, 460 x 215 JPEG, with source URLs and hashes in images/game_image_sources.json. Strict audit: 73/73 valid, zero missing, zero invalid. GameImagesTest: 32 checks passed. Existing resolver maps the XML basenames without configuration changes. Redistribution permissions remain unverified; no production deployment.
