@@ -30,6 +30,16 @@ function scm_h($value)
 
 function scm_is_windows_home(array $home_info)
 {
+	// The agent's real OS decides; the name guess below is only a fallback (arma2oa.xml has no "win" in it).
+	if (function_exists('os_for_install_row')) {
+		$os = strtolower((string)os_for_install_row($home_info));
+		if ($os !== '' && strpos($os, 'win') !== false) {
+			return true;
+		}
+		if ($os === 'linux') {
+			return false;
+		}
+	}
 	$game_key = isset($home_info['game_key']) ? strtolower((string)$home_info['game_key']) : '';
 	$cfg_file = isset($home_info['home_cfg_file']) ? strtolower((string)$home_info['home_cfg_file']) : '';
 	return (strpos($game_key, 'win') !== false) || (strpos($cfg_file, 'win') !== false);
