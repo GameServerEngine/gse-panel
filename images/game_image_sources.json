@@ -58,6 +58,16 @@
     "source": "Existing repository images/games/arma2_operation_arrowhead.jpg",
     "source_revision": "4528c7e51668c9fb857893f198e573f4b2acead9"
   },
+  "arma2oa_mod_dayzmod.jpg": {
+    "reuse": "Existing shipped artwork; third-party reuse permission unverified.",
+    "sha256": "0ee47c73d4a2f03465d548756c1f03b01a4241bc94855995321a8565b5449939",
+    "source": "Existing repository images/games/dayz_mod.jpg"
+  },
+  "arma2oa_mod_epochmod.jpg": {
+    "reuse": "Existing shipped artwork; third-party reuse permission unverified.",
+    "sha256": "08d66eed89545b97cbb9bda18433c29d814d77a174bdf6089a65b686b00da812",
+    "source": "Existing repository images/games/dayz_epochmod.jpg"
+  },
   "arma_3.jpg": {
     "reuse": "Legacy shipped artwork; original source and third-party reuse permission not recorded. Needs provenance review before claiming a license.",
     "sha256": "40b5bf8157eaf20bafa73c1311507dd95b814899fab8f260c962a79bc58de07a",
@@ -229,6 +239,11 @@
     "sha256": "6b8d9549247ab703190b15c9c92ee38960e5129299c194b6f95720bfc24aa9ce",
     "source": "Existing repository images/games/cod_black_ops.jpg",
     "source_revision": "4528c7e51668c9fb857893f198e573f4b2acead9"
+  },
+  "codenamecure.jpg": {
+    "reuse": "Publisher promotional artwork; redistribution permission not independently verified.",
+    "sha256": "148244731f0fee4770ec1aec7870773ac35727dab8e4b8e5848c12ab2e1179ed",
+    "source": "https://cdn.cloudflare.steamstatic.com/steam/apps/355180/header.jpg"
   },
   "colonysurvival.jpg": {
     "reuse": "Legacy shipped artwork; original source and third-party reuse permission not recorded. Needs provenance review before claiming a license.",
@@ -527,6 +542,26 @@
     "source": "Existing repository images/games/hl2dm.jpg",
     "source_revision": "4528c7e51668c9fb857893f198e573f4b2acead9"
   },
+  "hldm_mod_actionhalflife.jpg": {
+    "reuse": "Original custom illustration; not official game artwork.",
+    "sha256": "b615f4ff9be2127d0914293e3003c3576b7943db7451efd64a68dfec5c72d4d8",
+    "source": "Original procedural game-themed illustration created for GSE"
+  },
+  "hldm_mod_naturalselection.jpg": {
+    "reuse": "Original custom illustration; not official game artwork.",
+    "sha256": "54a9f19f9c188c0045ff55afa88c4441ad017a098122b8844ba3b12bad752a06",
+    "source": "Original procedural game-themed illustration created for GSE"
+  },
+  "hldm_mod_thespecialists.jpg": {
+    "reuse": "Original custom illustration; not official game artwork.",
+    "sha256": "5969a296c00decafd567f226abd8e9bfbc20fdcd1b859a765fc7697472b6697f",
+    "source": "Original procedural game-themed illustration created for GSE"
+  },
+  "hldm_mod_vampireslayer.jpg": {
+    "reuse": "Original custom illustration; not official game artwork.",
+    "sha256": "d2ea123e0719a565a7754efd908520b9d282ecf3a650078e5cefee53e463c689",
+    "source": "Original procedural game-themed illustration created for GSE"
+  },
   "hldm_source.jpg": {
     "reuse": "Publisher promotional artwork; redistribution permission not independently verified.",
     "sha256": "20b628ff2c41a77c579d90572765934e143d4e9889c6384448dd23bf7b97c6a4",
@@ -569,6 +604,11 @@
     "source": "Existing repository images/games/hurtworld.jpg",
     "source_revision": "4528c7e51668c9fb857893f198e573f4b2acead9"
   },
+  "hypercharge.jpg": {
+    "reuse": "Publisher promotional artwork; redistribution permission not independently verified.",
+    "sha256": "169c333df9867bcc0f472eb5bf2c5118f9d85e1290f1fe641e01192ed812e6ef",
+    "source": "https://cdn.cloudflare.steamstatic.com/steam/apps/523660/header.jpg"
+  },
   "il_2_sturmovik.jpg": {
     "reuse": "Legacy shipped artwork; original source and third-party reuse permission not recorded. Needs provenance review before claiming a license.",
     "sha256": "f7e724487895859db998e23bbce3fdab296adec848dc9094818c0477ce1a398c",
@@ -598,6 +638,11 @@
     "sha256": "e8632185fc0a591452ed7d9bb32c4b2a642f4b44d04ad04fc0da59a879069ad4",
     "source": "Existing repository images/games/insurgency_sandstorm.jpg",
     "source_revision": "4528c7e51668c9fb857893f198e573f4b2acead9"
+  },
+  "iosoccer.jpg": {
+    "reuse": "Publisher promotional artwork; redistribution permission not independently verified.",
+    "sha256": "0bca0920f1483768f0491878866486d4d4abe55a9e1221aeafc6c9b7f5e890a5",
+    "source": "https://cdn.cloudflare.steamstatic.com/steam/apps/673560/header.jpg"
   },
   "iv_multiplayer.jpg": {
     "reuse": "Legacy shipped artwork; original source and third-party reuse permission not recorded. Needs provenance review before claiming a license.",
@@ -687,6 +732,11 @@
     "sha256": "fe7e8152afefcbfb2901a90d1e18285125494cefac3341fdffe46c669f432096",
     "source": "Existing repository images/games/mafia_2_online.jpg",
     "source_revision": "4528c7e51668c9fb857893f198e573f4b2acead9"
+  },
+  "mcvietnam.jpg": {
+    "reuse": "Publisher promotional artwork; redistribution permission not independently verified.",
+    "sha256": "5ba0ae2a4937cd6e2d978f7f4b82b7d75300251354e95820e8042fb1e5b13d09",
+    "source": "https://cdn.cloudflare.steamstatic.com/steam/apps/1012110/header.jpg"
   },
   "minecraft.jpg": {
     "identity_review": "Existing Minecraft Java artwork also intentionally shared by PaperMC and Spigot Java server implementations. Bedrock and proxy configurations are not assigned this image.",
