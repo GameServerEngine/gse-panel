@@ -4,6 +4,8 @@
 		{"question": "is chernarus up right now?", "route": "status", "server": "chernarus"},
 		{"question": "how do I restore yesterday's backup", "route": "howto", "server": null},
 		{"question": "my rust server shuts down every 10 minutes", "route": "diagnose", "server": null},
+		{"question": "Chernarus keeps crashing after a restart, exit code 1", "route": "diagnose", "server": "Chernarus"},
+		{"question": "the server says FAILED and will not start", "route": "diagnose", "server": null},
 		{"question": "types.xml gives a parse error near line 300", "route": "script", "server": null},
 		{"question": "friends get disconnected with battleye kick", "route": "player", "server": null},
 		{"question": "what is the capital of france", "route": "offtopic", "server": null},

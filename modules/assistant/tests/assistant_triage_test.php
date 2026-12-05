@@ -41,7 +41,7 @@ $replies = array('dave:1.5b' => array(route_of('diagnose')), 'dave:3b' => array(
 $r = assistant_triage('my server crashes', $servers, $cfg, $fake);
 check('valid fast reply: used, 3B not asked', $r['ok'] && $r['route'] === 'diagnose' && $r['model'] === 'dave:1.5b' && count($calls) === 1);
 $body = $calls[0][2];
-check('request follows the reference: schema enum, temperature 0, num_predict 40, system + examples + question', $body['stream'] === false && $body['options'] === array('temperature' => 0, 'num_predict' => 40) && $body['format']['properties']['route']['enum'] === assistant_triage_routes() && $body['messages'][0]['role'] === 'system' && count($body['messages']) === 1 + 2 * 12 + 1 && end($body['messages'])['content'] === 'my server crashes' && $calls[0][0] === 'dave:1.5b');
+check('request follows the reference: schema enum, temperature 0, num_predict 40, keep_alive -1, system + examples + question', $body['stream'] === false && $body['options'] === array('temperature' => 0, 'num_predict' => 40) && $body['format']['properties']['route']['enum'] === assistant_triage_routes() && $body['messages'][0]['role'] === 'system' && $body['keep_alive'] === -1 && count($body['messages']) === 1 + 2 * count(json_decode(file_get_contents(__DIR__ . '/../triage_examples.json'), true)['examples']) + 1 && end($body['messages'])['content'] === 'my server crashes' && $calls[0][0] === 'dave:1.5b');
 check('the examples file has at least 12 examples and only known routes', count(json_decode(file_get_contents(__DIR__ . '/../triage_examples.json'), true)['examples']) >= 12);
 
 // 2 invalid JSON, bad enum -> 3B
@@ -70,7 +70,7 @@ check('an alias matches', assistant_triage('is rusty up', $servers, $cfg, $fake)
 $calls = array();
 $replies = array('dave:1.5b' => array(route_of('status', 'livonia')), 'dave:3b' => array(route_of('status', 'livonia')));
 $r = assistant_triage('is livonia up', $servers, $cfg, $fake);
-check('unknown server name: 3B asked, and the name is still dropped, never trusted', count($calls) === 2 && $r['ok'] && $r['server_home_id'] === null && $r['route'] === 'status');
+check('unknown server name: dropped, never trusted, and the 3B is not asked (it does not know the servers either)', count($calls) === 1 && $r['ok'] && $r['server_home_id'] === null && $r['route'] === 'status');
 check('a name inside two server names is ambiguous and dropped', assistant_triage_match_server('main', array(array('home_id' => 1, 'name' => 'Main A'), array('home_id' => 2, 'name' => 'Main B'))) === null && assistant_triage_match_server('ab', $servers) === null);
 
 // 5 timeout / down

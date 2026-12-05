@@ -82,7 +82,8 @@ function assistant_triage_base_url($cfg)
 // valid JSON with a route from the list and a string-or-null server.
 function assistant_triage_ask_model($http, $base, $model, $question, $seconds)
 {
-	$body = array('model' => $model, 'stream' => false, 'format' => assistant_triage_schema(), 'keep_alive' => '30m',
+	$body = array('model' => $model, 'stream' => false, 'format' => assistant_triage_schema(), 'keep_alive' => -1, // stay loaded (nix6 also sets OLLAMA_KEEP_ALIVE=-1)
+		
 		'options' => array('temperature' => 0, 'num_predict' => 40), 'messages' => assistant_triage_messages($question));
 	list($code, $data) = $http($base . '/api/chat', $body, $seconds);
 	if ($code !== 200 || !is_array($data) || !isset($data['message']['content'])) {
@@ -160,7 +161,9 @@ function assistant_triage($question, $user_servers, $cfg, $http = null)
 		}
 		$home_id = $reply[1] === null ? null : assistant_triage_match_server($reply[1], $user_servers);
 		$is_fast = $model === $models[0];
-		$unsure = $reply[0] === 'escalate' || ($reply[1] !== null && $home_id === null);
+		// Only "escalate" goes to the bigger model. A server name that is not one of the asker's servers is dropped
+		// (the bigger model does not know the asker's servers either, so asking it again only costs time).
+		$unsure = $reply[0] === 'escalate';
 		if ($is_fast && $unsure && $models[1] !== '') {
 			continue;
 		}
