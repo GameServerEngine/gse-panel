@@ -14,7 +14,7 @@
 // Module general information
 $module_title = "AI Assist";
 $module_version = "1.1";
-$db_version = 2;
+$db_version = 3;
 $module_required = FALSE;
 // Customers do not get a menu entry: the chat is opened from a server in Game Monitor.
 $module_menus = array( array( 'subpage' => 'assistant_admin', 'name'=>'AI Assist', 'group'=>'admin' ) );
@@ -31,5 +31,10 @@ $install_queries[1] = array(
 $install_queries[2] = array(
     "CREATE TABLE IF NOT EXISTS `".DB_PREFIX."assistant_server_usage` (  `home_id` int NOT NULL,  `month` char(7) NOT NULL,  `input_tokens` bigint NOT NULL DEFAULT 0,  `output_tokens` bigint NOT NULL DEFAULT 0,  `requests` int NOT NULL DEFAULT 0,  PRIMARY KEY (`home_id`,`month`) ) ENGINE=InnoDB DEFAULT CHARSET=latin1",
     "CREATE TABLE IF NOT EXISTS `".DB_PREFIX."assistant_proposals` (  `id` bigint NOT NULL AUTO_INCREMENT,  `user_id` int NOT NULL,  `home_id` int NOT NULL DEFAULT 0,  `kind` varchar(12) NOT NULL,  `target` varchar(300) NOT NULL,  `old_content` mediumblob,  `new_content` mediumblob,  `note` varchar(300) DEFAULT NULL,  `status` varchar(10) NOT NULL DEFAULT 'pending',  `created` datetime NOT NULL,  `decided` datetime DEFAULT NULL,  PRIMARY KEY (`id`),  KEY `home_status` (`home_id`,`status`),  KEY `kind_status` (`kind`,`status`) ) ENGINE=InnoDB DEFAULT CHARSET=latin1"
+);
+
+// Deeper checks of the assistant run as background jobs (assistant_jobs.php); the chat page polls their progress.
+$install_queries[3] = array(
+    "CREATE TABLE IF NOT EXISTS `".DB_PREFIX."assistant_jobs` (  `id` bigint NOT NULL AUTO_INCREMENT,  `user_id` int NOT NULL,  `scope_key` varchar(40) NOT NULL,  `home_id` int NOT NULL DEFAULT 0,  `status` varchar(10) NOT NULL DEFAULT 'queued',  `question` text,  `history` mediumtext,  `progress` varchar(300) NOT NULL DEFAULT '',  `result` mediumtext,  `buttons` mediumtext,  `tools` varchar(255) NOT NULL DEFAULT '',  `tokens` int NOT NULL DEFAULT 0,  `created` datetime NOT NULL,  `finished` datetime DEFAULT NULL,  PRIMARY KEY (`id`),  KEY `user_status` (`user_id`,`status`),  KEY `user_created` (`user_id`,`created`) ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
 );
 ?>

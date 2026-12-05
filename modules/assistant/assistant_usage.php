@@ -30,6 +30,23 @@ function assistant_ensure_tables($db)
 		. '`id` bigint NOT NULL AUTO_INCREMENT, `user_id` int NOT NULL, `created` datetime NOT NULL, '
 		. '`question` text, `tools` varchar(255), `answer` text, `input_tokens` int NOT NULL DEFAULT 0, '
 		. '`output_tokens` int NOT NULL DEFAULT 0, PRIMARY KEY (`id`), KEY `user_time` (`user_id`, `created`))');
+	$db->query('CREATE TABLE IF NOT EXISTS ' . assistant_table('jobs') . ' ('
+		. '`id` bigint NOT NULL AUTO_INCREMENT, `user_id` int NOT NULL, `scope_key` varchar(40) NOT NULL, `home_id` int NOT NULL DEFAULT 0, '
+		. '`status` varchar(10) NOT NULL DEFAULT \'queued\', `question` text, `history` mediumtext, `progress` varchar(300) NOT NULL DEFAULT \'\', '
+		. '`result` mediumtext, `buttons` mediumtext, `tools` varchar(255) NOT NULL DEFAULT \'\', `tokens` int NOT NULL DEFAULT 0, '
+		. '`created` datetime NOT NULL, `finished` datetime DEFAULT NULL, PRIMARY KEY (`id`), KEY `user_status` (`user_id`, `status`), KEY `user_created` (`user_id`, `created`)) DEFAULT CHARSET=utf8mb4');
+	assistant_add_log_id($db);
+}
+
+// Very old installs made assistant_log without an id column. The chat history pages by id, so add one.
+// A separate unique key (and not a primary key) works whether or not the table already has a primary key.
+function assistant_add_log_id($db)
+{
+	$has_id = $db->resultQuery('SHOW COLUMNS FROM ' . assistant_table('log') . " LIKE 'id'");
+	if (!empty($has_id)) {
+		return;
+	}
+	$db->query('ALTER TABLE ' . assistant_table('log') . ' ADD COLUMN `id` bigint NOT NULL AUTO_INCREMENT FIRST, ADD UNIQUE KEY `id_key` (`id`)');
 }
 
 // Tokens (input + output) this user has used this month.
@@ -40,11 +57,12 @@ function assistant_tokens_this_month($db, $user_id)
 	return isset($rows[0]['used']) ? (int)$rows[0]['used'] : 0;
 }
 
-// Requests this user made in the last N seconds (the gap between questions and the hourly limit both use it).
+// Questions this user asked in the last N seconds (the gap between questions and the hourly limit both use it).
+// The rows of a deeper check start with "(deeper) " and are not new questions; deeper checks are limited by assistant_jobs_since().
 function assistant_requests_since($db, $user_id, $seconds)
 {
 	$rows = $db->resultQuery('SELECT COUNT(*) AS n FROM ' . assistant_table('log')
-		. ' WHERE user_id = ' . (int)$user_id . ' AND created > (NOW() - INTERVAL ' . (int)$seconds . ' SECOND)');
+		. ' WHERE user_id = ' . (int)$user_id . " AND question NOT LIKE '(deeper) %' AND created > (NOW() - INTERVAL " . (int)$seconds . ' SECOND)');
 	return isset($rows[0]['n']) ? (int)$rows[0]['n'] : 0;
 }
 
@@ -65,7 +83,8 @@ function assistant_month_totals($db)
 }
 
 // $home_id is the server a customer chat belongs to (0 for the admin chat, which has no server).
-function assistant_record($db, $user_id, $question, $result, $scope_key = '', $home_id = 0)
+// $deeper is true for the answer of the deeper check (stage 2); its log row starts with "(deeper) ".
+function assistant_record($db, $user_id, $question, $result, $scope_key = '', $home_id = 0, $deeper = false)
 {
 	$month = date('Y-m');
 	if ((int)$home_id > 0) {
@@ -79,7 +98,7 @@ function assistant_record($db, $user_id, $question, $result, $scope_key = '', $h
 		. ' ON DUPLICATE KEY UPDATE input_tokens = input_tokens + VALUES(input_tokens), '
 		. 'output_tokens = output_tokens + VALUES(output_tokens), requests = requests + 1');
 	$db->query('INSERT INTO ' . assistant_table('log') . ' (user_id, created, question, tools, answer, input_tokens, output_tokens) VALUES ('
-		. (int)$user_id . ', NOW(), ' . "'" . $db->real_escape_string(($scope_key !== '' ? '[' . $scope_key . '] ' : '') . $question) . "', '"
+		. (int)$user_id . ', NOW(), ' . "'" . $db->real_escape_string(($deeper ? '(deeper) ' : '') . ($scope_key !== '' ? '[' . $scope_key . '] ' : '') . $question) . "', '"
 		. $db->real_escape_string(implode(',', $result['tools'])) . "', '" . $db->real_escape_string($result['text']) . "', "
 		. (int)$result['input_tokens'] . ', ' . (int)$result['output_tokens'] . ')');
 }
