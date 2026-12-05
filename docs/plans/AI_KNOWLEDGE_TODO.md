@@ -42,9 +42,15 @@ into the panel and kept current automatically.
 2. Developer documentation: Bohemia Interactive wiki (Arma, DayZ), Valve Developer Community (Source),
    Minecraft wiki, each studio's dedicated-server docs.
 3. LinuxGSM (MIT): per-game default ports and start parameters, and GameServerManagers/Game-Server-Configs.
-4. Other panels' game definitions: CubeCoders AMPTemplates (MIT); Pterodactyl/Pelican eggs only if their
+4. Query libraries built to talk to game servers: GameQ (LGPL-3.0) and LGSL (GPL-3.0), both shipped in
+   protocol/, and GameDig (MIT). Source of truth for the query side: protocol, default game port, query port
+   and offset. The panel XML names its GameQ/LGSL protocol, so the match is exact. They say nothing about start
+   parameters or configs, and each counts as one source (GameQ files have been wrong before).
+   NOTE: ports in the panel game XMLs are GSE's own assignments (port blocks), never game defaults; facts are
+   never checked against them.
+5. Other panels' game definitions: CubeCoders AMPTemplates (MIT); Pterodactyl/Pelican eggs only if their
    licence allows (check the repo LICENSE first).
-5. Our own incidents: every real failure and its fix becomes a known-problem entry (e.g. server 52).
+6. Our own incidents: every real failure and its fix becomes a known-problem entry (e.g. server 52).
 
 ## Verification levels (every fact carries one)
 - `tested`: seen on a real install (port listening, parameter had the effect, log line appears).
