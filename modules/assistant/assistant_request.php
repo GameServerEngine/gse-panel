@@ -84,7 +84,9 @@ function assistant_request_start($stage)
 		$problem = array(503, 'The assistant is only open to administrators right now.');
 	}
 	$key = assistant_resolve_key($cfg, $settings);
-	if ($problem === null && $key === '') {
+	$cfg['provider_keys'] = assistant_provider_keys($cfg, $settings);
+	// At least one provider must be usable (the tier fallback picks it); the chosen tiers may use OpenAI only.
+	if ($problem === null && $key === '' && !assistant_provider_ready($cfg, 'openai')) {
 		$problem = array(503, 'The assistant is not set up on this panel yet.');
 	}
 	$question = trim(isset($_POST['question']) ? (string)$_POST['question'] : '');
@@ -100,6 +102,6 @@ function assistant_request_start($stage)
 		return null;
 	}
 	return array('db' => $db, 'panel_root' => $panel_root, 'user_id' => $user_id, 'scope' => $scope, 'cfg' => $cfg, 'key' => $key,
-		'is_admin' => $is_admin, 'question' => mb_substr($question, 0, ASSISTANT_MAX_QUESTION_CHARS));
+		'is_admin' => $is_admin, 'choice' => assistant_choice_clean($is_admin, $scope['type'], isset($_POST['brain']) ? $_POST['brain'] : '', isset($_POST['effort']) ? $_POST['effort'] : ''), 'question' => mb_substr($question, 0, ASSISTANT_MAX_QUESTION_CHARS));
 }
 ?>

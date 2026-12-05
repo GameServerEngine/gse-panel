@@ -118,7 +118,7 @@ check('the hint reaches the model prompt', strpos(assistant_hint_line(array('hin
 
 // 7 Think harder skips triage (ask.php returns before it); switch off skips it too
 $ask = file_get_contents(__DIR__ . '/../ask.php');
-check('ask.php: Think harder returns before the triage call', strpos($ask, 'assistant_think_allowed(') < strpos($ask, 'assistant_triage_for_request') && strpos($ask, 'assistant_triage_for_request') < strpos($ask, 'assistant_run_tiered'));
+check('ask.php: the validated choice is read, then the triage runs before the cloud call', strpos($ask, 'assistant_tier_for_choice(') < strpos($ask, 'assistant_triage_for_request') && strpos($ask, 'assistant_triage_for_request') < strpos($ask, 'assistant_run_tiered') && strpos($ask, 'assistant_think_allowed') === false);
 $off = assistant_config(array('assistant_local_enabled' => '0'));
 check('switch off: no triage', assistant_triage_for_request(array('cfg' => $off)) === array(null, null));
 

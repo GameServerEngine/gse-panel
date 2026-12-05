@@ -234,7 +234,7 @@ if (!defined('DB_PREFIX')) define('DB_PREFIX', 'gse_');
 class MigrateDb { public $sql = array(); function query($sql) { $this->sql[] = $sql; return true; } }
 include(__DIR__ . '/../module.php');
 $m = new MigrateDb();
-check('module db_version 7; migration 6 creates the table and the two settings without overwriting', $db_version === 7 && $install_queries[6][0]($m) && strpos($m->sql[0], 'CREATE TABLE IF NOT EXISTS `gse_assistant_kb_chunks`') === 0 && strpos($m->sql[0], '`vec` mediumblob') !== false && count($m->sql) === 3 && strpos($m->sql[1], "'assistant_embed_model', 'nomic-embed-text'") !== false && strpos($m->sql[2], "'assistant_kb_min_score', '0.55'") !== false && strpos($m->sql[1], '`value` = `value`') !== false);
+check('module db_version 8; migration 6 creates the table and the two settings without overwriting', $db_version === 8 && $install_queries[6][0]($m) && strpos($m->sql[0], 'CREATE TABLE IF NOT EXISTS `gse_assistant_kb_chunks`') === 0 && strpos($m->sql[0], '`vec` mediumblob') !== false && count($m->sql) === 3 && strpos($m->sql[1], "'assistant_embed_model', 'nomic-embed-text'") !== false && strpos($m->sql[2], "'assistant_kb_min_score', '0.55'") !== false && strpos($m->sql[1], '`value` = `value`') !== false);
 $sql = file_get_contents(__DIR__ . '/../../../install/gse_panel.sql');
 check('install/gse_panel.sql has the table', strpos($sql, 'CREATE TABLE `DB_PREFIXassistant_kb_chunks`') !== false);
 

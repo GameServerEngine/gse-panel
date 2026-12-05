@@ -14,7 +14,7 @@
 // Module general information
 $module_title = "AI Assist";
 $module_version = "1.1";
-$db_version = 7;
+$db_version = 8;
 $module_required = FALSE;
 // Customers do not get a menu entry: the chat is opened from a server in Game Monitor.
 $module_menus = array( array( 'subpage' => 'assistant_admin', 'name'=>'AI Assist', 'group'=>'admin' ) );
@@ -142,6 +142,51 @@ if (!function_exists('assistant_migrate_local_investigator')) {
 $install_queries[7] = array(
     function ($db) {
         return assistant_migrate_local_investigator($db);
+    }
+);
+
+// Brain / Effort (2026-12): Smart / Smarter / Smartest each get a provider and a model, Minimal / Average / Die Trying an
+// effort. They start from what the old settings said (Smart = assistant_model, Smarter = assistant_upgrade_model, Smartest =
+// claude-opus-5-5, Average = assistant_effort, Die Trying = assistant_high_effort, Minimal = low), and a value already
+// saved is kept. The log and the jobs get the tier, effort level and (log) provider and fallback note. The old keys stay
+// in the settings table and are still read (assistant_config) until a later release removes them. Safe to run again.
+if (!function_exists('assistant_migrate_brain_effort')) {
+    function assistant_migrate_brain_effort($db)
+    {
+        $prefix = DB_PREFIX;
+        if (!assistant_add_missing_columns($db, 'assistant_log', array('tier' => "VARCHAR(10) NOT NULL DEFAULT ''", 'effort_level' => "VARCHAR(10) NOT NULL DEFAULT ''", 'provider' => "VARCHAR(12) NOT NULL DEFAULT ''", 'provider_note' => "VARCHAR(160) NOT NULL DEFAULT ''"))
+            || !assistant_add_missing_columns($db, 'assistant_jobs', array('tier' => "VARCHAR(10) NOT NULL DEFAULT ''", 'effort_level' => "VARCHAR(10) NOT NULL DEFAULT ''"))) {
+            return false;
+        }
+        $old = array();
+        $rows = $db->resultQuery("SELECT `setting`, `value` FROM `" . $prefix . "settings` WHERE `setting` IN ('assistant_model','assistant_effort','assistant_upgrade_model','assistant_high_effort')");
+        foreach (is_array($rows) ? $rows : array() as $row) {
+            $old[$row['setting']] = (string)$row['value'];
+        }
+        $model = function ($key, $default) use ($old) {
+            return isset($old[$key]) && preg_match('/^[A-Za-z0-9][A-Za-z0-9._:\/-]{0,79}$/', $old[$key]) ? $old[$key] : $default;
+        };
+        $effort = function ($key, $default) use ($old) {
+            return isset($old[$key]) && in_array($old[$key], array('low', 'medium', 'high'), true) ? $old[$key] : $default;
+        };
+        $values = array(
+            'assistant_tier_smart_provider' => 'anthropic', 'assistant_tier_smart_model' => $model('assistant_model', 'claude-haiku-5-5'),
+            'assistant_tier_smarter_provider' => 'anthropic', 'assistant_tier_smarter_model' => $model('assistant_upgrade_model', 'claude-sonnet-5-5'),
+            'assistant_tier_smartest_provider' => 'anthropic', 'assistant_tier_smartest_model' => 'claude-opus-5-5',
+            'assistant_effort_minimal' => 'low', 'assistant_effort_average' => $effort('assistant_effort', 'medium'), 'assistant_effort_dietrying' => $effort('assistant_high_effort', 'high'),
+            'assistant_openai_base_url' => 'https://api.openai.com/v1', 'assistant_openai_key_file' => '/etc/gse-panel/openai.env',
+        );
+        foreach ($values as $setting => $value) {
+            if (!$db->query("INSERT INTO `" . $prefix . "settings` (`setting`,`value`) VALUES ('" . $setting . "', '" . $value . "') ON DUPLICATE KEY UPDATE `value` = `value`")) {
+                return false;
+            }
+        }
+        return true;
+    }
+}
+$install_queries[8] = array(
+    function ($db) {
+        return assistant_migrate_brain_effort($db);
     }
 );
 ?>

@@ -12,7 +12,7 @@ if (!defined('ASSISTANT_JOB_STALE_SECONDS')) define('ASSISTANT_JOB_STALE_SECONDS
 // A job that nobody picked up after this long means the worker could not be started.
 if (!defined('ASSISTANT_JOB_START_SECONDS')) define('ASSISTANT_JOB_START_SECONDS', 30);
 
-function assistant_job_create($db, $user_id, $scope, $question, $history, $model = '', $effort = '', $hint = null, $package = '')
+function assistant_job_create($db, $user_id, $scope, $question, $history, $model = '', $effort = '', $hint = null, $package = '', $choice = null)
 {
 	$id = $db->resultInsertId('assistant_jobs', array(
 		'user_id' => (int)$user_id,
@@ -23,6 +23,8 @@ function assistant_job_create($db, $user_id, $scope, $question, $history, $model
 		'history' => json_encode($history),
 		'model' => $model,
 		'effort' => $effort,
+		'tier' => $choice === null ? '' : $choice['brain'],
+		'effort_level' => $choice === null ? '' : $choice['effort'],
 		'route' => $hint === null ? '' : $hint['route'],
 		'route_home_id' => $hint === null ? 0 : (int)$hint['home_id'],
 		'created' => date('Y-m-d H:i:s'),
@@ -145,10 +147,11 @@ function assistant_job_run($db, $panel_root, $job_id, $api_post = 'assistant_api
 	$cfg = assistant_config($settings);
 	$scope = assistant_job_scope($db, $user_id, $job);
 	$key = assistant_resolve_key($cfg, $settings);
+	$cfg['provider_keys'] = assistant_provider_keys($cfg, $settings);
 	if ($scope === null || $cfg['assistant_enabled'] !== '1' || (!$db->isAdmin($user_id) && $cfg['assistant_customer_enabled'] !== '1')) {
 		return assistant_job_fail($db, $job_id, 'You can no longer use the assistant for this.');
 	}
-	if ($key === '') {
+	if ($key === '' && !assistant_provider_ready($cfg, 'openai')) {
 		return assistant_job_fail($db, $job_id, 'The assistant is not set up on this panel yet.');
 	}
 	$run_tool = function ($name, $input) use ($db, $user_id, $panel_root, $scope, $cfg) {
@@ -164,8 +167,8 @@ function assistant_job_run($db, $panel_root, $job_id, $api_post = 'assistant_api
 			assistant_job_set($db, $job_id, array('progress' => assistant_job_progress_text($tool)));
 		},
 	);
-	// Upgrade model, or the high effort when deep.php let an administrator think harder (checked again here).
-	$think = assistant_think_allowed($db->isAdmin($user_id), $scope['type'], (string)$job['effort'] === $cfg['assistant_high_effort']);
+	// The admin's Brain and Effort choice for this request, checked again here (anybody else gets the Smarter tier).
+	$choice = assistant_choice_clean($db->isAdmin($user_id), $scope['type'], (string)$job['tier'], (string)$job['effort_level']);
 	$history = json_decode((string)$job['history'], true);
 	require_once(__DIR__ . '/assistant_triage.php');
 	$opts['hint'] = assistant_route_hint((string)$job['route'], (int)$job['route_home_id']);
@@ -175,9 +178,9 @@ function assistant_job_run($db, $panel_root, $job_id, $api_post = 'assistant_api
 	if ($opts['package'] !== '') {
 		$opts['max_steps'] = min($opts['max_steps'], ASSISTANT_LOCAL_PACKAGE_STEPS); // the evidence is already gathered
 	}
-	$result = assistant_run_tiered($cfg, $think ? 'high' : 'upgrade', function ($model, $effort) use ($key, $history, $job, $run_tool, $scope, $api_post, $opts) {
-		return assistant_ask($key, $model, $effort, is_array($history) ? $history : array(), (string)$job['question'], $run_tool, $scope['type'], $api_post, $opts);
-	});
+	$result = assistant_run_tiered($cfg, assistant_tier_for_choice($choice, 'deep'), function ($model, $effort, $t) use ($history, $job, $run_tool, $scope, $opts) {
+		return assistant_ask($t['key'] === null ? '' : $t['key'], $model, $effort, is_array($history) ? $history : array(), (string)$job['question'], $run_tool, $scope['type'], $t['api_post'], $opts);
+	}, array('api_post' => $api_post));
 
 	$result['route'] = (string)$job['route'];
 	assistant_record($db, $user_id, (string)$job['question'], $result, $scope['key'], $scope['type'] === 'server' ? $scope['home_id'] : 0, true);

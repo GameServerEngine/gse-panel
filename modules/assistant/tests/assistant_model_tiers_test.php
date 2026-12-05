@@ -17,7 +17,7 @@ function check($name, $ok)
 $cfg = assistant_config(array());
 check('defaults: Haiku medium, upgrade Sonnet medium, high effort high', $cfg['assistant_model'] === 'claude-haiku-5-5' && $cfg['assistant_effort'] === 'medium' && $cfg['assistant_upgrade_model'] === 'claude-sonnet-5-5' && $cfg['assistant_upgrade_effort'] === 'medium' && $cfg['assistant_high_effort'] === 'high');
 check('the old admin and quick settings are not defined', array_intersect(array('assistant_admin_model', 'assistant_admin_effort', 'assistant_quick_model', 'assistant_quick_effort'), array_keys(assistant_setting_defs())) === array());
-check('think harder: admin in the admin chat only', assistant_think_allowed(true, 'admin', true) === true && assistant_think_allowed(false, 'admin', true) === false && assistant_think_allowed(false, 'user', true) === false && assistant_think_allowed(true, 'server', true) === false && assistant_think_allowed(true, 'admin', false) === false);
+check('choice: admin in the admin chat only', assistant_choice_clean(true, 'admin', 'smartest', 'dietrying') === array('brain' => 'smartest', 'effort' => 'dietrying') && assistant_choice_clean(false, 'admin', 'smartest', 'dietrying') === assistant_choice_default() && assistant_choice_clean(true, 'server', 'smartest', 'dietrying') === assistant_choice_default());
 
 // A fake model: records each call, then answers from a script of replies.
 $calls = array();
@@ -88,13 +88,13 @@ $r = assistant_run_tiered($cfg, 'default', $quick);
 check('next request starts on the default again', $calls === array(array('claude-haiku-5-5', 'medium')) && $r['model'] === 'claude-haiku-5-5');
 
 // settings: changed values are used, bad ones fall back
-$cfg2 = assistant_config(array('assistant_model' => 'claude-opus-5-5', 'assistant_upgrade_effort' => 'low', 'assistant_high_effort' => 'bogus'));
-check('settings change the tiers; a bad value falls back', assistant_model_for($cfg2, 'default')[0] === 'claude-opus-5-5' && assistant_model_for($cfg2, 'upgrade')[1] === 'low' && assistant_model_for($cfg2, 'high')[1] === 'high');
+$cfg2 = assistant_config(array('assistant_model' => 'claude-opus-5-5', 'assistant_effort_average' => 'low', 'assistant_high_effort' => 'bogus'));
+check('settings change the tiers; a bad value falls back', assistant_model_for($cfg2, 'default')[0] === 'claude-opus-5-5' && assistant_model_for($cfg2, 'upgrade')[1] === 'low' && assistant_model_for($cfg2, 'default')[1] === 'low' && assistant_model_for($cfg2, 'high')[1] === 'high');
 
 // ---- migration -------------------------------------------------------------------------------------
 define('DB_PREFIX', 'gse_');
 $source = file_get_contents(__DIR__ . '/../module.php');
-check('module db_version is 7 and has migration 4', strpos($source, '$db_version = 7;') !== false && strpos($source, '$install_queries[4]') !== false);
+check('module db_version is 8 and has migration 4', strpos($source, '$db_version = 8;') !== false && strpos($source, '$install_queries[4]') !== false);
 require_once(__DIR__ . '/../module.php');
 class MigrationDb
 {

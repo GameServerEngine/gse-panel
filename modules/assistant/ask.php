@@ -23,11 +23,9 @@ function assistant_main()
 	$cfg = $req['cfg'];
 	$history = assistant_memory_get($scope['key']);
 
-	// "Think harder" (admin chat only, ignored for everybody else): no quick call; the deeper check runs at once
-	// on the upgrade model with the high effort (deep.php repeats the check).
-	if (assistant_think_allowed($req['is_admin'], $scope['type'], !empty($_POST['think']))) {
-		return assistant_json(200, array('text' => '', 'buttons' => array(), 'deep' => true, 'auto_deep' => true));
-	}
+	// The Brain / Effort an administrator picked for this one request (already validated; anybody else gets Smart +
+	// Average). The local engine still goes first; the choice is what it hands off to, and the deeper check repeats it.
+	$tier = assistant_tier_for_choice($req['choice'], 'quick');
 	// Local triage first: it may refuse or answer by itself, or give the cloud model a hint. Down or slow: ignored.
 	require_once(__DIR__ . '/assistant_triage.php');
 	list($local, $hint) = assistant_triage_for_request($req);
@@ -73,13 +71,13 @@ function assistant_main()
 	$hint_text = $hint === null ? '' : $hint['text'];
 	if ($scope['type'] === 'product') {
 		$opts = array('cfg' => $cfg, 'max_steps' => 0, 'max_tokens' => (int)$cfg['assistant_max_output_tokens'], 'max_question_tokens' => (int)$cfg['assistant_max_question_tokens'], 'hint' => $hint_text, 'notes' => $notes);
-		$result = assistant_run_tiered($cfg, 'default', function ($model, $effort) use ($req, $history, $opts) {
-			return assistant_ask($req['key'], $model, $effort, $history, $req['question'], null, 'product', 'assistant_api_post', $opts);
+		$result = assistant_run_tiered($cfg, $tier, function ($model, $effort, $t) use ($req, $history, $opts) {
+			return assistant_ask($t['key'], $model, $effort, $history, $req['question'], null, 'product', $t['api_post'], $opts);
 		});
 		$result['deep'] = false;
 	} else {
-		$result = assistant_run_tiered($cfg, 'default', function ($model, $effort) use ($req, $history, $scope, $cfg, $hint_text, $notes) {
-			return assistant_quick($req['key'], $model, $effort, $history, $req['question'], $scope['type'], 'assistant_api_post', array('cfg' => $cfg, 'hint' => $hint_text, 'notes' => $notes));
+		$result = assistant_run_tiered($cfg, $tier, function ($model, $effort, $t) use ($req, $history, $scope, $cfg, $hint_text, $notes) {
+			return assistant_quick($t['key'], $model, $effort, $history, $req['question'], $scope['type'], $t['api_post'], array('cfg' => $cfg, 'hint' => $hint_text, 'notes' => $notes));
 		});
 	}
 

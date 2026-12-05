@@ -156,14 +156,14 @@ function assistant_filter_log($text, $filter, $max_lines = ASSISTANT_LOG_LINES, 
 }
 
 // The key file holds one line: ANTHROPIC_API_KEY=sk-ant-...
-function assistant_read_key($file)
+function assistant_read_key($file, $name = 'ANTHROPIC_API_KEY')
 {
 	if (!is_readable($file)) {
 		return '';
 	}
 	foreach (file($file, FILE_IGNORE_NEW_LINES) as $line) {
-		if (strpos($line, 'ANTHROPIC_API_KEY=') === 0) {
-			return trim(substr($line, strlen('ANTHROPIC_API_KEY=')));
+		if (strpos($line, $name . '=') === 0) {
+			return trim(substr($line, strlen($name) + 1));
 		}
 	}
 	return '';

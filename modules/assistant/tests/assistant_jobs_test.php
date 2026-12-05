@@ -261,15 +261,15 @@ $tier_api = function ($key, $body) use (&$models_seen) {
 $db = new JobsDb();
 $id = assistant_job_create($db, 1, array('type' => 'admin', 'key' => 'admin'), 'q', array(), 'claude-sonnet-5-5', 'medium');
 assistant_job_run($db, '/tmp', $id, $tier_api);
-check('deeper check by marker: upgrade model, medium, recorded on the job and the log', $models_seen === array(array('claude-sonnet-5-5', 'medium')) && $db->jobs[$id]['model'] === 'claude-sonnet-5-5' && $db->jobs[$id]['effort'] === 'medium' && strpos(implode("\n", $db->sql), "'claude-sonnet-5-5', 'medium', '', 'cloud')") !== false);
+check('deeper check by marker: upgrade model, medium, recorded on the job and the log', $models_seen === array(array('claude-sonnet-5-5', 'medium')) && $db->jobs[$id]['model'] === 'claude-sonnet-5-5' && $db->jobs[$id]['effort'] === 'medium' && strpos(implode("\n", $db->sql), "'claude-sonnet-5-5', 'medium', '', 'cloud', 'smarter', 'average', 'anthropic', '')") !== false);
 $models_seen = array();
 $db = new JobsDb();
-$id = assistant_job_create($db, 1, array('type' => 'admin', 'key' => 'admin'), 'q', array(), 'claude-sonnet-5-5', 'high');
+$id = assistant_job_create($db, 1, array('type' => 'admin', 'key' => 'admin'), 'q', array(), 'claude-sonnet-5-5', 'high', null, '', array('brain' => 'smarter', 'effort' => 'dietrying'));
 assistant_job_run($db, '/tmp', $id, $tier_api);
 check('admin think harder: upgrade model, high effort', $models_seen === array(array('claude-sonnet-5-5', 'high')) && $db->jobs[$id]['effort'] === 'high');
 $models_seen = array();
 $db = new JobsDb();
-$id = assistant_job_create($db, 7, array('type' => 'user', 'key' => 'user'), 'q', array(), 'claude-sonnet-5-5', 'high');
+$id = assistant_job_create($db, 7, array('type' => 'user', 'key' => 'user'), 'q', array(), 'claude-sonnet-5-5', 'high', null, '', array('brain' => 'smarter', 'effort' => 'dietrying'));
 assistant_job_run($db, '/tmp', $id, $tier_api);
 check('a customer job that claims high effort still runs at the upgrade effort', $models_seen === array(array('claude-sonnet-5-5', 'medium')) && $db->jobs[$id]['effort'] === 'medium');
 $models_seen = array();
@@ -287,7 +287,7 @@ $hint_api = function ($key, $body) use (&$prompts) {
 $db = new JobsDb();
 $id = assistant_job_create($db, 1, array('type' => 'admin', 'key' => 'admin'), 'q', array(), 'claude-sonnet-5-5', 'medium', array('route' => 'diagnose', 'home_id' => 10));
 assistant_job_run($db, '/tmp', $id, $hint_api);
-check('job with a triage route: stored, hint in the prompt, route in the log row', $db->jobs[$id]['route'] === 'diagnose' && (int)$db->jobs[$id]['route_home_id'] === 10 && strpos($prompts[0], 'Routing hint:') !== false && strpos($prompts[0], 'diagnose_server') !== false && strpos(implode("\n", $db->sql), "'diagnose', 'cloud')") !== false);
+check('job with a triage route: stored, hint in the prompt, route in the log row', $db->jobs[$id]['route'] === 'diagnose' && (int)$db->jobs[$id]['route_home_id'] === 10 && strpos($prompts[0], 'Routing hint:') !== false && strpos($prompts[0], 'diagnose_server') !== false && strpos(implode("\n", $db->sql), "'diagnose', 'cloud', 'smarter', 'average', 'anthropic', '')") !== false);
 
 echo $failures === 0 ? "All passed\n" : $failures . " failed\n";
 exit($failures === 0 ? 0 : 1);

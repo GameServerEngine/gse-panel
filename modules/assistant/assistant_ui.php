@@ -11,6 +11,30 @@
  * 'compact' => true when the box sits inside a card (the dashboard): no heading, no intro, full width.
  */
 
+// The two radio groups of the admin chat: Brain (Smart, Smarter, Smartest) and Effort (Minimal, Average, Die Trying).
+// They apply to one request and the page resets them to Smart + Average after sending. The server validates the values.
+require_once(__DIR__ . '/assistant_settings.php');
+
+function assistant_render_choice()
+{
+	$warn = '<span class="assistant-warn" title="Costs much more - use rarely" aria-label="Costs much more - use rarely" role="img"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 1.2 15.4 14H.6L8 1.2zm-.75 4.6v4.1h1.5V5.8h-1.5zm0 5.3v1.5h1.5v-1.5h-1.5z"/></svg></span>';
+	$groups = array(
+		array('brain', 'Brain', assistant_brains(), 'smart', array('smartest')),
+		array('effort', 'Effort', assistant_effort_levels(), 'average', array('dietrying')),
+	);
+	$html = '<div class="assistant-choice">';
+	foreach ($groups as $group) {
+		list($name, $label, $options, $default, $costly) = $group;
+		$html .= '<fieldset class="assistant-choice-group"><legend>' . $label . '</legend>';
+		foreach ($options as $value => $text) {
+			$html .= '<label><input type="radio" name="assistant-' . $name . '" value="' . $value . '"' . ($value === $default ? ' checked' : '') . '> ' . htmlspecialchars($text, ENT_QUOTES, 'UTF-8') . '</label>'
+				. (in_array($value, $costly, true) ? $warn : '');
+		}
+		$html .= '</fieldset>';
+	}
+	return $html . '</div>';
+}
+
 function assistant_render_chat($scope_token, $heading, $intro, $placeholder, $ai_name = 'AI', $options = array())
 {
 	$max_chars = defined('ASSISTANT_MAX_QUESTION_CHARS') ? ASSISTANT_MAX_QUESTION_CHARS : 2000;
@@ -29,10 +53,10 @@ function assistant_render_chat($scope_token, $heading, $intro, $placeholder, $ai
 	echo '<div id="assistant-log" class="assistant-log"></div>';
 	echo '<form id="assistant-form" class="assistant-form">';
 	echo '<textarea id="assistant-input" class="assistant-input" rows="2" maxlength="' . (int)$max_chars . '" autocomplete="off" placeholder="' . htmlspecialchars($placeholder, ENT_QUOTES, 'UTF-8') . '"></textarea>';
-	if ($scope_token === 'admin') {
-		echo '<label class="assistant-think" title="Run the next question on the stronger model with high thinking effort"><input type="checkbox" id="assistant-think"> Think harder</label>';
-	}
 	echo '<button type="submit" id="assistant-send" class="monitorbutton assistant-btn assistant-primary">Ask</button>';
+	if ($scope_token === 'admin') {
+		echo assistant_render_choice();
+	}
 	echo '</form>';
 	echo '</div>';
 	echo '<script>window.assistantChatConfig = ' . json_encode($config, $json_flags) . ';</script>';

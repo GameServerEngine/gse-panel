@@ -335,11 +335,36 @@
 		});
 	}
 
+	// The admin chat's radio groups. Customers have none: readChoice() is empty and the server uses Smart + Average.
+	// The server checks every value again; a value outside its list, or from a non-admin, is ignored there.
+	function readChoice() {
+		var choice = {};
+		['brain', 'effort'].forEach(function (name) {
+			var picked = document.querySelector('input[name="assistant-' + name + '"]:checked');
+			if (picked) { choice[name] = picked.value; }
+		});
+		return choice;
+	}
+
+	function resetChoice() {
+		var defaults = { brain: 'smart', effort: 'average' };
+		Object.keys(defaults).forEach(function (name) {
+			var radio = document.querySelector('input[name="assistant-' + name + '"][value="' + defaults[name] + '"]');
+			if (radio) { radio.checked = true; }
+		});
+	}
+
+	function withChoice(data, choice) {
+		if (choice && choice.brain) { data.brain = choice.brain; }
+		if (choice && choice.effort) { data.effort = choice.effort; }
+		return data;
+	}
+
 	// Stage 2. Returns a promise that ends when the answer is on the page.
-	function startDeep(question, think) {
+	function startDeep(question, choice) {
 		setBusy(true);
 		showWorking('Starting the deeper check...');
-		return post('modules/assistant/deep.php', think ? { question: question, think: 1 } : { question: question }).then(function (reply) {
+		return post('modules/assistant/deep.php', withChoice({ question: question }, choice)).then(function (reply) {
 			if (!reply.job) { return { status: 'error', text: reply.text || 'The deeper check could not be started.' }; }
 			return poll(reply.job, 0, 0);
 		}).catch(function () {
@@ -369,16 +394,15 @@
 		autoGrow();
 		setBusy(true);
 		showWorking('Reading your question...');
-		// "Think harder" counts for this one question only; the box is cleared as the question is sent.
-		var thinkBox = document.getElementById('assistant-think');
-		var think = !!(thinkBox && thinkBox.checked);
-		if (thinkBox) { thinkBox.checked = false; }
-		post('modules/assistant/ask.php', think ? { question: question, think: 1 } : { question: question }).then(function (reply) {
+		// Brain and Effort (admin chat) count for this one question only; they go back to Smart + Average as it is sent.
+		var choice = readChoice();
+		resetChoice();
+		post('modules/assistant/ask.php', withChoice({ question: question }, choice)).then(function (reply) {
 			hideWorking();
 			var msg = reply.text ? addMessage('ai', cfg.aiName, reply.text) : null;
 			if (msg) { addButtons(msg, reply.buttons || []); }
 			if (reply.deep && reply.auto_deep) {
-				return startDeep(question, think);
+				return startDeep(question, choice);
 			}
 			if (reply.deep) { offerDeep(question, msg); }
 			setBusy(false);

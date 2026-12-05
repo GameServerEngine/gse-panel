@@ -39,16 +39,16 @@ function assistant_deep_main()
 	}
 	require_once(__DIR__ . '/assistant_history.php');
 	$db = $req['db'];
-	// The deeper check runs on the upgrade model; an administrator's "Think harder" raises the effort for this one request.
-	$think = assistant_think_allowed($req['is_admin'], $req['scope']['type'], !empty($_POST['think']));
-	list($model, $effort) = assistant_model_for($req['cfg'], $think ? 'high' : 'upgrade');
-	// The route the local triage chose in ask.php for this chat (kept in the session, used once). "Think harder" has none.
-	$hint = !$think && isset($_SESSION['assistant_hint'][$req['scope']['key']]) ? $_SESSION['assistant_hint'][$req['scope']['key']] : null;
+	// The deeper check runs on the Smarter tier unless an administrator picked a Brain and Effort for this one request.
+	$choice = $req['choice'];
+	list($model, $effort) = assistant_model_for($req['cfg'], assistant_tier_for_choice($choice, 'deep'));
+	// The route the local triage chose in ask.php for this chat (kept in the session, used once).
+	$hint = isset($_SESSION['assistant_hint'][$req['scope']['key']]) ? $_SESSION['assistant_hint'][$req['scope']['key']] : null;
 	unset($_SESSION['assistant_hint'][$req['scope']['key']]);
-	// The evidence the local investigator gathered when it escalated in ask.php (used once, not for "Think harder").
-	$package = !$think && isset($_SESSION['assistant_package'][$req['scope']['key']]) ? (string)$_SESSION['assistant_package'][$req['scope']['key']] : '';
+	// The evidence the local investigator gathered when it escalated in ask.php (used once).
+	$package = isset($_SESSION['assistant_package'][$req['scope']['key']]) ? (string)$_SESSION['assistant_package'][$req['scope']['key']] : '';
 	unset($_SESSION['assistant_package'][$req['scope']['key']]);
-	$job_id = assistant_job_create($db, $req['user_id'], $req['scope'], $req['question'], assistant_memory_get($req['scope']['key']), $model, $effort, $hint, $package);
+	$job_id = assistant_job_create($db, $req['user_id'], $req['scope'], $req['question'], assistant_memory_get($req['scope']['key']), $model, $effort, $hint, $package, $choice);
 	if ($job_id === 0) {
 		return assistant_json(500, array('text' => 'Could not start the deeper check. Please try again.'));
 	}

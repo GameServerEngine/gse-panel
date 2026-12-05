@@ -29,12 +29,12 @@ function assistant_ensure_tables($db)
 	$db->query('CREATE TABLE IF NOT EXISTS ' . assistant_table('log') . ' ('
 		. '`id` bigint NOT NULL AUTO_INCREMENT, `user_id` int NOT NULL, `created` datetime NOT NULL, '
 		. '`question` text, `tools` varchar(255), `answer` text, `input_tokens` int NOT NULL DEFAULT 0, '
-		. '`output_tokens` int NOT NULL DEFAULT 0, `model` varchar(40) NOT NULL DEFAULT \'\', `effort` varchar(10) NOT NULL DEFAULT \'\', `route` varchar(12) NOT NULL DEFAULT \'\', `answered_by` varchar(16) NOT NULL DEFAULT \'cloud\', `escalation_reason` varchar(80) NOT NULL DEFAULT \'\', PRIMARY KEY (`id`), KEY `user_time` (`user_id`, `created`))');
+		. '`output_tokens` int NOT NULL DEFAULT 0, `model` varchar(40) NOT NULL DEFAULT \'\', `effort` varchar(10) NOT NULL DEFAULT \'\', `route` varchar(12) NOT NULL DEFAULT \'\', `answered_by` varchar(16) NOT NULL DEFAULT \'cloud\', `escalation_reason` varchar(80) NOT NULL DEFAULT \'\', `tier` varchar(10) NOT NULL DEFAULT \'\', `effort_level` varchar(10) NOT NULL DEFAULT \'\', `provider` varchar(12) NOT NULL DEFAULT \'\', `provider_note` varchar(160) NOT NULL DEFAULT \'\', PRIMARY KEY (`id`), KEY `user_time` (`user_id`, `created`))');
 	$db->query('CREATE TABLE IF NOT EXISTS ' . assistant_table('jobs') . ' ('
 		. '`id` bigint NOT NULL AUTO_INCREMENT, `user_id` int NOT NULL, `scope_key` varchar(40) NOT NULL, `home_id` int NOT NULL DEFAULT 0, '
 		. '`status` varchar(10) NOT NULL DEFAULT \'queued\', `question` text, `history` mediumtext, `progress` varchar(300) NOT NULL DEFAULT \'\', '
 		. '`result` mediumtext, `buttons` mediumtext, `tools` varchar(255) NOT NULL DEFAULT \'\', `tokens` int NOT NULL DEFAULT 0, '
-		. '`model` varchar(40) NOT NULL DEFAULT \'\', `effort` varchar(10) NOT NULL DEFAULT \'\', `route` varchar(12) NOT NULL DEFAULT \'\', `route_home_id` int NOT NULL DEFAULT 0, `package` mediumtext, `created` datetime NOT NULL, `finished` datetime DEFAULT NULL, PRIMARY KEY (`id`), KEY `user_status` (`user_id`, `status`), KEY `user_created` (`user_id`, `created`)) DEFAULT CHARSET=utf8mb4');
+		. '`model` varchar(40) NOT NULL DEFAULT \'\', `effort` varchar(10) NOT NULL DEFAULT \'\', `route` varchar(12) NOT NULL DEFAULT \'\', `route_home_id` int NOT NULL DEFAULT 0, `package` mediumtext, `tier` varchar(10) NOT NULL DEFAULT \'\', `effort_level` varchar(10) NOT NULL DEFAULT \'\', `created` datetime NOT NULL, `finished` datetime DEFAULT NULL, PRIMARY KEY (`id`), KEY `user_status` (`user_id`, `status`), KEY `user_created` (`user_id`, `created`)) DEFAULT CHARSET=utf8mb4');
 	assistant_add_log_id($db);
 }
 
@@ -99,12 +99,14 @@ function assistant_record($db, $user_id, $question, $result, $scope_key = '', $h
 		. ' ON DUPLICATE KEY UPDATE input_tokens = input_tokens + VALUES(input_tokens), '
 		. 'output_tokens = output_tokens + VALUES(output_tokens), requests = requests + 1');
 	$reason = isset($result['escalation_reason']) ? (string)$result['escalation_reason'] : '';
-	$db->query('INSERT INTO ' . assistant_table('log') . ' (user_id, created, question, tools, answer, input_tokens, output_tokens, model, effort, route, answered_by' . ($reason !== '' ? ', escalation_reason' : '') . ') VALUES ('
+	$db->query('INSERT INTO ' . assistant_table('log') . ' (user_id, created, question, tools, answer, input_tokens, output_tokens, model, effort, route, answered_by, tier, effort_level, provider, provider_note' . ($reason !== '' ? ', escalation_reason' : '') . ') VALUES ('
 		. (int)$user_id . ', NOW(), ' . "'" . $db->real_escape_string(($deeper ? '(deeper) ' : '') . ($scope_key !== '' ? '[' . $scope_key . '] ' : '') . $question) . "', '"
 		. $db->real_escape_string(implode(',', $result['tools'])) . "', '" . $db->real_escape_string($result['text']) . "', "
 		. (int)$result['input_tokens'] . ', ' . (int)$result['output_tokens'] . ", '"
 		. $db->real_escape_string(isset($result['model']) ? (string)$result['model'] : '') . "', '" . $db->real_escape_string(isset($result['effort']) ? (string)$result['effort'] : '') . "', '"
-		. $db->real_escape_string(isset($result['route']) ? (string)$result['route'] : '') . "', '" . $db->real_escape_string(isset($result['answered_by']) ? (string)$result['answered_by'] : 'cloud') . "'" . ($reason !== '' ? ", '" . $db->real_escape_string(substr($reason, 0, 80)) . "'" : '') . ')');
+		. $db->real_escape_string(isset($result['route']) ? (string)$result['route'] : '') . "', '" . $db->real_escape_string(isset($result['answered_by']) ? (string)$result['answered_by'] : 'cloud') . "', '"
+		. $db->real_escape_string(isset($result['tier']) ? (string)$result['tier'] : '') . "', '" . $db->real_escape_string(isset($result['effort_level']) ? (string)$result['effort_level'] : '') . "', '"
+		. $db->real_escape_string(isset($result['provider']) ? (string)$result['provider'] : '') . "', '" . $db->real_escape_string(isset($result['provider_note']) ? substr((string)$result['provider_note'], 0, 160) : '') . "'" . ($reason !== '' ? ", '" . $db->real_escape_string(substr($reason, 0, 80)) . "'" : '') . ')');
 }
 
 // Questions of the last $days days and how many of them were answered by the panel itself (no paid model).

@@ -203,6 +203,8 @@ CREATE TABLE `DB_PREFIXassistant_jobs` (
   `route` varchar(12) NOT NULL DEFAULT '',
   `route_home_id` int NOT NULL DEFAULT '0',
   `package` mediumtext,
+  `tier` varchar(10) NOT NULL DEFAULT '',
+  `effort_level` varchar(10) NOT NULL DEFAULT '',
   `created` datetime NOT NULL,
   `finished` datetime DEFAULT NULL,
   PRIMARY KEY (`id`),
@@ -243,6 +245,10 @@ CREATE TABLE `DB_PREFIXassistant_log` (
   `route` varchar(12) NOT NULL DEFAULT '',
   `answered_by` varchar(16) NOT NULL DEFAULT 'cloud',
   `escalation_reason` varchar(80) NOT NULL DEFAULT '',
+  `tier` varchar(10) NOT NULL DEFAULT '',
+  `effort_level` varchar(10) NOT NULL DEFAULT '',
+  `provider` varchar(12) NOT NULL DEFAULT '',
+  `provider_note` varchar(160) NOT NULL DEFAULT '',
   PRIMARY KEY (`id`),
   KEY `user_time` (`user_id`,`created`)
 ) ENGINE=InnoDB DEFAULT CHARSET=latin1;

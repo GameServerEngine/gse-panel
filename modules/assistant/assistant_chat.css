@@ -44,7 +44,13 @@
 .assistant-chat .assistant-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(128,128,128,.45); }
 .assistant-chat .assistant-proposal { flex-basis: 100%; border: 1px solid rgba(128,128,128,.6); border-radius: 6px; padding: 8px; background: rgba(0,0,0,.15); }
 .assistant-chat .assistant-proposal pre { max-height: 260px; overflow: auto; white-space: pre-wrap; margin: 6px 0; }
-.assistant-chat .assistant-think { font-size: 13px; margin: 0 8px; white-space: nowrap; align-self: center; }
+/* admin only: Brain and Effort radio groups under the question box; they inherit the chat's colours */
+.assistant-chat .assistant-choice { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 13px; color: inherit; }
+.assistant-chat .assistant-choice-group { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; margin: 0; padding: 0; border: 0; min-width: 0; color: inherit; }
+.assistant-chat .assistant-choice-group legend { float: left; padding: 0; margin: 0 2px 0 0; font-weight: bold; opacity: .85; }
+.assistant-chat .assistant-choice label { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; cursor: pointer; color: inherit; }
+.assistant-chat .assistant-choice input[type=radio] { margin: 0; accent-color: #2f6fb3; }
+.assistant-chat .assistant-warn { display: inline-flex; align-items: center; margin-left: -8px; color: inherit; opacity: .8; cursor: help; }
 .assistant-chat a.assistant-btn, .assistant-chat button.assistant-btn {
 	display: inline-block; margin: 0; padding: 6px 14px; font: inherit; font-size: 14px; line-height: 1.3; text-decoration: none; cursor: pointer;
 	color: #1d2733; background: #e6ebf2; border: 1px solid #8c9ab0; border-radius: 6px;
@@ -59,7 +65,7 @@
 .assistant-chat button.assistant-btn.assistant-small { padding: 1px 8px; font-size: 12px; }
 
 /* the question box */
-.assistant-chat .assistant-form { display: flex; gap: 8px; align-items: flex-end; }
+.assistant-chat .assistant-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
 /* The box takes the page's own text colour and a see-through tint, so typed text is readable on light and dark themes
    (a fixed dark text colour vanished on themes that paint form fields dark). */
 .assistant-chat .assistant-input { flex: 1; min-width: 0; resize: none; padding: 8px 10px; font: inherit; line-height: 1.4; overflow-y: hidden; border-radius: 6px; color: inherit !important; -webkit-text-fill-color: currentColor; caret-color: currentColor; background: rgba(128,128,128,.14) !important; border: 1px solid #8c9ab0; }

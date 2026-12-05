@@ -303,7 +303,7 @@ $m = new Mig7Db();
 $ok1 = $install_queries[7][0]($m);
 $n = count($m->sql);
 $ok2 = $install_queries[7][0]($m);
-check('migration 7: escalation_reason on the log, package on the jobs, two settings kept if set', $ok1 && $db_version === 7 && isset($m->columns['gse_assistant_log.escalation_reason'], $m->columns['gse_assistant_jobs.package']) && count(array_filter($m->sql, function ($s) { return strpos($s, 'ON DUPLICATE KEY UPDATE `value` = `value`') !== false; })) === 4);
+check('migration 7: escalation_reason on the log, package on the jobs, two settings kept if set', $ok1 && $db_version === 8 && isset($m->columns['gse_assistant_log.escalation_reason'], $m->columns['gse_assistant_jobs.package']) && count(array_filter($m->sql, function ($s) { return strpos($s, 'ON DUPLICATE KEY UPDATE `value` = `value`') !== false; })) === 4);
 check('migration 7: safe to run twice (no second ALTER)', $ok2 && count(array_filter($m->sql, function ($s) { return strpos($s, 'ALTER TABLE') === 0; })) === 2);
 $sql = file_get_contents(__DIR__ . '/../../../install/gse_panel.sql');
 check('install/gse_panel.sql has escalation_reason, package and version 7', strpos($sql, '`escalation_reason` varchar(80)') !== false && strpos($sql, '`package` mediumtext') !== false && strpos($sql, "'assistant','1.1',7,1") !== false);
@@ -316,10 +316,10 @@ class RecDb
 $rec = new RecDb();
 assistant_record($rec, 1, 'q', assistant_triage_local_result('line', '', 'diagnose', 'escalated') + array('escalation_reason' => 'kb_low_score:0.61'), 's9', 9);
 $log_sql = end($rec->sql);
-check('the log row keeps answered_by and the escalation reason', strpos($log_sql, 'answered_by, escalation_reason)') !== false && strpos($log_sql, "'escalated', 'kb_low_score:0.61')") !== false);
+check('the log row keeps answered_by and the escalation reason', strpos($log_sql, 'answered_by, tier, effort_level, provider, provider_note, escalation_reason)') !== false && strpos($log_sql, "'escalated', '', '', '', '', 'kb_low_score:0.61')") !== false);
 $rec = new RecDb();
 assistant_record($rec, 1, 'q', assistant_triage_local_result('t', '', 'diagnose', 'rules'), 's9', 9);
-check('a normal log row has no escalation column (old statement unchanged)', strpos(end($rec->sql), 'escalation_reason') === false && strpos(end($rec->sql), "'diagnose', 'rules')") !== false);
+check('a normal log row has no escalation column (old statement unchanged)', strpos(end($rec->sql), 'escalation_reason') === false && strpos(end($rec->sql), "'diagnose', 'rules', '', '', '', '')") !== false);
 
 echo $failures === 0 ? "\nALL PASS\n" : "\n$failures FAILED\n";
 exit($failures === 0 ? 0 : 1);
