@@ -42,3 +42,7 @@ Repository: gse-panel. Commit: see git log on branch working (message begins "St
 ## Remaining Work
 
 Browser check of the new filter, icon cards and Discord card. Decide whether to remove the unused status snapshot code. Deployment state is in docs/TODO.md.
+
+## Deployment
+
+Deployed to core (nix3, /var/www/html/GSE/Panel) by Claude through Leroy on 2026-12-05 UTC. Only the files of commit e1298820 were copied; sha256 matched the commit for all 24. server_status.php and status_feed.php were removed on core. Ownership set to www-data:www-data. post_update_cli.php ran (no module version changes), Apache reloaded, 0 PHP errors. Backup /var/backups/gse-panel/pre-2.48.1-20261206/panel-files.tgz. HTTP checks on order.gameserverengine.com passed. The first tar extract left root:root files, fixed by chown. An early check against gameservers.world hit a parking page (that name does not point at core); recorded in TODO.

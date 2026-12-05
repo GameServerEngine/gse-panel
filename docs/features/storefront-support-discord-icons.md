@@ -30,4 +30,4 @@ Storefront cleanup: no Contact link, contact details only on the Support page, D
 
 ## State
 
-Implemented and tested, committed and pushed by Claude through Leroy. Deployment state is recorded in docs/TODO.md.
+Implemented, tested, committed (e1298820), pushed and deployed to core on 2026-12-05 UTC. Deploy details and the backup path are in the docs/TODO.md row "Deployed 2.48.1 to core". Not yet checked in a browser.
