@@ -521,7 +521,8 @@ echo "<table id='servermonitor' class='tablesorter' data-sortlist='[[0,0],[3,1]]
 				$reason = trim((string)($agent_status['reason'] ?? ($agent_status['last_error'] ?? '')));
 				$screen_running = ((int)($agent_status['process_running'] ?? 0) === 1);
 				$update_in_progress = $remote->is_screen_running(SCREEN_TYPE_UPDATE,$server_home['home_id']) === 1;
-				if(agent_status_ready($agent_status))
+				$agent_kind = agent_state_kind($agent_status);
+				if($agent_kind === 'online')
 				{
 					$status = "online";
 					$order = 1 + $j;
@@ -570,7 +571,7 @@ echo "<table id='servermonitor' class='tablesorter' data-sortlist='[[0,0],[3,1]]
 					}
 					$stats_servers_online++;
 				}
-				elseif(in_array($agent_state, array("STARTING", "STOPPING"), true) || (in_array($agent_state, array("RUNNING", "ONLINE"), true) && $screen_running))
+				elseif($agent_kind === 'starting')
 				{
 					// Also a server whose process runs but whose game port is not listening yet: it is still starting.
 					$status = "starting";

@@ -65,8 +65,14 @@ function exec_module()
 	$stats_maxplayers = 0;
 	$ip = $server_home['ip'];
 	$port = $server_home['port'];
-	// Check if the screen running the server is running.
-	if ($server_xml->protocol == "gameq")
+	// This widget only shows players and map from a game query, never the server state.
+	// With game queries off it shows the plain name and address row.
+	require_once('includes/game_query_port.php');
+	if (!game_query_enabled())
+	{
+		$status = "half";
+	}
+	else if ($server_xml->protocol == "gameq")
 	{
 		function print_player_list_gameq($player_list,$players,$playersmax){return FALSE;}
 		require('protocol/GameQ/GameQMonitor.php');

@@ -72,6 +72,8 @@ define('LANG_time_zone', "Time Zone");
 define('LANG_time_zone_info', "Sets the default timezone used by all date/time functions.");
 define('LANG_query_cache_life', "Query cache life");
 define('LANG_query_cache_life_info', "Sets the timeout in seconds before the game server status is refreshed.");
+define('LANG_game_query_enabled', "Game query (hostname, map, players)");
+define('LANG_game_query_enabled_info', "Off by default. When on, the server box also asks the game for its hostname, map and players. It never decides whether a server is running; that comes from the agent only.");
 define('LANG_query_num_servers_stop', "Disable Game Server Queries After");
 define('LANG_query_num_servers_stop_info', "Use this setting to disable queries if a user owns more game servers than this amount specified to speed up panel loading.");
 define('LANG_editable_email', "Editable E-Mail Address");

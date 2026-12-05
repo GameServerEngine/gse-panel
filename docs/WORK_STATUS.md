@@ -2,6 +2,8 @@
 
 Updated: 2026-12-04 UTC. See project TODO and permanent engineering history for additional detail.
 
+Selected feature (2026-12-05, Claude, branch `working`): [server state from the agent only](features/server-state-from-agent.md). Implemented and unit-tested offline (2.47.1); not deployed. Next action: open the expanded server box in a browser against a real agent with game_query_enabled off and on.
+
 Selected feature (2026-12-05, Claude, branch `working`): [AI Assist local AI installer and knowledge search](features/assistant-local-ai-retrieval.md). Implemented and unit-tested offline (2.47.0, assistant db_version 6); not deployed, installer not run on a real host. Next action: run `sudo bash tools/install_local_ai.sh` on a test host, migration 6 on a MySQL copy, `php tools/assistant_kb_index.php`, tune `assistant_kb_min_score`.
 
 Selected feature (2026-12-05, Claude, branch `working`): [AI Assist local triage](features/assistant-local-triage.md). Implemented and unit-tested offline (2.46.0, assistant db_version 5); not deployed. Next action: run migration 5 on a MySQL copy, call the real Ollama (dave:1.5b / dave:3b) from the panel host, check the admin page.

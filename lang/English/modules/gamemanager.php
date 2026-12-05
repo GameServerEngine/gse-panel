@@ -155,7 +155,13 @@ define('LANG_execute_selected_server_operations', "Execute selected game server 
 define('LANG_execute_operations', "Execute operations");
 define('LANG_account_expiration', "Account expiration");
 define('LANG_mysql_databases', "MySQL Databases");
-define('LANG_failed_querying_server', "Server is starting ..");
+define('LANG_failed_querying_server', "Running (no game query answer)");
+define('LANG_state_running', "Running");
+define('LANG_state_starting', "Starting");
+define('LANG_state_stopping', "Stopping");
+define('LANG_state_stopped', "Stopped");
+define('LANG_state_failed', "Failed: %s");
+define('LANG_state_unknown', "Unknown");
 define('LANG_query_protocol_not_supported', "");
 define('LANG_queries_disabled_by_setting_disable_queries_after', "Queries disabled by setting: Disable queries after: %s, since you have %s game servers.<br>");
 define('LANG_presets_for_game_and_mod', "RCON presets for %s and mod %s");

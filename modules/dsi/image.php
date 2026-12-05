@@ -25,6 +25,8 @@ require(DSI_BASEPATH . 'includes/functions_ui.php');
 require(DSI_BASEPATH . 'includes/functions.php');
 require("modules/gamemanager/home_handling_functions.php");
 require('modules/config_games/server_config_parser.php');
+require_once('includes/lib_remote.php');
+require_once('includes/game_query_port.php');
 
 function exec_module(){
 	global $db,$view,$settings;
@@ -73,24 +75,47 @@ function exec_module(){
 		$playersmax = "";
 		$map = "";
 
+		// The state on the picture comes from the agent only. The game query is an optional
+		// extra (name, map, players) and is only asked when the panel setting turns it on.
+		$remote = new RemoteLibrary($server_home['agent_ip'], $server_home['agent_port'], $server_home['encryption_key'], $server_home['timeout']);
+		$agent_status = get_agent_server_status($remote, $server_xml, $server_home['home_id'], $s[0], $s[1], '', 5);
+		$agent_kind = agent_state_kind($agent_status);
+		$query_on = ($agent_kind === 'online' && game_query_enabled());
+		$status = '';
+
 		if ($server_xml->protocol == "gameq"){
-			require_once('protocol/GameQ/functions.php');
-			require_once('protocol/GameQ/GameQMonitor.php');
 			$query_name = $server_xml->gameq_query_name;
+			if ($query_on){
+				require_once('protocol/GameQ/functions.php');
+				require_once('protocol/GameQ/GameQMonitor.php');
+			}
 		}
 		else if ($server_xml->protocol == "lgsl"){
-			require_once('protocol/lgsl/LGSLMonitor.php');
 			$query_name = $server_xml->lgsl_query_name;
+			if ($query_on){
+				require_once('protocol/lgsl/LGSLMonitor.php');
+			}
 		}
 		else if ($server_xml->protocol == "teamspeak3"){
-			ini_set('date.timezone', $settings['time_zone']);
-			require_once('protocol/TeamSpeak3/TS3Monitor.php');
 			$query_name = 'ts3';
 			$mod = 'ts3';
+			if ($query_on){
+				ini_set('date.timezone', $settings['time_zone']);
+				require_once('protocol/TeamSpeak3/TS3Monitor.php');
+			}
 		}
 		else {
 			$query_name = preg_replace("/[^a-z0-9_]/", "-", strtolower($server_xml->mods->mod['key']));
 		}
+		// The monitor files set $status to "online" only when the query answered.
+		// If it did not, name, map and players stay empty.
+		if ($status !== "online"){
+			$name = "";
+			$players = "";
+			$playersmax = "";
+			$map = "";
+		}
+		$status = ($agent_kind === 'online') ? "online" : (($agent_kind === 'starting') ? "starting" : "offline");
 
 
 		if(!isset($mod)){
@@ -117,8 +142,7 @@ function exec_module(){
 		$icoimage_info = getimagesize($icoimg);
 		$icoimage = imagecreatefrompng($icoimg);
 
-		if($status == "half"){
-			$status = "offline";
+		if($status == "offline"){
 			$ip = $s[0];
 			$port = $s[1];
 		}

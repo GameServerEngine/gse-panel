@@ -100,6 +100,7 @@ function exec_module()
 			"remote_query" => $_REQUEST['remote_query'],
 			"feed_enable" => $_REQUEST['feed_enable'],
 			"feed_url" => $_REQUEST['feed_url'],
+			"game_query_enabled" => ($_REQUEST['game_query_enabled'] ?? '0') == '1' ? '1' : '0',
 			"query_cache_life" => $_REQUEST['query_cache_life'],
 			"query_num_servers_stop" => $_REQUEST['query_num_servers_stop'],
 			"steam_user" => $_REQUEST['steam_user'],
@@ -219,6 +220,8 @@ function exec_module()
 	$ft->add_field('on_off','feed_enable',@$row['feed_enable']);
 	$ft->add_field('string','feed_url',@$row['feed_url']);
 		 $query_cache_life = (isset($row['query_cache_life']) and $row['query_cache_life'] != "" )? $row['query_cache_life'] : "30";
+	// A missing setting means off, so no migration is needed.
+	$ft->add_field('on_off','game_query_enabled',@$row['game_query_enabled'] ?: '0');
 	$ft->add_field('string','query_cache_life',$query_cache_life);
 	$query_num_servers_stop = (isset($row['query_num_servers_stop']) and $row['query_num_servers_stop'] != "" )? $row['query_num_servers_stop'] : "15";
 	$ft->add_field('string','query_num_servers_stop',$query_num_servers_stop);

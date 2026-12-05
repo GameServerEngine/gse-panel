@@ -150,6 +150,52 @@ function agent_status_ready($agent_status)
 		&& (int)($agent_status['port_listening'] ?? ($agent_status['game_port_listening'] ?? 0)) === 1;
 }
 
+/**
+ * The one place that turns the agent status into a state: "online" (running and listening),
+ * "starting", "offline" (stopped, crashed or failed) or "unknown" (no answer from the agent).
+ * The server list dot and the expanded server box both use it. Game queries never decide this.
+ */
+function agent_state_kind($agent_status)
+{
+	if (agent_status_ready($agent_status)) {
+		return 'online';
+	}
+	$state = strtoupper((string)(is_array($agent_status) ? ($agent_status['status'] ?? '') : ''));
+	$process_running = is_array($agent_status) && (int)($agent_status['process_running'] ?? 0) === 1;
+	// A process that runs but whose game port is not listening yet is still starting.
+	if (in_array($state, array('STARTING', 'STOPPING'), true) || (in_array($state, array('RUNNING', 'ONLINE'), true) && $process_running)) {
+		return 'starting';
+	}
+	if ($state === '' || $state === 'UNKNOWN') {
+		return 'unknown';
+	}
+	return 'offline';
+}
+
+/**
+ * Plain text for the state: Running, Starting, Stopping, Stopped, Failed: <reason> or Unknown.
+ * The caller escapes it for HTML.
+ */
+function agent_state_text($agent_status)
+{
+	$kind = agent_state_kind($agent_status);
+	$state = strtoupper((string)(is_array($agent_status) ? ($agent_status['status'] ?? '') : ''));
+	if ($kind === 'online') {
+		return get_lang('state_running');
+	}
+	if ($kind === 'starting') {
+		return get_lang($state === 'STOPPING' ? 'state_stopping' : 'state_starting');
+	}
+	if ($kind === 'unknown') {
+		return get_lang('state_unknown');
+	}
+	if (in_array($state, array('CRASHED', 'FAILED'), true)) {
+		$reason = trim((string)($agent_status['reason'] ?? ($agent_status['last_error'] ?? '')));
+		return get_lang_f('state_failed', $reason === '' ? get_lang('unknown_errors') : $reason);
+	}
+	return get_lang('state_stopped');
+}
+
 function is_agent_status_online($agent_status)
 {
 	return is_array($agent_status) && isset($agent_status['status']) && in_array(strtoupper($agent_status['status']), array('ONLINE', 'RUNNING'), true) && agent_status_has_runtime_evidence($agent_status);

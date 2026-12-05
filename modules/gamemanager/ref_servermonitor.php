@@ -49,7 +49,6 @@ function exec_module()
 	$stats_maxplayers = 0;
 
 	$server_xml = read_server_config(SERVER_CONFIG_LOCATION."/".$server_home['home_cfg_file'], os_for_install_row($server_home));
-	$xml_installer = $server_xml->installer;
 
 	$mod_name = $server_home['mods'][$mod_id]['mod_name'];
 	$mod_key = $server_home['mods'][$mod_id]['mod_key'];
@@ -66,66 +65,65 @@ function exec_module()
 	else
 		$query_name = $mod; // If query name does not exist use mod key instead.
 
-	// Check if the screen running the server is running.
+	// The state comes from the agent only (process, ports, status file), the same as the server list dot.
+	$rserver = $db->getRemoteServerById($server_home['remote_server_id']);
+	$remote = new RemoteLibrary($rserver['agent_ip'], $rserver['agent_port'], $rserver['encryption_key'], $rserver['timeout']);
+	$agent_status = get_agent_server_status($remote, $server_xml, $home_id, $ip, $port, '', 5);
+	$agent_kind = agent_state_kind($agent_status);
+	$state_text = htmlentities(agent_state_text($agent_status));
+
+	// Optional extras: hostname, map and players from a game query. Off by default. When it
+	// does not answer, nothing is added and the state above is not changed.
+	// The monitor files set $status to "online" only when the query answered.
 	$map = '';
-	if ($server_xml->protocol == "gameq")
+	$status = '';
+	if ($agent_kind === 'online' && game_query_enabled())
 	{
-		require('protocol/GameQ/functions.php');
-		require_once('protocol/GameQ/GameQMonitor.php');
+		if ($server_xml->protocol == "gameq")
+		{
+			require('protocol/GameQ/functions.php');
+			require_once('protocol/GameQ/GameQMonitor.php');
+		}
+		else if ($server_xml->protocol == "lgsl")
+		{
+			require('protocol/lgsl/functions.php');
+			require_once('protocol/lgsl/LGSLMonitor.php');
+		}
+		else if ($server_xml->protocol == "teamspeak3")
+		{
+			require_once('protocol/TeamSpeak3/TS3Monitor.php');
+		}
 	}
-	else if ($server_xml->protocol == "lgsl")
+	$query_answered = ($status === "online");
+	if (!$query_answered)
 	{
-		require('protocol/lgsl/functions.php');
-		require_once('protocol/lgsl/LGSLMonitor.php');
+		$map = '';
+		unset($player_list, $notifications);
 	}
-	else if ($server_xml->protocol == "teamspeak3")
-	{
-		require_once('protocol/TeamSpeak3/TS3Monitor.php');
-	}
-	else
-	{
-		// This is here because some servers are not supported by LGSL/GameQ or
-		// because we do not have proper support for them yet.
-		// With properly supported games this should not needed.
-		// (In a perfect world no one would need an insurance.)
-		// No query: the server is online (the agent checked it) but its name, map and players are unknown.
-		$status = "online";
-		$no_query = true;
-		$maplocation = get_map_path($query_name,$mod,'',$server_home);
-		@$notifications .= get_lang("query_protocol_not_supported");
-	}
+	if (!isset($maplocation))
+		$maplocation = get_map_path($query_name,$mod,$map,$server_home);
 	$map_image_upload = '<br><button class="upload-image" id="'.$home_id.'" data-map="'.htmlspecialchars($map, ENT_QUOTES).'" data-mod_id="'.$mod_id.'" onClick="uploadMapImg(this);" >'. get_lang("upload_map_image") .'</button>';
+	$map_icon = "<img class='mapicon' src='" . htmlspecialchars($maplocation, ENT_QUOTES) . "'/>";
 
-	@$map_icon = "<img class='mapicon' src='$maplocation'/>";
-	@$currentmap = $map;
-
-	//Properties for Specific Status
-	if($status == "half" || $status == "online")
+	// State line first, then the extras when the game query answered.
+	$onlineT = "<div class='map-icon' >" . $map_icon;
+	if ($query_answered && $map !== '' && !preg_match('/^[-_]+$/', $map))
+		$onlineT .= $map_image_upload;
+	$onlineT .= "</div>";
+	$onlineT .= "<div class='server-info' ><span class='server-state'>" . $state_text . "</span><br />";
+	if ($query_answered)
 	{
-		if($status == "online")
-		{
-			$onlineT = "<div class='map-icon' >";
-				$onlineT .= "$map_icon";
-				if ($map !== '' && !preg_match('/^[-_]+$/', $map))
-					$onlineT .= "$map_image_upload";
-			$onlineT .= "</div>";
-			$onlineT .= "<div class='server-info' >";
-			if (empty($no_query))
-			{
-				@$onlineT .= get_lang("hostname") .": <marquee class='hostname'>" . htmlentities($name) . "</marquee><br />";
-				$shown_map = (isset($mapRaw) && !empty($mapRaw)) ? (string)$mapRaw : (string)$currentmap;
-				if ($shown_map !== '')
-					$onlineT .= get_lang("current_map") . ": " . htmlentities($shown_map);
-			}
-			$onlineT .= "</div>";
-		}
-		else if($status == "half")
-		{
-			@$notifications .= get_lang("failed_querying_server");
-		}
-		$remote_server_id = $server_home['remote_server_id'];
-		$rserver = $db->getRemoteServerById($remote_server_id);
-		$remote = new RemoteLibrary($rserver['agent_ip'], $rserver['agent_port'], $rserver['encryption_key'], $rserver['timeout']);
+		$onlineT .= get_lang("hostname") .": <marquee class='hostname'>" . htmlentities($name) . "</marquee><br />";
+		$shown_map = (isset($mapRaw) && !empty($mapRaw)) ? (string)$mapRaw : (string)$map;
+		if ($shown_map !== '')
+			$onlineT .= get_lang("current_map") . ": " . htmlentities($shown_map);
+	}
+	$onlineT .= "</div>";
+
+	// Restart and Stop only make sense while the server is running or starting.
+	$startup_file_exists = false;
+	if ($agent_kind === 'online' || $agent_kind === 'starting')
+	{
 		$startup_file_exists = $remote->rfile_exists( "startups/".$ip."-".$port ) === 1;
 		$SrvCtrl = "<table class='srvctrl'><tr><td style='border:0;text-align:center;background:transparent'><a href='?m=gamemanager&amp;p=restart&amp;home_id=".
 					 $home_id."&amp;mod_id=".$mod_id."&amp;ip=".$ip."&amp;port=".$port.
@@ -136,7 +134,7 @@ function exec_module()
 					"</b></a></td></tr></table>";
 	}
 	//Echo them all
-	echo "<div class='monitor-1'>".@$onlineT.@$halfT.@$offlineT."</div>";
+	echo "<div class='monitor-1'>".$onlineT."</div>";
 	if( $server_xml->protocol != "teamspeak3" OR ($startup_file_exists and $server_xml->protocol == "teamspeak3") )
 		echo "<div class='monitor-2 bloc'>".@$SrvCtrl."</div>";
 	if(isset($player_list))
