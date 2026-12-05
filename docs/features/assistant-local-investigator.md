@@ -12,5 +12,6 @@
 
 ## Log
 - 2026-12-05 UTC, Claude: implemented and tested offline. All assistant tests pass; eval offline resolves 12 of 16 scenario x scope runs locally, 4 escalate. Not deployed.
+- 2026-12-05 UTC, Claude: faster knowledge answers (live core measure was 11-17 s with 5 full notes). Top 3 notes above the threshold, 600 chars each; num_ctx 2048, num_predict 220; time budget `assistant_local_answer_timeout` (8 s); timeout/failure/rejection answers with the notes ("From our game notes:", `answered_by` kb_notes) instead of escalating; single-source caveat for `[one_source]`/`[unverified]` facts (tag added in `assistant_kb_item_line`, needs a knowledge reindex). Tests pass offline; latency not re-measured.
 - NOT verified: Ollama knowledge answer with the real model, migration 7 on MySQL, browser flow of escalation line then deeper check, kb score tuning.
 - Next action: run migration 7 on a MySQL copy, try shadow mode on core for a week, then check the `[shadow]` audit rows against the cloud answers.

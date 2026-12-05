@@ -104,6 +104,11 @@ function assistant_kb_item_line($item)
 			$parts[] = (is_int($field) ? '' : $field . ': ') . $text;
 		}
 	}
+	// A weakly verified fact keeps a visible tag, so an answer built from it can say so.
+	$verified = isset($item['verified']) ? assistant_kb_value_text($item['verified']) : '';
+	if ($verified === 'one_source' || $verified === 'unverified') {
+		$parts[] = '[' . $verified . ']';
+	}
 	return '- ' . implode('; ', $parts);
 }
 

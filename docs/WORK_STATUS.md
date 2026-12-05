@@ -2,6 +2,8 @@
 
 Updated: 2026-12-04 UTC. See project TODO and permanent engineering history for additional detail.
 
+Selected feature (2026-12-05, Claude, branch `working`): [AI Assist faster local knowledge answers](features/assistant-local-investigator.md) (top-3 trimmed notes, answer time budget, notes fallback, single-source caveat). Unit-tested offline; not deployed. Next action: on core run `php tools/assistant_kb_index.php` (the chunk text changed), then re-measure a knowledge answer with the real dave:1.5b.
+
 Selected feature (2026-12-05, Claude, branch `working`): AI Assist review fixes (Haiku-first escalation, investigator deadline, stricter health and log rules, redaction, column widths); see docs/TODO.md. Unit-tested offline; not deployed. Next action: migration 8 on a MySQL copy.
 
 Selected feature (2026-12-05, Claude, branch `working`): [AI Assist Local AI admin](features/assistant-local-ai-admin.md) (2.48.0, no db change). Implemented and unit-tested offline with a fake Ollama; not deployed. Next action: on core check the real pull, /api/create and /api/delete calls and view the page in a browser.

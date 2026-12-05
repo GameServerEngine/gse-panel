@@ -19,7 +19,7 @@
  *   log($home_id)               array(text, error, info) like assistant_read_server_log
  *   facts($home_id, $game_key)  short text about the game, or ''
  *   kb_search($question)        hits: array(source, ref, title, body, score)
- *   llm($system, $user, $schema) the model's JSON text, or null on failure / timeout
+ *   llm($system, $user, $schema, $seconds) the model's JSON text, or null on failure / timeout
  * Production wires the same scoped tool functions the cloud model uses, so a customer reaches only their own servers.
  */
 
@@ -488,16 +488,72 @@ function assistant_local_knowledge_schema()
 	return array('type' => 'object', 'properties' => array('answer' => array('type' => 'string')), 'required' => array('answer'));
 }
 
+// At most this many notes go to the local model, each cut to this many characters (a short prompt is a fast answer).
+if (!defined('ASSISTANT_LOCAL_KB_NOTES')) define('ASSISTANT_LOCAL_KB_NOTES', 3);
+if (!defined('ASSISTANT_LOCAL_KB_NOTE_CHARS')) define('ASSISTANT_LOCAL_KB_NOTE_CHARS', 600);
+
+// Cuts a note to $max characters at the last line break before the limit (a single long line is cut at $max).
+function assistant_local_trim_note($body, $max = ASSISTANT_LOCAL_KB_NOTE_CHARS)
+{
+	$body = trim((string)$body);
+	if (mb_strlen($body) <= $max) {
+		return $body;
+	}
+	$cut = mb_substr($body, 0, $max);
+	$line_end = mb_strrpos($cut, "\n");
+	return trim($line_end > 0 ? mb_substr($cut, 0, $line_end) : $cut);
+}
+
+// The hits the local answer may use: the best ones scoring at least $need, at most ASSISTANT_LOCAL_KB_NOTES. $hits is sorted best first.
+function assistant_local_used_hits(array $hits, $need)
+{
+	$used = array();
+	foreach ($hits as $hit) {
+		if ($hit['score'] >= $need && count($used) < ASSISTANT_LOCAL_KB_NOTES) {
+			$used[] = $hit;
+		}
+	}
+	return $used;
+}
+
 function assistant_local_knowledge_prompts($question, array $hits)
 {
 	$system = "You answer questions about the GameServer Engine game server panel. Use ONLY the snippets below. "
 		. "If they do not answer the question, return an empty answer. Be short and concrete: at most six sentences or steps. "
 		. "Do not mention the snippets and do not talk about servers or accounts that are not named in the question.";
 	$user = '';
-	foreach (array_slice($hits, 0, 3) as $i => $hit) {
-		$user .= '[' . ($i + 1) . '] ' . $hit['title'] . "\n" . mb_substr($hit['body'], 0, 900) . "\n";
+	foreach (array_slice($hits, 0, ASSISTANT_LOCAL_KB_NOTES) as $i => $hit) {
+		$user .= '[' . ($i + 1) . '] ' . $hit['title'] . "\n" . assistant_local_trim_note($hit['body']) . "\n";
 	}
 	return array($system, $user . "\nQuestion: " . mb_substr($question, 0, 500));
+}
+
+// Do any of these hits come from a fact that is marked one_source or unverified?
+function assistant_local_hits_weak(array $hits)
+{
+	foreach ($hits as $hit) {
+		if (preg_match('/\[(?:one_source|unverified)\]/', $hit['body'])) {
+			return true;
+		}
+	}
+	return false;
+}
+
+function assistant_local_weak_note()
+{
+	return "\n\nNote: some of this comes from a single source and is not yet verified on our servers.";
+}
+
+// The notes themselves as the answer, when the local model is too slow or unusable: the top 1 or 2 notes, cleaned, with titles.
+function assistant_local_notes_answer(array $used)
+{
+	$text = 'From our game notes:';
+	foreach (array_slice($used, 0, 2) as $hit) {
+		$body = preg_replace('/\s*\[(?:one_source|unverified)\]/', '', assistant_local_trim_note($hit['body']));
+		$body = preg_replace('/^- /m', '', $body);
+		$text .= "\n\n" . $hit['title'] . "\n" . trim($body);
+	}
+	return $text;
 }
 
 // Is the local model's text fit to show? Returns '' when yes, otherwise the reason.
@@ -711,18 +767,29 @@ function assistant_local_knowledge($question, array $info, array $servers, $cfg,
 	if ($hits[0]['score'] < $need) {
 		return assistant_local_escalate('kb_low_score:' . round($hits[0]['score'], 2), $info);
 	}
-	list($system, $user) = assistant_local_knowledge_prompts($question, $hits);
-	$reply = assistant_local_call($deps, 'llm', $system, $user, assistant_local_knowledge_schema());
+	// From here the notes are good: a slow or unusable local model is answered with the notes, never escalated.
+	$used = assistant_local_used_hits($hits, $need);
+	$evidence = array('kb' => array_column($used, 'ref'), 'score' => $hits[0]['score']);
+	$answer = assistant_local_model_answer($question, $used, $servers, $cfg, $deps);
+	if ($answer === '') {
+		$shown = array_slice($used, 0, 2);
+		return array('answered_by' => 'kb_notes', 'text' => assistant_local_notes_answer($shown) . (assistant_local_hits_weak($shown) ? assistant_local_weak_note() : ''), 'evidence' => $evidence);
+	}
+	return array('answered_by' => 'local_llm', 'text' => $answer . (assistant_local_hits_weak($used) ? assistant_local_weak_note() : ''), 'evidence' => $evidence);
+}
+
+// The local model's answer from the notes, or '' when it timed out, failed or gave an answer that is not fit to show.
+function assistant_local_model_answer($question, array $used, array $servers, $cfg, $deps)
+{
+	$seconds = isset($cfg['assistant_local_answer_timeout']) && (float)$cfg['assistant_local_answer_timeout'] > 0 ? (float)$cfg['assistant_local_answer_timeout'] : 8.0;
+	list($system, $user) = assistant_local_knowledge_prompts($question, $used);
+	$reply = assistant_local_call($deps, 'llm', $system, $user, assistant_local_knowledge_schema(), $seconds);
 	$data = is_string($reply) ? json_decode($reply, true) : null;
 	if (!is_array($data) || !isset($data['answer']) || !is_string($data['answer'])) {
-		return assistant_local_escalate('llm_failed', $info);
+		return '';
 	}
 	$answer = trim($data['answer']);
-	$problem = assistant_local_validate_answer($answer, $servers);
-	if ($problem !== '') {
-		return assistant_local_escalate('llm_answer_rejected:' . $problem, $info);
-	}
-	return array('answered_by' => 'local_llm', 'text' => $answer, 'evidence' => array('kb' => array_column(array_slice($hits, 0, 3), 'ref'), 'score' => $hits[0]['score']));
+	return assistant_local_validate_answer($answer, $servers) === '' ? $answer : '';
 }
 
 // ---- production wiring (needs the panel) ---------------------------------------------------------------
@@ -772,15 +839,15 @@ function assistant_local_deps($db, $user_id, $panel_root, $scope, $cfg)
 			assistant_kb_db($db);
 			return assistant_kb_search($question, $cfg, 5, null, $admin, $ready);
 		},
-		'llm' => function ($system, $user, $schema) use ($cfg) {
+		'llm' => function ($system, $user, $schema, $seconds = null) use ($cfg) {
 			$base = assistant_triage_base_url($cfg);
 			if ($base === '' || $cfg['assistant_local_fast_model'] === '') {
 				return null;
 			}
 			$body = array('model' => $cfg['assistant_local_fast_model'], 'stream' => false, 'think' => false, 'format' => $schema, 'keep_alive' => -1,
-				'options' => array('temperature' => 0.1, 'num_predict' => 300),
+				'options' => array('temperature' => 0.1, 'num_ctx' => 2048, 'num_predict' => 220),
 				'messages' => array(array('role' => 'system', 'content' => $system), array('role' => 'user', 'content' => $user)));
-			list($code, $data) = assistant_triage_http($base . '/api/chat', $body, (float)$cfg['assistant_local_timeout']);
+			list($code, $data) = assistant_triage_http($base . '/api/chat', $body, $seconds !== null ? (float)$seconds : (float)$cfg['assistant_local_timeout']);
 			return $code === 200 && isset($data['message']['content']) ? (string)$data['message']['content'] : null;
 		},
 	);

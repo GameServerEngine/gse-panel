@@ -113,7 +113,7 @@ function assistant_record($db, $user_id, $question, $result, $scope_key = '', $h
 // Returns array(answered_locally, all_questions). The rows of a deeper check and button presses are not questions.
 function assistant_local_share($db, $days = 7)
 {
-	$rows = $db->resultQuery("SELECT COUNT(*) AS n, COALESCE(SUM(answered_by IN ('local_refusal', 'local_status', 'rules', 'local_llm')), 0) AS local_n FROM " . assistant_table('log')
+	$rows = $db->resultQuery("SELECT COUNT(*) AS n, COALESCE(SUM(answered_by IN ('local_refusal', 'local_status', 'rules', 'local_llm', 'kb_notes')), 0) AS local_n FROM " . assistant_table('log')
 		. " WHERE question NOT LIKE '(deeper) %' AND created > (NOW() - INTERVAL " . (int)$days . ' DAY)');
 	return isset($rows[0]) ? array((int)$rows[0]['local_n'], (int)$rows[0]['n']) : array(0, 0);
 }

@@ -9,6 +9,7 @@ require_once(__DIR__ . '/../assistant_settings.php');
 require_once(__DIR__ . '/../assistant_triage.php');
 require_once(__DIR__ . '/../assistant_local.php');
 require_once(__DIR__ . '/../assistant_usage.php');
+require_once(__DIR__ . '/../assistant_retrieval.php');
 
 $failures = 0;
 function check($name, $ok)
@@ -232,22 +233,79 @@ $strict = $cfg;
 $strict['assistant_kb_answer_score'] = '0.90';
 $res = assistant_local_investigate('how do I use ftp', $howto, $server_scope, $strict, make_deps(array('hits' => array($hit), 'llm' => $good)));
 check('the answer score is a setting (0.90 escalates a 0.82 hit); default is 0.70', !empty($res['escalate']) && $cfg['assistant_kb_answer_score'] === '0.7');
+// A slow, failing or unusable local model never escalates a question whose notes scored above the threshold: the notes answer.
+function is_notes_answer($res, $title)
+{
+	return isset($res['answered_by']) && $res['answered_by'] === 'kb_notes' && strpos($res['text'], 'From our game notes:') === 0 && strpos($res['text'], $title) !== false;
+}
 $res = assistant_local_investigate('how', $howto, $server_scope, $cfg, make_deps(array('hits' => array($hit), 'llm' => function () { return null; })));
-check('llm failure or timeout (null): escalates', !empty($res['escalate']) && $res['reason'] === 'llm_failed');
+check('llm timeout (null): answers with the notes, no escalation', is_notes_answer($res, 'FTP') && strpos($res['text'], 'host and port shown there') !== false && empty($res['escalate']));
 $res = assistant_local_investigate('how', $howto, $server_scope, $cfg, make_deps(array('hits' => array($hit), 'llm' => function () { throw new RuntimeException('timeout'); })));
-check('llm throws: escalates', !empty($res['escalate']) && $res['reason'] === 'llm_failed');
+check('llm throws: answers with the notes', is_notes_answer($res, 'FTP'));
 $res = assistant_local_investigate('how', $howto, $server_scope, $cfg, make_deps(array('hits' => array($hit), 'llm' => function () { return 'not json'; })));
-check('llm sends garbage: escalates', !empty($res['escalate']) && $res['reason'] === 'llm_failed');
+check('llm sends garbage: answers with the notes', is_notes_answer($res, 'FTP'));
 foreach (array('empty' => '', 'too long' => str_repeat('x ', 800), 'other server id' => 'On server 77 press Start.', 'other server name' => 'On server "Secret Box" press Start.') as $name => $answer) {
 	$res = assistant_local_investigate('how', $howto, $server_scope, $cfg, make_deps(array('hits' => array($hit), 'llm' => function () use ($answer) { return json_encode(array('answer' => $answer)); })));
-	check("llm answer rejected ($name): escalates", !empty($res['escalate']) && strpos($res['reason'], 'llm_answer_rejected') === 0);
+	check("llm answer rejected ($name): answers with the notes, rejected text not shown", is_notes_answer($res, 'FTP') && strpos($res['text'], 'Secret Box') === false && strpos($res['text'], 'server 77') === false);
 }
+$res = assistant_local_investigate('how', $howto, $server_scope, $cfg, make_deps(array('hits' => array($low), 'llm' => function () { return null; })));
+check('notes below the threshold still escalate (even when the model fails)', !empty($res['escalate']) && $res['reason'] === 'kb_low_score:0.61');
+
+// the notes answer: the top two notes only, cleaned (list dashes and tags removed), with their titles
+$n1 = array('source' => 'game', 'ref' => 'g/a', 'title' => 'CS2 ports', 'body' => "- port: 27015; meaning: game port [one_source]\n- port: 27020; meaning: tv port", 'score' => 0.9);
+$n2 = array('source' => 'game', 'ref' => 'g/b', 'title' => 'CS2 config', 'body' => 'server.cfg holds the settings.', 'score' => 0.8);
+$n3 = array('source' => 'game', 'ref' => 'g/c', 'title' => 'CS2 logs', 'body' => 'console.log is the log.', 'score' => 0.75);
+$res = assistant_local_investigate('cs2 ports', $howto, $server_scope, $cfg, make_deps(array('hits' => array($n3, $n1, $n2), 'llm' => function () { return null; })));
+check('notes answer: top two by score with titles, third left out', is_notes_answer($res, 'CS2 ports') && strpos($res['text'], 'CS2 config') !== false && strpos($res['text'], 'CS2 logs') === false);
+check('notes answer: cleaned (no list dash, no tag)', strpos($res['text'], '- port') === false && strpos($res['text'], '[one_source]') === false && strpos($res['text'], 'port: 27015; meaning: game port') !== false);
+
+// a single-source caveat, on the model's answer and on the notes answer
+$caveat = 'Note: some of this comes from a single source and is not yet verified on our servers.';
+$ports_ok = function () { return json_encode(array('answer' => 'The game port is 27015.')); };
+$res = assistant_local_investigate('cs2 ports', $howto, $server_scope, $cfg, make_deps(array('hits' => array($n1), 'llm' => $ports_ok)));
+check('one_source hit: the model answer ends with the caveat', $res['answered_by'] === 'local_llm' && substr($res['text'], -strlen($caveat)) === $caveat);
+$res = assistant_local_investigate('cs2 ports', $howto, $server_scope, $cfg, make_deps(array('hits' => array($n1), 'llm' => function () { return null; })));
+check('one_source hit: the notes answer ends with the caveat', $res['answered_by'] === 'kb_notes' && substr($res['text'], -strlen($caveat)) === $caveat);
+$unv = $n2;
+$unv['body'] = 'server.cfg holds the settings. [unverified]';
+$res = assistant_local_investigate('cs2 config', $howto, $server_scope, $cfg, make_deps(array('hits' => array($unv), 'llm' => $ports_ok)));
+check('unverified hit also gets the caveat', substr($res['text'], -strlen($caveat)) === $caveat);
+$res = assistant_local_investigate('cs2 config', $howto, $server_scope, $cfg, make_deps(array('hits' => array($n2), 'llm' => $ports_ok)));
+check('a verified hit gets no caveat', strpos($res['text'], 'Note:') === false);
+// the caveat covers only the notes actually shown: a weak third hit is not shown in the notes answer
+$weak3 = $n3;
+$weak3['body'] = 'console.log is the log. [one_source]';
+$res = assistant_local_investigate('cs2', $howto, $server_scope, $cfg, make_deps(array('hits' => array($n1b = array_merge($n2, array('score' => 0.9)), $n2, $weak3), 'llm' => function () { return null; })));
+check('notes answer: no caveat for a weak note that is not shown', strpos($res['text'], 'Note:') === false);
+check('knowledge facts keep the verified marker in the chunk text', strpos(assistant_kb_item_line(array('name' => 'p', 'verified' => 'one_source', 'sources' => array('x'))), '[one_source]') !== false && strpos(assistant_kb_item_line(array('name' => 'p', 'verified' => 'tested')), '[') === false);
+
+// top 3 above the threshold, each trimmed to about 600 characters at a line boundary
+$long_body = '';
+for ($i = 1; $i <= 40; $i++) {
+	$long_body .= "line $i of the long note with some filler words\n";
+}
+$mk = function ($n, $score) use ($long_body) { return array('source' => 'kb', 'ref' => "kb/long.md#$n", 'title' => "Long $n", 'body' => $long_body, 'score' => $score); };
+$sent = array();
+$spy = function ($s, $u, $schema, $seconds = null) use (&$sent) { $sent = array($u, $seconds); return json_encode(array('answer' => 'Short answer.')); };
+$res = assistant_local_investigate('long', $howto, $server_scope, $cfg, make_deps(array('hits' => array($mk(1, 0.95), $mk(2, 0.9), $mk(3, 0.85), $mk(4, 0.8), $mk(5, 0.75), $mk(6, 0.5)), 'llm' => $spy)));
+check('top 3 notes only go to the model', strpos($sent[0], '[3] Long 3') !== false && strpos($sent[0], '[4]') === false && $res['evidence']['kb'] === array('kb/long.md#1', 'kb/long.md#2', 'kb/long.md#3'));
+$one = explode("\n[2] ", $sent[0])[0];
+check('each note is cut to 600 characters at a line boundary', mb_strlen($one) < 700 && substr_count($one, 'line ') >= 8 && preg_match('/of the long note with some filler words\s*$/', $one) === 1);
+$res = assistant_local_investigate('long', $howto, $server_scope, $cfg, make_deps(array('hits' => array($mk(1, 0.95), $mk(2, 0.5), $mk(3, 0.4)), 'llm' => $spy)));
+check('notes under the answer threshold are not sent', strpos($sent[0], '[2]') === false && $res['evidence']['kb'] === array('kb/long.md#1'));
+check('trim: a short note stays whole; a long line without breaks is cut at the limit', assistant_local_trim_note('short') === 'short' && mb_strlen(assistant_local_trim_note(str_repeat('x', 900))) === 600);
+
+// the time budget: setting assistant_local_answer_timeout (default 8) is handed to the model call
+$res = assistant_local_investigate('long', $howto, $server_scope, $cfg, make_deps(array('hits' => array($mk(1, 0.95)), 'llm' => $spy)));
+check('the local answer budget defaults to 8 seconds', $sent[1] === 8.0 && $cfg['assistant_local_answer_timeout'] === '8' && isset(assistant_setting_defs()['assistant_local_answer_timeout']));
+$res = assistant_local_investigate('long', $howto, $server_scope, array('assistant_local_answer_timeout' => '3') + $cfg, make_deps(array('hits' => array($mk(1, 0.95)), 'llm' => $spy)));
+check('the answer budget is a setting', $sent[1] === 3.0);
 $res = assistant_local_investigate('how', $howto, $server_scope, $cfg, make_deps(array('hits' => array($hit), 'llm' => function () { return json_encode(array('answer' => 'On server 9 and "Texas CS2" press Start.')); })));
 check('an answer about the asker\'s own server is accepted', isset($res['answered_by']));
 $admin_hit = $hit;
 $admin_hit['source'] = 'kb_admin';
 $res = assistant_local_investigate('how', $howto, $server_scope, $cfg, make_deps(array('hits' => array($admin_hit), 'llm' => $good)));
-check('customer never gets a kb_admin hit (not answered from it, not in the package)', !empty($res['escalate']) && $res['package']['kb'] === array());
+check('customer never gets a kb_admin hit (not answered from it, not in the package)', !empty($res['escalate']) && $res['reason'] === 'kb_no_hits' && $res['package']['kb'] === array());
 $res = assistant_local_investigate('how', $howto, $admin_scope, $cfg, make_deps(array('hits' => array($admin_hit), 'llm' => $good)));
 check('administrator may use a kb_admin hit', isset($res['answered_by']) && $res['answered_by'] === 'local_llm');
 check('the knowledge prompt tells the model to use only the snippets', strpos(assistant_local_knowledge_prompts('q', array($hit))[0], 'ONLY') !== false);
