@@ -956,6 +956,22 @@ class RemoteLibrary
 		return $response;
 	}
 
+	/// Read-only health report for one home from the agent (contract 1, see docs/features/assistant-diagnose-home.md).
+	/// Agents 1.14.0+: diagnose_home(home_id, check). The agent finds the home folder itself from the id.
+	/// \returns the report array (it has 'error' when the agent does not know the home).
+	/// \returns NULL when the agent is unreachable, does not know the method (too old), has another key, or faults.
+	public function diagnose_home($home_id)
+	{
+		$params_array = $this->encrypt_params($home_id);
+		$this->add_enc_chk($params_array);
+		$request = xmlrpc_encode_request("diagnose_home", $params_array);
+		$response = $this->sendRequest($request);
+		if (!is_array($response) || xmlrpc_is_fault($response)) {
+			return NULL;
+		}
+		return $response;
+	}
+
 	/// \returns the os of the remote host.
 	public function what_os()
 	{

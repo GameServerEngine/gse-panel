@@ -96,7 +96,7 @@ function assistant_diagnose_fetch($home)
 	if (!method_exists($remote, 'diagnose_home')) {
 		return array('state' => 'no_panel_support', 'raw' => array());
 	}
-	$raw = $remote->diagnose_home((int)$home['home_id'], isset($home['home_path']) ? $home['home_path'] : '');
+	$raw = $remote->diagnose_home((int)$home['home_id']);
 	return assistant_diagnose_accept($raw);
 }
 
@@ -105,6 +105,10 @@ function assistant_diagnose_accept($raw)
 {
 	if (!is_array($raw) || !isset($raw['contract']) || (int)$raw['contract'] !== ASSISTANT_DIAGNOSE_CONTRACT) {
 		return array('state' => 'old', 'raw' => array());
+	}
+	// The agent answered but could not report on this home (unknown or bad id).
+	if (isset($raw['error'])) {
+		return array('state' => 'agent_error', 'raw' => array(), 'error' => (string)$raw['error']);
 	}
 	return array('state' => 'ok', 'raw' => $raw);
 }
@@ -126,6 +130,7 @@ function assistant_diagnose_missing_text($state)
 	$texts = array(
 		'old' => 'Deep diagnosis is not available: the agent on this machine is too old to answer it (or did not answer in time). Say so. Do not guess a cause.',
 		'offline' => 'Deep diagnosis is not available: the machine is not answering.',
+		'agent_error' => 'Deep diagnosis is not available: the agent answered but could not report on this server. Say so. Do not guess a cause.',
 		'no_panel_support' => 'Deep diagnosis is not available: this panel version cannot ask the agent for it yet.',
 	);
 	return isset($texts[$state]) ? $texts[$state] : '';
