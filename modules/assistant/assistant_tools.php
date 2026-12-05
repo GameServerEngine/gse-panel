@@ -7,6 +7,7 @@
  */
 
 require_once(__DIR__ . '/assistant_lib.php');
+require_once(__DIR__ . '/assistant_diagnose.php');
 
 if (!defined('ASSISTANT_DIAGNOSE_LOG_LINES')) define('ASSISTANT_DIAGNOSE_LOG_LINES', 40);
 if (!defined('ASSISTANT_DIAGNOSE_LOG_CHARS')) define('ASSISTANT_DIAGNOSE_LOG_CHARS', 3500);
@@ -100,27 +101,25 @@ function assistant_tool_server_status($db, $user_id, $home_id, $panel_root)
 	return array('data' => assistant_server_status_report($home, $panel_root));
 }
 
-// One call for "why is this server not running": agent health, process and port, the end of the log and the last error.
-function assistant_tool_diagnose_server($db, $user_id, $home_id, $panel_root)
+// One call for "why is this server not running": agent health, status, what the agent itself knows about the home
+// (findings, permissions, ports, log freshness) and the end of the log. Admins and customers get the same facts;
+// assistant_diagnose_report() decides how much detail each may see.
+function assistant_tool_diagnose_server($db, $user_id, $home_id, $panel_root, $scope_type = 'server')
 {
 	list($home, $why) = assistant_open_home($db, $user_id, $home_id);
 	if ($home === null) {
 		return array('data' => array('error' => $why));
 	}
 	require_once(__DIR__ . '/assistant_admin.php');
-	$report = array('server' => array('home_id' => (int)$home['home_id'], 'name' => $home['home_name']));
-	if (isset($home['billing_status'])) {
-		$report['server']['billing_status'] = $home['billing_status'];
+	$in = array('home' => $home, 'agent' => assistant_admin_agent_entry($home, 4));
+	if (!empty($in['agent']['online'])) {
+		$in['status'] = assistant_server_status_report($home, $panel_root);
+		$in['diag'] = assistant_diagnose_cached($home);
+		list($log, $error, $info) = assistant_read_server_log($db, $user_id, $home, 'recent', $panel_root, ASSISTANT_DIAGNOSE_LOG_LINES, ASSISTANT_DIAGNOSE_LOG_CHARS);
+		$in[$error === '' ? 'log_tail' : 'log_error'] = $error === '' ? $log : $error;
 	}
-	$report['agent'] = assistant_admin_agent_entry($home, 4);
-	if (empty($report['agent']['online'])) {
-		$report['summary'] = 'The machine this server runs on is not answering, so status and log could not be read.';
-		return array('data' => $report);
-	}
-	$report['status'] = assistant_server_status_report($home, $panel_root);
-	list($log, $error) = assistant_read_server_log($db, $user_id, $home, 'recent', $panel_root, ASSISTANT_DIAGNOSE_LOG_LINES, ASSISTANT_DIAGNOSE_LOG_CHARS);
-	$report[$error === '' ? 'log_tail' : 'log_error'] = $error === '' ? $log : $error;
-	return array('data' => $report);
+	$in['diag'] = isset($in['diag']) ? $in['diag'] : array('state' => 'offline', 'raw' => array());
+	return array('data' => assistant_diagnose_report($in, $scope_type));
 }
 
 // One row per server the person may use: id, name, game, state and whether its agent answers.
@@ -151,7 +150,8 @@ function assistant_tool_all_servers_status($db, $user_id, $panel_root)
 	return array('data' => $data);
 }
 
-// The server's recent log, filtered, secrets hidden, wrapped as data. Returns array(text, error); $error is '' when it worked.
+// The server's recent log, filtered, secrets hidden, wrapped as data. Returns array(text, error, info); $error is '' when it worked.
+// info says when the log was last written and whether that is older than the last start attempt (then every line is marked [STALE]).
 // $home is a server the person was already checked for (assistant_open_home).
 function assistant_read_server_log($db, $user_id, $home, $filter, $panel_root, $max_lines = ASSISTANT_LOG_LINES, $max_chars = ASSISTANT_LOG_CHARS)
 {
@@ -162,13 +162,12 @@ function assistant_read_server_log($db, $user_id, $home, $filter, $panel_root, $
 	$mod_id = (int)key($home['mods']);
 	$response = get_server_log_response($db, $home['home_id'], $mod_id, $user_id, $panel_root);
 	if ($response['status'] !== 200) {
-		return array('', 'Could not read the log (code ' . $response['status'] . ').');
+		return array('', 'Could not read the log (code ' . $response['status'] . ').', array());
 	}
 	// The panel wraps the log in a <pre> block. Take the text back out.
 	$text = html_entity_decode(strip_tags($response['body']), ENT_QUOTES, 'UTF-8');
-	$lines = assistant_filter_log($text, $filter, $max_lines, $max_chars);
-	require_once(__DIR__ . '/assistant_diff.php');
-	return array(assistant_wrap('log_data', assistant_redact($lines)), '');
+	list($wrapped, $info) = assistant_log_for_model($text, $filter, assistant_diagnose_cached($home), '', $max_lines, $max_chars);
+	return array($wrapped, '', $info);
 }
 
 function assistant_tool_server_log($db, $user_id, $home_id, $filter, $panel_root)
@@ -177,11 +176,26 @@ function assistant_tool_server_log($db, $user_id, $home_id, $filter, $panel_root
 	if ($home === null) {
 		return array('data' => array('error' => $why));
 	}
-	list($log, $error) = assistant_read_server_log($db, $user_id, $home, $filter, $panel_root);
-	return array('data' => $error === '' ? array('filter' => $filter, 'log' => $log) : array('error' => $error));
+	list($log, $error, $info) = assistant_read_server_log($db, $user_id, $home, $filter, $panel_root);
+	return array('data' => $error === '' ? array_merge(array('filter' => $filter, 'log' => $log), $info) : array('error' => $error));
 }
 
-function assistant_tool_propose_action($db, $user_id, $home_id, $action)
+// Reads the server's state and, only when it looks failed, asks the agent for its findings. Returns the reason a
+// Start or Restart button is refused, or '' when it may be offered (see assistant_start_gate).
+function assistant_start_gate_for_home($home, $panel_root)
+{
+	if (!isset($home['agent_ip']) || !isset($home['home_cfg_file'])) {
+		return ''; // no agent address to ask (never in a real panel)
+	}
+	$status = assistant_server_status_report($home, $panel_root);
+	$diag = array('state' => 'skipped', 'raw' => array());
+	if (assistant_is_failed(assistant_status_texts($status, $diag))) {
+		$diag = assistant_diagnose_cached($home);
+	}
+	return assistant_start_gate(assistant_status_texts($status, $diag), isset($diag['raw']['findings']) ? $diag['raw']['findings'] : array());
+}
+
+function assistant_tool_propose_action($db, $user_id, $home_id, $action, $panel_root = '')
 {
 	if (!in_array($action, array('start', 'stop', 'restart'), true)) {
 		return array('data' => array('error' => 'Unknown action.'));
@@ -189,6 +203,13 @@ function assistant_tool_propose_action($db, $user_id, $home_id, $action)
 	list($home, $why) = assistant_open_home($db, $user_id, $home_id);
 	if ($home === null) {
 		return array('data' => array('error' => $why));
+	}
+	// Start and Restart on a FAILED server only fail again, so the button is refused here, not just discouraged in the prompt.
+	if ($action !== 'stop') {
+		$blocked = assistant_start_gate_for_home($home, $panel_root);
+		if ($blocked !== '') {
+			return array('data' => array('error' => $blocked));
+		}
 	}
 	$mod_id = (int)key($home['mods']);
 	$url = 'home.php?m=gamemanager&p=' . $action
@@ -295,7 +316,7 @@ function assistant_run_tool($db, $user_id, $panel_root, $name, $input, $scope, $
 		}
 	}
 	$filter = isset($input['filter']) ? (string)$input['filter'] : 'recent';
-	$result = assistant_dispatch_tool($db, $user_id, $panel_root, $name, $input, $home_id, $filter, $cfg);
+	$result = assistant_dispatch_tool($db, $user_id, $panel_root, $name, $input, $home_id, $filter, $cfg, $type);
 	// In the admin chat a button must say which server it is for (a customer's scope already knows).
 	if ($type === 'admin' && $home_id > 0 && isset($result['button']['type']) && $result['button']['type'] === 'reset') {
 		$result['button']['home_id'] = $home_id;
@@ -303,7 +324,7 @@ function assistant_run_tool($db, $user_id, $panel_root, $name, $input, $scope, $
 	return $result;
 }
 
-function assistant_dispatch_tool($db, $user_id, $panel_root, $name, $input, $home_id, $filter, $cfg)
+function assistant_dispatch_tool($db, $user_id, $panel_root, $name, $input, $home_id, $filter, $cfg, $scope_type = 'server')
 {
 	switch ($name) {
 		case 'list_servers':
@@ -311,7 +332,7 @@ function assistant_dispatch_tool($db, $user_id, $panel_root, $name, $input, $hom
 		case 'all_servers_status':
 			return assistant_tool_all_servers_status($db, $user_id, $panel_root);
 		case 'diagnose_server':
-			return assistant_tool_diagnose_server($db, $user_id, $home_id, $panel_root);
+			return assistant_tool_diagnose_server($db, $user_id, $home_id, $panel_root, $scope_type);
 		case 'server_status':
 			return assistant_tool_server_status($db, $user_id, $home_id, $panel_root);
 		case 'server_log':
@@ -321,7 +342,7 @@ function assistant_dispatch_tool($db, $user_id, $panel_root, $name, $input, $hom
 		case 'notify_admins':
 			return $db->isAdmin($user_id) ? assistant_tool_notify_admins($db, $input, $panel_root) : array('data' => array('error' => 'Not allowed.'));
 		case 'propose_action':
-			return assistant_tool_propose_action($db, $user_id, $home_id, isset($input['action']) ? (string)$input['action'] : '');
+			return assistant_tool_propose_action($db, $user_id, $home_id, isset($input['action']) ? (string)$input['action'] : '', $panel_root);
 		case 'database_info':
 		case 'ftp_info':
 		case 'propose_reset':

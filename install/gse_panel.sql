@@ -185,6 +185,28 @@ CREATE TABLE `DB_PREFIXarrange_ports` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `DB_PREFIXassistant_jobs` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `user_id` int NOT NULL,
+  `scope_key` varchar(40) NOT NULL,
+  `home_id` int NOT NULL DEFAULT '0',
+  `status` varchar(10) NOT NULL DEFAULT 'queued',
+  `question` text,
+  `history` mediumtext,
+  `progress` varchar(300) NOT NULL DEFAULT '',
+  `result` mediumtext,
+  `buttons` mediumtext,
+  `tools` varchar(255) NOT NULL DEFAULT '',
+  `tokens` int NOT NULL DEFAULT '0',
+  `created` datetime NOT NULL,
+  `finished` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `user_status` (`user_id`,`status`),
+  KEY `user_created` (`user_id`,`created`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE `DB_PREFIXassistant_log` (
   `id` bigint NOT NULL AUTO_INCREMENT,
   `user_id` int NOT NULL,
@@ -1526,7 +1548,7 @@ CREATE TABLE `DB_PREFIXmodules` (
 INSERT INTO `DB_PREFIXmodules` (`id`, `title`, `folder`, `version`, `db_version`, `enabled`) VALUES (1,'TS3Admin','TS3Admin','0.2',1,1),
 (2,'Server Content Manager','addonsmanager','2.6',9,1),
 (3,'Administration','administration','1.2',3,1),
-(4,'AI Assist','assistant','1.1',2,1),
+(4,'AI Assist','assistant','1.1',3,1),
 (5,'Backup/Restore','backup-restore','1.2',1,1),
 (6,'billing','billing','3.9',29,1),
 (7,'Config games','config_games','1.0',0,1),

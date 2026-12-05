@@ -2,6 +2,8 @@
 
 Updated: 2026-12-04 UTC. See project TODO and permanent engineering history for additional detail.
 
+Selected feature (2026-12-04, Claude, branch `working`): [Ask AI deep diagnosis of a failed start](features/assistant-diagnose-home.md). Panel side implemented and tested offline (unit tests and 8 scenarios); not deployed. Blocked on file permissions: includes/lib_remote.php, VERSION and tests/eval/ (patch in docs/patches). Next action: owner applies the patch, confirms diagnose_home field names with the agent job, runs the live eval on core.
+
 Selected feature (2026-12-05, Claude, branch `working`): [assistant quick answer, deeper check, history](features/assistant-quick-deep.md). Implemented, unit-tested and committed locally; the chat UI was seen in headless Chromium with a fake backend only. Not deployed. Next action: dev-panel check with MySQL and a real key; regenerate install/gse_panel.sql (read-only here).
 
 Codex storefront hero and featured-game work (2026-12-04, branch `working`): [storefront hero and global featured-game recency](features/storefront-hero-featured-recency.md) implemented locally; not deployed or pushed. PHP lint and homepage/settings tests pass. Browser/mobile and live cross-session checks remain open. Next action: review and commit scoped files.

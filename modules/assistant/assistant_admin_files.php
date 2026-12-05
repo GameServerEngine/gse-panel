@@ -144,35 +144,46 @@ function assistant_tool_panel_search($panel_root, $cfg, $input)
 // ---- agent machines -------------------------------------------------------------------------
 
 // Absolute path on an agent -> clean path. Any folder on the machine. Returns array(path, '') or array(null, reason).
-function assistant_agent_path($cfg, $path)
+// $os is the agent's system (remote_servers.server_os). A Windows agent also takes a drive path like
+// C:/GSE/Agent/home/<account>/<id> (backslashes are fine); everything else must start with /.
+function assistant_agent_path($cfg, $path, $os = '')
 {
 	$clean = assistant_clean_rel($path);
-	if ($clean === false || $clean === '' || (string)$path === '' || $path[0] !== '/') {
-		return array(null, 'Give an absolute path, like /home/gameserver/GSP/Cfg.');
+	$text = (string)$path;
+	if ($clean === false || $clean === '' || $text === '') {
+		return array(null, 'Give an absolute path, like /home/gameserver/GSP/Cfg (on a Windows agent: C:/GSE/Agent/home).');
 	}
-	return array('/' . $clean, '');
+	if ($text[0] === '/' || $text[0] === '\\') {
+		return array('/' . $clean, '');
+	}
+	if ($os === 'windows' && preg_match('/^[A-Za-z]:$/', explode('/', $clean)[0])) {
+		return array($clean, '');
+	}
+	return array(null, 'Give an absolute path, like /home/gameserver/GSP/Cfg (on a Windows agent: C:/GSE/Agent/home).');
 }
 
+// Opens the agent machine. Returns array(remote, '', os) or array(null, reason, '').
 function assistant_agent_open($db, $panel_root, $server_id)
 {
 	require_once($panel_root . '/includes/lib_remote.php');
 	foreach ((array)$db->getRemoteServers() as $r) {
 		if ((int)$r['remote_server_id'] === (int)$server_id) {
 			$remote = new RemoteLibrary($r['agent_ip'], $r['agent_port'], $r['encryption_key'], 8);
-			return $remote->status_chk() === 1 ? array($remote, '') : array(null, 'That agent is not answering.');
+			$os = isset($r['server_os']) ? strtolower((string)$r['server_os']) : '';
+			return $remote->status_chk() === 1 ? array($remote, '', $os) : array(null, 'That agent is not answering.', '');
 		}
 	}
-	return array(null, 'No such agent machine. Use agents_health to see the ids.');
+	return array(null, 'No such agent machine. Use agents_health to see the ids.', '');
 }
 
 function assistant_tool_agent_list($db, $panel_root, $cfg, $input)
 {
-	list($path, $why) = assistant_agent_path($cfg, isset($input['path']) ? $input['path'] : '');
-	if ($path === null) {
+	list($remote, $why, $os) = assistant_agent_open($db, $panel_root, isset($input['server_id']) ? $input['server_id'] : 0);
+	if ($remote === null) {
 		return array('data' => array('error' => $why));
 	}
-	list($remote, $why) = assistant_agent_open($db, $panel_root, isset($input['server_id']) ? $input['server_id'] : 0);
-	if ($remote === null) {
+	list($path, $why) = assistant_agent_path($cfg, isset($input['path']) ? $input['path'] : '', $os);
+	if ($path === null) {
 		return array('data' => array('error' => $why));
 	}
 	$list = $remote->remote_dirlistfm($path);
@@ -196,12 +207,12 @@ function assistant_tool_agent_list($db, $panel_root, $cfg, $input)
 
 function assistant_tool_agent_read($db, $panel_root, $cfg, $input)
 {
-	list($path, $why) = assistant_agent_path($cfg, isset($input['path']) ? $input['path'] : '');
-	if ($path === null) {
+	list($remote, $why, $os) = assistant_agent_open($db, $panel_root, isset($input['server_id']) ? $input['server_id'] : 0);
+	if ($remote === null) {
 		return array('data' => array('error' => $why));
 	}
-	list($remote, $why) = assistant_agent_open($db, $panel_root, isset($input['server_id']) ? $input['server_id'] : 0);
-	if ($remote === null) {
+	list($path, $why) = assistant_agent_path($cfg, isset($input['path']) ? $input['path'] : '', $os);
+	if ($path === null) {
 		return array('data' => array('error' => $why));
 	}
 	$ctx = array('remote' => $remote);
@@ -257,13 +268,13 @@ function assistant_tool_propose_patch($db, $user_id, $panel_root, $cfg, $input)
 		}
 		$store_target = 'panel:' . $label;
 	} elseif ($target === 'agent') {
-		list($path, $why) = assistant_agent_path($cfg, isset($input['path']) ? $input['path'] : '');
-		if ($path === null) {
+		$server_id = isset($input['server_id']) ? (int)$input['server_id'] : 0;
+		list($remote, $why, $os) = assistant_agent_open($db, $panel_root, $server_id);
+		if ($remote === null) {
 			return array('data' => array('error' => $why));
 		}
-		$server_id = isset($input['server_id']) ? (int)$input['server_id'] : 0;
-		list($remote, $why) = assistant_agent_open($db, $panel_root, $server_id);
-		if ($remote === null) {
+		list($path, $why) = assistant_agent_path($cfg, isset($input['path']) ? $input['path'] : '', $os);
+		if ($path === null) {
 			return array('data' => array('error' => $why));
 		}
 		$size = assistant_file_size(array('remote' => $remote), $path);

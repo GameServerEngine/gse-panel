@@ -6,6 +6,7 @@
  */
 
 require_once(__DIR__ . '/assistant_manage.php');
+require_once(__DIR__ . '/assistant_diagnose.php');
 
 function assistant_admin_tool($db, $name, $panel_root)
 {
@@ -170,8 +171,7 @@ function assistant_admin_agent_entry($r, $timeout = 4)
 	$entry['online'] = $remote->status_chk() === 1;
 	$entry['response_ms'] = (int)round((microtime(true) - $start) * 1000);
 	if ($entry['online']) {
-		$version = $remote->agent_version();
-		$entry['agent_version'] = is_scalar($version) ? (string)$version : json_encode($version);
+		$entry['agent_version'] = assistant_clean_agent_version($remote->agent_version());
 	}
 	return $entry;
 }

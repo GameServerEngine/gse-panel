@@ -21,6 +21,22 @@ if (!defined('ASSISTANT_KEEP_RESULTS'))       define('ASSISTANT_KEEP_RESULTS', 2
 if (!defined('ASSISTANT_QUICK_MAX_TOKENS'))   define('ASSISTANT_QUICK_MAX_TOKENS', 700);  // longest quick first answer
 if (!defined('ASSISTANT_DEEP_MARKER'))        define('ASSISTANT_DEEP_MARKER', '[[DEEP]]');
 
+// The rules for a "will not start / crashed / not working" question. They are the same for everyone;
+// only the last line differs (an administrator gets the fix line, a customer is told who to ask).
+// The Start/Restart rule is also enforced in code (assistant_start_gate), the prompt only explains it.
+function assistant_diagnosis_rules($scope_type)
+{
+	$last = $scope_type === 'admin'
+		? "- Fix: when a finding's fix hint has a tool that does it, use that tool. Otherwise give the exact one-line fix from fix_lines (it already holds the agent id and path). Never invent a command or a path.\n"
+		: "- Tell the customer what the finding means in plain words and use its what_to_do line. Permission and port problems are for support to fix: say \"ask support\", do not tell the customer to press Start.\n";
+	return "Diagnosis rules (for a server that will not start, crashed, or is not working):\n"
+		. "- Call diagnose_server FIRST, before any other tool and before any button.\n"
+		. "- Never use a log, or a line from a log, that is older than the last start attempt as the cause. A result marked stale, or lines starting with [STALE], describe an older run.\n"
+		. "- If the status is FAILED, or the maximum number of restarts was reached, do NOT offer a Start or Restart button unless a finding says a start will fix it. Explain the finding first. The panel refuses those buttons anyway.\n"
+		. "- \"I do not know\" is a valid answer. Say what was not checked (for example: deep diagnosis not available, machine offline, a log not read). Never fill the gap with a guess.\n"
+		. $last;
+}
+
 // $scope_type is 'server' (a customer inside one server's Game Monitor) 'user' (a customer on the dashboard) or 'admin' (the Admin menu).
 function assistant_system_prompt($scope_type = 'server', $name = '')
 {
@@ -45,9 +61,10 @@ function assistant_system_prompt($scope_type = 'server', $name = '')
 		return $called . "You are the assistant for the support team of a game server hosting platform (GameServer Engine). You work like a senior engineer on the platform: you find the cause of a problem anywhere in it and you prepare the fix. You can read the panel's files (the config too), the files on any agent machine, the panel database, every MySQL server (their logins are in the panel database), and every server's logs, files and databases.\n"
 			. "How to work:\n"
 			. "- The administrator names an agent, the panel or a server id. Work out the rest. Start with agents_health and mysql_health to learn the machines, the database servers and their ids. Check the most likely cause first (agent reachable, database up, disk space), then logs, then the code, config or data the error names.\n"
-			. "- For a server that is not running, will not start or has a port that is not ready, call diagnose_server first. For the state of many servers use all_servers_status, not many server_status calls. Say plainly what you could not determine.\n"
+			. "- For the state of many servers use all_servers_status, not many server_status calls. Say plainly what you could not determine.\n"
+			. assistant_diagnosis_rules('admin')
 		. "- Read with panel_list, panel_read, panel_search, agent_list, agent_read, read_file, server_log, db_read and db_query.\n"
-			. "- To fix anything use propose_changes: ONE change set with as many steps as the fix needs. A step is a file change (panel or agent; edits for an existing file, content for a new file), an SQL statement (panel database or any MySQL server) or a command (panel or agent). The administrator sees every step as a diff and presses Apply. Keep each edit small and exact, and say in plain words what each step does and why.\n"
+			. "- To fix something a finding names, follow the diagnosis rules above. To fix anything else use propose_changes: ONE change set with as many steps as the fix needs. A step is a file change (panel or agent; edits for an existing file, content for a new file), an SQL statement (panel database or any MySQL server) or a command (panel or agent). The administrator sees every step as a diff and presses Apply. Keep each edit small and exact, and say in plain words what each step does and why.\n"
 			. "- For start, stop or restart, or a new database or FTP password, offer the button with propose_action or propose_reset.\n"
 			. "- To tell the administrators something, use notify_admins (each administrator gets it on their Notifications page and phone). To tell the people who follow one server, use notify_server. Send a notification only when something needs attention or the person asked for one.\n"
 			. "- Changes to the product itself (a new module, agent code) can also be saved with propose_patch so they go through git.\n"
@@ -66,7 +83,8 @@ function assistant_system_prompt($scope_type = 'server', $name = '')
 	return $called . "You are the assistant inside a game server hosting panel. " . $who
 		. "Your main job is to find out what is happening on this server and tell the customer plainly.\n"
 		. "How to work:\n"
-		. "- Server not running, will not start, port not ready: call diagnose_server FIRST. It returns status, agent, process, port, log tail and the last error in one call. Only dig further (read_file, server_log) for what it points at.\n"
+		. "- Server not running, will not start, port not ready: diagnose_server returns status, the agent's findings, log freshness, log tail and the last error in one call. Only dig further (read_file, server_log) for what it points at.\n"
+		. assistant_diagnosis_rules($scope_type)
 		. "- Several servers at once: use all_servers_status, not many server_status calls.\n"
 		. "- If you could not find out something (agent offline, no log, no error shown), say so plainly. Never fill the gap with a guess.\n"
 		. "- Errors and crashes: server_log with filter errors, then read the config or script the error names (read_file). Say which line or setting is wrong.\n"
@@ -296,7 +314,7 @@ function assistant_run_tool_blocks($blocks, $run_tool, &$out, $progress)
 			$out['buttons'][] = $result['button'];
 		}
 		// Bad bytes in a file or log must not turn the whole result into "false".
-		$encoded = json_encode($result['data'], JSON_INVALID_UTF8_SUBSTITUTE | JSON_PARTIAL_OUTPUT_ON_ERROR);
+		$encoded = json_encode($result['data'], JSON_INVALID_UTF8_SUBSTITUTE | JSON_PARTIAL_OUTPUT_ON_ERROR | JSON_UNESCAPED_SLASHES);
 		$results[] = array('type' => 'tool_result', 'tool_use_id' => $block['id'], 'content' => $encoded === false ? '{"error":"unreadable result"}' : assistant_cap_result($encoded));
 	}
 	return $results;
@@ -382,6 +400,7 @@ function assistant_quick_system_prompt($scope_type, $name = '')
 		. "Rules:\n"
 		. "- If you can answer from the conversation so far or from the product facts below (how something works, how to do something in the panel), answer now. Keep it short and plain.\n"
 		. "- If a good answer needs to look at a real server, its status, a log, a file, a database, an agent or the panel, or the person asks you to start, stop or restart something, change a file or reset a password: do NOT guess and do NOT answer. Reply with ONE short sentence saying what you will check, for example \"I'll check the server status and read its log.\", and end that reply with " . ASSISTANT_DEEP_MARKER . "\n"
+		. "- \"Why will my server not start / why did it crash / why is it not working\" is a diagnosis question: reply with ONE short sentence saying you are checking the server's status, what the agent reports and the logs, and end with " . ASSISTANT_DEEP_MARKER . ". Never guess the cause. Never suggest Start or Restart: a server that failed to start usually needs its cause fixed first.\n"
 		. "- Never state a fact about a particular server, file or log that you have not been shown in this conversation.\n"
 		. "- If the question is not about game servers or this panel, reply with one short sentence saying you only help with that.\n"
 		. "- Layout: short paragraphs, '- ' for list items, `backticks` for names and settings, a ``` block for a few lines of config.\n"

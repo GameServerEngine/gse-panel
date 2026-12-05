@@ -145,6 +145,12 @@ function assistant_pick_lines($text, $filter, $pattern, $from, $lines)
 	return $result === '' ? '(nothing matched)' : $result;
 }
 
+// Log files are the ones that can be old news about a failed start.
+function assistant_looks_like_log($rel)
+{
+	return (bool)preg_match('/\.(log|txt|rpt)$/i', $rel) || stripos($rel, 'log') !== false;
+}
+
 function assistant_tool_read_file($db, $user_id, $home_id, $input, $panel_root)
 {
 	list($ctx, $why) = assistant_jail($db, $user_id, $home_id, $panel_root);
@@ -174,12 +180,21 @@ function assistant_tool_read_file($db, $user_id, $home_id, $input, $panel_root)
 	$pattern = isset($input['contains']) ? substr((string)$input['contains'], 0, 100) : '';
 	$from = isset($input['from']) && $input['from'] === 'start' ? 'start' : 'end';
 	$picked = assistant_pick_lines($data, $filter, $pattern, $from, isset($input['lines']) ? $input['lines'] : 80);
-	return array('data' => array(
+	$result = array(
 		'path' => $rel,
 		'size_bytes' => $size,
-		'content' => assistant_wrap('file_data', assistant_redact($picked)),
 		'note' => 'Passwords and keys are blanked in what you see. When you propose an edit, old_text must match the real file, so choose lines that contain no [hidden] value.',
-	));
+	);
+	// A log written before the last start attempt cannot explain it: give the file's time and mark its lines.
+	if (assistant_looks_like_log($rel)) {
+		list($modified, $stale, $note) = assistant_log_stale_info(assistant_diagnose_cached($ctx['home']), $rel);
+		$result = array_merge($result, assistant_log_info($modified, $stale, $note));
+		if ($stale) {
+			$picked = assistant_mark_stale_lines($picked);
+		}
+	}
+	$result['content'] = assistant_wrap('file_data', assistant_redact($picked));
+	return array('data' => $result);
 }
 
 // ---------------------------------------------------------------------------------------------
