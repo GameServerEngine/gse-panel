@@ -28,18 +28,29 @@ function assistant_main()
 	if (assistant_think_allowed($req['is_admin'], $scope['type'], !empty($_POST['think']))) {
 		return assistant_json(200, array('text' => '', 'buttons' => array(), 'deep' => true, 'auto_deep' => true));
 	}
+	// Local triage first: it may refuse or answer by itself, or give the cloud model a hint. Down or slow: ignored.
+	require_once(__DIR__ . '/assistant_triage.php');
+	list($local, $hint) = assistant_triage_for_request($req);
+	if ($local !== null) {
+		assistant_record($db, $req['user_id'], $req['question'], $local, $scope['key'], $scope['type'] === 'server' ? $scope['home_id'] : 0);
+		assistant_memory_add($scope['key'], $req['question'], $local['text']);
+		return assistant_json(200, array('text' => $local['text'], 'buttons' => array(), 'deep' => false, 'auto_deep' => false));
+	}
+	$_SESSION['assistant_hint'][$scope['key']] = $hint; // deep.php reads it for the deeper check
+	$hint_text = $hint === null ? '' : $hint['text'];
 	if ($scope['type'] === 'product') {
-		$opts = array('cfg' => $cfg, 'max_steps' => 0, 'max_tokens' => (int)$cfg['assistant_max_output_tokens'], 'max_question_tokens' => (int)$cfg['assistant_max_question_tokens']);
+		$opts = array('cfg' => $cfg, 'max_steps' => 0, 'max_tokens' => (int)$cfg['assistant_max_output_tokens'], 'max_question_tokens' => (int)$cfg['assistant_max_question_tokens'], 'hint' => $hint_text);
 		$result = assistant_run_tiered($cfg, 'default', function ($model, $effort) use ($req, $history, $opts) {
 			return assistant_ask($req['key'], $model, $effort, $history, $req['question'], null, 'product', 'assistant_api_post', $opts);
 		});
 		$result['deep'] = false;
 	} else {
-		$result = assistant_run_tiered($cfg, 'default', function ($model, $effort) use ($req, $history, $scope, $cfg) {
-			return assistant_quick($req['key'], $model, $effort, $history, $req['question'], $scope['type'], 'assistant_api_post', array('cfg' => $cfg));
+		$result = assistant_run_tiered($cfg, 'default', function ($model, $effort) use ($req, $history, $scope, $cfg, $hint_text) {
+			return assistant_quick($req['key'], $model, $effort, $history, $req['question'], $scope['type'], 'assistant_api_post', array('cfg' => $cfg, 'hint' => $hint_text));
 		});
 	}
 
+	$result['route'] = $hint === null ? '' : $hint['route'];
 	assistant_record($db, $req['user_id'], $req['question'], $result, $scope['key'], $scope['type'] === 'server' ? $scope['home_id'] : 0);
 	// When the deeper check follows, it adds the finished exchange to the model's memory itself (job.php).
 	if (!$result['error'] && !$result['deep']) {

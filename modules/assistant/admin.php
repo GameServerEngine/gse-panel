@@ -52,6 +52,23 @@ function assistant_admin_settings_form($cfg, $csrf)
 	echo '</table><p><button type="submit" name="assistant_action" value="save_settings">Save settings</button></p></form>';
 }
 
+// Is the local model server answering, and how many questions of the last 7 days needed no paid model.
+function assistant_admin_local($db, $cfg)
+{
+	require_once(__DIR__ . '/assistant_triage.php');
+	list($local, $all) = assistant_local_share($db, 7);
+	echo '<h3>Local triage</h3>';
+	if ($cfg['assistant_local_enabled'] !== '1') {
+		echo '<p>Switched off: every question goes to the cloud model.</p>';
+	} else {
+		$up = assistant_triage_reachable($cfg);
+		echo '<p>Local model server ' . assistant_h($cfg['assistant_local_url']) . ': <b class="' . ($up ? 'success' : 'failure') . '">' . ($up ? 'reachable: yes' : 'reachable: no') . '</b>'
+			. ($up ? '' : ' (questions go to the cloud model until it is back)') . '.</p>';
+	}
+	echo '<p>Last 7 days: ' . (int)$local . ' of ' . (int)$all . ' questions answered without a paid model'
+		. ($all > 0 ? ' (' . round($local / $all * 100) . '%)' : '') . '.</p>';
+}
+
 function assistant_admin_usage($db, $cfg)
 {
 	list($in, $out, $requests) = assistant_month_totals($db);
@@ -250,6 +267,7 @@ function exec_module()
 		echo '<p>It is switched off. Tick "AI Assist switched on" below and save.</p>';
 	}
 	assistant_admin_usage($db, $cfg);
+	assistant_admin_local($db, $cfg);
 	assistant_admin_key_form($db, $cfg, $csrf);
 	assistant_admin_knowledge($db, $csrf);
 	assistant_admin_patches($db, $csrf);

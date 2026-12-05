@@ -29,12 +29,12 @@ function assistant_ensure_tables($db)
 	$db->query('CREATE TABLE IF NOT EXISTS ' . assistant_table('log') . ' ('
 		. '`id` bigint NOT NULL AUTO_INCREMENT, `user_id` int NOT NULL, `created` datetime NOT NULL, '
 		. '`question` text, `tools` varchar(255), `answer` text, `input_tokens` int NOT NULL DEFAULT 0, '
-		. '`output_tokens` int NOT NULL DEFAULT 0, `model` varchar(40) NOT NULL DEFAULT \'\', `effort` varchar(10) NOT NULL DEFAULT \'\', PRIMARY KEY (`id`), KEY `user_time` (`user_id`, `created`))');
+		. '`output_tokens` int NOT NULL DEFAULT 0, `model` varchar(40) NOT NULL DEFAULT \'\', `effort` varchar(10) NOT NULL DEFAULT \'\', `route` varchar(12) NOT NULL DEFAULT \'\', `answered_by` varchar(16) NOT NULL DEFAULT \'cloud\', PRIMARY KEY (`id`), KEY `user_time` (`user_id`, `created`))');
 	$db->query('CREATE TABLE IF NOT EXISTS ' . assistant_table('jobs') . ' ('
 		. '`id` bigint NOT NULL AUTO_INCREMENT, `user_id` int NOT NULL, `scope_key` varchar(40) NOT NULL, `home_id` int NOT NULL DEFAULT 0, '
 		. '`status` varchar(10) NOT NULL DEFAULT \'queued\', `question` text, `history` mediumtext, `progress` varchar(300) NOT NULL DEFAULT \'\', '
 		. '`result` mediumtext, `buttons` mediumtext, `tools` varchar(255) NOT NULL DEFAULT \'\', `tokens` int NOT NULL DEFAULT 0, '
-		. '`model` varchar(40) NOT NULL DEFAULT \'\', `effort` varchar(10) NOT NULL DEFAULT \'\', `created` datetime NOT NULL, `finished` datetime DEFAULT NULL, PRIMARY KEY (`id`), KEY `user_status` (`user_id`, `status`), KEY `user_created` (`user_id`, `created`)) DEFAULT CHARSET=utf8mb4');
+		. '`model` varchar(40) NOT NULL DEFAULT \'\', `effort` varchar(10) NOT NULL DEFAULT \'\', `route` varchar(12) NOT NULL DEFAULT \'\', `route_home_id` int NOT NULL DEFAULT 0, `created` datetime NOT NULL, `finished` datetime DEFAULT NULL, PRIMARY KEY (`id`), KEY `user_status` (`user_id`, `status`), KEY `user_created` (`user_id`, `created`)) DEFAULT CHARSET=utf8mb4');
 	assistant_add_log_id($db);
 }
 
@@ -83,6 +83,7 @@ function assistant_month_totals($db)
 }
 
 // $home_id is the server a customer chat belongs to (0 for the admin chat, which has no server).
+// $result may carry route (what the local triage chose) and answered_by (local_refusal, local_status or cloud).
 // $deeper is true for the answer of the deeper check (stage 2); its log row starts with "(deeper) ".
 function assistant_record($db, $user_id, $question, $result, $scope_key = '', $home_id = 0, $deeper = false)
 {
@@ -97,11 +98,21 @@ function assistant_record($db, $user_id, $question, $result, $scope_key = '', $h
 		. (int)$user_id . ", '" . $month . "', " . (int)$result['input_tokens'] . ', ' . (int)$result['output_tokens'] . ', 1)'
 		. ' ON DUPLICATE KEY UPDATE input_tokens = input_tokens + VALUES(input_tokens), '
 		. 'output_tokens = output_tokens + VALUES(output_tokens), requests = requests + 1');
-	$db->query('INSERT INTO ' . assistant_table('log') . ' (user_id, created, question, tools, answer, input_tokens, output_tokens, model, effort) VALUES ('
+	$db->query('INSERT INTO ' . assistant_table('log') . ' (user_id, created, question, tools, answer, input_tokens, output_tokens, model, effort, route, answered_by) VALUES ('
 		. (int)$user_id . ', NOW(), ' . "'" . $db->real_escape_string(($deeper ? '(deeper) ' : '') . ($scope_key !== '' ? '[' . $scope_key . '] ' : '') . $question) . "', '"
 		. $db->real_escape_string(implode(',', $result['tools'])) . "', '" . $db->real_escape_string($result['text']) . "', "
 		. (int)$result['input_tokens'] . ', ' . (int)$result['output_tokens'] . ", '"
-		. $db->real_escape_string(isset($result['model']) ? (string)$result['model'] : '') . "', '" . $db->real_escape_string(isset($result['effort']) ? (string)$result['effort'] : '') . "')");
+		. $db->real_escape_string(isset($result['model']) ? (string)$result['model'] : '') . "', '" . $db->real_escape_string(isset($result['effort']) ? (string)$result['effort'] : '') . "', '"
+		. $db->real_escape_string(isset($result['route']) ? (string)$result['route'] : '') . "', '" . $db->real_escape_string(isset($result['answered_by']) ? (string)$result['answered_by'] : 'cloud') . "')");
+}
+
+// Questions of the last $days days and how many of them were answered by the panel itself (no paid model).
+// Returns array(answered_locally, all_questions). The rows of a deeper check and button presses are not questions.
+function assistant_local_share($db, $days = 7)
+{
+	$rows = $db->resultQuery("SELECT COUNT(*) AS n, COALESCE(SUM(answered_by IN ('local_refusal', 'local_status')), 0) AS local_n FROM " . assistant_table('log')
+		. " WHERE question NOT LIKE '(deeper) %' AND created > (NOW() - INTERVAL " . (int)$days . ' DAY)');
+	return isset($rows[0]) ? array((int)$rows[0]['local_n'], (int)$rows[0]['n']) : array(0, 0);
 }
 
 // A log line for something that is not a model answer (a button press). Not counted as a chat request.

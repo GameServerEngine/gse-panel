@@ -12,7 +12,7 @@ if (!defined('ASSISTANT_JOB_STALE_SECONDS')) define('ASSISTANT_JOB_STALE_SECONDS
 // A job that nobody picked up after this long means the worker could not be started.
 if (!defined('ASSISTANT_JOB_START_SECONDS')) define('ASSISTANT_JOB_START_SECONDS', 30);
 
-function assistant_job_create($db, $user_id, $scope, $question, $history, $model = '', $effort = '')
+function assistant_job_create($db, $user_id, $scope, $question, $history, $model = '', $effort = '', $hint = null)
 {
 	$id = $db->resultInsertId('assistant_jobs', array(
 		'user_id' => (int)$user_id,
@@ -23,6 +23,8 @@ function assistant_job_create($db, $user_id, $scope, $question, $history, $model
 		'history' => json_encode($history),
 		'model' => $model,
 		'effort' => $effort,
+		'route' => $hint === null ? '' : $hint['route'],
+		'route_home_id' => $hint === null ? 0 : (int)$hint['home_id'],
 		'created' => date('Y-m-d H:i:s'),
 	));
 	if (!$id) {
@@ -162,10 +164,13 @@ function assistant_job_run($db, $panel_root, $job_id, $api_post = 'assistant_api
 	// Upgrade model, or the high effort when deep.php let an administrator think harder (checked again here).
 	$think = assistant_think_allowed($db->isAdmin($user_id), $scope['type'], (string)$job['effort'] === $cfg['assistant_high_effort']);
 	$history = json_decode((string)$job['history'], true);
+	require_once(__DIR__ . '/assistant_triage.php');
+	$opts['hint'] = assistant_route_hint((string)$job['route'], (int)$job['route_home_id']);
 	$result = assistant_run_tiered($cfg, $think ? 'high' : 'upgrade', function ($model, $effort) use ($key, $history, $job, $run_tool, $scope, $api_post, $opts) {
 		return assistant_ask($key, $model, $effort, is_array($history) ? $history : array(), (string)$job['question'], $run_tool, $scope['type'], $api_post, $opts);
 	});
 
+	$result['route'] = (string)$job['route'];
 	assistant_record($db, $user_id, (string)$job['question'], $result, $scope['key'], $scope['type'] === 'server' ? $scope['home_id'] : 0, true);
 	assistant_job_set($db, $job_id, array(
 		'status' => $result['error'] ? 'error' : 'done',

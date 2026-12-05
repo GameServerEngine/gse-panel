@@ -200,6 +200,8 @@ CREATE TABLE `DB_PREFIXassistant_jobs` (
   `tokens` int NOT NULL DEFAULT '0',
   `model` varchar(40) NOT NULL DEFAULT '',
   `effort` varchar(10) NOT NULL DEFAULT '',
+  `route` varchar(12) NOT NULL DEFAULT '',
+  `route_home_id` int NOT NULL DEFAULT '0',
   `created` datetime NOT NULL,
   `finished` datetime DEFAULT NULL,
   PRIMARY KEY (`id`),
@@ -220,6 +222,8 @@ CREATE TABLE `DB_PREFIXassistant_log` (
   `output_tokens` int NOT NULL DEFAULT '0',
   `model` varchar(40) NOT NULL DEFAULT '',
   `effort` varchar(10) NOT NULL DEFAULT '',
+  `route` varchar(12) NOT NULL DEFAULT '',
+  `answered_by` varchar(16) NOT NULL DEFAULT 'cloud',
   PRIMARY KEY (`id`),
   KEY `user_time` (`user_id`,`created`)
 ) ENGINE=InnoDB DEFAULT CHARSET=latin1;
@@ -1552,7 +1556,7 @@ CREATE TABLE `DB_PREFIXmodules` (
 INSERT INTO `DB_PREFIXmodules` (`id`, `title`, `folder`, `version`, `db_version`, `enabled`) VALUES (1,'TS3Admin','TS3Admin','0.2',1,1),
 (2,'Server Content Manager','addonsmanager','2.6',9,1),
 (3,'Administration','administration','1.2',3,1),
-(4,'AI Assist','assistant','1.1',4,1),
+(4,'AI Assist','assistant','1.1',5,1),
 (5,'Backup/Restore','backup-restore','1.2',1,1),
 (6,'billing','billing','3.9',29,1),
 (7,'Config games','config_games','1.0',0,1),

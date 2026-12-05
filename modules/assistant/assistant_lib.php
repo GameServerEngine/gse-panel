@@ -351,6 +351,12 @@ function assistant_summarize_work($call, $messages, &$out, $fallback)
 // $opts may hold: cfg (settings from assistant_config), max_steps, max_tokens, max_question_tokens,
 // progress (a function that gets the name of each tool just before it runs).
 // Returns array('text' => answer, 'buttons' => list, 'input_tokens' => n, 'output_tokens' => n, 'tools' => names, 'error' => bool)
+// The local triage's hint (opts['hint'], already worded by assistant_route_hint) as the last line of the instructions.
+function assistant_hint_line($opts)
+{
+	return !empty($opts['hint']) ? "\nRouting hint: " . $opts['hint'] . "\n" : '';
+}
+
 function assistant_ask($key, $model, $effort, $history, $question, $run_tool, $scope_type = 'server', $api_post = 'assistant_api_post', $opts = array())
 {
 	$cfg = isset($opts['cfg']) ? $opts['cfg'] : null;
@@ -360,7 +366,7 @@ function assistant_ask($key, $model, $effort, $history, $question, $run_tool, $s
 	$call = array(
 		'key' => $key, 'model' => $model, 'effort' => $effort, 'api_post' => $api_post,
 		'max_tokens' => isset($opts['max_tokens']) ? (int)$opts['max_tokens'] : ASSISTANT_MAX_OUTPUT_TOKENS,
-		'system' => assistant_system_prompt($scope_type, is_array($cfg) && isset($cfg['assistant_name']) ? (string)$cfg['assistant_name'] : ''),
+		'system' => assistant_system_prompt($scope_type, is_array($cfg) && isset($cfg['assistant_name']) ? (string)$cfg['assistant_name'] : '') . assistant_hint_line($opts),
 		'tools' => assistant_tool_definitions($scope_type, $cfg),
 	);
 	$messages = array_slice($history, -ASSISTANT_MAX_HISTORY);
@@ -441,7 +447,7 @@ function assistant_quick($key, $model, $effort, $history, $question, $scope_type
 	$call = array(
 		'key' => $key, 'model' => $model, 'effort' => $effort, 'api_post' => $api_post, 'tools' => array(),
 		'max_tokens' => isset($opts['max_tokens']) ? (int)$opts['max_tokens'] : ASSISTANT_QUICK_MAX_TOKENS,
-		'system' => assistant_quick_system_prompt($scope_type, is_array($cfg) && isset($cfg['assistant_name']) ? (string)$cfg['assistant_name'] : ''),
+		'system' => assistant_quick_system_prompt($scope_type, is_array($cfg) && isset($cfg['assistant_name']) ? (string)$cfg['assistant_name'] : '') . assistant_hint_line($opts),
 	);
 	$messages = array_slice($history, -ASSISTANT_MAX_HISTORY);
 	$messages[] = array('role' => 'user', 'content' => $question);

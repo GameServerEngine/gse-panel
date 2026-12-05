@@ -14,7 +14,7 @@
 // Module general information
 $module_title = "AI Assist";
 $module_version = "1.1";
-$db_version = 4;
+$db_version = 5;
 $module_required = FALSE;
 // Customers do not get a menu entry: the chat is opened from a server in Game Monitor.
 $module_menus = array( array( 'subpage' => 'assistant_admin', 'name'=>'AI Assist', 'group'=>'admin' ) );
@@ -38,6 +38,21 @@ $install_queries[3] = array(
     "CREATE TABLE IF NOT EXISTS `".DB_PREFIX."assistant_jobs` (  `id` bigint NOT NULL AUTO_INCREMENT,  `user_id` int NOT NULL,  `scope_key` varchar(40) NOT NULL,  `home_id` int NOT NULL DEFAULT 0,  `status` varchar(10) NOT NULL DEFAULT 'queued',  `question` text,  `history` mediumtext,  `progress` varchar(300) NOT NULL DEFAULT '',  `result` mediumtext,  `buttons` mediumtext,  `tools` varchar(255) NOT NULL DEFAULT '',  `tokens` int NOT NULL DEFAULT 0,  `created` datetime NOT NULL,  `finished` datetime DEFAULT NULL,  PRIMARY KEY (`id`),  KEY `user_status` (`user_id`,`status`),  KEY `user_created` (`user_id`,`created`) ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
 );
 
+// Adds the columns a table is missing. $columns is column name => definition. Returns false when an ALTER fails.
+// Safe to run again: a column that exists is skipped.
+if (!function_exists('assistant_add_missing_columns')) {
+    function assistant_add_missing_columns($db, $table, $columns)
+    {
+        foreach ($columns as $col => $definition) {
+            $have = $db->resultQuery("SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '" . $db->realEscapeSingle(DB_PREFIX . $table) . "' AND COLUMN_NAME = '" . $col . "'");
+            if (empty($have) && !$db->query("ALTER TABLE `" . DB_PREFIX . $table . "` ADD COLUMN `" . $col . "` " . $definition)) {
+                return false;
+            }
+        }
+        return true;
+    }
+}
+
 // Model tiers (2026-12): one default model, one upgrade model, a high effort for administrators.
 // Adds model and effort to the log and the jobs, sets the new settings and removes the old admin and quick ones.
 // Safe to run again: columns are added only when missing, the settings are upserted, the deletes match nothing the second time.
@@ -46,11 +61,8 @@ if (!function_exists('assistant_migrate_model_tiers')) {
     {
         $prefix = DB_PREFIX;
         foreach (array('assistant_log', 'assistant_jobs') as $table) {
-            foreach (array('model' => "VARCHAR(40) NOT NULL DEFAULT ''", 'effort' => "VARCHAR(10) NOT NULL DEFAULT ''") as $col => $definition) {
-                $have = $db->resultQuery("SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '" . $db->realEscapeSingle($prefix . $table) . "' AND COLUMN_NAME = '" . $col . "'");
-                if (empty($have) && !$db->query("ALTER TABLE `" . $prefix . $table . "` ADD COLUMN `" . $col . "` " . $definition)) {
-                    return false;
-                }
+            if (!assistant_add_missing_columns($db, $table, array('model' => "VARCHAR(40) NOT NULL DEFAULT ''", 'effort' => "VARCHAR(10) NOT NULL DEFAULT ''"))) {
+                return false;
             }
         }
         $values = array('assistant_model' => 'claude-haiku-5-5', 'assistant_effort' => 'medium', 'assistant_upgrade_model' => 'claude-sonnet-5-5',
@@ -66,6 +78,22 @@ if (!function_exists('assistant_migrate_model_tiers')) {
 $install_queries[4] = array(
     function ($db) {
         return assistant_migrate_model_tiers($db);
+    }
+);
+
+// Local triage (2026-12): the log says which route the local model chose and who answered (local_refusal,
+// local_status or cloud; every row from before is cloud). The jobs keep the route and the server the triage
+// resolved, so the deeper check starts with the same hint. Safe to run again.
+if (!function_exists('assistant_migrate_local_triage')) {
+    function assistant_migrate_local_triage($db)
+    {
+        return assistant_add_missing_columns($db, 'assistant_log', array('route' => "VARCHAR(12) NOT NULL DEFAULT ''", 'answered_by' => "VARCHAR(16) NOT NULL DEFAULT 'cloud'"))
+            && assistant_add_missing_columns($db, 'assistant_jobs', array('route' => "VARCHAR(12) NOT NULL DEFAULT ''", 'route_home_id' => "INT NOT NULL DEFAULT 0"));
+    }
+}
+$install_queries[5] = array(
+    function ($db) {
+        return assistant_migrate_local_triage($db);
     }
 );
 ?>

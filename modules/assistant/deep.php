@@ -42,7 +42,10 @@ function assistant_deep_main()
 	// The deeper check runs on the upgrade model; an administrator's "Think harder" raises the effort for this one request.
 	$think = assistant_think_allowed($req['is_admin'], $req['scope']['type'], !empty($_POST['think']));
 	list($model, $effort) = assistant_model_for($req['cfg'], $think ? 'high' : 'upgrade');
-	$job_id = assistant_job_create($db, $req['user_id'], $req['scope'], $req['question'], assistant_memory_get($req['scope']['key']), $model, $effort);
+	// The route the local triage chose in ask.php for this chat (kept in the session, used once). "Think harder" has none.
+	$hint = !$think && isset($_SESSION['assistant_hint'][$req['scope']['key']]) ? $_SESSION['assistant_hint'][$req['scope']['key']] : null;
+	unset($_SESSION['assistant_hint'][$req['scope']['key']]);
+	$job_id = assistant_job_create($db, $req['user_id'], $req['scope'], $req['question'], assistant_memory_get($req['scope']['key']), $model, $effort, $hint);
 	if ($job_id === 0) {
 		return assistant_json(500, array('text' => 'Could not start the deeper check. Please try again.'));
 	}

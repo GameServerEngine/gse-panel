@@ -261,7 +261,7 @@ $tier_api = function ($key, $body) use (&$models_seen) {
 $db = new JobsDb();
 $id = assistant_job_create($db, 1, array('type' => 'admin', 'key' => 'admin'), 'q', array(), 'claude-sonnet-5-5', 'medium');
 assistant_job_run($db, '/tmp', $id, $tier_api);
-check('deeper check by marker: upgrade model, medium, recorded on the job and the log', $models_seen === array(array('claude-sonnet-5-5', 'medium')) && $db->jobs[$id]['model'] === 'claude-sonnet-5-5' && $db->jobs[$id]['effort'] === 'medium' && strpos(implode("\n", $db->sql), "'claude-sonnet-5-5', 'medium')") !== false);
+check('deeper check by marker: upgrade model, medium, recorded on the job and the log', $models_seen === array(array('claude-sonnet-5-5', 'medium')) && $db->jobs[$id]['model'] === 'claude-sonnet-5-5' && $db->jobs[$id]['effort'] === 'medium' && strpos(implode("\n", $db->sql), "'claude-sonnet-5-5', 'medium', '', 'cloud')") !== false);
 $models_seen = array();
 $db = new JobsDb();
 $id = assistant_job_create($db, 1, array('type' => 'admin', 'key' => 'admin'), 'q', array(), 'claude-sonnet-5-5', 'high');
@@ -277,6 +277,17 @@ $db = new JobsDb();
 $id = assistant_job_create($db, 1, array('type' => 'admin', 'key' => 'admin'), 'q', array());
 assistant_job_run($db, '/tmp', $id, $tier_api);
 check('the next request has no memory of "think harder": a job without it runs at medium', $models_seen === array(array('claude-sonnet-5-5', 'medium')));
+
+// the route from the local triage travels with the job: stored by deep.php, a hint line in the worker's prompt, route in the log
+$prompts = array();
+$hint_api = function ($key, $body) use (&$prompts) {
+	$prompts[] = $body['system'];
+	return array(200, array('stop_reason' => 'end_turn', 'usage' => array('input_tokens' => 10, 'output_tokens' => 5), 'content' => array(array('type' => 'text', 'text' => 'ok'))));
+};
+$db = new JobsDb();
+$id = assistant_job_create($db, 1, array('type' => 'admin', 'key' => 'admin'), 'q', array(), 'claude-sonnet-5-5', 'medium', array('route' => 'diagnose', 'home_id' => 10));
+assistant_job_run($db, '/tmp', $id, $hint_api);
+check('job with a triage route: stored, hint in the prompt, route in the log row', $db->jobs[$id]['route'] === 'diagnose' && (int)$db->jobs[$id]['route_home_id'] === 10 && strpos($prompts[0], 'Routing hint:') !== false && strpos($prompts[0], 'diagnose_server') !== false && strpos(implode("\n", $db->sql), "'diagnose', 'cloud')") !== false);
 
 echo $failures === 0 ? "All passed\n" : $failures . " failed\n";
 exit($failures === 0 ? 0 : 1);

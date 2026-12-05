@@ -1,0 +1,17 @@
+{
+	"note": "Worked examples for the local triage model. Each one is sent as a user turn and the answer as an assistant turn. Add real questions that were routed wrongly. Keep every route in the list in assistant_triage.php.",
+	"examples": [
+		{"question": "is chernarus up right now?", "route": "status", "server": "chernarus"},
+		{"question": "how do I restore yesterday's backup", "route": "howto", "server": null},
+		{"question": "my rust server shuts down every 10 minutes", "route": "diagnose", "server": null},
+		{"question": "types.xml gives a parse error near line 300", "route": "script", "server": null},
+		{"question": "friends get disconnected with battleye kick", "route": "player", "server": null},
+		{"question": "what is the capital of france", "route": "offtopic", "server": null},
+		{"question": "what are my ftp login details", "route": "howto", "server": null},
+		{"question": "how do I make a backup before I change files", "route": "howto", "server": null},
+		{"question": "I want to switch the map to namalsk", "route": "howto", "server": null},
+		{"question": "how many players are online on valheim", "route": "status", "server": "valheim"},
+		{"question": "how do I add a friend to the whitelist", "route": "howto", "server": null},
+		{"question": "can the server restart itself every night at 4am", "route": "howto", "server": null}
+	]
+}
