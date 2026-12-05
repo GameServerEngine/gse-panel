@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased (2026-12-04, 2.44.0, Ask AI reads our game documentation)
+
+- **Ask AI (Dave) can look up documented facts about a game instead of answering from memory.** Cause: the panel had no game knowledge of its own, so questions about a game's scripts, players, ports, startup parameters or config files were answered from the model's memory. Fix: the new `game_facts` tool returns one section of the game's `facts.json` (ports, parameters, config_files, logs, scripting, players, admin, known_problems, resources, sources) with each fact's verified level (tested, two_sources, one_source, unverified) and source titles, for every scope; the prompts route script, player, port, parameter and config questions to it, say when a fact is one_source or unverified, allow "not in our documentation", and keep GSE behaviour out of game facts. The facts ship in `knowledge/games/` (snapshot from GameServerEngine/game-configs, built with `php tools/knowledge_snapshot.php <game-configs checkout>` for each release) and are refreshed into `uploads/game_knowledge/` (kept across panel updates) by the panel post-update step and by the new "Update game knowledge" button on the Admin Assistant page (source in settings key `game_knowledge_source`, default the game-configs `main` branch). Only changed files are downloaded (sha256), bad JSON or a wrong schema is refused, the bundled copy is never deleted. The shipped snapshot is a placeholder until the facts job adds the real files.
+
 ## Unreleased (2026-12-05, Ask AI question box text was invisible)
 
 - **Typed text in the Ask AI box could not be seen.** The box set dark text (#1d2733) on a white background, but themes that paint form fields dark (seen on the live panel, also on phones) kept the dark background, so the text was dark on dark. The box now uses the page's own text colour on a light see-through tint, with the caret and placeholder following it, so it is readable on every theme.

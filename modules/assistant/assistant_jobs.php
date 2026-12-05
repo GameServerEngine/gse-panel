@@ -73,6 +73,7 @@ function assistant_job_progress_text($tool)
 {
 	$labels = array(
 		'diagnose_server' => 'Checking the server, its machine and its log...',
+		'game_facts' => 'Looking up our notes on the game...',
 		'all_servers_status' => 'Checking all servers...',
 		'list_servers' => 'Looking up the servers...',
 		'server_status' => 'Checking the server status...',

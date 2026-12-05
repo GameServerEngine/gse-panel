@@ -112,6 +112,27 @@ function assistant_admin_key_form($db, $cfg, $csrf)
 	echo '</form><p style="font-size:90%;opacity:.8">The key is never shown again after saving. It is stored in the panel database, so a key file is safer if you can use one.</p>';
 }
 
+function assistant_admin_knowledge($db, $csrf)
+{
+	require_once(dirname(__DIR__, 2) . '/includes/game_knowledge.php');
+	$source = gk_source_url($db->getSetting('game_knowledge_source'));
+	$last = gk_last_sync();
+	echo '<h3>Game knowledge</h3>';
+	echo '<p>' . count(gk_index()) . ' games documented. ';
+	if ($last) {
+		echo 'Last update ' . assistant_h($last['time']) . ': ' . assistant_h($last['message']) . ($last['ok'] ? '' : ' (with problems)') . '.';
+		foreach ($last['errors'] as $error) {
+			echo '<br>' . assistant_h($error);
+		}
+	} else {
+		echo 'Never updated here; the copy shipped with this panel is in use.';
+	}
+	echo '</p><form method="post" action="?m=assistant&amp;p=assistant_admin">';
+	echo '<input type="hidden" name="assistant_csrf" value="' . assistant_h($csrf) . '">';
+	echo '<input type="text" name="game_knowledge_source" value="' . assistant_h($source) . '" size="60" maxlength="300"> ';
+	echo '<button type="submit" name="assistant_action" value="sync_knowledge">Update game knowledge</button></form>';
+}
+
 function assistant_admin_patches($db, $csrf)
 {
 	echo '<h3>Patches the assistant saved</h3>';
@@ -197,6 +218,13 @@ function exec_module()
 			$db->setSettings(array('assistant_api_key' => ''));
 			assistant_audit($db, (int)$_SESSION['user_id'], 'API key removed', 'settings', 'key removed by an administrator');
 			echo '<p class="success">Saved API key removed.</p>';
+		} elseif ($_POST['assistant_action'] === 'sync_knowledge') {
+			require_once(dirname(__DIR__, 2) . '/includes/game_knowledge.php');
+			$source = isset($_POST['game_knowledge_source']) ? gk_source_url($_POST['game_knowledge_source']) : '';
+			$db->setSettings(array('game_knowledge_source' => $source));
+			$sync = gk_sync($source);
+			assistant_audit($db, (int)$_SESSION['user_id'], 'Game knowledge update', 'settings', $sync['message']);
+			echo '<p class="' . ($sync['ok'] ? 'success' : 'failure') . '">Game knowledge: ' . assistant_h($sync['message']) . '.</p>';
 		} elseif ($_POST['assistant_action'] === 'patch_status' && isset($_POST['patch_id'], $_POST['patch_status']) && in_array($_POST['patch_status'], array('applied', 'discarded'), true)) {
 			$db->query('UPDATE ' . assistant_table('proposals') . " SET status = '" . $db->real_escape_string($_POST['patch_status']) . "', decided = NOW() WHERE kind = 'patch' AND status = 'pending' AND id = " . (int)$_POST['patch_id']);
 			echo '<p class="success">Patch #' . (int)$_POST['patch_id'] . ' marked ' . assistant_h($_POST['patch_status']) . '.</p>';
@@ -223,6 +251,7 @@ function exec_module()
 	}
 	assistant_admin_usage($db, $cfg);
 	assistant_admin_key_form($db, $cfg, $csrf);
+	assistant_admin_knowledge($db, $csrf);
 	assistant_admin_patches($db, $csrf);
 	assistant_admin_settings_form($cfg, $csrf);
 	assistant_admin_activity($db);

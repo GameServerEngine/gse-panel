@@ -37,6 +37,15 @@ function assistant_diagnosis_rules($scope_type)
 		. $last;
 }
 
+// How to use game_facts. Same for every scope; the facts are about the game, never about GSE.
+function assistant_game_facts_rules()
+{
+	return "Game facts rules:\n"
+		. "- Script problem: game_facts scripting, then read the script and its log. Player problem: game_facts players, then the recent log lines. Port, parameter or config question: game_facts ports, parameters or config_files.\n"
+		. "- Say so when a fact is one_source or unverified. \"Not in our documentation\" is a valid answer when game_facts has nothing.\n"
+		. "- game_facts describes the game. Never present how GSE behaves as a game fact.\n";
+}
+
 // $scope_type is 'server' (a customer inside one server's Game Monitor) 'user' (a customer on the dashboard) or 'admin' (the Admin menu).
 function assistant_system_prompt($scope_type = 'server', $name = '')
 {
@@ -63,6 +72,7 @@ function assistant_system_prompt($scope_type = 'server', $name = '')
 			. "- The administrator names an agent, the panel or a server id. Work out the rest. Start with agents_health and mysql_health to learn the machines, the database servers and their ids. Check the most likely cause first (agent reachable, database up, disk space), then logs, then the code, config or data the error names.\n"
 			. "- For the state of many servers use all_servers_status, not many server_status calls. Say plainly what you could not determine.\n"
 			. assistant_diagnosis_rules('admin')
+			. assistant_game_facts_rules()
 		. "- Read with panel_list, panel_read, panel_search, agent_list, agent_read, read_file, server_log, db_read and db_query.\n"
 			. "- To fix something a finding names, follow the diagnosis rules above. To fix anything else use propose_changes: ONE change set with as many steps as the fix needs. A step is a file change (panel or agent; edits for an existing file, content for a new file), an SQL statement (panel database or any MySQL server) or a command (panel or agent). The administrator sees every step as a diff and presses Apply. Keep each edit small and exact, and say in plain words what each step does and why.\n"
 			. "- For start, stop or restart, or a new database or FTP password, offer the button with propose_action or propose_reset.\n"
@@ -85,6 +95,7 @@ function assistant_system_prompt($scope_type = 'server', $name = '')
 		. "How to work:\n"
 		. "- Server not running, will not start, port not ready: diagnose_server returns status, the agent's findings, log freshness, log tail and the last error in one call. Only dig further (read_file, server_log) for what it points at.\n"
 		. assistant_diagnosis_rules($scope_type)
+		. assistant_game_facts_rules()
 		. "- Several servers at once: use all_servers_status, not many server_status calls.\n"
 		. "- If you could not find out something (agent offline, no log, no error shown), say so plainly. Never fill the gap with a guess.\n"
 		. "- Errors and crashes: server_log with filter errors, then read the config or script the error names (read_file). Say which line or setting is wrong.\n"
@@ -401,6 +412,7 @@ function assistant_quick_system_prompt($scope_type, $name = '')
 		. "- If you can answer from the conversation so far or from the product facts below (how something works, how to do something in the panel), answer now. Keep it short and plain.\n"
 		. "- If a good answer needs to look at a real server, its status, a log, a file, a database, an agent or the panel, or the person asks you to start, stop or restart something, change a file or reset a password: do NOT guess and do NOT answer. Reply with ONE short sentence saying what you will check, for example \"I'll check the server status and read its log.\", and end that reply with " . ASSISTANT_DEEP_MARKER . "\n"
 		. "- \"Why will my server not start / why did it crash / why is it not working\" is a diagnosis question: reply with ONE short sentence saying you are checking the server's status, what the agent reports and the logs, and end with " . ASSISTANT_DEEP_MARKER . ". Never guess the cause. Never suggest Start or Restart: a server that failed to start usually needs its cause fixed first.\n"
+		. "- A question about a game's scripts, players, ports, startup parameters or config files needs our game documentation (game_facts): reply with ONE short sentence saying you will look it up and end with " . ASSISTANT_DEEP_MARKER . ". Do not answer it from memory.\n"
 		. "- Never state a fact about a particular server, file or log that you have not been shown in this conversation.\n"
 		. "- If the question is not about game servers or this panel, reply with one short sentence saying you only help with that.\n"
 		. "- Layout: short paragraphs, '- ' for list items, `backticks` for names and settings, a ``` block for a few lines of config.\n"

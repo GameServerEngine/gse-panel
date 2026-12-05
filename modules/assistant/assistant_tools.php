@@ -8,6 +8,7 @@
 
 require_once(__DIR__ . '/assistant_lib.php');
 require_once(__DIR__ . '/assistant_diagnose.php');
+require_once(dirname(__DIR__, 2) . '/includes/game_knowledge.php');
 
 if (!defined('ASSISTANT_DIAGNOSE_LOG_LINES')) define('ASSISTANT_DIAGNOSE_LOG_LINES', 40);
 if (!defined('ASSISTANT_DIAGNOSE_LOG_CHARS')) define('ASSISTANT_DIAGNOSE_LOG_CHARS', 3500);
@@ -90,6 +91,108 @@ function assistant_server_status_report($home, $panel_root)
 		$report[$field] = isset($status[$field]) ? $status[$field] : '';
 	}
 	return $report;
+}
+
+// ---- game_facts: the documented facts about a game (public, so every scope may read them) ----
+
+if (!defined('ASSISTANT_FACTS_CHARS')) define('ASSISTANT_FACTS_CHARS', 6000); // most JSON characters returned
+if (!defined('ASSISTANT_FACTS_ITEMS')) define('ASSISTANT_FACTS_ITEMS', 40);
+
+// A source can be a plain text, a {title, url} entry, or the id of an entry in the facts' own sources list.
+function assistant_fact_source_title($source, array $titles)
+{
+	if (is_array($source)) {
+		foreach (array('title', 'name', 'url') as $field) {
+			if (!empty($source[$field])) {
+				return (string)$source[$field];
+			}
+		}
+		return '';
+	}
+	return isset($titles[$source]) ? $titles[$source] : (string)$source;
+}
+
+function assistant_fact_source_titles(array $facts)
+{
+	$titles = array();
+	foreach (isset($facts['sources']) && is_array($facts['sources']) ? $facts['sources'] : array() as $entry) {
+		if (is_array($entry) && isset($entry['id'])) {
+			$titles[$entry['id']] = assistant_fact_source_title($entry, array());
+		}
+	}
+	return $titles;
+}
+
+// One fact: its own fields, how well it is verified, and the titles of its sources (no links, no ids).
+function assistant_fact_item($item, array $titles)
+{
+	if (!is_array($item)) {
+		return array('text' => mb_substr((string)$item, 0, 400));
+	}
+	$out = array();
+	foreach ($item as $field => $value) {
+		if ($field === 'sources') {
+			continue;
+		}
+		$out[$field] = is_string($value) ? mb_substr($value, 0, 400) : $value;
+	}
+	$out['verified'] = isset($item['verified']) ? $item['verified'] : 'unverified';
+	$out['source_titles'] = array();
+	foreach (isset($item['sources']) && is_array($item['sources']) ? $item['sources'] : array() as $source) {
+		$out['source_titles'][] = assistant_fact_source_title($source, $titles);
+	}
+	return $out;
+}
+
+// A section is a list of facts, or one fact.
+function assistant_fact_items($section)
+{
+	if (!is_array($section)) {
+		return array($section);
+	}
+	if (isset($section['items']) && is_array($section['items'])) {
+		return $section['items'];
+	}
+	return array_values($section === array_values($section) ? $section : array($section));
+}
+
+function assistant_tool_game_facts($db, $user_id, $home_id, $input, $scope_type = 'server')
+{
+	$section = isset($input['section']) ? (string)$input['section'] : '';
+	if (!in_array($section, gk_sections(), true)) {
+		return array('data' => array('error' => 'Pick one section: ' . implode(', ', gk_sections()) . '.'));
+	}
+	$game_key = isset($input['game_key']) ? trim((string)$input['game_key']) : '';
+	if ($game_key === '' && $scope_type === 'server' && $home_id > 0) {
+		list($home, $problem) = assistant_open_home($db, $user_id, $home_id);
+		$game_key = is_array($home) && isset($home['game_key']) ? (string)$home['game_key'] : '';
+	}
+	if ($game_key === '') {
+		return array('data' => array('error' => 'Say which game (game_key). list_servers shows the game of each server.'));
+	}
+	$facts = gk_get($game_key);
+	$data = isset($facts[$section]) ? $facts[$section] : null;
+	if ($facts === null || $data === null || $data === array()) {
+		return array('data' => array('game_key' => $game_key, 'section' => $section, 'found' => false,
+			'note' => 'Not in our documentation. Say so; do not answer from memory as if it were documented.'));
+	}
+	$titles = assistant_fact_source_titles($facts);
+	$items = array();
+	$all = assistant_fact_items($data);
+	foreach ($all as $item) {
+		$items[] = assistant_fact_item($item, $titles);
+	}
+	$items = array_slice($items, 0, ASSISTANT_FACTS_ITEMS);
+	while (count($items) > 1 && strlen(json_encode($items)) > ASSISTANT_FACTS_CHARS) {
+		array_pop($items);
+	}
+	$out = array('game_key' => $facts['game_key'], 'name' => isset($facts['name']) ? $facts['name'] : '', 'section' => $section,
+		'found' => true, 'items' => $items,
+		'note' => 'Tell the customer when an item is one_source or unverified. These are facts about the game, not about GSE.');
+	if (count($items) < count($all)) {
+		$out['omitted'] = count($all) - count($items);
+	}
+	return array('data' => $out);
 }
 
 function assistant_tool_server_status($db, $user_id, $home_id, $panel_root)
@@ -329,6 +432,8 @@ function assistant_dispatch_tool($db, $user_id, $panel_root, $name, $input, $hom
 	switch ($name) {
 		case 'list_servers':
 			return assistant_tool_list_servers($db, $user_id);
+		case 'game_facts':
+			return assistant_tool_game_facts($db, $user_id, $home_id, $input, $scope_type);
 		case 'all_servers_status':
 			return assistant_tool_all_servers_status($db, $user_id, $panel_root);
 		case 'diagnose_server':

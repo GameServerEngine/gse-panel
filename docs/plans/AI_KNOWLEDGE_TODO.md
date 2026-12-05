@@ -27,6 +27,32 @@ into the panel and kept current automatically.
 5. Dave reads sections on demand through tools; nothing is pasted whole into the prompt (token cost).
 6. No secrets in any of it (keys and passwords stay in the panel DB and are never shown to the model).
 
+## Decisions (owner, 2026-12-05)
+- Facts cover EVERY game in the catalog, also games we do not run (other GSE hosts may run them).
+- The knowledge ships with the platform for users and is kept up to date and enhanced as hosting and the
+  panel change: a bundled snapshot in every panel release, refreshed from the game-configs repo by the panel
+  update step and an admin "Update game knowledge" button (no cron until the owner allows cron).
+- Format: `game-configs/<game_key>/facts.json` (JSON, so PHP and Python read it with no extension), schema in
+  `game-configs/_schema/facts.schema.json`, checker `game-configs/_tools/check_facts.py`, index
+  `game-configs/index.json` (game key, schema version, sha256) for the panel sync.
+
+## Where facts come from (most reliable first)
+1. The game's own files on a real install: default configs and their comments, `-help` output, real start and
+   crash logs (scripted extraction on our hosts).
+2. Developer documentation: Bohemia Interactive wiki (Arma, DayZ), Valve Developer Community (Source),
+   Minecraft wiki, each studio's dedicated-server docs.
+3. LinuxGSM (MIT): per-game default ports and start parameters, and GameServerManagers/Game-Server-Configs.
+4. Other panels' game definitions: CubeCoders AMPTemplates (MIT); Pterodactyl/Pelican eggs only if their
+   licence allows (check the repo LICENSE first).
+5. Our own incidents: every real failure and its fix becomes a known-problem entry (e.g. server 52).
+
+## Verification levels (every fact carries one)
+- `tested`: seen on a real install (port listening, parameter had the effect, log line appears).
+- `two_sources`: two independent sources above agree.
+- `one_source`: one source only.
+- `unverified`: no source yet; Dave must say it is unconfirmed.
+Imported baselines start at `one_source`/`two_sources`; nothing written from memory counts as a source.
+
 ## Parts
 
 ### AIK-1 Ecosystem inventory (Dave's hosts.yaml)

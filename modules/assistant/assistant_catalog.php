@@ -9,6 +9,7 @@
 // group: core (always), files, edits, db, resets (each has an admin switch), admin (administrators only), agent (needs agent folders)
 function assistant_catalog()
 {
+	require_once(dirname(__DIR__, 2) . '/includes/game_knowledge.php');
 	$filter = array('type' => 'string', 'enum' => array('errors', 'security', 'logins', 'recent'), 'description' => 'errors = problems and crashes, security = failed logins, bans, kicks, rcon or injection attempts, logins = players joining and leaving, recent = the last lines.');
 	$path = array('type' => 'string', 'description' => 'Path inside the server folder, like cfg/server.cfg. Empty means the top folder.');
 	$read_opts = array(
@@ -28,6 +29,10 @@ function assistant_catalog()
 			'description' => 'Read-only. Ask the agent whether the server process is running and its ports are open.', 'props' => array(), 'required' => array()),
 		array('name' => 'diagnose_server', 'group' => 'core', 'per_server' => true, 'scopes' => array('server', 'admin', 'user'),
 			'description' => 'Read-only. ONE call that checks a server that is not running, will not start or has a port that is not ready. Returns panel status, whether the host agent is online, the agent\'s own state file (state, reason, restarts, last start time, last exit code), findings (what is wrong, with a fix hint), permission and port problems, log_freshness (every log with a stale flag: a log written before the last start attempt says nothing about it), memory and disk, and the last log lines. If it says deep diagnosis is not available, say so and do not guess. Use it first for those questions.', 'props' => array(), 'required' => array()),
+		array('name' => 'game_facts', 'group' => 'core', 'per_server' => false, 'scopes' => array('server', 'admin', 'user'),
+			'description' => 'Read-only. Our documented facts about a game (public, the same for everyone): ports, parameters, config_files, logs, scripting, players, admin, known_problems, resources or sources. Every item says how well it is verified (tested, two_sources, one_source, unverified) and which sources it comes from. Leave game_key out to use this server\'s game. If it says there is nothing, the answer is "not in our documentation".',
+			'props' => array('game_key' => array('type' => 'string', 'description' => 'Game key, like dayz. Empty means the open server\'s game.'),
+				'section' => array('type' => 'string', 'enum' => gk_sections(), 'description' => 'Which part of the facts.')), 'required' => array('section')),
 		array('name' => 'all_servers_status', 'group' => 'core', 'per_server' => false, 'scopes' => array('admin', 'user'),
 			'description' => 'Read-only. One row per server you may use: id, name, game, state (running, stopped or unknown) and whether its agent is online. Use it instead of calling server_status once per server.', 'props' => array(), 'required' => array()),
 		array('name' => 'server_log', 'group' => 'core', 'per_server' => true, 'scopes' => array('server', 'admin'),

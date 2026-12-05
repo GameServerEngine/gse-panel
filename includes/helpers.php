@@ -442,6 +442,15 @@ function runPostUpdateOperations(){
         error_log('Post-update game catalog check could not complete: ' . $e->getMessage());
     }
 
+	// Refresh the game knowledge (facts for AI Assist). A failed download keeps the copy we have.
+	try {
+		require_once __DIR__ . '/game_knowledge.php';
+		$sync = gk_sync($db->getSetting('game_knowledge_source'));
+		if (!$sync['ok']) error_log('Game knowledge sync: ' . $sync['message']);
+	} catch (Throwable $e) {
+		error_log('Game knowledge sync could not complete: ' . $e->getMessage());
+	}
+
 	// The API key is only stored for a logged in web user. The CLI has no session.
 	$session = isset($_SESSION) ? (array)$_SESSION : array();
 	if(!array_key_exists("users_api_key", $session) && isset($session['user_id'])){

@@ -308,5 +308,11 @@ Every repo keeps its open work in `docs/TODO.md`.
 - Commit the `docs/TODO.md` change together with the code change.
 - The user and Leroy review this file. Then Leroy creates or updates the matching GitLab issue or work item and writes its link in the GitLab column.
 
+## Game knowledge snapshot (release builds)
+
+AI Assist reads game facts from `knowledge/games/` (bundled) and `uploads/game_knowledge/` (live copy, kept across updates).
+Before a release build, refresh the bundled copy from a game-configs checkout and commit it:
+`php tools/knowledge_snapshot.php /path/to/game-configs`. List the refresh in that release's CHANGELOG entry.
+
 ## Active feature and handoff tracking (mandatory)
 Follow /home/dev/projects/AGENTS.md. Read docs/WORK_STATUS.md and the selected docs/features/ record before work; update both during work and at handoff. All engines follow the same history policy.
