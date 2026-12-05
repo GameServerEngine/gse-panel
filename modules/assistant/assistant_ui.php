@@ -11,8 +11,10 @@
  * 'compact' => true when the box sits inside a card (the dashboard): no heading, no intro, full width.
  */
 
-// The two radio groups of the admin chat: Brain (Smart, Smarter, Smartest) and Effort (Minimal, Average, Die Trying).
-// They apply to one request and the page resets them to Smart + Average after sending. The server validates the values.
+// The two radio groups of the admin chat: Brain (Smart, Smarter, Smartest) and Effort (Medium, High).
+// They apply to one request and the page resets them to Smart + Medium after sending. The server validates the values.
+// Each group is a div with a title span, not a fieldset with a legend: panel themes restyle legend (Bootstrap makes it a
+// large, full-width, underlined heading), which stacked the two groups and broke the layout. The look is in assistant_chat.css.
 require_once(__DIR__ . '/assistant_settings.php');
 
 function assistant_render_choice()
@@ -20,17 +22,20 @@ function assistant_render_choice()
 	$warn = '<span class="assistant-warn" title="Costs much more - use rarely" aria-label="Costs much more - use rarely" role="img"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 1.2 15.4 14H.6L8 1.2zm-.75 4.6v4.1h1.5V5.8h-1.5zm0 5.3v1.5h1.5v-1.5h-1.5z"/></svg></span>';
 	$groups = array(
 		array('brain', 'Brain', assistant_brains(), 'smart', array('smartest')),
-		array('effort', 'Effort', assistant_effort_levels(), 'average', array('dietrying')),
+		array('effort', 'Effort', assistant_effort_choices(), 'average', array('dietrying')),
 	);
 	$html = '<div class="assistant-choice">';
 	foreach ($groups as $group) {
 		list($name, $label, $options, $default, $costly) = $group;
-		$html .= '<fieldset class="assistant-choice-group"><legend>' . $label . '</legend>';
+		$title_id = 'assistant-choice-' . $name;
+		$html .= '<div class="assistant-choice-group" role="radiogroup" aria-labelledby="' . $title_id . '">'
+			. '<span class="assistant-choice-title" id="' . $title_id . '">' . $label . '</span>'
+			. '<div class="assistant-choice-options">';
 		foreach ($options as $value => $text) {
 			$html .= '<label><input type="radio" name="assistant-' . $name . '" value="' . $value . '"' . ($value === $default ? ' checked' : '') . '> ' . htmlspecialchars($text, ENT_QUOTES, 'UTF-8') . '</label>'
 				. (in_array($value, $costly, true) ? $warn : '');
 		}
-		$html .= '</fieldset>';
+		$html .= '</div></div>';
 	}
 	return $html . '</div>';
 }

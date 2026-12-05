@@ -52,14 +52,17 @@ $admin_html = ob_get_clean();
 ob_start();
 assistant_render_chat('user', 'Ask AI', 'intro', 'Type', 'AI');
 $user_html = ob_get_clean();
-check('admin chat: Brain group Smart, Smarter, Smartest and Effort group Minimal, Average, Die Trying', (bool)preg_match('/Brain<\/legend>.*value="smart" checked.*value="smarter".*value="smartest".*Effort<\/legend>.*value="minimal".*value="average" checked.*value="dietrying"/s', $admin_html)
-	&& substr_count($admin_html, 'type="radio"') === 6 && strpos($admin_html, 'Die Trying') !== false && strpos($admin_html, 'Smartest') !== false);
-check('warning icon with the tooltip next to Smartest and next to Die Trying only', substr_count($admin_html, 'title="Costs much more - use rarely"') === 2 && substr_count($admin_html, '<svg') === 2
-	&& (bool)preg_match('/Smartest<\/label><span class="assistant-warn"/', $admin_html) && (bool)preg_match('/Die Trying<\/label><span class="assistant-warn"/', $admin_html));
+check('admin chat: Brain group Smart, Smarter, Smartest and Effort group Medium, High (Minimal not offered)', (bool)preg_match('/>Brain<.*value="smart" checked.*value="smarter".*value="smartest".*>Effort<.*value="average" checked.*value="dietrying"/s', $admin_html)
+	&& substr_count($admin_html, 'type="radio"') === 5 && strpos($admin_html, 'value="minimal"') === false && strpos($admin_html, '>Medium<') === false
+	&& strpos($admin_html, ' Medium</label>') !== false && strpos($admin_html, ' High</label>') !== false && strpos($admin_html, 'Die Trying') === false);
+check('the groups are div radiogroups with a span title, not fieldset/legend (themes restyle legend)', substr_count($admin_html, 'role="radiogroup"') === 2 && strpos($admin_html, '<legend') === false && strpos($admin_html, '<fieldset') === false
+	&& substr_count($admin_html, 'class="assistant-choice-title"') === 2);
+check('warning icon with the tooltip next to Smartest and next to High only', substr_count($admin_html, 'title="Costs much more - use rarely"') === 2 && substr_count($admin_html, '<svg') === 2
+	&& (bool)preg_match('/Smartest<\/label><span class="assistant-warn"/', $admin_html) && (bool)preg_match('/ High<\/label><span class="assistant-warn"/', $admin_html));
 check('customers never see the controls; the old Think harder box is gone', strpos($user_html, 'class="assistant-choice"') === false && strpos($user_html, 'type="radio"') === false
 	&& strpos($admin_html, 'Think harder') === false && strpos($admin_html, 'id="assistant-think"') === false);
-check('the page sends the choice and resets the radios to Smart + Average on send', strpos($admin_html, 'resetChoice()') !== false && strpos($admin_html, "{ brain: 'smart', effort: 'average' }") !== false && strpos($admin_html, 'withChoice({ question: question }, choice)') !== false);
-check('the styling inherits the chat colours and wraps', strpos($admin_html, '.assistant-choice-group') !== false && strpos($admin_html, 'flex-wrap: wrap') !== false && strpos($admin_html, 'color: inherit') !== false);
+check('the page sends the choice and resets the radios to Smart + Medium on send', strpos($admin_html, 'resetChoice()') !== false && strpos($admin_html, "{ brain: 'smart', effort: 'average' }") !== false && strpos($admin_html, 'withChoice({ question: question }, choice)') !== false);
+check('the styling is side by side, wraps inside a group, inherits the chat colours and has a yellow warning', strpos($admin_html, '.assistant-choice-group') !== false && strpos($admin_html, 'flex-wrap: nowrap') !== false && strpos($admin_html, 'flex-wrap: wrap') !== false && strpos($admin_html, 'color: inherit') !== false && strpos($admin_html, '#f2b01e') !== false);
 
 // ---- mapping and migration ----------------------------------------------------------------------------------------
 $cfg = assistant_config(array());

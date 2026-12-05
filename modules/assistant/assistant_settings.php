@@ -35,17 +35,17 @@ function assistant_setting_defs()
 		'assistant_model' => array('select', 'claude-haiku-5-5', 'Default model', 'Legacy: replaced by the Brain mapping below. Still read by installs that have not saved the new settings.', 'options' => assistant_models(), 'legacy' => true),
 		'assistant_effort' => array('select', 'medium', 'Default thinking effort', 'Legacy: replaced by the Effort mapping below.', 'options' => assistant_efforts(), 'legacy' => true),
 		'assistant_upgrade_model' => array('select', 'claude-sonnet-5-5', 'Upgrade model', 'Legacy: replaced by the Brain mapping below.', 'options' => assistant_models(), 'legacy' => true),
-		'assistant_upgrade_effort' => array('select', 'medium', 'Upgrade thinking effort', 'Legacy: no longer used (the upgrade uses the Average effort).', 'options' => assistant_efforts(), 'legacy' => true),
-		'assistant_high_effort' => array('select', 'high', 'Think harder effort (admins)', 'Legacy: replaced by the Die Trying effort below.', 'options' => assistant_efforts(), 'legacy' => true),
+		'assistant_upgrade_effort' => array('select', 'medium', 'Upgrade thinking effort', 'Legacy: no longer used (the upgrade uses the Medium effort).', 'options' => assistant_efforts(), 'legacy' => true),
+		'assistant_high_effort' => array('select', 'high', 'Think harder effort (admins)', 'Legacy: replaced by the High effort below.', 'options' => assistant_efforts(), 'legacy' => true),
 		'assistant_tier_smart_provider' => array('select', 'anthropic', 'Smart: provider', 'The Brain every first request runs on (customers and admins). Anthropic uses the API key; OpenAI-compatible uses the endpoint and key file at the end of this list.', 'options' => assistant_providers()),
 		'assistant_tier_smart_model' => array('model', 'claude-haiku-5-5', 'Smart: model', 'Model name for the provider, for example claude-haiku-5-5 or gpt-5-mini. Change the prices below too when you change the model.'),
 		'assistant_tier_smarter_provider' => array('select', 'anthropic', 'Smarter: provider', 'The one-request upgrade: used when Smart ends without an answer, for the deeper check, and when an administrator picks Smarter.', 'options' => assistant_providers()),
 		'assistant_tier_smarter_model' => array('model', 'claude-sonnet-5-5', 'Smarter: model', 'Model name for the provider.'),
 		'assistant_tier_smartest_provider' => array('select', 'anthropic', 'Smartest: provider', 'An administrator can pick it for one request. Costs much more.', 'options' => assistant_providers()),
 		'assistant_tier_smartest_model' => array('model', 'claude-opus-5-5', 'Smartest: model', 'Model name for the provider.'),
-		'assistant_effort_minimal' => array('select', 'low', 'Minimal effort', 'Thinking effort for Minimal (OpenAI-compatible: reasoning_effort, sent only to models that take it).', 'options' => assistant_efforts()),
-		'assistant_effort_average' => array('select', 'medium', 'Average effort', 'The effort of every request unless an administrator picks another.', 'options' => assistant_efforts()),
-		'assistant_effort_dietrying' => array('select', 'high', 'Die Trying effort', 'The highest effort. Costs much more.', 'options' => assistant_efforts()),
+		'assistant_effort_minimal' => array('select', 'low', 'Minimal effort', 'Not offered in the chat any more (it offers Medium and High). Kept so a saved value is not lost; used only if a request names Minimal.', 'options' => assistant_efforts()),
+		'assistant_effort_average' => array('select', 'medium', 'Medium effort', 'The effort of every request unless an administrator picks High (OpenAI-compatible: reasoning_effort, sent only to models that take it).', 'options' => assistant_efforts()),
+		'assistant_effort_dietrying' => array('select', 'high', 'High effort', 'The highest effort. Costs much more.', 'options' => assistant_efforts()),
 		'assistant_openai_base_url' => array('text', 'https://api.openai.com/v1', 'OpenAI-compatible base URL', 'Chat Completions root, for example https://api.openai.com/v1 or a compatible server. Used by every tier whose provider is OpenAI-compatible.'),
 		'assistant_openai_key_file' => array('path', '/etc/gse-panel/openai.env', 'OpenAI key file on the panel server', 'One line: OPENAI_API_KEY=... Without a key or base URL, a tier that uses it falls back to the next configured tier.'),
 		'assistant_local_enabled' => array('bool', '1', 'Local triage switched on', 'A small local model reads each question first. It refuses off-topic questions, answers simple status questions from the panel, and tells the cloud model where to start. Off sends every question straight to the cloud model.'),
@@ -230,7 +230,13 @@ function assistant_brains()
 
 function assistant_effort_levels()
 {
-	return array('minimal' => 'Minimal', 'average' => 'Average', 'dietrying' => 'Die Trying');
+	return array('minimal' => 'Minimal', 'average' => 'Medium', 'dietrying' => 'High');
+}
+
+// The efforts the admin chat offers. Minimal stays a valid value (see above) but is not shown.
+function assistant_effort_choices()
+{
+	return array('average' => 'Medium', 'dietrying' => 'High');
 }
 
 function assistant_choice_default()
@@ -239,7 +245,7 @@ function assistant_choice_default()
 }
 
 // What the page posted for one request, made safe. Only an administrator in the admin chat may choose; for anybody
-// else, and for any value outside the allowed set, the default (Smart + Average) is used.
+// else, and for any value outside the allowed set, the default (Smart + Medium) is used.
 function assistant_choice_clean($is_admin, $scope_type, $brain, $effort)
 {
 	$choice = assistant_choice_default();

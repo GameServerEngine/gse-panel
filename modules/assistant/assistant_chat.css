@@ -44,13 +44,16 @@
 .assistant-chat .assistant-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(128,128,128,.45); }
 .assistant-chat .assistant-proposal { flex-basis: 100%; border: 1px solid rgba(128,128,128,.6); border-radius: 6px; padding: 8px; background: rgba(0,0,0,.15); }
 .assistant-chat .assistant-proposal pre { max-height: 260px; overflow: auto; white-space: pre-wrap; margin: 6px 0; }
-/* admin only: Brain and Effort radio groups under the question box; they inherit the chat's colours */
-.assistant-chat .assistant-choice { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 13px; color: inherit; }
-.assistant-chat .assistant-choice-group { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; margin: 0; padding: 0; border: 0; min-width: 0; color: inherit; }
-.assistant-chat .assistant-choice-group legend { float: left; padding: 0; margin: 0 2px 0 0; font-weight: bold; opacity: .85; }
-.assistant-chat .assistant-choice label { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; cursor: pointer; color: inherit; }
+/* admin only: Brain and Effort radio groups under the question box, side by side (the options wrap inside a column when the box is
+   narrow). The titles are spans, not legends, and every size is set here on purpose, so no panel theme can restyle them. */
+.assistant-chat .assistant-choice { flex: 1 1 100%; display: flex; flex-wrap: nowrap; align-items: flex-start; gap: 8px 22px; font-size: 13px; line-height: 1.3; color: inherit; }
+.assistant-chat .assistant-choice-group { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; min-width: 0; color: inherit; }
+.assistant-chat .assistant-choice-title { margin: 0; padding: 0; border: 0; font-size: 13px; font-weight: bold; opacity: .85; }
+.assistant-chat .assistant-choice-options { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; }
+.assistant-chat .assistant-choice label { display: inline-flex; align-items: center; gap: 4px; margin: 0; font-size: 13px; font-weight: normal; white-space: nowrap; cursor: pointer; color: inherit; }
 .assistant-chat .assistant-choice input[type=radio] { margin: 0; accent-color: #2f6fb3; }
-.assistant-chat .assistant-warn { display: inline-flex; align-items: center; margin-left: -8px; color: inherit; opacity: .8; cursor: help; }
+/* the yellow warning triangle: the top Brain and the High effort cost much more */
+.assistant-chat .assistant-warn { display: inline-flex; align-items: center; margin-left: -8px; color: #f2b01e; cursor: help; }
 .assistant-chat a.assistant-btn, .assistant-chat button.assistant-btn {
 	display: inline-block; margin: 0; padding: 6px 14px; font: inherit; font-size: 14px; line-height: 1.3; text-decoration: none; cursor: pointer;
 	color: #1d2733; background: #e6ebf2; border: 1px solid #8c9ab0; border-radius: 6px;
