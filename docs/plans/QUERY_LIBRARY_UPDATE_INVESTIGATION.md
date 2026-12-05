@@ -61,3 +61,31 @@ Places that branch on `<protocol>` `lgsl`/`gameq` today: `includes/api_functions
 
 ## Not done
 Live-server testing, benchmarks, license review beyond the headers above, the other four PHP libraries, the knowledge-base extraction and the MCP tools.
+
+## Deeper review (2026-12-06, later)
+Plain-language verdict: update GameQ (it is compatible once an adapter exists), keep LGSL and borrow from it, GameDig is current.
+
+Tested, not just read:
+- SoftCreatR GameQ 5.4.0 copied with its namespace renamed `GameQ\` to `GameQ5\` (635 references, every file lints). Both libraries then ran in ONE PHP process, so the side-by-side install works.
+- Both queried the same fake Steam server that demands the modern A2S challenge. For every field `GameQMonitor.php` reads (`gq_online`, `gq_numplayers`, `gq_maxplayers`, `gq_hostname`, `gq_mapname`, `gq_password`, `gq_joinlink`, and the `players` list) the results are identical. Top-level result keys are identical too. The new one took about 800 ms against 400 ms (it negotiates the challenge step by step); real servers still need measuring.
+- Port offset and transport match for 16 of our 18 GameQ names (the other two are Homefront and Starbound, which stay ours).
+- Player names are already escaped when shown (`htmlentities` in both player-list helpers). Not checked: how the server hostname is shown.
+- Harness (scratch, in `/tmp/gqcmp`, not committed): fake Steam server in Node, `cmp.php` comparing both results, `ports.php`. Worth turning into the regression fixtures.
+
+What our 73 active games would actually gain:
+- 46 games use LGSL and 25 use GameQ, and most of both groups use the generic Source (Steam A2S) query. That one protocol path serves about 60 of 73 games, so the Source rework is the biggest single win: server-driven challenges, validated reassembly of split and bzip2 responses (checksum, count, size limits), per-socket size and packet limits, bounded batches of 50 servers. `ext-bz2` becomes optional, which also removes a difference between the dev server (no bz2) and core (has it).
+- Satisfactory: our XML queries it as plain Source. 5.4.0 implements the game's own Lightweight Query API. If Satisfactory does not answer Steam queries, it shows as not responding today; needs a live test.
+- Minecraft Bedrock (our `minecraftpe`): 5.0 updated it to the current RakNet framing.
+- Squad (and Squad 44): updated Epic Online Services session matching with Source fallback.
+- 35 of our 48 non-GameQ active games have a GameQ 5.4.0 id of their own (cs2, csgo, tf2, dods, hl2dm, nmrih, insurgency, arma3, dayz, conanexiles, avorion, hurtworld, mordhau, squad, urbanterror and the generic `source` ones), so they can move to GameQ without losing anything. Games with no GameQ id stay on LGSL.
+- Luanti is the one active game with no query at all; GameQ 5.1 (official directory) and GameDig (`minetest`) can both cover it.
+- Also added upstream and useful as we add games: Palworld REST, Factorio, Enshrouded, Arma Reforger, FiveM/RageMP updates, Farming Simulator 13 to 25, Windrose, Dragonwilds.
+
+One existing behavior to know: the game monitor skips queries entirely when a user owns 15 or more servers (`query_num_servers_stop`), so those servers show as "half" whatever library is used.
+
+Recommended path (nothing here deployed):
+1. Vendor GameQ 5.4.0 as `protocol/GameQ5/` with the namespace renamed and a one-line patch note, plus a `GameQ5Adapter` that returns today's result shape. Keep `Homefront`/`Starbound` as local protocols and check how 5.4.0 registers them.
+2. Add the `gameq5` option next to `gameq` in `protocol/query.php`; switch `GameQMonitor.php` per game with an XML flag, starting with `source`-only games on the dev server.
+3. Measure real latency and false-offline rate on a few live servers per family before changing defaults.
+4. LGSL: keep, port the 29 new types and 5 changed protocols, delete the four backup copies.
+5. Leave `protocol/GameQ/` (old) in place until every XML is switched, then remove it.
