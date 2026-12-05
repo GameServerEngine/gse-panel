@@ -37,7 +37,10 @@ file_put_contents($tmp . '/games/testgame/facts.json', json_encode(array('schema
 	'config_files' => array(array('path' => 'server.cfg', 'purpose' => 'Main config')),
 	'query' => array('gameq_protocol' => 'source'),
 	'known_problems' => array(array('symptom' => 'Crash on start', 'cause' => 'Bad mod', 'fix' => 'Remove the mod')),
-	'logs' => array(), 'players' => array())));
+	'logs' => array(), 'players' => array(),
+	'admin' => array(array('note' => 'Admin only: restart the crash handler by hand')))));
+mkdir($tmp . '/panel/docs/kb/Admin', 0777, true);
+file_put_contents($tmp . '/panel/docs/kb/Admin/Caps.md', "# Caps\n\n## Same\nFirst part.\n\n## Other\nMiddle.\n\n## Same\nSecond part.\n");
 file_put_contents($tmp . '/panel/docs/kb/README.md', "# README\n\n## Not indexed\nThis page is not indexed.\n");
 file_put_contents($tmp . '/panel/docs/kb/upload.md', "# Upload files\n\n## FTP upload\nUse the ftp login of the server to upload files.\n\n## Backup\nMake a backup before you change files.\n");
 file_put_contents($tmp . '/panel/docs/kb/admin/ops.md', "# Ops\n\n## Restart the agent\nRestart the crash handler agent service on the host.\n");
@@ -71,8 +74,16 @@ class KbFakeDb
 		if (strpos($sql, 'COUNT(*)') !== false) {
 			return array(array('n' => count($this->rows), 'last' => $this->rows ? '2026-12-05 10:00:00' : null));
 		}
-		if (strpos($sql, 'SELECT id, ref, hash, model') === 0 || strpos($sql, 'SELECT source, ref, title') === 0) {
+		if (strpos($sql, 'SELECT id, ref, hash, model') === 0) {
 			return array_values($this->rows);
+		}
+		if (strpos($sql, 'SELECT id, source, vec') === 0) { // scoring query: no title or body
+			$rows = array_values($this->rows);
+			return strpos($sql, "source <> 'kb_admin'") !== false ? array_values(array_filter($rows, function ($r) { return $r['source'] !== 'kb_admin'; })) : $rows;
+		}
+		if (preg_match('/^SELECT id, source, ref, title, body FROM `gse_assistant_kb_chunks` WHERE id IN \(([\d,]+)\)$/', $sql, $m)) {
+			$ids = array_map('intval', explode(',', $m[1]));
+			return array_values(array_filter($this->rows, function ($r) use ($ids) { return in_array($r['id'], $ids, true); }));
 		}
 		throw new Exception('unexpected query: ' . $sql);
 	}
@@ -122,6 +133,9 @@ check('fact text is readable (no sources/verified fields)', strpos($by_ref['game
 check('product facts are split into chunks with a heading title', count(array_filter($refs, function ($r) { return strpos($r, 'product/') === 0; })) >= 3 && strpos($by_ref['product/1']['title'], 'GSE product facts') === 0);
 check('markdown is cut at ## headings, README skipped', isset($by_ref['kb/upload.md/1']) && $by_ref['kb/upload.md/1']['title'] === 'Upload files: FTP upload' && $by_ref['kb/upload.md/2']['title'] === 'Upload files: Backup' && count(array_filter($refs, function ($r) { return strpos($r, 'README') !== false; })) === 0);
 check('pages under docs/kb/admin are source kb_admin, others kb', $by_ref['kb/admin/ops.md/1']['source'] === 'kb_admin' && $by_ref['kb/upload.md/1']['source'] === 'kb');
+check('the game admin section is source kb_admin, other game sections stay game', $by_ref['game/testgame/admin']['source'] === 'kb_admin' && $by_ref['game/testgame/ports']['source'] === 'game');
+check('an Admin/ folder in another case is admin only too', $by_ref['kb/Admin/Caps.md/1']['source'] === 'kb_admin');
+check('a repeated ## heading keeps the earlier lines', strpos($by_ref['kb/Admin/Caps.md/1']['body'], 'First part.') !== false && strpos($by_ref['kb/Admin/Caps.md/1']['body'], 'Second part.') !== false);
 check('refs are unique', count($refs) === count(array_unique($refs)));
 
 // index
@@ -154,7 +168,7 @@ $calls = array();
 $hits = assistant_kb_search('how do I upload with ftp', $cfg, 5, $http, false, $ready);
 check('ranking: the FTP upload section is first, with a score of 0.5 or more', $ready && $hits && $hits[0]['ref'] === 'kb/upload.md/1' && $hits[0]['score'] >= 0.5);
 check('hits are sorted best first and carry title, body and ref', $hits[0]['score'] >= end($hits)['score'] && $hits[0]['title'] !== '' && $hits[0]['body'] !== '');
-check('the query embed has a 8 s limit', $calls[0][2] === 8 && $calls[0][1]['input'] === array('how do I upload with ftp'));
+check('the query embed has a 2 s limit', $calls[0][2] === 2 && $calls[0][1]['input'] === array('how do I upload with ftp'));
 $none = assistant_kb_search('what is the weather', $cfg, 5, $http, false, $ready);
 check('a question that matches nothing: empty, but the search did run', $none === array() && $ready === true);
 $strict = assistant_config(array('assistant_kb_min_score' => '0.99'));
@@ -162,6 +176,8 @@ check('minimum score cuts weaker hits', assistant_kb_search('ftp upload port', $
 check('k limits the number of hits', count(assistant_kb_search('port start parameter config', assistant_config(array('assistant_kb_min_score' => '0.1')), 2, $http)) === 2);
 $customer = assistant_kb_search('crash handler agent restart', assistant_config(array('assistant_kb_min_score' => '0.1')), 10, $http, false);
 $admin = assistant_kb_search('crash handler agent restart', assistant_config(array('assistant_kb_min_score' => '0.1')), 10, $http, true);
+$lenient = assistant_config(array('assistant_kb_min_score' => '0.1'));
+check('admin game facts are hidden from customers and shown to admins', !in_array('game/testgame/admin', array_column(assistant_kb_search('crash handler by hand', $lenient, 10, $http, false), 'ref'), true) && in_array('game/testgame/admin', array_column(assistant_kb_search('crash handler by hand', $lenient, 10, $http, true), 'ref'), true));
 check('admin-only pages are hidden from customers and shown to admins', !in_array('kb/admin/ops.md/1', array_column($customer, 'ref'), true) && in_array('kb/admin/ops.md/1', array_column($admin, 'ref'), true));
 
 // no local AI
@@ -169,6 +185,14 @@ $up = false;
 $calls = array();
 $hits = assistant_kb_search('how do I upload with ftp', $cfg, 5, $http, false, $ready);
 check('unreachable: empty result, ready false, one call only', $hits === array() && $ready === false && count($calls) === 1);
+$up = true;
+$calls = array();
+$again = assistant_kb_search('how do I upload with ftp', $cfg, 5, $http, false, $ready);
+check('a failed embed is remembered: the next question makes no call, even with the server back', $again === array() && $ready === false && !$calls && assistant_kb_is_down());
+assistant_kb_clear_down();
+check('after the memory is cleared (or 60 s) search works again', assistant_kb_search('how do I upload with ftp', $cfg, 5, $http, false, $ready) !== array() && $ready === true && !assistant_kb_is_down());
+$up = false;
+assistant_kb_clear_down();
 file_put_contents($tmp . '/panel/docs/kb/new.md', "# New\n\n## Fresh\nSomething new to embed.\n");
 $r = assistant_kb_index($cfg, $http);
 unlink($tmp . '/panel/docs/kb/new.md');

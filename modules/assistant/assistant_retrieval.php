@@ -14,7 +14,10 @@ require_once(__DIR__ . '/assistant_usage.php'); // assistant_table()
 
 if (!defined('ASSISTANT_KB_CHUNK_CHARS')) define('ASSISTANT_KB_CHUNK_CHARS', 1200);
 if (!defined('ASSISTANT_KB_BATCH')) define('ASSISTANT_KB_BATCH', 32);
-if (!defined('ASSISTANT_KB_CONNECT_SECONDS')) define('ASSISTANT_KB_CONNECT_SECONDS', 3);
+if (!defined('ASSISTANT_KB_CONNECT_SECONDS')) define('ASSISTANT_KB_CONNECT_SECONDS', 3); // the indexer
+if (!defined('ASSISTANT_KB_CHAT_CONNECT_SECONDS')) define('ASSISTANT_KB_CHAT_CONNECT_SECONDS', 1); // while a customer waits
+if (!defined('ASSISTANT_KB_CHAT_SECONDS')) define('ASSISTANT_KB_CHAT_SECONDS', 2);
+if (!defined('ASSISTANT_KB_DOWN_SECONDS')) define('ASSISTANT_KB_DOWN_SECONDS', 60);
 
 // The database for these functions: the one given to assistant_kb_db($db) first, else the panel's global $db.
 function assistant_kb_db($use = null)
@@ -135,7 +138,8 @@ function assistant_kb_game_chunks($facts)
 				$lines[] = $line;
 			}
 		}
-		$chunks = array_merge($chunks, assistant_kb_chunks_from_lines('game', 'game/' . $key . '/' . $section, $name . ' (' . $key . ') ' . $label, $lines));
+		$source = $section === 'admin' ? 'kb_admin' : 'game'; // admin facts are for admins only, like docs/kb/admin/
+		$chunks = array_merge($chunks, assistant_kb_chunks_from_lines($source, 'game/' . $key . '/' . $section, $name . ' (' . $key . ') ' . $label, $lines));
 	}
 	return $chunks;
 }
@@ -169,7 +173,9 @@ function assistant_kb_markdown_chunks($source, $ref_prefix, $markdown)
 			$page = trim($m[1]);
 		} elseif (preg_match('/^## (.+)$/', $line, $m)) {
 			$heading = trim($m[1]);
-			$sections[$heading] = array();
+			if (!isset($sections[$heading])) {
+				$sections[$heading] = array();
+			}
 		} elseif (trim($line) !== '') {
 			$sections[$heading][] = rtrim($line);
 		}
@@ -203,7 +209,7 @@ function assistant_kb_page_chunks($root)
 	sort($paths);
 	foreach ($paths as $path) {
 		$relative = substr($path, strlen($base) + 1);
-		$source = strncmp($relative, 'admin/', 6) === 0 ? 'kb_admin' : 'kb';
+		$source = strncmp(strtolower($relative), 'admin/', 6) === 0 ? 'kb_admin' : 'kb';
 		$chunks = array_merge($chunks, assistant_kb_markdown_chunks($source, 'kb/' . $relative, (string)file_get_contents($path)));
 	}
 	return $chunks;
@@ -233,6 +239,55 @@ function assistant_kb_collect($root = null)
 function assistant_kb_http($url, $body, $seconds)
 {
 	return assistant_triage_http($url, $body, $seconds, ASSISTANT_KB_CONNECT_SECONDS);
+}
+
+// The chat-time HTTP function: 1 second to connect, so a dead server costs a question very little.
+function assistant_kb_chat_http($url, $body, $seconds)
+{
+	return assistant_triage_http($url, $body, $seconds, ASSISTANT_KB_CHAT_CONNECT_SECONDS);
+}
+
+// A failed chat-time embed is remembered for ASSISTANT_KB_DOWN_SECONDS so later questions skip retrieval.
+// APCu when it is there, else a small file under uploads/tmp (or the system temp folder).
+function assistant_kb_down_file()
+{
+	$dir = dirname(__DIR__, 2) . '/uploads/tmp';
+	if (!is_dir($dir) || !is_writable($dir)) {
+		$dir = sys_get_temp_dir();
+	}
+	return $dir . '/gse_assistant_kb_down_' . md5(dirname(__DIR__, 2));
+}
+
+function assistant_kb_apcu()
+{
+	return function_exists('apcu_store') && filter_var(ini_get('apc.enabled'), FILTER_VALIDATE_BOOLEAN)
+		&& (PHP_SAPI !== 'cli' || filter_var(ini_get('apc.enable_cli'), FILTER_VALIDATE_BOOLEAN));
+}
+
+function assistant_kb_mark_down()
+{
+	if (assistant_kb_apcu()) {
+		apcu_store('gse_assistant_kb_down', 1, ASSISTANT_KB_DOWN_SECONDS);
+		return;
+	}
+	@file_put_contents(assistant_kb_down_file(), (string)(time() + ASSISTANT_KB_DOWN_SECONDS));
+}
+
+function assistant_kb_is_down()
+{
+	if (assistant_kb_apcu()) {
+		return apcu_exists('gse_assistant_kb_down');
+	}
+	$until = @file_get_contents(assistant_kb_down_file());
+	return $until !== false && (int)$until > time();
+}
+
+function assistant_kb_clear_down()
+{
+	if (assistant_kb_apcu()) {
+		apcu_delete('gse_assistant_kb_down');
+	}
+	@unlink(assistant_kb_down_file());
 }
 
 // Embeds a list of texts. Returns a list of float lists in the same order, or null on any failure.
@@ -370,16 +425,17 @@ function assistant_kb_search($query, $cfg, $k = 5, $http = null, $admin = false,
 {
 	$ready = false;
 	$db = assistant_kb_db();
-	if (!assistant_kb_enabled($cfg) || $db === null || trim($query) === '' || assistant_kb_counts($db)[0] === 0) {
+	if (!assistant_kb_enabled($cfg) || $db === null || trim($query) === '' || assistant_kb_is_down() || assistant_kb_counts($db)[0] === 0) {
 		return array();
 	}
-	$vectors = assistant_kb_embed($cfg, array(mb_substr($query, 0, 500)), $http === null ? 'assistant_kb_http' : $http, 8);
+	$vectors = assistant_kb_embed($cfg, array(mb_substr($query, 0, 500)), $http === null ? 'assistant_kb_chat_http' : $http, ASSISTANT_KB_CHAT_SECONDS);
 	if ($vectors === null) {
+		assistant_kb_mark_down();
 		return array();
 	}
 	$ready = true;
 	$asked = assistant_kb_unpack(assistant_kb_pack($vectors[0]));
-	$rows = $db->resultQuery('SELECT source, ref, title, body, dim, vec FROM ' . assistant_kb_table($db) . " WHERE model = '" . $db->real_escape_string($cfg['assistant_embed_model']) . "'");
+	$rows = $db->resultQuery('SELECT id, source, vec FROM ' . assistant_kb_table($db) . " WHERE model = '" . $db->real_escape_string($cfg['assistant_embed_model']) . "'" . ($admin ? '' : " AND source <> 'kb_admin'"));
 	$hits = array();
 	foreach (is_array($rows) ? $rows : array() as $row) {
 		if ($row['source'] === 'kb_admin' && !$admin) {
@@ -394,11 +450,27 @@ function assistant_kb_search($query, $cfg, $k = 5, $http = null, $admin = false,
 			$score += $x * $asked[$i];
 		}
 		if ($score >= (float)$cfg['assistant_kb_min_score']) {
-			$hits[] = array('source' => $row['source'], 'ref' => $row['ref'], 'title' => $row['title'], 'body' => $row['body'], 'score' => round($score, 4));
+			$hits[(int)$row['id']] = round($score, 4);
 		}
 	}
-	usort($hits, function ($a, $b) { return $b['score'] <=> $a['score']; });
-	return array_slice($hits, 0, $k);
+	arsort($hits);
+	$hits = array_slice($hits, 0, $k, true);
+	if (!$hits) {
+		return array();
+	}
+	$full = $db->resultQuery('SELECT id, source, ref, title, body FROM ' . assistant_kb_table($db) . ' WHERE id IN (' . implode(',', array_keys($hits)) . ')');
+	$by_id = array();
+	foreach (is_array($full) ? $full : array() as $row) {
+		$by_id[(int)$row['id']] = $row;
+	}
+	$out = array();
+	foreach ($hits as $id => $score) {
+		if (isset($by_id[$id])) {
+			$row = $by_id[$id];
+			$out[] = array('source' => $row['source'], 'ref' => $row['ref'], 'title' => $row['title'], 'body' => $row['body'], 'score' => $score);
+		}
+	}
+	return $out;
 }
 
 // ---- use in a request ------------------------------------------------------------------------------
