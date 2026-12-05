@@ -1,5 +1,7 @@
 # Active work status
 
+Selected feature (2026-12-05, Codex, branch `working`): [game knowledge acquisition and storefront documentation](features/game-knowledge-acquisition.md). Added XML/facts coverage tooling, safe resumable research state, source manifest/prompt and read-only stdio MCP adapter. Measured 227 fact families from 73 XML files: 191 complete by evidence rules, 36 partial/missing, 600 source records. Storefront route edit is blocked by owner-read-only permissions; no release or deployment. Next: permitted source acquisition and normalized pilot imports, then owner applies the public route integration.
+
 Updated: 2026-12-04 UTC. See project TODO and permanent engineering history for additional detail.
 
 Selected feature (2026-12-05, Claude, branch `working`): [AI Assist faster local knowledge answers](features/assistant-local-investigator.md) (top-3 trimmed notes, answer time budget, notes fallback, single-source caveat). Unit-tested offline; not deployed. Next action: on core run `php tools/assistant_kb_index.php` (the chunk text changed), then re-measure a knowledge answer with the real dave:1.5b.

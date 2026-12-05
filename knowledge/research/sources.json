@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "policy": "HTTPS only; pinned revisions and source-specific licenses are required before importing summaries.",
+  "sources": [
+    {"id": "sourcemod-repo", "kind": "upstream_repository", "url": "https://github.com/alliedmodders/sourcemod", "license": "verify repository license at pinned ref"},
+    {"id": "sourcemod-wiki", "kind": "official_wiki", "url": "https://wiki.alliedmods.net/SourceMod", "license": "site terms; summarize, do not mirror"},
+    {"id": "amxmodx-repo", "kind": "upstream_repository", "url": "https://github.com/alliedmodders/amxmodx", "license": "verify repository license at pinned ref"},
+    {"id": "amxmodx-api", "kind": "official_api", "url": "https://amxmodx.org/api/", "license": "site terms; summarize, do not mirror"},
+    {"id": "b3-repo", "kind": "upstream_repository", "url": "https://github.com/BigBrotherBot/big-brother-bot", "license": "verify repository license at pinned ref"},
+    {"id": "b3-docs", "kind": "official_docs", "url": "https://bigbrotherbot-user-documentation.readthedocs.io/en/latest/", "license": "site terms; summarize, do not mirror"},
+    {"id": "spunkybot-repo", "kind": "upstream_repository", "url": "https://github.com/SpunkyBot/spunkybot", "license": "verify upstream license at pinned ref"},
+    {"id": "linuxgsm", "kind": "supplemental_repository", "url": "https://github.com/GameServerManagers/LinuxGSM", "license": "verify upstream license at pinned ref"},
+    {"id": "valve-developer", "kind": "official_docs", "url": "https://developer.valvesoftware.com/", "license": "site terms; summarize, do not mirror"}
+  ]
+}

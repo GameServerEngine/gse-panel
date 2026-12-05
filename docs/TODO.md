@@ -1,5 +1,7 @@
 # Work Tracking
 
+| need | Game knowledge acquisition: run permitted source research and import pinned, source-backed pilot summaries; audit installed catalog offers separately because offline checkout has no DB state | open (Codex, 2026-12-05: coverage/research CLI and read-only MCP implemented; storefront route is owner-read-only) | Codex | |
+
 | issue | Game Catalog locations: agents in one city shared one switch/column and enabled wrong-OS offers stayed in the warning | open (Codex, 2026-12-02: code changed locally; lint/tests run; no deploy or commit) | Codex | |
 | issue | Storefront order locations used the requested slider value for availability and allowed oversizing a selected location | done (2026-12-04: capacity lock and per-game RAM with optional ceiling committed on working; not yet deployed to live; migration 0032 / db_version 28 apply on deploy) | Codex | |
 | issue | Storefront capacity-lock follow-up: flat/per-slot demand separation and source labels | done (2026-12-04: per_slot is the default, flat mode kept as an unused switch; tests updated) | Codex | |
