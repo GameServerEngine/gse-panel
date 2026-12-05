@@ -40,7 +40,7 @@ check('cost estimate', abs(assistant_cost_usd(1000000, 1000000, assistant_config
 // ---- groups switch tools off ---------------------------------------------------------------
 $off = assistant_config(array('assistant_allow_files' => '0', 'assistant_allow_edits' => '0', 'assistant_allow_db' => '0', 'assistant_allow_resets' => '0'));
 $server_tools = assistant_allowed_tools('server', $off);
-check('switches remove file, edit, db and reset tools', $server_tools === array('server_status', 'server_log', 'database_info', 'ftp_info', 'propose_action', 'notify_server'));
+check('switches remove file, edit, db and reset tools', $server_tools === array('server_status', 'diagnose_server', 'server_log', 'database_info', 'ftp_info', 'propose_action', 'notify_server'));
 $on = assistant_config(array('assistant_allow_files' => '1', 'assistant_allow_edits' => '1', 'assistant_allow_db' => '1', 'assistant_allow_resets' => '1'));
 check('admin scope has agent tools without folders (admin tools are not gated)', in_array('agent_read', assistant_allowed_tools('admin', $on), true));
 $on = assistant_config(array('assistant_agent_paths' => '/home/gameserver/GSP'));
@@ -160,7 +160,8 @@ $loop_api = function ($key, $body) {
 		'content' => array(array('type' => 'tool_use', 'id' => 'x', 'name' => 'server_status', 'input' => array()))));
 };
 $result = assistant_ask('k', 'm', '', array(), 'hi', $run, 'server', $loop_api, array('max_steps' => 10, 'max_question_tokens' => 1200));
-check('one question cannot use unlimited tokens', $result['input_tokens'] + $result['output_tokens'] <= 1500 && strpos($result['text'], 'narrower') !== false);
+// The cap is checked after each call, then one last summary call is allowed (500 tokens here).
+check('one question cannot use unlimited tokens', $result['input_tokens'] + $result['output_tokens'] <= 2000 && strpos($result['text'], 'narrower') !== false);
 $result = assistant_ask('k', 'm', '', array(), 'hi', $run, 'server', $loop_api, array('max_steps' => 2));
 check('step limit comes from the settings', count($result['tools']) <= 3);
 // A reply that used all its room on thinking must not come back empty.

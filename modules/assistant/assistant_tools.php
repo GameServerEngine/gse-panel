@@ -8,6 +8,10 @@
 
 require_once(__DIR__ . '/assistant_lib.php');
 
+if (!defined('ASSISTANT_DIAGNOSE_LOG_LINES')) define('ASSISTANT_DIAGNOSE_LOG_LINES', 40);
+if (!defined('ASSISTANT_DIAGNOSE_LOG_CHARS')) define('ASSISTANT_DIAGNOSE_LOG_CHARS', 3500);
+if (!defined('ASSISTANT_ALL_SERVERS_MAX')) define('ASSISTANT_ALL_SERVERS_MAX', 60);
+
 // Returns array(home_info, '') when allowed, or array(null, 'reason') when not.
 function assistant_open_home($db, $user_id, $home_id)
 {
@@ -31,19 +35,60 @@ function assistant_open_home($db, $user_id, $home_id)
 	return array($home, '');
 }
 
-function assistant_tool_list_servers($db, $user_id)
+// The servers this person may use, one entry per server (a server can have several IP rows).
+// Administrators get every server; everybody else only their own and the ones shared with them.
+// Returns array('rows' => at most $max rows, 'more' => true when there are more).
+function assistant_accessible_servers($db, $user_id, $max = 0)
 {
 	$rows = $db->isAdmin($user_id) ? $db->getIpPorts() : $db->getIpPortsForUser($user_id);
 	$servers = array();
 	foreach ((array)$rows as $row) {
-		$servers[$row['home_id']] = array(
+		if (!isset($servers[$row['home_id']])) {
+			$servers[$row['home_id']] = $row;
+		}
+	}
+	$servers = array_values($servers);
+	return array('rows' => $max > 0 ? array_slice($servers, 0, $max) : $servers, 'more' => $max > 0 && count($servers) > $max);
+}
+
+function assistant_tool_list_servers($db, $user_id)
+{
+	$list = assistant_accessible_servers($db, $user_id);
+	$servers = array();
+	foreach ($list['rows'] as $row) {
+		$servers[] = array(
 			'home_id' => (int)$row['home_id'],
 			'name' => $row['home_name'],
 			'address' => $row['ip'] . ':' . $row['port'],
 			'game' => isset($row['game_name']) ? $row['game_name'] : '',
 		);
 	}
-	return array('data' => array('servers' => array_values($servers)));
+	return array('data' => array('servers' => $servers));
+}
+
+// What the agent says about one server, for a server the person was already checked for.
+// Returns array('error' => text) when the machine or its configuration cannot be read.
+function assistant_server_status_report($home, $panel_root)
+{
+	require_once($panel_root . '/includes/lib_remote.php');
+	require_once($panel_root . '/includes/lifecycle_contract_helpers.php');
+	require_once($panel_root . '/modules/config_games/server_config_parser.php');
+	require_once($panel_root . '/includes/game_path_helpers.php');
+
+	$server_xml = read_server_config(SERVER_CONFIG_LOCATION . '/' . $home['home_cfg_file'], os_for_install_row($home));
+	if ($server_xml === false) {
+		return array('error' => 'Server configuration is missing.');
+	}
+	$remote = new RemoteLibrary($home['agent_ip'], $home['agent_port'], $home['encryption_key'], $home['timeout']);
+	if ($remote->status_chk() !== 1) {
+		return array('error' => 'The machine this server runs on is not answering.');
+	}
+	$status = lifecycle_collect_agent_status($remote, $server_xml, $home['home_id'], $home['ip'], $home['port']);
+	$report = array();
+	foreach (array('status', 'ready', 'process_running', 'game_port_listening', 'query_port_listening', 'last_error') as $field) {
+		$report[$field] = isset($status[$field]) ? $status[$field] : '';
+	}
+	return $report;
 }
 
 function assistant_tool_server_status($db, $user_id, $home_id, $panel_root)
@@ -52,25 +97,78 @@ function assistant_tool_server_status($db, $user_id, $home_id, $panel_root)
 	if ($home === null) {
 		return array('data' => array('error' => $why));
 	}
-	require_once($panel_root . '/includes/lib_remote.php');
-	require_once($panel_root . '/includes/lifecycle_contract_helpers.php');
-	require_once($panel_root . '/modules/config_games/server_config_parser.php');
-	require_once($panel_root . '/includes/game_path_helpers.php');
+	return array('data' => assistant_server_status_report($home, $panel_root));
+}
 
-	$server_xml = read_server_config(SERVER_CONFIG_LOCATION . '/' . $home['home_cfg_file'], os_for_install_row($home));
-	if ($server_xml === false) {
-		return array('data' => array('error' => 'Server configuration is missing.'));
+// One call for "why is this server not running": agent health, process and port, the end of the log and the last error.
+function assistant_tool_diagnose_server($db, $user_id, $home_id, $panel_root)
+{
+	list($home, $why) = assistant_open_home($db, $user_id, $home_id);
+	if ($home === null) {
+		return array('data' => array('error' => $why));
 	}
-	$remote = new RemoteLibrary($home['agent_ip'], $home['agent_port'], $home['encryption_key'], $home['timeout']);
-	if ($remote->status_chk() !== 1) {
-		return array('data' => array('error' => 'The machine this server runs on is not answering.'));
+	require_once(__DIR__ . '/assistant_admin.php');
+	$report = array('server' => array('home_id' => (int)$home['home_id'], 'name' => $home['home_name']));
+	if (isset($home['billing_status'])) {
+		$report['server']['billing_status'] = $home['billing_status'];
 	}
-	$status = lifecycle_collect_agent_status($remote, $server_xml, $home['home_id'], $home['ip'], $home['port']);
-	$report = array();
-	foreach (array('status', 'ready', 'process_running', 'game_port_listening', 'query_port_listening', 'last_error') as $field) {
-		$report[$field] = isset($status[$field]) ? $status[$field] : '';
+	$report['agent'] = assistant_admin_agent_entry($home, 4);
+	if (empty($report['agent']['online'])) {
+		$report['summary'] = 'The machine this server runs on is not answering, so status and log could not be read.';
+		return array('data' => $report);
 	}
+	$report['status'] = assistant_server_status_report($home, $panel_root);
+	list($log, $error) = assistant_read_server_log($db, $user_id, $home, 'recent', $panel_root, ASSISTANT_DIAGNOSE_LOG_LINES, ASSISTANT_DIAGNOSE_LOG_CHARS);
+	$report[$error === '' ? 'log_tail' : 'log_error'] = $error === '' ? $log : $error;
 	return array('data' => $report);
+}
+
+// One row per server the person may use: id, name, game, state and whether its agent answers.
+// An agent is asked once however many servers it has.
+function assistant_tool_all_servers_status($db, $user_id, $panel_root)
+{
+	require_once($panel_root . '/includes/lib_remote.php');
+	$list = assistant_accessible_servers($db, $user_id, ASSISTANT_ALL_SERVERS_MAX);
+	$rows = array();
+	$agents = array();
+	foreach ($list['rows'] as $row) {
+		$agent_id = (int)$row['remote_server_id'];
+		if (!isset($agents[$agent_id])) {
+			$remote = new RemoteLibrary($row['agent_ip'], $row['agent_port'], $row['encryption_key'], 3);
+			$agents[$agent_id] = array('remote' => $remote, 'online' => $remote->status_chk() === 1);
+		}
+		$state = 'unknown';
+		if ($agents[$agent_id]['online']) {
+			$running = $agents[$agent_id]['remote']->is_screen_running(SCREEN_TYPE_HOME, (int)$row['home_id']);
+			$state = $running === 1 ? 'running' : ($running === 0 ? 'stopped' : 'unknown');
+		}
+		$rows[] = array('id' => (int)$row['home_id'], 'name' => $row['home_name'], 'game' => isset($row['game_name']) ? $row['game_name'] : '', 'state' => $state, 'agent_online' => $agents[$agent_id]['online']);
+	}
+	$data = array('servers' => $rows);
+	if ($list['more']) {
+		$data['note'] = 'Only the first ' . ASSISTANT_ALL_SERVERS_MAX . ' servers are listed.';
+	}
+	return array('data' => $data);
+}
+
+// The server's recent log, filtered, secrets hidden, wrapped as data. Returns array(text, error); $error is '' when it worked.
+// $home is a server the person was already checked for (assistant_open_home).
+function assistant_read_server_log($db, $user_id, $home, $filter, $panel_root, $max_lines = ASSISTANT_LOG_LINES, $max_chars = ASSISTANT_LOG_CHARS)
+{
+	if (!defined('GET_SERVER_LOG_SKIP_MAIN')) {
+		define('GET_SERVER_LOG_SKIP_MAIN', true);
+	}
+	require_once($panel_root . '/modules/gamemanager/get_server_log.php');
+	$mod_id = (int)key($home['mods']);
+	$response = get_server_log_response($db, $home['home_id'], $mod_id, $user_id, $panel_root);
+	if ($response['status'] !== 200) {
+		return array('', 'Could not read the log (code ' . $response['status'] . ').');
+	}
+	// The panel wraps the log in a <pre> block. Take the text back out.
+	$text = html_entity_decode(strip_tags($response['body']), ENT_QUOTES, 'UTF-8');
+	$lines = assistant_filter_log($text, $filter, $max_lines, $max_chars);
+	require_once(__DIR__ . '/assistant_diff.php');
+	return array(assistant_wrap('log_data', assistant_redact($lines)), '');
 }
 
 function assistant_tool_server_log($db, $user_id, $home_id, $filter, $panel_root)
@@ -79,20 +177,8 @@ function assistant_tool_server_log($db, $user_id, $home_id, $filter, $panel_root
 	if ($home === null) {
 		return array('data' => array('error' => $why));
 	}
-	if (!defined('GET_SERVER_LOG_SKIP_MAIN')) {
-		define('GET_SERVER_LOG_SKIP_MAIN', true);
-	}
-	require_once($panel_root . '/modules/gamemanager/get_server_log.php');
-	$mod_id = (int)key($home['mods']);
-	$response = get_server_log_response($db, $home['home_id'], $mod_id, $user_id, $panel_root);
-	if ($response['status'] !== 200) {
-		return array('data' => array('error' => 'Could not read the log (code ' . $response['status'] . ').'));
-	}
-	// The panel wraps the log in a <pre> block. Take the text back out.
-	$text = html_entity_decode(strip_tags($response['body']), ENT_QUOTES, 'UTF-8');
-	$lines = assistant_filter_log($text, $filter);
-	require_once(__DIR__ . '/assistant_diff.php');
-	return array('data' => array('filter' => $filter, 'log' => assistant_wrap('log_data', assistant_redact($lines))));
+	list($log, $error) = assistant_read_server_log($db, $user_id, $home, $filter, $panel_root);
+	return array('data' => $error === '' ? array('filter' => $filter, 'log' => $log) : array('error' => $error));
 }
 
 function assistant_tool_propose_action($db, $user_id, $home_id, $action)
@@ -202,7 +288,7 @@ function assistant_run_tool($db, $user_id, $panel_root, $name, $input, $scope, $
 		return array('data' => array('error' => 'Not allowed.'));
 	}
 	$home_id = $type === 'server' ? (int)$scope['home_id'] : (isset($input['home_id']) ? (int)$input['home_id'] : 0);
-	if ($type === 'user' && $name !== 'list_servers') {
+	if ($type === 'user' && assistant_tool_is_per_server($name)) {
 		list($home_id, $ask_which) = assistant_pick_user_home($db, $user_id, $input);
 		if ($ask_which !== null) {
 			return $ask_which;
@@ -222,6 +308,10 @@ function assistant_dispatch_tool($db, $user_id, $panel_root, $name, $input, $hom
 	switch ($name) {
 		case 'list_servers':
 			return assistant_tool_list_servers($db, $user_id);
+		case 'all_servers_status':
+			return assistant_tool_all_servers_status($db, $user_id, $panel_root);
+		case 'diagnose_server':
+			return assistant_tool_diagnose_server($db, $user_id, $home_id, $panel_root);
 		case 'server_status':
 			return assistant_tool_server_status($db, $user_id, $home_id, $panel_root);
 		case 'server_log':

@@ -26,6 +26,10 @@ function assistant_catalog()
 	return array(
 		array('name' => 'server_status', 'group' => 'core', 'per_server' => true, 'scopes' => array('server', 'admin'),
 			'description' => 'Read-only. Ask the agent whether the server process is running and its ports are open.', 'props' => array(), 'required' => array()),
+		array('name' => 'diagnose_server', 'group' => 'core', 'per_server' => true, 'scopes' => array('server', 'admin', 'user'),
+			'description' => 'Read-only. ONE call that checks a server that is not running, will not start or has a port that is not ready. Returns panel status, whether the host agent is online, whether the game process is running and its port listening, the last log lines, the last start or crash reason and the agent\'s health. Use it first for those questions.', 'props' => array(), 'required' => array()),
+		array('name' => 'all_servers_status', 'group' => 'core', 'per_server' => false, 'scopes' => array('admin', 'user'),
+			'description' => 'Read-only. One row per server you may use: id, name, game, state (running, stopped or unknown) and whether its agent is online. Use it instead of calling server_status once per server.', 'props' => array(), 'required' => array()),
 		array('name' => 'server_log', 'group' => 'core', 'per_server' => true, 'scopes' => array('server', 'admin'),
 			'description' => 'Read-only. Recent lines of the game server log, filtered.', 'props' => array('filter' => $filter), 'required' => array('filter')),
 		array('name' => 'database_info', 'group' => 'core', 'per_server' => true, 'scopes' => array('server', 'admin'),
@@ -123,6 +127,16 @@ function assistant_group_allowed($group, $cfg)
 function assistant_tool_in_scope($tool, $scope_type)
 {
 	return in_array($scope_type, $tool['scopes'], true) || ($scope_type === 'user' && in_array('server', $tool['scopes'], true));
+}
+
+function assistant_tool_is_per_server($name)
+{
+	foreach (assistant_catalog() as $tool) {
+		if ($tool['name'] === $name) {
+			return $tool['per_server'];
+		}
+	}
+	return false;
 }
 
 function assistant_allowed_tools($scope_type, $cfg = null)
