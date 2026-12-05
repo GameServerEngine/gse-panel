@@ -16,10 +16,17 @@ Routing 6 sample questions (status, how-to, crash, script error, player kick, of
 - qwen2.5:7b  6/6 correct, about 2 s each once loaded (12.5 s for the first call, model load).
 - qwen2.5:3b  4/6 (FTP how-to sent to script; malformed JSON once).
 - qwen2.5:1.5b 2/6. Not usable for routing.
-=> Triage uses the 7B (dave:7b); keep it loaded (OLLAMA_KEEP_ALIVE) so customers do not wait for the load.
+Second test, same day: fixed route list enforced with an Ollama JSON schema (enum) plus 6 worked examples,
+8 questions that differ from the examples:
+- qwen2.5:1.5b 8/8 correct, about 0.7 s each once loaded (2.9 s first call).
+- qwen2.5:3b   8/8 correct, about 1.2 s each (5.7 s first call). Took the map name "livonia" as a server name.
+=> Owner decision: the local model is a small FAST interface (1.5B, 3B when needed) that knows the internal
+   system, not a free-form router. Always: schema-enforced output, worked examples, keep_alive so it stays
+   loaded. Server names from the model are only accepted when they match the asker's own servers (panel check).
+   The examples become a maintained file and grow from real logged questions (later: fine-tune dave:1.5b).
 
 ## Tiers
-0. Local triage (Ollama, dave:7b on nix6 over the VPN): returns {route, server}. Off-topic is refused locally.
+0. Local triage (Ollama, dave:1.5b, 3b when needed, on nix6 over the VPN): returns {route, server}. Off-topic is refused locally.
    Simple status questions are answered from the tool result with a fixed template (no model cost).
    If the local model is down or slow (timeout about 8 s), skip straight to tier 1.
 1. Cloud default: the configured cheap model (Claude Haiku medium today; or the chosen provider's equivalent).
