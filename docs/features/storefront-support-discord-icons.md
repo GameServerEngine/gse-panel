@@ -31,3 +31,7 @@ Storefront cleanup: no Contact link, contact details only on the Support page, D
 ## State
 
 Implemented, tested, committed (e1298820), pushed and deployed to core on 2026-12-05 UTC. Deploy details and the backup path are in the docs/TODO.md row "Deployed 2.48.1 to core". Not yet checked in a browser.
+
+## Fix after release
+
+The drop-downs stayed closed for visitors whose browser cached the previous `catalog_filter.js` (no version stamp on the script address). `serverlist.php` now adds `?v=<filemtime>`, as `css/header.css` already does. Reproduced in headless Chromium against the live page.

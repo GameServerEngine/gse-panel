@@ -190,6 +190,6 @@ if ($db instanceof mysqli) {
 
 <?php billing_maybe_close_db($db); ?>
 <?php include(__DIR__ . '/includes/footer.php'); ?>
-<script src="<?php echo billing_serverlist_e(billing_url('js/catalog_filter.js')); ?>" defer></script>
+<script src="<?php echo billing_serverlist_e(billing_url('js/catalog_filter.js') . '?v=' . (int)@filemtime(__DIR__ . '/js/catalog_filter.js')); ?>" defer></script>
 </body>
 </html>

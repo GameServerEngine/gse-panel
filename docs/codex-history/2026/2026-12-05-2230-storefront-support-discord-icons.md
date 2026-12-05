@@ -46,3 +46,7 @@ Browser check of the new filter, icon cards and Discord card. Decide whether to 
 ## Deployment
 
 Deployed to core (nix3, /var/www/html/GSE/Panel) by Claude through Leroy on 2026-12-05 UTC. Only the files of commit e1298820 were copied; sha256 matched the commit for all 24. server_status.php and status_feed.php were removed on core. Ownership set to www-data:www-data. post_update_cli.php ran (no module version changes), Apache reloaded, 0 PHP errors. Backup /var/backups/gse-panel/pre-2.48.1-20261206/panel-files.tgz. HTTP checks on order.gameserverengine.com passed. The first tar extract left root:root files, fixed by chown. An early check against gameservers.world hit a parking page (that name does not point at core); recorded in TODO.
+
+## Follow-up fix: drop-downs did not open
+
+Reported by the owner on the live page. In a fresh Chromium both menus open at desktop and phone width with no script errors; with the previous script served to the new page the menu stays closed, which matches the report (browser cache). Cause: unversioned script address in serverlist.php. Fix: `?v=<filemtime>`. VERSION and includes/panel_version.php are owner-locked, so the change is recorded in the 2.48.1 CHANGELOG entry and the version label is unchanged. Two other storefront scripts have the same risk (TODO).
