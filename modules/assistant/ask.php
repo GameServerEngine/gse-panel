@@ -36,17 +36,23 @@ function assistant_main()
 		assistant_memory_add($scope['key'], $req['question'], $local['text']);
 		return assistant_json(200, array('text' => $local['text'], 'buttons' => array(), 'deep' => false, 'auto_deep' => false));
 	}
+	// Reference notes from our documentation (needs the local AI; without it this does nothing). A how-to
+	// question that matches nothing loses its how-to hint.
+	require_once(__DIR__ . '/assistant_retrieval.php');
+	assistant_kb_db($db);
+	list($notes, $kb_ready, $kb_hits) = assistant_kb_notes($req['question'], $cfg, $scope['type'] === 'admin');
+	$hint = assistant_kb_check_hint($hint, $kb_hits, $kb_ready);
 	$_SESSION['assistant_hint'][$scope['key']] = $hint; // deep.php reads it for the deeper check
 	$hint_text = $hint === null ? '' : $hint['text'];
 	if ($scope['type'] === 'product') {
-		$opts = array('cfg' => $cfg, 'max_steps' => 0, 'max_tokens' => (int)$cfg['assistant_max_output_tokens'], 'max_question_tokens' => (int)$cfg['assistant_max_question_tokens'], 'hint' => $hint_text);
+		$opts = array('cfg' => $cfg, 'max_steps' => 0, 'max_tokens' => (int)$cfg['assistant_max_output_tokens'], 'max_question_tokens' => (int)$cfg['assistant_max_question_tokens'], 'hint' => $hint_text, 'notes' => $notes);
 		$result = assistant_run_tiered($cfg, 'default', function ($model, $effort) use ($req, $history, $opts) {
 			return assistant_ask($req['key'], $model, $effort, $history, $req['question'], null, 'product', 'assistant_api_post', $opts);
 		});
 		$result['deep'] = false;
 	} else {
-		$result = assistant_run_tiered($cfg, 'default', function ($model, $effort) use ($req, $history, $scope, $cfg, $hint_text) {
-			return assistant_quick($req['key'], $model, $effort, $history, $req['question'], $scope['type'], 'assistant_api_post', array('cfg' => $cfg, 'hint' => $hint_text));
+		$result = assistant_run_tiered($cfg, 'default', function ($model, $effort) use ($req, $history, $scope, $cfg, $hint_text, $notes) {
+			return assistant_quick($req['key'], $model, $effort, $history, $req['question'], $scope['type'], 'assistant_api_post', array('cfg' => $cfg, 'hint' => $hint_text, 'notes' => $notes));
 		});
 	}
 

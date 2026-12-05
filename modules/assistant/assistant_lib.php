@@ -352,9 +352,10 @@ function assistant_summarize_work($call, $messages, &$out, $fallback)
 // progress (a function that gets the name of each tool just before it runs).
 // Returns array('text' => answer, 'buttons' => list, 'input_tokens' => n, 'output_tokens' => n, 'tools' => names, 'error' => bool)
 // The local triage's hint (opts['hint'], already worded by assistant_route_hint) as the last line of the instructions.
+// The knowledge search's reference notes (opts['notes'], worded by assistant_kb_notes_block) follow the hint.
 function assistant_hint_line($opts)
 {
-	return !empty($opts['hint']) ? "\nRouting hint: " . $opts['hint'] . "\n" : '';
+	return (!empty($opts['hint']) ? "\nRouting hint: " . $opts['hint'] . "\n" : '') . (!empty($opts['notes']) ? "\n" . $opts['notes'] : '');
 }
 
 function assistant_ask($key, $model, $effort, $history, $question, $run_tool, $scope_type = 'server', $api_post = 'assistant_api_post', $opts = array())

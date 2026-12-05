@@ -24,7 +24,7 @@ check('size is capped', strlen(assistant_filter_log($big, 'errors')) <= ASSISTAN
 
 // Tool lists: customers get server-bound tools with no server id to choose; admins get read-only diagnostics
 $names = function ($scope) { return array_map(function ($t) { return $t['name']; }, assistant_tool_definitions($scope)); };
-check('server tools', $names('server') === array('server_status', 'diagnose_server', 'game_facts', 'server_log', 'database_info', 'ftp_info', 'propose_action', 'notify_server', 'propose_reset', 'list_files', 'read_file', 'db_query', 'propose_file_edit'));
+check('server tools', $names('server') === array('server_status', 'diagnose_server', 'game_facts', 'kb_search', 'server_log', 'database_info', 'ftp_info', 'propose_action', 'notify_server', 'propose_reset', 'list_files', 'read_file', 'db_query', 'propose_file_edit'));
 check('admin has the panel diagnostics and the patch tool', count(array_diff(array('list_servers', 'panel_health', 'mysql_health', 'game_databases', 'agents_health', 'panel_list', 'panel_read', 'panel_search', 'agent_list', 'agent_read', 'propose_patch'), $names('admin'))) === 0);
 check('admin has the repair proposals', count(array_diff(array('propose_changes', 'db_read'), $names('admin'))) === 0);
 check('customers never get repair proposals', count(array_intersect($names('server'), array('propose_changes', 'db_read'))) === 0);

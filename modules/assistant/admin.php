@@ -69,6 +69,22 @@ function assistant_admin_local($db, $cfg)
 		. ($all > 0 ? ' (' . round($local / $all * 100) . '%)' : '') . '.</p>';
 }
 
+// Local AI status for the knowledge search, and the button that rebuilds the index.
+function assistant_admin_kb($db, $cfg, $csrf)
+{
+	require_once(__DIR__ . '/assistant_retrieval.php');
+	assistant_kb_db($db);
+	$status = assistant_kb_status($cfg, $db);
+	echo '<h3>Local AI and knowledge search</h3>';
+	echo '<p>Local AI ' . assistant_h($cfg['assistant_local_url']) . ': <b class="' . ($status['reachable'] ? 'success' : 'failure') . '">'
+		. ($status['reachable'] ? 'reachable' : 'not reachable') . '</b>. Installed models: '
+		. assistant_h($status['models'] ? implode(', ', $status['models']) : 'none known') . '.</p>';
+	echo '<p>Knowledge index: ' . (int)$status['chunks'] . ' chunks, last index run ' . assistant_h($status['last_index'] === '' ? 'never' : $status['last_index']) . '.</p>';
+	echo '<form method="post" action="?m=assistant&amp;p=assistant_admin"><input type="hidden" name="assistant_csrf" value="' . assistant_h($csrf) . '">'
+		. '<button type="submit" name="assistant_action" value="rebuild_kb">Rebuild knowledge index</button></form>';
+	echo '<p style="font-size:90%;opacity:.8">To install the local AI, run <code>sudo bash tools/install_local_ai.sh</code> on the panel host (add <code>--with-3b</code> for the bigger triage model).</p>';
+}
+
 function assistant_admin_usage($db, $cfg)
 {
 	list($in, $out, $requests) = assistant_month_totals($db);
@@ -242,6 +258,13 @@ function exec_module()
 			$sync = gk_sync($source);
 			assistant_audit($db, (int)$_SESSION['user_id'], 'Game knowledge update', 'settings', $sync['message']);
 			echo '<p class="' . ($sync['ok'] ? 'success' : 'failure') . '">Game knowledge: ' . assistant_h($sync['message']) . '.</p>';
+		} elseif ($_POST['assistant_action'] === 'rebuild_kb') {
+			require_once(__DIR__ . '/assistant_retrieval.php');
+			assistant_kb_db($db);
+			@set_time_limit(600); // embedding every chunk can take minutes on a CPU
+			$kb = assistant_kb_index(assistant_config($db->getSettings()), null, true);
+			assistant_audit($db, (int)$_SESSION['user_id'], 'Knowledge index rebuilt', 'settings', $kb['ok'] ? $kb['added'] . ' chunks embedded' : $kb['error']);
+			echo '<p class="' . ($kb['ok'] ? 'success' : 'failure') . '">' . assistant_h($kb['ok'] ? 'Knowledge index rebuilt: ' . $kb['added'] . ' chunks embedded, ' . $kb['removed'] . ' removed.' : 'Knowledge index failed: ' . $kb['error']) . '</p>';
 		} elseif ($_POST['assistant_action'] === 'patch_status' && isset($_POST['patch_id'], $_POST['patch_status']) && in_array($_POST['patch_status'], array('applied', 'discarded'), true)) {
 			$db->query('UPDATE ' . assistant_table('proposals') . " SET status = '" . $db->real_escape_string($_POST['patch_status']) . "', decided = NOW() WHERE kind = 'patch' AND status = 'pending' AND id = " . (int)$_POST['patch_id']);
 			echo '<p class="success">Patch #' . (int)$_POST['patch_id'] . ' marked ' . assistant_h($_POST['patch_status']) . '.</p>';
@@ -268,6 +291,7 @@ function exec_module()
 	}
 	assistant_admin_usage($db, $cfg);
 	assistant_admin_local($db, $cfg);
+	assistant_admin_kb($db, $cfg, $csrf);
 	assistant_admin_key_form($db, $cfg, $csrf);
 	assistant_admin_knowledge($db, $csrf);
 	assistant_admin_patches($db, $csrf);

@@ -451,6 +451,20 @@ function runPostUpdateOperations(){
 		error_log('Game knowledge sync could not complete: ' . $e->getMessage());
 	}
 
+	// Index the knowledge for AI Assist's search. Skipped when local AI is off or not answering; never stops the update.
+	try {
+		require_once __DIR__ . '/../modules/assistant/assistant_settings.php';
+		require_once __DIR__ . '/../modules/assistant/assistant_retrieval.php';
+		assistant_kb_db($db);
+		$kb_cfg = assistant_config($db->getSettings());
+		if (assistant_kb_enabled($kb_cfg) && assistant_triage_reachable($kb_cfg)) {
+			$kb = assistant_kb_index($kb_cfg);
+			if (!$kb['ok']) error_log('Knowledge index: ' . $kb['error']);
+		}
+	} catch (Throwable $e) {
+		error_log('Knowledge index could not complete: ' . $e->getMessage());
+	}
+
 	// The API key is only stored for a logged in web user. The CLI has no session.
 	$session = isset($_SESSION) ? (array)$_SESSION : array();
 	if(!array_key_exists("users_api_key", $session) && isset($session['user_id'])){

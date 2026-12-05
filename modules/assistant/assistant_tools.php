@@ -195,6 +195,24 @@ function assistant_tool_game_facts($db, $user_id, $home_id, $input, $scope_type 
 	return array('data' => $out);
 }
 
+// ---- kb_search: the knowledge search (assistant_retrieval.php) as a tool ----
+
+function assistant_tool_kb_search($db, $input, $cfg, $scope_type, $http = null)
+{
+	require_once(__DIR__ . '/assistant_retrieval.php');
+	assistant_kb_db($db);
+	$query = isset($input['query']) ? trim((string)$input['query']) : '';
+	$hits = $query === '' ? array() : assistant_kb_search($query, $cfg, 5, $http, $scope_type === 'admin', $ready);
+	if (!$hits) {
+		return array('data' => array('found' => false, 'note' => 'Nothing in our documentation matches. Say so; do not answer from memory as if it were documented.'));
+	}
+	$notes = array();
+	foreach ($hits as $hit) {
+		$notes[] = array('title' => $hit['title'], 'ref' => $hit['ref'], 'score' => $hit['score'], 'text' => $hit['body']);
+	}
+	return array('data' => array('found' => true, 'notes' => $notes));
+}
+
 function assistant_tool_server_status($db, $user_id, $home_id, $panel_root)
 {
 	list($home, $why) = assistant_open_home($db, $user_id, $home_id);
@@ -434,6 +452,8 @@ function assistant_dispatch_tool($db, $user_id, $panel_root, $name, $input, $hom
 			return assistant_tool_list_servers($db, $user_id);
 		case 'game_facts':
 			return assistant_tool_game_facts($db, $user_id, $home_id, $input, $scope_type);
+		case 'kb_search':
+			return assistant_tool_kb_search($db, $input, $cfg === null ? assistant_config($db->getSettings()) : $cfg, $scope_type);
 		case 'all_servers_status':
 			return assistant_tool_all_servers_status($db, $user_id, $panel_root);
 		case 'diagnose_server':

@@ -14,7 +14,7 @@
 // Module general information
 $module_title = "AI Assist";
 $module_version = "1.1";
-$db_version = 5;
+$db_version = 6;
 $module_required = FALSE;
 // Customers do not get a menu entry: the chat is opened from a server in Game Monitor.
 $module_menus = array( array( 'subpage' => 'assistant_admin', 'name'=>'AI Assist', 'group'=>'admin' ) );
@@ -94,6 +94,30 @@ if (!function_exists('assistant_migrate_local_triage')) {
 $install_queries[5] = array(
     function ($db) {
         return assistant_migrate_local_triage($db);
+    }
+);
+
+// Knowledge search (2026-12): chunks of our game facts, product facts and docs/kb pages with their embedding
+// (float32, little-endian), and the two settings. Safe to run again: the table is IF NOT EXISTS and an
+// existing setting keeps its value.
+if (!function_exists('assistant_migrate_knowledge_search')) {
+    function assistant_migrate_knowledge_search($db)
+    {
+        $prefix = DB_PREFIX;
+        if (!$db->query("CREATE TABLE IF NOT EXISTS `" . $prefix . "assistant_kb_chunks` (  `id` int NOT NULL AUTO_INCREMENT,  `source` varchar(16) NOT NULL,  `ref` varchar(190) NOT NULL,  `title` varchar(255) NOT NULL,  `body` text NOT NULL,  `hash` char(40) NOT NULL,  `model` varchar(60) NOT NULL,  `dim` int NOT NULL DEFAULT 0,  `vec` mediumblob NOT NULL,  `updated_at` datetime NOT NULL,  PRIMARY KEY (`id`),  UNIQUE KEY `ref` (`ref`) ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4")) {
+            return false;
+        }
+        foreach (array('assistant_embed_model' => 'nomic-embed-text', 'assistant_kb_min_score' => '0.55') as $setting => $value) {
+            if (!$db->query("INSERT INTO `" . $prefix . "settings` (`setting`,`value`) VALUES ('" . $setting . "', '" . $value . "') ON DUPLICATE KEY UPDATE `value` = `value`")) {
+                return false;
+            }
+        }
+        return true;
+    }
+}
+$install_queries[6] = array(
+    function ($db) {
+        return assistant_migrate_knowledge_search($db);
     }
 );
 ?>

@@ -78,6 +78,7 @@ function assistant_job_progress_text($tool)
 	$labels = array(
 		'diagnose_server' => 'Checking the server, its machine and its log...',
 		'game_facts' => 'Looking up our notes on the game...',
+		'kb_search' => 'Searching our documentation...',
 		'all_servers_status' => 'Checking all servers...',
 		'list_servers' => 'Looking up the servers...',
 		'server_status' => 'Checking the server status...',
@@ -166,6 +167,9 @@ function assistant_job_run($db, $panel_root, $job_id, $api_post = 'assistant_api
 	$history = json_decode((string)$job['history'], true);
 	require_once(__DIR__ . '/assistant_triage.php');
 	$opts['hint'] = assistant_route_hint((string)$job['route'], (int)$job['route_home_id']);
+	require_once(__DIR__ . '/assistant_retrieval.php');
+	assistant_kb_db($db);
+	$opts['notes'] = assistant_kb_notes((string)$job['question'], $cfg, $scope['type'] === 'admin')[0];
 	$result = assistant_run_tiered($cfg, $think ? 'high' : 'upgrade', function ($model, $effort) use ($key, $history, $job, $run_tool, $scope, $api_post, $opts) {
 		return assistant_ask($key, $model, $effort, is_array($history) ? $history : array(), (string)$job['question'], $run_tool, $scope['type'], $api_post, $opts);
 	});

@@ -55,10 +55,10 @@ function assistant_triage_messages($question)
 }
 
 // One HTTP call to Ollama. $body null is a GET. Returns array(http_code, decoded_json_or_null); code 0 = no answer.
-function assistant_triage_http($url, $body, $seconds)
+function assistant_triage_http($url, $body, $seconds, $connect_seconds = 2)
 {
 	$ch = curl_init($url);
-	$options = array(CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT_MS => max(1, (int)round($seconds * 1000)), CURLOPT_CONNECTTIMEOUT_MS => 2000);
+	$options = array(CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT_MS => max(1, (int)round($seconds * 1000)), CURLOPT_CONNECTTIMEOUT_MS => (int)round($connect_seconds * 1000));
 	if ($body !== null) {
 		$options[CURLOPT_POST] = true;
 		$options[CURLOPT_POSTFIELDS] = json_encode($body);

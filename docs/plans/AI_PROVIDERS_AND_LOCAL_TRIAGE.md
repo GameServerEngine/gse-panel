@@ -50,3 +50,28 @@ P2 Local triage on nix6: routing call, timeout fallback, local refusal, template
    scenario suite plus routing scenarios; measure share of questions that never reach a paid model.
 P3 Admin "Hand to Leroy" action (Leroy job API), with the job link and result shown in the chat.
 P4 Optional: let the local 7B answer how-to questions from docs/GSE_HOWTO.md once that exists (AIK-6).
+
+## AIP-4: local AI ships with the panel, and retrieval over our knowledge (2.47.0)
+Install: `sudo bash tools/install_local_ai.sh [--with-3b] [--listen ADDR]` on the panel host (or a separate AI box).
+It checks x86_64 + AVX2, 3 GB free RAM and 6 GB disk, installs Ollama only when missing, writes a systemd drop-in
+(`OLLAMA_HOST=127.0.0.1:11434`, `OLLAMA_KEEP_ALIVE=-1`, `OLLAMA_MAX_LOADED_MODELS=3`, preload after start), pulls
+`qwen2.5:1.5b` and `nomic-embed-text`, builds `dave:1.5b` from `modules/assistant/ollama/Modelfile.dave-1.5b`, tests chat and embed,
+and prints the settings. `--with-3b` adds `dave:3b` (Qwen Research licence, non-commercial, about 2.2 GB RAM).
+`--uninstall` removes the drop-in and the preload script, not the models.
+
+Retrieval (`modules/assistant/assistant_retrieval.php`):
+- Sources: each game's facts (overview, ports, start parameters, config files, query info, known issues, player problems, logs, admin),
+  `product_facts.txt` by blank-line blocks, and markdown under `docs/kb/` by `##` heading (about 1200 characters per chunk).
+  Pages under `docs/kb/admin/` have source `kb_admin` and are only returned to the admin chat.
+- Table `assistant_kb_chunks` (migration 6) holds the text, a sha1 hash and the embedding (float32 little-endian, scaled to length 1).
+  `assistant_kb_index()` embeds only chunks whose hash or model changed (batches of 32) and deletes chunks whose source is gone.
+  It runs after `gk_sync` in the post-update, from `php tools/assistant_kb_index.php [--force]` and from the admin button.
+- `assistant_kb_search()`: embed the question (3 s connect, 8 s total), cosine against all rows in PHP, top 5 at or above `assistant_kb_min_score` (default 0.55).
+- Use: the hits are a "Reference notes" block in the cloud model's instructions (quick answer, deeper check, product chat),
+  and a `kb_search` tool exists in every scope.
+- "Knows it does not know": the triage answers only off-topic and status questions itself today, so there is no local
+  knowledge answer to escalate yet. What was built: when the search ran and found nothing at or above the minimum score,
+  a `howto` route becomes `escalate` and its how-to hint is dropped, so the cloud model does not answer from memory on the
+  strength of that hint. Local knowledge answers are AIP-4b.
+- Local AI off or down: no index means no call; a failed embed costs at most 3 s (connect timeout); the result is empty and everything runs as before.
+- Not done: logging the refs used (no log field), the docs/kb pages themselves, live tuning of the 0.55 threshold.
