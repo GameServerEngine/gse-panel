@@ -34,7 +34,8 @@ function gk_live_dir()
 // A game key becomes a folder name, so only plain characters are allowed.
 function gk_valid_key($game_key)
 {
-	return is_string($game_key) && preg_match('/^[A-Za-z0-9][A-Za-z0-9_-]{0,80}$/', $game_key) === 1;
+	// Letters, digits, _ - and . (real keys such as wolfrtcw_1.4), never a leading dot or ".." (no path tricks).
+	return is_string($game_key) && preg_match('/^[A-Za-z0-9][A-Za-z0-9_.-]{0,80}$/', $game_key) === 1 && strpos($game_key, '..') === false;
 }
 
 // Reads one JSON file. Returns the array, or null when the file is missing, is not JSON or has another schema.
