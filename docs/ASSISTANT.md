@@ -18,9 +18,25 @@ Help from the Claude API inside the panel. It finds problems in logs and files, 
 - Read files on agent machines, only in folders the admin lists in the settings (`agent_list`, `agent_read`).
 - `propose_patch`: saves a patch for a panel file or an agent file. A patch is **never applied by the assistant**. Download it on the Assistant page and apply it with `git apply` on `working`, then go through working -> testing -> stable as usual. A new module is one patch per new file.
 
+## One question, two stages (2026-12, all chats except the product chat)
+
+Every surface (a server's Game Monitor chat, the Dashboard card for administrators, the Dashboard card for customers, the Admin page) uses `assistant_render_chat()` and the same endpoints.
+
+1. **Quick** (`ask.php`): ONE small call with no tools (`assistant_quick_model`, default Haiku 5.5, `assistant_quick_effort` default low). It answers directly when it can. When it needs to look at a server, log, file, database or agent it writes one sentence ("I'll check the log...") ending in the marker `[[DEEP]]`; the panel removes the marker and answers `deep: true`.
+2. **Deep** (`deep.php`, `job.php`, `deep_worker.php`): the old tool loop with the existing per-scope model settings, run as a background job in `assistant_jobs`. `deep.php` repeats every check of `ask.php`, makes the job row and starts `php deep_worker.php <id>` (`nohup`, `proc_open`). If this PHP cannot start a process, the job runs inside the request after the answer was sent. The page polls `job.php` every 2 seconds and shows the progress line. Administrators go on to this stage by themselves; customers get an **Investigate deeper** button. The deep stage has its own limits (`assistant_deep_max_steps` 12, `assistant_deep_max_question_tokens` 120000). A queued job that nobody picked up after 30 s, or a running one after 20 min, is shown as an error.
+3. **Limits.** Pace limits (`seconds_between`, `per_hour`) count questions in the log for the quick stage and jobs for the deep stage; only one job per person runs at a time. Budget and token caps are read at the start of both stages. A job can pass a token cap by one run (up to the deep token limit).
+
+The tool loop no longer throws work away: a tool result is cut at 6000 characters, results older than the last 2 steps become stubs (`[earlier result omitted: server_log, 5000 chars]`), and when a step or token limit is reached one last call with the tools switched off writes a summary of what was found.
+
+New tools: `diagnose_server` (one call: agent health, process, port, last 40 log lines, last error) and `all_servers_status` (one compact row per server).
+
+**Dashboard for everybody.** The scope token `user` (type `user`) is accepted for non-administrators; administrators keep `admin`. In the user scope only the tools with the scope `server` or `user` exist, every per-server tool re-checks the server with `assistant_open_home` on each call, and `list_servers` / `all_servers_status` list only servers the person owns or has shared access to.
+
+**History.** `history.php` returns the person's own earlier exchanges for the open chat (40 at a time, "Show older" pages by log id). It is display only and never sent to the model. The model's memory is still the last 8 messages in the PHP session. Rows of a deep answer start with `(deeper) ` in `assistant_log`.
+
 ## Settings (all on the Admin > Assistant page)
 
-On/off; customers allowed; model and thinking effort; answer length; tool steps per question; questions per minute; **monthly budget in USD (default $5, stops everyone including admins)** with the token prices used to estimate the cost; most tokens per question; cap per customer per month; **cap per server per month** with per-server overrides (`12=400000, 15=0`); switches for reading files, proposing edits, database queries and password buttons; folders the admin assistant may read on the panel server and on agents; the key file path. The key can be typed into the API key box on the same page; it is never shown again.
+On/off; customers allowed; model and thinking effort; answer length; tool steps per question; questions per minute; **monthly budget in USD (default $5, stops everyone including admins)** with the token prices used to estimate the cost; most tokens per question; **quick model and effort, and deeper-check steps and tokens**; cap per customer per month; **cap per server per month** with per-server overrides (`12=400000, 15=0`); switches for reading files, proposing edits, database queries and password buttons; folders the admin assistant may read on the panel server and on agents; the key file path. The key can be typed into the API key box on the same page; it is never shown again.
 
 The same page shows this month's use and estimated cost, use per customer and per server, the patches waiting, and the recent activity log (times in US Central).
 
@@ -42,13 +58,13 @@ The same page shows this month's use and estimated cost, use per customer and pe
 ## Turning it on
 
 1. Either type the key into the **API key** box on Admin > Assistant (saved in the panel database, never shown again, only the last 4 characters), or put it in a file on the panel server (safer, and used first if both exist): `/etc/gse-panel/assistant.env` containing `ANTHROPIC_API_KEY=...`, owner root, group = the web user, mode 640.
-2. Module Manager: update **Assistant** (adds `assistant_server_usage` and `assistant_proposals`; fresh installs get them from `install/gse_panel.sql`). The tables are also created on first use as a safety net.
+2. Module Manager: update **Assistant** (adds `assistant_server_usage`, `assistant_proposals` and, from db_version 3, `assistant_jobs`; fresh installs get them from `install/gse_panel.sql`, which must be regenerated for `assistant_jobs`). The tables are also created on first use as a safety net.
 3. Admin > Assistant: tick **Assistant switched on**, check the budget and caps, save.
 4. Set a spend limit for the key in the Anthropic console as well. The panel's cost figure is an estimate from the prices in the settings.
 
 ## Tests
 
-- `php modules/assistant/tests/assistant_lib_test.php` and `php modules/assistant/tests/assistant_features_test.php` (no database, network or API key).
+- `php modules/assistant/tests/assistant_lib_test.php`, `assistant_features_test.php`, `assistant_user_scope_test.php` and `assistant_jobs_test.php` (no database, network or API key).
 - `php modules/assistant/tests/assistant_live_check.php` calls the real API with fake tools.
 - Not yet exercised on a dev panel: the 2.16.0 file tools, database query, proposals and the admin settings page (code reviewed and unit tested only). Do one dev round before enabling for customers: apply and undo a change, check a refused path, check a cap.
 

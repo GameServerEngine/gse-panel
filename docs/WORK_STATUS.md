@@ -2,6 +2,8 @@
 
 Updated: 2026-12-04 UTC. See project TODO and permanent engineering history for additional detail.
 
+Selected feature (2026-12-05, Claude, branch `working`): [assistant quick answer, deeper check, history](features/assistant-quick-deep.md). Implemented, unit-tested and committed locally; the chat UI was seen in headless Chromium with a fake backend only. Not deployed. Next action: dev-panel check with MySQL and a real key; regenerate install/gse_panel.sql (read-only here).
+
 Codex storefront hero and featured-game work (2026-12-04, branch `working`): [storefront hero and global featured-game recency](features/storefront-hero-featured-recency.md) implemented locally; not deployed or pushed. PHP lint and homepage/settings tests pass. Browser/mobile and live cross-session checks remain open. Next action: review and commit scoped files.
 
 Selected feature (2026-12-03, Claude, branch `feature/unified-game-installation`, worktree gse-panel-unified-install): [unified game installation (SteamCMD + rsync)](features/unified-game-installation.md). Phases 1-3, 5 (audit tool, generator guard, Batch 1 and 2 migrated: urban_terror_4, factorio, etlegacy, quakeworld, unreal_tournament, teamspeak3; murmur not), 6 (dead mirror cleanup) and 7 (documents) committed locally; game tester 1.4.0 synced. Linux pilot on game4 passed (urban_terror_4); Windows NOT PILOTED (game3 VM powers itself off), so Windows platforms are blocked for production. Not pushed or deployed. Next action: owner pushes; Windows pilot on game3 (console access), panel-driven pilot, Steam regression, license review, updater race decision (docs/UNIFIED_INSTALLATION_RELEASE.md).
