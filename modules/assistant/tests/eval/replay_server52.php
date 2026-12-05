@@ -10,7 +10,7 @@ $settings = $db->getSettings(); $cfg = assistant_config($settings);
 $key = assistant_resolve_key($cfg, $settings);
 if ($key === '') { echo "NO KEY\n"; exit(1); }
 $variant = $argv[1]; $scope = $argv[2];   // A|B  admin|server
-list($model,$effort) = assistant_model_for_scope($cfg, $scope);
+list($model,$effort) = assistant_model_for($cfg, 'default'); // replay the first (default tier) answer
 fwrite(STDERR, "variant=$variant scope=$scope model=$model effort=$effort agent_paths=".json_encode($cfg['agent_paths'])."\n");
 
 $stale_log = "<log_data>4:20:27.170 [CE][SpawnRandomLoot] (StaticWaterTruck) :: Type: Land_Wreck_Truck01_Aban1_Cistern_DE, lootmin: 2, lootmax: 2\n4:23:02.505 [CE][LootRespawner] (PRIDummy) :: Item [1550] is hard to place, performance drops: \"CombatKnife\"\n4:24:50.580 [CE][SpawnRandomLoot] (StaticHeliCrash) :: Type: StaticObj_Wreck_Mi24_TK_DE\n4:25:40.409 [CE][LootRespawner] (PRIDummy) :: Item [1552] is hard to place, performance drops: \"PoliceShortSleeveShirt\"\n4:25:41.108 [CE][LootRespawner] (PRIDummy) :: Item [1553] is hard to place, performance drops: \"NurseDress_White\"</log_data>";
