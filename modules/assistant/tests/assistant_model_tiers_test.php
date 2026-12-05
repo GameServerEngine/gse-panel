@@ -94,7 +94,7 @@ check('settings change the tiers; a bad value falls back', assistant_model_for($
 // ---- migration -------------------------------------------------------------------------------------
 define('DB_PREFIX', 'gse_');
 $source = file_get_contents(__DIR__ . '/../module.php');
-check('module db_version is 6 and has migration 4', strpos($source, '$db_version = 6;') !== false && strpos($source, '$install_queries[4]') !== false);
+check('module db_version is 7 and has migration 4', strpos($source, '$db_version = 7;') !== false && strpos($source, '$install_queries[4]') !== false);
 require_once(__DIR__ . '/../module.php');
 class MigrationDb
 {

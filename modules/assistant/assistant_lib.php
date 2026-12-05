@@ -371,7 +371,7 @@ function assistant_ask($key, $model, $effort, $history, $question, $run_tool, $s
 		'tools' => assistant_tool_definitions($scope_type, $cfg),
 	);
 	$messages = array_slice($history, -ASSISTANT_MAX_HISTORY);
-	$messages[] = array('role' => 'user', 'content' => $question);
+	$messages[] = array('role' => 'user', 'content' => !empty($opts['package']) ? $opts['package'] . "\n\nQuestion: " . $question : $question);
 	$out = array('text' => '', 'buttons' => array(), 'input_tokens' => 0, 'output_tokens' => 0, 'tools' => array(), 'error' => false, 'no_answer' => false);
 
 	for ($step = 0; $step <= $max_steps; $step++) {

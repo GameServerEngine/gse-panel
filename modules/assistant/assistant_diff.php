@@ -23,7 +23,7 @@ function assistant_redact($text)
 	// command line style: -password value, +rcon_password value
 	$text = $text === null ? null : preg_replace('/([-+]' . $word . '\s+)(\S+)/i', '$1[hidden]', $text);
 	// config style with no equals sign, at the start of a line: rcon_password "secret"  /  sv_password foo
-	$text = $text === null ? null : preg_replace('/^(\s*' . $word . '\s+)(\S.*)$/im', '$1[hidden]', $text);
+	$text = $text === null ? null : preg_replace('/^((?:\[STALE\]\s+)?\s*' . $word . '\s+)(\S.*)$/im', '$1[hidden]', $text);
 	// If the regular expression engine gave up, show nothing rather than the unblanked text.
 	return $text === null ? '(unreadable)' : $text;
 }

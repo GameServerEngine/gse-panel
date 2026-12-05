@@ -12,7 +12,7 @@ if (!defined('ASSISTANT_JOB_STALE_SECONDS')) define('ASSISTANT_JOB_STALE_SECONDS
 // A job that nobody picked up after this long means the worker could not be started.
 if (!defined('ASSISTANT_JOB_START_SECONDS')) define('ASSISTANT_JOB_START_SECONDS', 30);
 
-function assistant_job_create($db, $user_id, $scope, $question, $history, $model = '', $effort = '', $hint = null)
+function assistant_job_create($db, $user_id, $scope, $question, $history, $model = '', $effort = '', $hint = null, $package = '')
 {
 	$id = $db->resultInsertId('assistant_jobs', array(
 		'user_id' => (int)$user_id,
@@ -26,7 +26,7 @@ function assistant_job_create($db, $user_id, $scope, $question, $history, $model
 		'route' => $hint === null ? '' : $hint['route'],
 		'route_home_id' => $hint === null ? 0 : (int)$hint['home_id'],
 		'created' => date('Y-m-d H:i:s'),
-	));
+	) + ($package !== '' ? array('package' => $package) : array()));
 	if (!$id) {
 		return 0;
 	}
@@ -133,6 +133,7 @@ function assistant_job_run($db, $panel_root, $job_id, $api_post = 'assistant_api
 	require_once(__DIR__ . '/assistant_lib.php');
 	require_once(__DIR__ . '/assistant_tools.php');
 	require_once(__DIR__ . '/assistant_settings.php');
+	require_once(__DIR__ . '/assistant_local.php');
 
 	$job = assistant_job_get($db, $job_id);
 	if ($job === null || $job['status'] !== 'queued') {
@@ -156,6 +157,7 @@ function assistant_job_run($db, $panel_root, $job_id, $api_post = 'assistant_api
 	$opts = array(
 		'cfg' => $cfg,
 		'max_steps' => (int)$cfg['assistant_deep_max_steps'],
+		'package' => isset($job['package']) ? (string)$job['package'] : '',
 		'max_tokens' => (int)$cfg['assistant_max_output_tokens'],
 		'max_question_tokens' => (int)$cfg['assistant_deep_max_question_tokens'],
 		'progress' => function ($tool) use ($db, $job_id) {
@@ -170,6 +172,9 @@ function assistant_job_run($db, $panel_root, $job_id, $api_post = 'assistant_api
 	require_once(__DIR__ . '/assistant_retrieval.php');
 	assistant_kb_db($db);
 	$opts['notes'] = assistant_kb_notes((string)$job['question'], $cfg, $scope['type'] === 'admin')[0];
+	if ($opts['package'] !== '') {
+		$opts['max_steps'] = min($opts['max_steps'], ASSISTANT_LOCAL_PACKAGE_STEPS); // the evidence is already gathered
+	}
 	$result = assistant_run_tiered($cfg, $think ? 'high' : 'upgrade', function ($model, $effort) use ($key, $history, $job, $run_tool, $scope, $api_post, $opts) {
 		return assistant_ask($key, $model, $effort, is_array($history) ? $history : array(), (string)$job['question'], $run_tool, $scope['type'], $api_post, $opts);
 	});

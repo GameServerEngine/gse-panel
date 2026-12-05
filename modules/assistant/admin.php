@@ -65,6 +65,9 @@ function assistant_admin_local($db, $cfg)
 		echo '<p>Local model server ' . assistant_h($cfg['assistant_local_url']) . ': <b class="' . ($up ? 'success' : 'failure') . '">' . ($up ? 'reachable: yes' : 'reachable: no') . '</b>'
 			. ($up ? '' : ' (questions go to the cloud model until it is back)') . '.</p>';
 	}
+	$modes = array('on' => 'on: answers locally when it can, escalates with an evidence package', 'shadow' => 'shadow: works out the local answer and logs it, the cloud model still answers', 'off' => 'off: the old flow');
+	require_once(__DIR__ . '/assistant_local.php');
+	echo '<p>Local investigator: <b>' . assistant_h($modes[assistant_local_mode($cfg)]) . '</b> (setting above; knowledge answers need a documentation match of at least ' . assistant_h($cfg['assistant_kb_answer_score']) . ').</p>';
 	echo '<p>Last 7 days: ' . (int)$local . ' of ' . (int)$all . ' questions answered without a paid model'
 		. ($all > 0 ? ' (' . round($local / $all * 100) . '%)' : '') . '.</p>';
 }

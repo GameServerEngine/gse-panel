@@ -14,7 +14,7 @@
 // Module general information
 $module_title = "AI Assist";
 $module_version = "1.1";
-$db_version = 6;
+$db_version = 7;
 $module_required = FALSE;
 // Customers do not get a menu entry: the chat is opened from a server in Game Monitor.
 $module_menus = array( array( 'subpage' => 'assistant_admin', 'name'=>'AI Assist', 'group'=>'admin' ) );
@@ -118,6 +118,30 @@ if (!function_exists('assistant_migrate_knowledge_search')) {
 $install_queries[6] = array(
     function ($db) {
         return assistant_migrate_knowledge_search($db);
+    }
+);
+
+// Local investigator (2026-12): the log keeps why a question was escalated, the jobs keep the evidence package the
+// local investigator gathered, and the two new settings get their defaults (an existing value is kept). Safe to run again.
+if (!function_exists('assistant_migrate_local_investigator')) {
+    function assistant_migrate_local_investigator($db)
+    {
+        $prefix = DB_PREFIX;
+        if (!assistant_add_missing_columns($db, 'assistant_log', array('escalation_reason' => "VARCHAR(80) NOT NULL DEFAULT ''"))
+            || !assistant_add_missing_columns($db, 'assistant_jobs', array('package' => 'MEDIUMTEXT NULL'))) {
+            return false;
+        }
+        foreach (array('assistant_local_mode' => 'on', 'assistant_kb_answer_score' => '0.70') as $setting => $value) {
+            if (!$db->query("INSERT INTO `" . $prefix . "settings` (`setting`,`value`) VALUES ('" . $setting . "', '" . $value . "') ON DUPLICATE KEY UPDATE `value` = `value`")) {
+                return false;
+            }
+        }
+        return true;
+    }
+}
+$install_queries[7] = array(
+    function ($db) {
+        return assistant_migrate_local_investigator($db);
     }
 );
 ?>

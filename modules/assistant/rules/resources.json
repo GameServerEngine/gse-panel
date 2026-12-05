@@ -1,0 +1,26 @@
+{
+ "area": "resources",
+ "rules": [
+  {"rule_id": "port_taken", "codes": ["port_taken"], "matching_conditions": {"diag_state": "ok"}, "required_evidence": ["diag", "findings", "ports"], "severity": "red",
+   "customer_text": "{server} cannot start because port {port} ({proto}) is already in use by another program.",
+   "admin_text": "{server}: port {port}/{proto} is held by {owner} (pid {pid}), which is not this home. Evidence: {evidence?}",
+   "fix": {"customer": ["Ask support: they can free the port or give the server another one. Pressing Start again will fail the same way."],
+           "admin": ["Run: {fix_line}", "Stop the program that holds the port, or give this server another port."]},
+   "verification": {"customer": "Once support has freed the port, press Start once.", "admin": "After freeing the port, start the server and check that the game port is listening and owned by this home."},
+   "source": "docs/features/assistant-diagnose-home.md (agent diagnose_home contract 1)"},
+  {"rule_id": "low_memory", "codes": ["low_memory"], "matching_conditions": {"diag_state": "ok"}, "required_evidence": ["diag", "findings", "memory"], "severity": "yellow",
+   "customer_text": "The machine {server} runs on is short of memory ({free_mb} MB free of {total_mb} MB).",
+   "admin_text": "{server}: low memory on the machine, {free_mb} MB free of {total_mb} MB. Evidence: {evidence?}",
+   "fix": {"customer": ["Stop other servers of yours that you do not need, or ask support."],
+           "admin": ["Stop or move other homes on this machine, or add RAM. Exit code 137 on a game start means it was killed for memory."]},
+   "verification": {"customer": "Start the server again after freeing memory and tell me if it still stops.", "admin": "Check free memory after the change and start the server once."},
+   "source": "docs/features/assistant-diagnose-home.md (agent diagnose_home contract 1)"},
+  {"rule_id": "low_disk", "codes": ["low_disk"], "matching_conditions": {"diag_state": "ok"}, "required_evidence": ["diag", "findings", "disk"], "severity": "yellow",
+   "customer_text": "The disk for {server} is almost full ({disk_free_mb} MB free of {disk_total_mb} MB).",
+   "admin_text": "{server}: low disk space, {disk_free_mb} MB free of {disk_total_mb} MB. Evidence: {evidence?}",
+   "fix": {"customer": ["Delete old backups, logs or unused mods in the file manager, or ask support to add space."],
+           "admin": ["Free space on the agent disk (old backups, logs, unused mods) or add disk."]},
+   "verification": {"customer": "Check the free space in the file manager, then start the server once.", "admin": "Check free disk after cleanup and start the server once."},
+   "source": "docs/features/assistant-diagnose-home.md (agent diagnose_home contract 1)"}
+ ]
+}

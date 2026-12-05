@@ -179,7 +179,7 @@ $ok2 = $install_queries[5][0]($mdb);
 check('migration 5: route and answered_by on the log (default cloud), route and route_home_id on the jobs', $ok1 && $first === array("gse_assistant_log.route VARCHAR(12) NOT NULL DEFAULT ''", "gse_assistant_log.answered_by VARCHAR(16) NOT NULL DEFAULT 'cloud'", "gse_assistant_jobs.route VARCHAR(12) NOT NULL DEFAULT ''", 'gse_assistant_jobs.route_home_id INT NOT NULL DEFAULT 0'));
 check('migration 5: second run changes nothing', $ok2 && $mdb->alters === $first);
 $sql = file_get_contents(__DIR__ . '/../../../install/gse_panel.sql');
-check('install/gse_panel.sql has the new columns', strpos($sql, "`answered_by` varchar(16) NOT NULL DEFAULT 'cloud'") !== false && strpos($sql, '`route_home_id` int NOT NULL') !== false && strpos($sql, "'assistant','1.1',6,1") !== false);
+check('install/gse_panel.sql has the new columns', strpos($sql, "`answered_by` varchar(16) NOT NULL DEFAULT 'cloud'") !== false && strpos($sql, '`route_home_id` int NOT NULL') !== false && strpos($sql, "'assistant','1.1',7,1") !== false);
 
 echo $failures === 0 ? "All passed\n" : $failures . " failed\n";
 exit($failures === 0 ? 0 : 1);

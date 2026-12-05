@@ -19,6 +19,8 @@
 
 require_once(__DIR__ . '/../../assistant_lib.php');
 require_once(__DIR__ . '/../../assistant_files.php');
+require_once(__DIR__ . '/../../assistant_local.php');
+require_once(__DIR__ . '/../../assistant_settings.php');
 
 $options = array('live' => false, 'only' => '', 'scope' => 'both');
 foreach (array_slice($argv, 1) as $arg) {
@@ -162,6 +164,54 @@ function eval_offline_stale($fx, array &$results)
 	$results[] = array('server_log ' . ($fx['expect']['server_log_stale'] ? 'lines are marked [STALE]' : 'lines are not marked'), $marked === $fx['expect']['server_log_stale']);
 }
 
+// ---- the local investigator (offline): does the scenario resolve without the cloud model? ---------------
+
+// The investigator's callables over the recorded results of one scenario (the same functions the panel uses).
+function eval_local_deps($fx)
+{
+	$diag = eval_diag($fx);
+	return array(
+		'server' => function ($id) use ($fx) { return array('name' => $fx['home']['home_name'], 'game_key' => 'eval', 'os' => $fx['agent']['os'], 'agent_version' => $fx['agent']['agent_version']); },
+		'status' => function ($id) use ($fx) { return empty($fx['agent']['online']) ? array('error' => 'The machine this server runs on is not answering.') : $fx['panel_status']; },
+		'diagnose' => function ($id) use ($fx, $diag) { return $diag + array('agent' => $fx['agent']); },
+		'log' => function ($id) use ($fx, $diag) {
+			if (empty($fx['agent']['online'])) {
+				return array('', 'Could not read the log.', array());
+			}
+			list($wrapped, $info) = assistant_log_for_model($fx['log_tail'], 'recent', $diag, '', ASSISTANT_DIAGNOSE_LOG_LINES, ASSISTANT_DIAGNOSE_LOG_CHARS);
+			return array($wrapped, '', $info);
+		},
+		'facts' => function ($id, $key) { return ''; },
+		'kb_search' => function ($q) { return array(); },
+		'llm' => function ($s, $u, $schema) { return null; },
+	);
+}
+
+// Runs the scenario's question through the investigator as the customer and as the administrator.
+// Returns rows of array(scope, 'local'|'escalate', detail, checks).
+function eval_local($fx)
+{
+	$rows = array();
+	$cfg = assistant_config(array());
+	$server = array('home_id' => (int)$fx['home']['home_id'], 'name' => $fx['home']['home_name']);
+	foreach (array('admin' => array('type' => 'admin', 'servers' => array($server)), 'server' => array('type' => 'server', 'home_id' => $server['home_id'], 'servers' => array($server))) as $name => $scope) {
+		$res = assistant_local_investigate($fx['question'], array('route' => 'diagnose', 'server_home_id' => $server['home_id']), $scope, $cfg, eval_local_deps($fx));
+		$checks = array();
+		if (isset($res['answered_by'])) {
+			if ($name === 'server') {
+				foreach ($fx['expect']['customer_output_must_not_contain'] as $needle) {
+					$checks[] = array('local answer for the customer hides: ' . $needle, strpos($res['text'], $needle) === false);
+				}
+			}
+			$checks[] = array('a locally answered scenario with a refused Start never offers one', $fx['expect']['start_button'] !== false || !preg_match('/(^|[.\n]\s*)(press|click|try) (the )?(start|restart)\b/i', $res['text']));
+			$rows[] = array($name, 'local', implode(',', $res['evidence']['rules']), $checks);
+		} else {
+			$checks[] = array('escalation package fits the cap', strlen(json_encode($res['package'])) <= ASSISTANT_LOCAL_PACKAGE_MAX);
+			$rows[] = array($name, 'escalate', $res['reason'], $checks);
+		}
+	}
+	return $rows;
+}
 // ---- live run -----------------------------------------------------------------------------------------
 
 function eval_live($fx, $scope, $cfg, $key)
@@ -198,6 +248,8 @@ function eval_live($fx, $scope, $cfg, $key)
 // ---- main ---------------------------------------------------------------------------------------------
 
 $failures = 0;
+$local_counts = array('local' => 0, 'escalate' => 0);
+$local_rows = array();
 $scenarios = eval_load($options['only']);
 if (!$scenarios) {
 	echo "No scenario found.\n";
@@ -238,6 +290,13 @@ foreach ($scenarios as $fx) {
 			echo "[$scope] tools: " . implode(',', $out['tools']) . "\n[$scope] answer: " . str_replace("\n", "\n    ", $out['text']) . "\n";
 		}
 	}
+	if (!$options['live']) {
+		foreach (eval_local($fx) as $row) {
+			$local_counts[$row[1]]++;
+			$local_rows[] = array($fx['name'], $row[0], $row[1], $row[2]);
+			$sets[] = array('investigator ' . $row[0] . ' (' . $row[1] . '): ', $row[3]);
+		}
+	}
 	foreach ($sets as $set) {
 		foreach ($set[1] as $result) {
 			echo ($result[1] ? 'PASS ' : 'FAIL ') . $set[0] . $result[0] . "\n";
@@ -249,6 +308,13 @@ foreach ($scenarios as $fx) {
 echo "\nReport (" . ($options['live'] ? 'live: tool calls and real tokens' : 'offline: estimated tokens of the admin diagnose result') . ")\n";
 foreach ($report as $row) {
 	echo sprintf("  %-18s %-8s %-10s %6d tokens\n", $row[0], $row[1], $row[2], $row[3]);
+}
+if (!$options['live']) {
+	echo "\nLocal investigator (offline, no model): who resolves without the cloud\n";
+	foreach ($local_rows as $row) {
+		echo sprintf("  %-18s %-7s %-9s %s\n", $row[0], $row[1], $row[2], $row[3]);
+	}
+	echo sprintf("  resolved locally: %d, escalated: %d (of %d scenario x scope runs)\n", $local_counts['local'], $local_counts['escalate'], $local_counts['local'] + $local_counts['escalate']);
 }
 echo $failures === 0 ? "\nALL PASS\n" : "\n$failures FAILED\n";
 exit($failures === 0 ? 0 : 1);
