@@ -59,5 +59,8 @@
 
 /* the question box */
 .assistant-chat .assistant-form { display: flex; gap: 8px; align-items: flex-end; }
-.assistant-chat .assistant-input { flex: 1; min-width: 0; resize: none; padding: 8px 10px; font: inherit; line-height: 1.4; overflow-y: hidden; border-radius: 6px; color: #1d2733; background: #fff; border: 1px solid #8c9ab0; }
+/* The box takes the page's own text colour and a see-through tint, so typed text is readable on light and dark themes
+   (a fixed dark text colour vanished on themes that paint form fields dark). */
+.assistant-chat .assistant-input { flex: 1; min-width: 0; resize: none; padding: 8px 10px; font: inherit; line-height: 1.4; overflow-y: hidden; border-radius: 6px; color: inherit !important; -webkit-text-fill-color: currentColor; caret-color: currentColor; background: rgba(128,128,128,.14) !important; border: 1px solid #8c9ab0; }
+.assistant-chat .assistant-input::placeholder { color: inherit; -webkit-text-fill-color: currentColor; opacity: .55; }
 .assistant-chat .assistant-input:focus { outline: 2px solid #2f6fb3; outline-offset: 0; }
