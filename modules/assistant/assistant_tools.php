@@ -124,7 +124,7 @@ function assistant_fact_source_titles(array $facts)
 }
 
 // One fact: its own fields, how well it is verified, and the titles of its sources (no links, no ids).
-function assistant_fact_item($item, array $titles)
+function assistant_fact_item($item, array $titles, array $facts = array())
 {
 	if (!is_array($item)) {
 		return array('text' => mb_substr((string)$item, 0, 400));
@@ -138,8 +138,15 @@ function assistant_fact_item($item, array $titles)
 	}
 	$out['verified'] = isset($item['verified']) ? $item['verified'] : 'unverified';
 	$out['source_titles'] = array();
-	foreach (isset($item['sources']) && is_array($item['sources']) ? $item['sources'] : array() as $source) {
-		$out['source_titles'][] = assistant_fact_source_title($source, $titles);
+	$sources = isset($item['src']) && is_array($item['src']) ? $item['src'] : (isset($item['sources']) && is_array($item['sources']) ? $item['sources'] : array());
+	$records = gk_source_records($facts);
+	foreach ($sources as $source) {
+		$record = is_string($source) && isset($records[$source]) && is_array($records[$source]) ? $records[$source] : (is_array($source) ? $source : null);
+		if (is_string($source) && isset($records[$source])) {
+			$out['source_titles'][] = array('id' => $source, 'version' => (string)($record['version'] ?? ''), 'checked' => (string)($record['checked'] ?? ''));
+		} else {
+			$out['source_titles'][] = assistant_fact_source_title($source, $titles);
+		}
 	}
 	return $out;
 }
@@ -180,7 +187,7 @@ function assistant_tool_game_facts($db, $user_id, $home_id, $input, $scope_type 
 	$items = array();
 	$all = assistant_fact_items($data);
 	foreach ($all as $item) {
-		$items[] = assistant_fact_item($item, $titles);
+		$items[] = assistant_fact_item($item, $titles, $facts);
 	}
 	$items = array_slice($items, 0, ASSISTANT_FACTS_ITEMS);
 	while (count($items) > 1 && strlen(json_encode($items)) > ASSISTANT_FACTS_CHARS) {

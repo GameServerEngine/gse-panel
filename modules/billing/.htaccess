@@ -14,6 +14,9 @@ DirectoryIndex index.php
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
+    # Legacy per-game PHP entry points must use the evidence renderer in docs.php.
+    RewriteRule ^docs/([A-Za-z0-9][A-Za-z0-9_.-]{0,80})/(?:index(?:\.php)?)$ docs.php?action=game&game=$1 [END,NE]
+
     # These come first. A rule that lets existing files through would otherwise stop
     # rewriting before they were reached, and the folders would be served.
     RewriteRule ^(_archived|classes|includes|sql|tools|data|logs|config)(/|$) - [F,L]

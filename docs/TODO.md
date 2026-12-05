@@ -1,6 +1,6 @@
 # Work Tracking
 
-| issue | Public game documentation route still includes legacy generated content and cannot be switched to the shared evidence renderer until owner-writable `modules/billing/docs.php` and parser files are provided | open (Codex, 2026-12-05: permissions confirmed; no chmod/chown attempted) | Codex | |
+| issue | Public game documentation route still includes legacy generated content and cannot be switched to the shared evidence renderer until owner-writable `modules/billing/docs.php` and parser files are provided | done (Codex, 2026-12-05: shared renderer, legacy rewrite, noindex and Ask AI schema2 source metadata integrated; no deploy) | Codex | |
 
 | need | Game knowledge acquisition: run permitted source research and import pinned, source-backed pilot summaries; audit installed catalog offers separately because offline checkout has no DB state | open (Codex, 2026-12-05: coverage/research CLI and read-only MCP implemented; storefront route is owner-read-only) | Codex | |
 
