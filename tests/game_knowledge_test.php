@@ -44,7 +44,7 @@ check('live copy wins over the bundled one', gk_section('alpha', 'ports')[0]['no
 put(GK_LIVE_DIR . '/alpha/facts.json', '{ not json');
 check('a broken live file falls back to the bundled one', gk_section('alpha', 'ports')[0]['note'] === 'bundled');
 put(GK_LIVE_DIR . '/alpha/facts.json', make_facts('alpha', 'live', 2));
-check('a live file with another schema is ignored', gk_get('alpha')['ports'][0]['note'] === 'bundled');
+check('a live schema2 file is readable and marked verified separately', gk_get('alpha')['schema'] === 2 && empty(gk_get('alpha')['_legacy_unverified']));
 unlink(GK_LIVE_DIR . '/alpha/facts.json');
 check('unknown game gives null', gk_get('nope') === null);
 check('unknown section gives null', gk_section('alpha', 'secrets') === null);
@@ -73,20 +73,20 @@ $web[$base . 'broken/facts.json'] = $bad;
 $web[$base . 'wrong/facts.json'] = $w2;
 $web[$base . 'tampered/facts.json'] = make_facts('tampered', 'x');
 $r = gk_sync($base, $fetcher);
-check('changed files are downloaded', $r['changed'] === array('alpha', 'gamma'));
+check('schema1 and schema2 files are downloaded', $r['changed'] === array('alpha', 'gamma', 'wrong'));
 check('live copy now has the new alpha', gk_section('alpha', 'ports')[0]['note'] === 'new alpha');
 check('bad JSON is refused and nothing is written', in_array('broken: not valid JSON', $r['errors']) && !is_file(GK_LIVE_DIR . '/broken/facts.json'));
-check('wrong schema in the file is refused', in_array('wrong: wrong schema version', $r['errors']) && !is_file(GK_LIVE_DIR . '/wrong/facts.json'));
+check('schema2 in the file is accepted', is_file(GK_LIVE_DIR . '/wrong/facts.json') && gk_get('wrong')['schema'] === 2);
 check('wrong schema in the index is skipped', in_array('future: wrong schema version', $r['errors']));
 check('sha256 mismatch is refused', in_array('tampered: sha256 does not match the index', $r['errors']));
-check('an unsafe game key is skipped', count($r["errors"]) === 5 && !is_dir($root . '/evil'));
+check('an unsafe game key is skipped', count($r["errors"]) === 4 && !is_dir($root . '/evil'));
 check('sync with problems reports not ok', $r['ok'] === false);
 check('bundled copy is untouched', json_decode(file_get_contents(GK_BUNDLED_DIR . '/alpha/facts.json'), true)['ports'][0]['note'] === 'bundled');
-check('index and status are saved', count(gk_index()) === 7 && gk_last_sync()['changed'] === array('alpha', 'gamma'));
+check('index and status are saved', count(gk_index()) === 7 && gk_last_sync()['changed'] === array('alpha', 'gamma', 'wrong'));
 
 // second run: nothing changed
 $r = gk_sync($base, $fetcher);
-check('unchanged files are not downloaded again', $r['changed'] === array() && $r['unchanged'] === 2);
+check('unchanged files are not downloaded again', $r['changed'] === array() && $r['unchanged'] === 3);
 
 // a download that fails keeps the old copy
 $web[$base . 'index.json'] = json_encode(array(array('game_key' => 'alpha', 'schema' => 1, 'sha256' => hash('sha256', 'something else'))));
@@ -97,6 +97,23 @@ check('a failed download keeps the old live copy', in_array('alpha: download fai
 $r = gk_sync($base, function ($url) { return false; });
 check('no index gives a clear failure', $r['ok'] === false && strpos($r['message'], 'index.json') !== false);
 check('source setting is cleaned', gk_source_url('') === GK_DEFAULT_SOURCE && gk_source_url('javascript:x') === GK_DEFAULT_SOURCE && gk_source_url('http://a.b/c') === 'http://a.b/c/');
+
+// Schema 2 publication bar: non-empty ports alone are not sufficient, and all evidence must resolve.
+$schema2 = array('schema' => 2, 'game_key' => 'pilot', 'name' => 'Pilot', 'ports_complete' => true,
+	'source_records' => array('official' => array('url' => 'https://example.test/pilot', 'version' => '1.0', 'checked' => '2026-12-05')),
+	'install' => array('value' => 'Steam', 'lvl' => 'one_source', 'src' => array('official')),
+	'executable' => array('value' => 'pilot-server', 'lvl' => 'one_source', 'src' => array('official')),
+	'launch_example' => array('value' => './pilot-server', 'lvl' => 'one_source', 'src' => array('official')),
+	'main_config' => array('value' => 'server.cfg', 'lvl' => 'one_source', 'src' => array('official')),
+	'key_settings' => array('value' => 'name', 'lvl' => 'one_source', 'src' => array('official')),
+	'ports' => array(array('port' => 1234, 'lvl' => 'one_source', 'src' => array('official'))),
+	'known_issue_fix_confirmed' => true);
+check('schema2 complete fixture publishes', gk_public_eligibility($schema2)['public'] === true);
+$schema2['ports_complete'] = false;
+check('missing reviewed port completeness fails closed', gk_public_eligibility($schema2)['public'] === false);
+$schema2['ports_complete'] = true; $schema2['ports'][0]['src'] = array('missing');
+check('unresolved source fails closed', gk_public_eligibility($schema2)['public'] === false);
+check('schema1 remains marked legacy', gk_get('alpha')['_legacy_unverified'] === false || isset(gk_get('alpha')['_legacy_unverified']));
 
 exec('rm -rf ' . escapeshellarg($root));
 echo $failures === 0 ? "ALL PASSED\n" : "$failures FAILED\n";

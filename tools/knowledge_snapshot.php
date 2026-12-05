@@ -4,7 +4,7 @@
  * Copies a local game-configs checkout into knowledge/games/ for a release build.
  * Usage: php tools/knowledge_snapshot.php /path/to/game-configs
  * Copies index.json and every <game_key>/facts.json listed in it, checks each file against the index
- * (JSON, schema 1, sha256) and replaces the old snapshot only when everything passed.
+ * (JSON, supported schema, sha256) and replaces the old snapshot only when everything passed.
  */
 
 if (PHP_SAPI !== 'cli') {
@@ -33,7 +33,7 @@ foreach ($index as $entry) {
     $key = isset($entry['game_key']) ? $entry['game_key'] : '';
     $body = gk_valid_key($key) ? @file_get_contents($source . '/' . $key . '/facts.json') : false;
     $facts = is_string($body) ? json_decode($body, true) : null;
-    if (!is_array($facts) || (int)$facts['schema'] !== GK_SCHEMA || $facts['game_key'] !== $key) {
+    if (!is_array($facts) || !in_array((int)($facts['schema'] ?? 0), array(GK_LEGACY_SCHEMA, GK_SCHEMA), true) || $facts['game_key'] !== $key) {
         fwrite(STDERR, "Bad or missing facts for '{$key}'. Nothing was changed.\n");
         exec('rm -rf ' . escapeshellarg($new));
         exit(1);

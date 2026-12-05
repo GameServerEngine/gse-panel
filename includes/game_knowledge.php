@@ -12,7 +12,8 @@
  * The folders can be changed for tests with the constants GK_BUNDLED_DIR and GK_LIVE_DIR.
  */
 
-define('GK_SCHEMA', 1);
+define('GK_SCHEMA', 2);
+define('GK_LEGACY_SCHEMA', 1);
 define('GK_DEFAULT_SOURCE', 'https://raw.githubusercontent.com/GameServerEngine/game-configs/main/');
 define('GK_MAX_FILE_BYTES', 2000000);
 
@@ -54,10 +55,63 @@ function gk_read_json($path)
 function gk_read_facts_file($path)
 {
 	$data = gk_read_json($path);
-	if ($data === null || !isset($data['schema']) || (int)$data['schema'] !== GK_SCHEMA) {
+	if ($data === null || !isset($data['schema']) || !in_array((int)$data['schema'], array(GK_LEGACY_SCHEMA, GK_SCHEMA), true)) {
 		return null;
 	}
+	if ((int)$data['schema'] === GK_LEGACY_SCHEMA) {
+		$data['_legacy_unverified'] = true;
+	}
 	return $data;
+}
+
+function gk_is_schema2(array $facts) { return isset($facts['schema']) && (int)$facts['schema'] === GK_SCHEMA; }
+
+function gk_source_records(array $facts)
+{
+	$records = isset($facts['source_records']) && is_array($facts['source_records']) ? $facts['source_records'] : array();
+	foreach ($records as $id => $record) {
+		if (is_string($record)) $records[$id] = array('url' => $record);
+	}
+	return $records;
+}
+
+function gk_fact_sources(array $fact, array $facts)
+{
+	$ids = isset($fact['src']) && is_array($fact['src']) ? $fact['src'] : (isset($fact['sources']) && is_array($fact['sources']) ? $fact['sources'] : array());
+	$out = array(); $records = gk_source_records($facts);
+	foreach ($ids as $id) {
+		if (!isset($records[$id]) || !is_array($records[$id])) continue;
+		$source = $records[$id];
+		if (!empty($source['url']) && preg_match('#^https?://#i', $source['url'])) {
+			$out[] = array('id' => (string)$id, 'url' => (string)$source['url'], 'version' => (string)($source['version'] ?? ''), 'checked' => (string)($source['checked'] ?? ''));
+		}
+	}
+	return $out;
+}
+
+function gk_fact_level(array $fact)
+{
+	return strtolower((string)($fact['lvl'] ?? $fact['verified'] ?? 'unverified'));
+}
+
+function gk_public_eligibility(array $facts)
+{
+	if (!gk_is_schema2($facts) || !empty($facts['_legacy_unverified'])) return array('public' => false, 'reasons' => array('schema 2 evidence is required'));
+	$reasons = array();
+	foreach (array('install', 'executable', 'launch_example', 'main_config', 'key_settings') as $field) if (empty($facts[$field])) $reasons[] = $field . ' is missing';
+	$ports = isset($facts['ports']) && is_array($facts['ports']) ? $facts['ports'] : array();
+	if (!$ports || empty($facts['ports_complete'])) $reasons[] = 'port evidence is incomplete';
+	foreach ($ports as $port) {
+		if (!is_array($port) || !in_array(gk_fact_level($port), array('one_source', 'two_sources', 'tested'), true) || !gk_fact_sources($port, $facts)) $reasons[] = 'port evidence is incomplete';
+	}
+	foreach (array('install', 'executable', 'launch_example', 'main_config', 'key_settings') as $field) {
+		$item = isset($facts[$field]) && is_array($facts[$field]) ? $facts[$field] : array();
+		if (!in_array(gk_fact_level($item), array('one_source', 'two_sources', 'tested'), true) || !gk_fact_sources($item, $facts)) $reasons[] = $field . ' is not sufficiently sourced';
+	}
+	$issueFix = !empty($facts['known_issue_fix_confirmed']);
+	foreach ((array)($facts['known_problems'] ?? $facts['issues'] ?? array()) as $issue) if (is_array($issue) && !empty($issue['fix_confirmed'])) $issueFix = true;
+	if (!$issueFix) $reasons[] = 'a known issue with confirmed fix is required';
+	return array('public' => !$reasons, 'reasons' => $reasons);
 }
 
 // The facts of one game: live copy first, then the bundled snapshot. Null when we have nothing.
@@ -177,7 +231,7 @@ function gk_fetch_one($base, array $entry, $fetcher)
 	if (!is_array($data)) {
 		return 'not valid JSON';
 	}
-	if (!isset($data['schema']) || (int)$data['schema'] !== GK_SCHEMA) {
+	if (!isset($data['schema']) || !in_array((int)$data['schema'], array(GK_LEGACY_SCHEMA, GK_SCHEMA), true)) {
 		return 'wrong schema version';
 	}
 	if (!isset($data['game_key']) || $data['game_key'] !== $key) {
@@ -204,7 +258,7 @@ function gk_sync($source = '', $fetcher = null)
 	foreach ($index as $entry) {
 		if (!is_array($entry) || !isset($entry['game_key'], $entry['sha256']) || !gk_valid_key($entry['game_key'])) {
 			$result['errors'][] = 'index entry skipped (no usable game_key or sha256)';
-		} elseif (!isset($entry['schema']) || (int)$entry['schema'] !== GK_SCHEMA) {
+		} elseif (!isset($entry['schema']) || !in_array((int)$entry['schema'], array(GK_LEGACY_SCHEMA, GK_SCHEMA), true)) {
 			$result['errors'][] = $entry['game_key'] . ': wrong schema version';
 		} elseif (gk_local_sha($entry['game_key']) === strtolower((string)$entry['sha256'])) {
 			$result['unchanged']++;

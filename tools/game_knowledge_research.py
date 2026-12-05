@@ -63,9 +63,10 @@ def fact_quality(facts):
     populated = sum(bool(facts.get(f)) for f in fields)
     sources = [s for s in facts.get("sources", []) if isinstance(s, dict) and s.get("url") and s.get("checked")]
     placeholder = facts.get("name", "").strip().lower() in PLACEHOLDER
+    schema2 = facts.get("schema") == 2
     return {"populated_categories": populated, "category_total": len(fields), "source_count": len(sources),
             "evidence_items": evidence_count({f: facts.get(f) for f in fields}), "placeholder": placeholder,
-            "complete": bool(sources) and populated >= 3 and not placeholder}
+            "complete": schema2 and bool(sources) and populated >= 3 and not placeholder}
 
 def coverage():
     inventory, errors = xml_inventory()

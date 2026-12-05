@@ -1,5 +1,7 @@
 # Work Tracking
 
+| issue | Public game documentation route still includes legacy generated content and cannot be switched to the shared evidence renderer until owner-writable `modules/billing/docs.php` and parser files are provided | open (Codex, 2026-12-05: permissions confirmed; no chmod/chown attempted) | Codex | |
+
 | need | Game knowledge acquisition: run permitted source research and import pinned, source-backed pilot summaries; audit installed catalog offers separately because offline checkout has no DB state | open (Codex, 2026-12-05: coverage/research CLI and read-only MCP implemented; storefront route is owner-read-only) | Codex | |
 
 | issue | Game Catalog locations: agents in one city shared one switch/column and enabled wrong-OS offers stayed in the warning | open (Codex, 2026-12-02: code changed locally; lint/tests run; no deploy or commit) | Codex | |
@@ -469,3 +471,4 @@
 | todo | Pre-existing gamemanager test failures: get_server_log_endpoint_test (exception at get_server_log.php:123) and start_port_test (configured port not sent) | open | Claude | |
 | done | Deployed 2.48.0 to core (2026-12-06): local-first investigator + rules, evidence-package escalation (Haiku first), admin Brain/Effort controls, OpenAI-compatible provider, Local AI admin page. AI Assist db_version 6->8, settings migrated (Smart=haiku, Smarter=sonnet, Smartest=opus; low/medium/high). Index 1141 chunks. Backup /var/backups/gse-panel/pre-2.48.0-20261206 (DB 165 tables + files) | done | Claude | |
 | todo | Knowledge answers on core: notes fallback shows raw fact lines ("port: 26901; protocol: unknown") and local answers hit the 8 s budget. Render facts chunks as readable sentences at index time, make sure dave:1.5b stays loaded (preload), then re-time | open | Claude | |
+| need | Wire modules/billing/docs.php to the shared evidence-aware schema-2 game renderer and legacy noindex headers after owner restores normal write permission; keep schema-1 facts AI-only/unverified. | open: owner permission blocker | Codex | |
