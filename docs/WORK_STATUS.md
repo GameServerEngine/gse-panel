@@ -2,6 +2,8 @@
 
 Updated: 2026-12-04 UTC. See project TODO and permanent engineering history for additional detail.
 
+Selected feature (2026-12-05, Claude, branch `working`): [AI Assist model tiers](features/assistant-model-tiers.md). Implemented and unit-tested offline (2.45.0, db_version 4); not deployed. Next action: run migration 4 on a MySQL copy, check the Think harder box in a browser, update tests/eval/replay_server52.php.
+
 Selected feature (2026-12-04, Claude, branch `working`): [game knowledge for AI Assist](features/game-knowledge.md). Panel side implemented and tested offline (library, sync, game_facts tool, admin button, snapshot tool); not deployed; placeholder snapshot until the game-configs facts exist. Next action: run `tools/knowledge_snapshot.php` against the finished game-configs checkout.
 
 Selected feature (2026-12-04, Claude, branch `working`): [Ask AI deep diagnosis of a failed start](features/assistant-diagnose-home.md). Panel side implemented and tested offline (unit tests and 8 scenarios); not deployed. Blocked on file permissions: includes/lib_remote.php, VERSION and tests/eval/ (patch in docs/patches). Next action: owner applies the patch, confirms diagnose_home field names with the agent job, runs the live eval on core.

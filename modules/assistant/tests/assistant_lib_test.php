@@ -215,7 +215,7 @@ check('quick: api failure is flagged', $quick['error'] === true && $quick['deep'
 // Settings and prompt
 require_once __DIR__ . '/../assistant_settings.php';
 $cfg = assistant_config(array());
-check('new settings have their defaults', $cfg['assistant_quick_model'] === 'claude-haiku-5-5' && $cfg['assistant_quick_effort'] === 'low' && $cfg['assistant_deep_max_steps'] === '12' && $cfg['assistant_deep_max_question_tokens'] === '120000');
+check('new settings have their defaults', $cfg['assistant_model'] === 'claude-haiku-5-5' && $cfg['assistant_upgrade_model'] === 'claude-sonnet-5-5' && $cfg['assistant_high_effort'] === 'high' && $cfg['assistant_deep_max_steps'] === '12' && $cfg['assistant_deep_max_question_tokens'] === '120000');
 check('existing settings keep their defaults', $cfg['assistant_max_tool_steps'] === '8' && $cfg['assistant_max_question_tokens'] === '60000');
 check('question limit is 2000 characters', ASSISTANT_MAX_QUESTION_CHARS === 2000);
 foreach (array('server', 'user', 'admin') as $scope_type) {

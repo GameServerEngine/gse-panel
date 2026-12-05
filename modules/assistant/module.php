@@ -14,7 +14,7 @@
 // Module general information
 $module_title = "AI Assist";
 $module_version = "1.1";
-$db_version = 3;
+$db_version = 4;
 $module_required = FALSE;
 // Customers do not get a menu entry: the chat is opened from a server in Game Monitor.
 $module_menus = array( array( 'subpage' => 'assistant_admin', 'name'=>'AI Assist', 'group'=>'admin' ) );
@@ -36,5 +36,36 @@ $install_queries[2] = array(
 // Deeper checks of the assistant run as background jobs (assistant_jobs.php); the chat page polls their progress.
 $install_queries[3] = array(
     "CREATE TABLE IF NOT EXISTS `".DB_PREFIX."assistant_jobs` (  `id` bigint NOT NULL AUTO_INCREMENT,  `user_id` int NOT NULL,  `scope_key` varchar(40) NOT NULL,  `home_id` int NOT NULL DEFAULT 0,  `status` varchar(10) NOT NULL DEFAULT 'queued',  `question` text,  `history` mediumtext,  `progress` varchar(300) NOT NULL DEFAULT '',  `result` mediumtext,  `buttons` mediumtext,  `tools` varchar(255) NOT NULL DEFAULT '',  `tokens` int NOT NULL DEFAULT 0,  `created` datetime NOT NULL,  `finished` datetime DEFAULT NULL,  PRIMARY KEY (`id`),  KEY `user_status` (`user_id`,`status`),  KEY `user_created` (`user_id`,`created`) ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
+);
+
+// Model tiers (2026-12): one default model, one upgrade model, a high effort for administrators.
+// Adds model and effort to the log and the jobs, sets the new settings and removes the old admin and quick ones.
+// Safe to run again: columns are added only when missing, the settings are upserted, the deletes match nothing the second time.
+if (!function_exists('assistant_migrate_model_tiers')) {
+    function assistant_migrate_model_tiers($db)
+    {
+        $prefix = DB_PREFIX;
+        foreach (array('assistant_log', 'assistant_jobs') as $table) {
+            foreach (array('model' => "VARCHAR(40) NOT NULL DEFAULT ''", 'effort' => "VARCHAR(10) NOT NULL DEFAULT ''") as $col => $definition) {
+                $have = $db->resultQuery("SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '" . $db->realEscapeSingle($prefix . $table) . "' AND COLUMN_NAME = '" . $col . "'");
+                if (empty($have) && !$db->query("ALTER TABLE `" . $prefix . $table . "` ADD COLUMN `" . $col . "` " . $definition)) {
+                    return false;
+                }
+            }
+        }
+        $values = array('assistant_model' => 'claude-haiku-5-5', 'assistant_effort' => 'medium', 'assistant_upgrade_model' => 'claude-sonnet-5-5',
+            'assistant_upgrade_effort' => 'medium', 'assistant_high_effort' => 'high');
+        foreach ($values as $setting => $value) {
+            if (!$db->query("INSERT INTO `" . $prefix . "settings` (`setting`,`value`) VALUES ('" . $setting . "', '" . $value . "') ON DUPLICATE KEY UPDATE `value` = '" . $value . "'")) {
+                return false;
+            }
+        }
+        return (bool)$db->query("DELETE FROM `" . $prefix . "settings` WHERE `setting` IN ('assistant_admin_model','assistant_admin_effort','assistant_quick_model','assistant_quick_effort')");
+    }
+}
+$install_queries[4] = array(
+    function ($db) {
+        return assistant_migrate_model_tiers($db);
+    }
 );
 ?>

@@ -12,7 +12,7 @@ if (!defined('ASSISTANT_JOB_STALE_SECONDS')) define('ASSISTANT_JOB_STALE_SECONDS
 // A job that nobody picked up after this long means the worker could not be started.
 if (!defined('ASSISTANT_JOB_START_SECONDS')) define('ASSISTANT_JOB_START_SECONDS', 30);
 
-function assistant_job_create($db, $user_id, $scope, $question, $history)
+function assistant_job_create($db, $user_id, $scope, $question, $history, $model = '', $effort = '')
 {
 	$id = $db->resultInsertId('assistant_jobs', array(
 		'user_id' => (int)$user_id,
@@ -21,6 +21,8 @@ function assistant_job_create($db, $user_id, $scope, $question, $history)
 		'status' => 'queued',
 		'question' => $question,
 		'history' => json_encode($history),
+		'model' => $model,
+		'effort' => $effort,
 		'created' => date('Y-m-d H:i:s'),
 	));
 	if (!$id) {
@@ -157,9 +159,12 @@ function assistant_job_run($db, $panel_root, $job_id, $api_post = 'assistant_api
 			assistant_job_set($db, $job_id, array('progress' => assistant_job_progress_text($tool)));
 		},
 	);
-	list($model, $effort) = assistant_model_for_scope($cfg, $scope['type']);
+	// Upgrade model, or the high effort when deep.php let an administrator think harder (checked again here).
+	$think = assistant_think_allowed($db->isAdmin($user_id), $scope['type'], (string)$job['effort'] === $cfg['assistant_high_effort']);
 	$history = json_decode((string)$job['history'], true);
-	$result = assistant_ask($key, $model, $effort, is_array($history) ? $history : array(), (string)$job['question'], $run_tool, $scope['type'], $api_post, $opts);
+	$result = assistant_run_tiered($cfg, $think ? 'high' : 'upgrade', function ($model, $effort) use ($key, $history, $job, $run_tool, $scope, $api_post, $opts) {
+		return assistant_ask($key, $model, $effort, is_array($history) ? $history : array(), (string)$job['question'], $run_tool, $scope['type'], $api_post, $opts);
+	});
 
 	assistant_record($db, $user_id, (string)$job['question'], $result, $scope['key'], $scope['type'] === 'server' ? $scope['home_id'] : 0, true);
 	assistant_job_set($db, $job_id, array(
@@ -169,6 +174,8 @@ function assistant_job_run($db, $panel_root, $job_id, $api_post = 'assistant_api
 		'buttons' => json_encode($result['buttons']),
 		'tools' => substr(implode(',', $result['tools']), 0, 255),
 		'tokens' => (int)($result['input_tokens'] + $result['output_tokens']),
+		'model' => (string)$result['model'],
+		'effort' => (string)$result['effort'],
 		'finished' => true,
 	));
 }

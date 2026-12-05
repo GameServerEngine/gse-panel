@@ -162,16 +162,16 @@ function assistant_admin_patches($db, $csrf)
 function assistant_admin_activity($db)
 {
 	echo '<h3>Recent activity</h3>';
-	$rows = $db->resultQuery('SELECT l.created AS created, l.question AS question, l.tools AS tools, l.input_tokens + l.output_tokens AS t, u.users_login AS name FROM ' . assistant_table('log')
+	$rows = $db->resultQuery('SELECT l.created AS created, l.question AS question, l.tools AS tools, l.input_tokens + l.output_tokens AS t, l.model AS model, l.effort AS effort, u.users_login AS name FROM ' . assistant_table('log')
 		. ' l LEFT JOIN ' . assistant_tn('users') . ' u ON u.user_id = l.user_id ORDER BY l.id DESC LIMIT 25');
-	echo '<table class="center"><tr><th>When</th><th>Who</th><th>Question or button</th><th>Tools</th><th>Tokens</th></tr>';
+	echo '<table class="center"><tr><th>When</th><th>Who</th><th>Question or button</th><th>Tools</th><th>Model</th><th>Tokens</th></tr>';
 	foreach (is_array($rows) ? $rows : array() as $row) {
 		// Button presses are stored with a 1970 time; they show as "button".
 		$when = strpos((string)$row['created'], '1970-') === 0 ? 'button' : assistant_central($row['created']);
-		echo '<tr><td>' . assistant_h($when) . '</td><td>' . assistant_h($row['name']) . '</td><td>' . assistant_h(mb_substr((string)$row['question'], 0, 120)) . '</td><td>' . assistant_h($row['tools']) . '</td><td>' . (int)$row['t'] . '</td></tr>';
+		echo '<tr><td>' . assistant_h($when) . '</td><td>' . assistant_h($row['name']) . '</td><td>' . assistant_h(mb_substr((string)$row['question'], 0, 120)) . '</td><td>' . assistant_h($row['tools']) . '</td><td>' . assistant_h(trim($row['model'] . ' ' . $row['effort'])) . '</td><td>' . (int)$row['t'] . '</td></tr>';
 	}
 	if (!$rows) {
-		echo '<tr><td colspan="5">Nothing yet.</td></tr>';
+		echo '<tr><td colspan="6">Nothing yet.</td></tr>';
 	}
 	echo '</table>';
 }

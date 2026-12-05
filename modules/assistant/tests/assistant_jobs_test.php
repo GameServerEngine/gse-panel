@@ -252,5 +252,31 @@ $db = new NoIdDb();
 assistant_add_log_id($db);
 check('a log table without id gets an auto-increment id with a unique key', count($db->alters) === 1 && strpos($db->alters[0], 'ADD COLUMN `id` bigint NOT NULL AUTO_INCREMENT') !== false && strpos($db->alters[0], 'UNIQUE KEY') !== false);
 
+// ---- model tiers: the deeper check runs on the upgrade model; only an admin can think harder ------------
+$models_seen = array();
+$tier_api = function ($key, $body) use (&$models_seen) {
+	$models_seen[] = array($body['model'], $body['output_config']['effort']);
+	return array(200, array('stop_reason' => 'end_turn', 'usage' => array('input_tokens' => 10, 'output_tokens' => 5), 'content' => array(array('type' => 'text', 'text' => 'ok'))));
+};
+$db = new JobsDb();
+$id = assistant_job_create($db, 1, array('type' => 'admin', 'key' => 'admin'), 'q', array(), 'claude-sonnet-5-5', 'medium');
+assistant_job_run($db, '/tmp', $id, $tier_api);
+check('deeper check by marker: upgrade model, medium, recorded on the job and the log', $models_seen === array(array('claude-sonnet-5-5', 'medium')) && $db->jobs[$id]['model'] === 'claude-sonnet-5-5' && $db->jobs[$id]['effort'] === 'medium' && strpos(implode("\n", $db->sql), "'claude-sonnet-5-5', 'medium')") !== false);
+$models_seen = array();
+$db = new JobsDb();
+$id = assistant_job_create($db, 1, array('type' => 'admin', 'key' => 'admin'), 'q', array(), 'claude-sonnet-5-5', 'high');
+assistant_job_run($db, '/tmp', $id, $tier_api);
+check('admin think harder: upgrade model, high effort', $models_seen === array(array('claude-sonnet-5-5', 'high')) && $db->jobs[$id]['effort'] === 'high');
+$models_seen = array();
+$db = new JobsDb();
+$id = assistant_job_create($db, 7, array('type' => 'user', 'key' => 'user'), 'q', array(), 'claude-sonnet-5-5', 'high');
+assistant_job_run($db, '/tmp', $id, $tier_api);
+check('a customer job that claims high effort still runs at the upgrade effort', $models_seen === array(array('claude-sonnet-5-5', 'medium')) && $db->jobs[$id]['effort'] === 'medium');
+$models_seen = array();
+$db = new JobsDb();
+$id = assistant_job_create($db, 1, array('type' => 'admin', 'key' => 'admin'), 'q', array());
+assistant_job_run($db, '/tmp', $id, $tier_api);
+check('the next request has no memory of "think harder": a job without it runs at medium', $models_seen === array(array('claude-sonnet-5-5', 'medium')));
+
 echo $failures === 0 ? "All passed\n" : $failures . " failed\n";
 exit($failures === 0 ? 0 : 1);

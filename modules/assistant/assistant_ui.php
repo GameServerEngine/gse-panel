@@ -29,6 +29,9 @@ function assistant_render_chat($scope_token, $heading, $intro, $placeholder, $ai
 	echo '<div id="assistant-log" class="assistant-log"></div>';
 	echo '<form id="assistant-form" class="assistant-form">';
 	echo '<textarea id="assistant-input" class="assistant-input" rows="2" maxlength="' . (int)$max_chars . '" autocomplete="off" placeholder="' . htmlspecialchars($placeholder, ENT_QUOTES, 'UTF-8') . '"></textarea>';
+	if ($scope_token === 'admin') {
+		echo '<label class="assistant-think" title="Run the next question on the stronger model with high thinking effort"><input type="checkbox" id="assistant-think"> Think harder</label>';
+	}
 	echo '<button type="submit" id="assistant-send" class="monitorbutton assistant-btn assistant-primary">Ask</button>';
 	echo '</form>';
 	echo '</div>';

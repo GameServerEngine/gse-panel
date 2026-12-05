@@ -13,6 +13,11 @@ function assistant_models()
 	);
 }
 
+function assistant_efforts()
+{
+	return array('low' => 'low', 'medium' => 'medium', 'high' => 'high');
+}
+
 // key => array(type, default, label, help, and min / max / options where they apply)
 function assistant_setting_defs()
 {
@@ -20,13 +25,12 @@ function assistant_setting_defs()
 		'assistant_enabled' => array('bool', '0', 'AI Assist switched on', 'Master switch. Off hides the buttons and stops every request.'),
 		'assistant_name' => array('name', '', 'AI name', 'What your customers call it. Empty gives "Ask AI". Enter a name such as Dave and the button, the chat and the admin page say "Ask Dave".'),
 		'assistant_customer_enabled' => array('bool', '1', 'Customers may use it', 'Off leaves the assistant to administrators only.'),
-		'assistant_model' => array('select', 'claude-haiku-5-5', 'Model for customer servers', 'Change the prices below too when you change the model.', 'options' => assistant_models()),
-		'assistant_effort' => array('select', 'medium', 'Thinking effort for customer servers', 'Higher is slower and costs more.', 'options' => array('low' => 'low', 'medium' => 'medium', 'high' => 'high')),
-		'assistant_admin_model' => array('select', 'claude-sonnet-5-5', 'Model for admin use', 'Used when an admin asks about the panel, agents or databases. Customer servers use the model above.', 'options' => assistant_models()),
-		'assistant_admin_effort' => array('select', 'medium', 'Thinking effort for admin use', 'Used when an admin asks about the panel, agents or databases. Customer servers use the model above.', 'options' => array('low' => 'low', 'medium' => 'medium', 'high' => 'high')),
+		'assistant_model' => array('select', 'claude-haiku-5-5', 'Default model', 'Every first request, customers and admins, runs on this model. Change the prices below too when you change the model.', 'options' => assistant_models()),
+		'assistant_effort' => array('select', 'medium', 'Default thinking effort', 'Higher is slower and costs more.', 'options' => assistant_efforts()),
+		'assistant_upgrade_model' => array('select', 'claude-sonnet-5-5', 'Upgrade model', 'Used for ONE request when the default model says it needs a deeper look, or ends without an answer. The next request starts on the default again.', 'options' => assistant_models()),
+		'assistant_upgrade_effort' => array('select', 'medium', 'Upgrade thinking effort', 'Thinking effort of the upgrade model.', 'options' => assistant_efforts()),
+		'assistant_high_effort' => array('select', 'high', 'Think harder effort (admins)', 'An administrator can tick "Think harder" for one request: it runs on the upgrade model with this effort.', 'options' => assistant_efforts()),
 		'assistant_max_output_tokens' => array('int', '16000', 'Longest answer (tokens)', 'Thinking and the answer share this limit, so keep it high (16000). A low limit can use up the room before any answer is written, and that request is still billed. Only the tokens actually written are charged.', 'min' => 200, 'max' => 32000),
-		'assistant_quick_model' => array('select', 'claude-haiku-5-5', 'Model for the quick first answer', 'Every question starts with one small call that has no tools. It answers at once, or says what it will check. Keep this a fast, cheap model.', 'options' => assistant_models()),
-		'assistant_quick_effort' => array('select', 'low', 'Thinking effort for the quick first answer', 'Low keeps the first words on screen within a couple of seconds.', 'options' => array('low' => 'low', 'medium' => 'medium', 'high' => 'high')),
 		'assistant_deep_max_steps' => array('int', '12', 'Most tool steps for a deeper check', 'The deeper check runs in the background with the models above. It may look things up this many times before it must answer.', 'min' => 1, 'max' => 30),
 		'assistant_deep_max_question_tokens' => array('int', '120000', 'Most tokens for one deeper check', 'Input plus output over all its steps. Used only by the deeper check; the quick answer and scheduled tasks use the limits above.', 'min' => 5000, 'max' => 1000000),
 		'assistant_max_tool_steps' => array('int', '8', 'Most tool steps per question', 'How many times it may look something up before it must answer.', 'min' => 1, 'max' => 15),
@@ -175,20 +179,44 @@ function assistant_cost_usd($input_tokens, $output_tokens, $cfg)
 	return ($input_tokens * (float)$cfg['assistant_price_in'] + $output_tokens * (float)$cfg['assistant_price_out']) / 1000000;
 }
 
-// The model and thinking effort to send: the admin pair for the admin scope, the customer pair
-// for everything else. An empty admin value falls back to the customer value.
-function assistant_model_for_scope($cfg, $scope_type)
+// The model and thinking effort for one request. tier: 'default' (every first request), 'upgrade' (the stronger
+// model, for one request) or 'high' (the upgrade model with the high effort). Nothing is stored between requests.
+function assistant_model_for($cfg, $tier)
 {
-	$model = $cfg['assistant_model'];
-	$effort = $cfg['assistant_effort'];
-	if ($scope_type === 'admin') {
-		if (!empty($cfg['assistant_admin_model'])) {
-			$model = $cfg['assistant_admin_model'];
-		}
-		if (!empty($cfg['assistant_admin_effort'])) {
-			$effort = $cfg['assistant_admin_effort'];
-		}
+	if ($tier === 'high') {
+		return array($cfg['assistant_upgrade_model'], $cfg['assistant_high_effort']);
 	}
-	return array($model, $effort);
+	if ($tier === 'upgrade') {
+		return array($cfg['assistant_upgrade_model'], $cfg['assistant_upgrade_effort']);
+	}
+	return array($cfg['assistant_model'], $cfg['assistant_effort']);
+}
+
+// "Think harder" is for administrators in the admin chat only; anybody else's flag is ignored.
+function assistant_think_allowed($is_admin, $scope_type, $asked)
+{
+	return $asked && $is_admin && $scope_type === 'admin';
+}
+
+// Runs one request through $run(model, effort), which returns an assistant_ask()/assistant_quick() result.
+// A default-tier run that ends without an answer (step or token cap, empty answer) is run once more on the
+// upgrade model; the tokens of both runs are counted. The result says which model and effort it used.
+function assistant_run_tiered($cfg, $tier, $run)
+{
+	list($model, $effort) = assistant_model_for($cfg, $tier);
+	$result = $run($model, $effort);
+	$result['model'] = $model;
+	$result['effort'] = $effort;
+	if ($tier !== 'default' || empty($result['no_answer'])) {
+		return $result;
+	}
+	list($model2, $effort2) = assistant_model_for($cfg, 'upgrade');
+	$second = $run($model2, $effort2);
+	$second['model'] = $model2;
+	$second['effort'] = $effort2;
+	$second['input_tokens'] += $result['input_tokens'];
+	$second['output_tokens'] += $result['output_tokens'];
+	$second['tools'] = array_values(array_unique(array_merge($result['tools'], $second['tools'])));
+	return $second;
 }
 ?>

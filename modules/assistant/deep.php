@@ -39,7 +39,10 @@ function assistant_deep_main()
 	}
 	require_once(__DIR__ . '/assistant_history.php');
 	$db = $req['db'];
-	$job_id = assistant_job_create($db, $req['user_id'], $req['scope'], $req['question'], assistant_memory_get($req['scope']['key']));
+	// The deeper check runs on the upgrade model; an administrator's "Think harder" raises the effort for this one request.
+	$think = assistant_think_allowed($req['is_admin'], $req['scope']['type'], !empty($_POST['think']));
+	list($model, $effort) = assistant_model_for($req['cfg'], $think ? 'high' : 'upgrade');
+	$job_id = assistant_job_create($db, $req['user_id'], $req['scope'], $req['question'], assistant_memory_get($req['scope']['key']), $model, $effort);
 	if ($job_id === 0) {
 		return assistant_json(500, array('text' => 'Could not start the deeper check. Please try again.'));
 	}

@@ -166,7 +166,7 @@ function eval_offline_stale($fx, array &$results)
 
 function eval_live($fx, $scope, $cfg, $key)
 {
-	list($model, $effort) = assistant_model_for_scope($cfg, $scope === 'admin' ? 'admin' : 'server');
+	list($model, $effort) = assistant_model_for($cfg, $scope === 'admin' ? 'high' : 'default');
 	$calls = array();
 	$run = function ($name, $input) use ($fx, $scope, &$calls) {
 		$calls[] = $name;

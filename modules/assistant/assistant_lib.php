@@ -18,7 +18,7 @@ if (!defined('ASSISTANT_LOG_LINE_CHARS'))     define('ASSISTANT_LOG_LINE_CHARS',
 if (!defined('ASSISTANT_LOG_CHARS'))          define('ASSISTANT_LOG_CHARS', 6000);
 if (!defined('ASSISTANT_RESULT_CHARS'))       define('ASSISTANT_RESULT_CHARS', 6000);     // longest tool result sent to the model
 if (!defined('ASSISTANT_KEEP_RESULTS'))       define('ASSISTANT_KEEP_RESULTS', 2);        // newest tool steps whose results are sent in full
-if (!defined('ASSISTANT_QUICK_MAX_TOKENS'))   define('ASSISTANT_QUICK_MAX_TOKENS', 700);  // longest quick first answer
+if (!defined('ASSISTANT_QUICK_MAX_TOKENS'))   define('ASSISTANT_QUICK_MAX_TOKENS', 1500);  // longest quick first answer
 if (!defined('ASSISTANT_DEEP_MARKER'))        define('ASSISTANT_DEEP_MARKER', '[[DEEP]]');
 
 // The rules for a "will not start / crashed / not working" question. They are the same for everyone;
@@ -342,6 +342,7 @@ function assistant_summarize_work($call, $messages, &$out, $fallback)
 	$messages = assistant_add_user_text($messages, 'Stop using tools now. Write a short summary for the person: what you found, what is most likely wrong, and what to check next. Say plainly what you could not find out.');
 	$data = assistant_call_model($call, $messages, $out, true);
 	$summary = $data === null ? '' : trim(assistant_text_of($data));
+	$out['no_answer'] = true; // a step or token cap ended the run
 	$out['text'] = $summary === '' ? $fallback : "I ran out of room before I could finish. This is where I got to:\n\n" . $summary;
 	return $out;
 }
@@ -364,7 +365,7 @@ function assistant_ask($key, $model, $effort, $history, $question, $run_tool, $s
 	);
 	$messages = array_slice($history, -ASSISTANT_MAX_HISTORY);
 	$messages[] = array('role' => 'user', 'content' => $question);
-	$out = array('text' => '', 'buttons' => array(), 'input_tokens' => 0, 'output_tokens' => 0, 'tools' => array(), 'error' => false);
+	$out = array('text' => '', 'buttons' => array(), 'input_tokens' => 0, 'output_tokens' => 0, 'tools' => array(), 'error' => false, 'no_answer' => false);
 
 	for ($step = 0; $step <= $max_steps; $step++) {
 		$messages = assistant_stub_old_results($messages);
@@ -381,8 +382,10 @@ function assistant_ask($key, $model, $effort, $history, $question, $run_tool, $s
 			// Thinking can use the whole limit before any answer is written. Say so instead of showing an empty reply.
 			if (trim($out['text']) === '' && $data['stop_reason'] === 'max_tokens') {
 				$out['error'] = true;
+				$out['no_answer'] = true;
 				$out['text'] = 'The assistant ran out of room before it wrote an answer. Please ask again, or ask for one smaller thing.';
 			}
+			$out['no_answer'] = $out['no_answer'] || trim($out['text']) === '';
 			return $out;
 		}
 		if ($max_total > 0 && $out['input_tokens'] + $out['output_tokens'] > $max_total) {
@@ -442,7 +445,7 @@ function assistant_quick($key, $model, $effort, $history, $question, $scope_type
 	);
 	$messages = array_slice($history, -ASSISTANT_MAX_HISTORY);
 	$messages[] = array('role' => 'user', 'content' => $question);
-	$out = array('text' => '', 'buttons' => array(), 'input_tokens' => 0, 'output_tokens' => 0, 'tools' => array(), 'error' => false, 'deep' => false);
+	$out = array('text' => '', 'buttons' => array(), 'input_tokens' => 0, 'output_tokens' => 0, 'tools' => array(), 'error' => false, 'deep' => false, 'no_answer' => false);
 	$data = assistant_call_model($call, $messages, $out);
 	if ($data === null) {
 		$out['error'] = true;
@@ -452,6 +455,7 @@ function assistant_quick($key, $model, $effort, $history, $question, $scope_type
 	list($out['text'], $out['deep']) = assistant_quick_parse(assistant_text_of($data));
 	if ($out['text'] === '') {
 		$out['error'] = true;
+		$out['no_answer'] = true;
 		$out['text'] = 'The assistant did not write an answer. Please ask again.';
 	}
 	return $out;

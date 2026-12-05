@@ -29,12 +29,12 @@ function assistant_ensure_tables($db)
 	$db->query('CREATE TABLE IF NOT EXISTS ' . assistant_table('log') . ' ('
 		. '`id` bigint NOT NULL AUTO_INCREMENT, `user_id` int NOT NULL, `created` datetime NOT NULL, '
 		. '`question` text, `tools` varchar(255), `answer` text, `input_tokens` int NOT NULL DEFAULT 0, '
-		. '`output_tokens` int NOT NULL DEFAULT 0, PRIMARY KEY (`id`), KEY `user_time` (`user_id`, `created`))');
+		. '`output_tokens` int NOT NULL DEFAULT 0, `model` varchar(40) NOT NULL DEFAULT \'\', `effort` varchar(10) NOT NULL DEFAULT \'\', PRIMARY KEY (`id`), KEY `user_time` (`user_id`, `created`))');
 	$db->query('CREATE TABLE IF NOT EXISTS ' . assistant_table('jobs') . ' ('
 		. '`id` bigint NOT NULL AUTO_INCREMENT, `user_id` int NOT NULL, `scope_key` varchar(40) NOT NULL, `home_id` int NOT NULL DEFAULT 0, '
 		. '`status` varchar(10) NOT NULL DEFAULT \'queued\', `question` text, `history` mediumtext, `progress` varchar(300) NOT NULL DEFAULT \'\', '
 		. '`result` mediumtext, `buttons` mediumtext, `tools` varchar(255) NOT NULL DEFAULT \'\', `tokens` int NOT NULL DEFAULT 0, '
-		. '`created` datetime NOT NULL, `finished` datetime DEFAULT NULL, PRIMARY KEY (`id`), KEY `user_status` (`user_id`, `status`), KEY `user_created` (`user_id`, `created`)) DEFAULT CHARSET=utf8mb4');
+		. '`model` varchar(40) NOT NULL DEFAULT \'\', `effort` varchar(10) NOT NULL DEFAULT \'\', `created` datetime NOT NULL, `finished` datetime DEFAULT NULL, PRIMARY KEY (`id`), KEY `user_status` (`user_id`, `status`), KEY `user_created` (`user_id`, `created`)) DEFAULT CHARSET=utf8mb4');
 	assistant_add_log_id($db);
 }
 
@@ -97,10 +97,11 @@ function assistant_record($db, $user_id, $question, $result, $scope_key = '', $h
 		. (int)$user_id . ", '" . $month . "', " . (int)$result['input_tokens'] . ', ' . (int)$result['output_tokens'] . ', 1)'
 		. ' ON DUPLICATE KEY UPDATE input_tokens = input_tokens + VALUES(input_tokens), '
 		. 'output_tokens = output_tokens + VALUES(output_tokens), requests = requests + 1');
-	$db->query('INSERT INTO ' . assistant_table('log') . ' (user_id, created, question, tools, answer, input_tokens, output_tokens) VALUES ('
+	$db->query('INSERT INTO ' . assistant_table('log') . ' (user_id, created, question, tools, answer, input_tokens, output_tokens, model, effort) VALUES ('
 		. (int)$user_id . ', NOW(), ' . "'" . $db->real_escape_string(($deeper ? '(deeper) ' : '') . ($scope_key !== '' ? '[' . $scope_key . '] ' : '') . $question) . "', '"
 		. $db->real_escape_string(implode(',', $result['tools'])) . "', '" . $db->real_escape_string($result['text']) . "', "
-		. (int)$result['input_tokens'] . ', ' . (int)$result['output_tokens'] . ')');
+		. (int)$result['input_tokens'] . ', ' . (int)$result['output_tokens'] . ", '"
+		. $db->real_escape_string(isset($result['model']) ? (string)$result['model'] : '') . "', '" . $db->real_escape_string(isset($result['effort']) ? (string)$result['effort'] : '') . "')");
 }
 
 // A log line for something that is not a model answer (a button press). Not counted as a chat request.

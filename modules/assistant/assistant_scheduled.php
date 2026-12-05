@@ -130,8 +130,9 @@ function assistant_scheduled_run($db, $panel_root, $user_id, $home_id, $task_id)
 		'max_tokens' => (int)$cfg['assistant_max_output_tokens'],
 		'max_question_tokens' => (int)$cfg['assistant_max_question_tokens'],
 	);
-	list($model, $effort) = assistant_model_for_scope($cfg, $scope['type']);
-	$result = assistant_ask($key, $model, $effort, array(), $question, $run_tool, $scope['type'], 'assistant_api_post', $opts);
+	$result = assistant_run_tiered($cfg, 'default', function ($model, $effort) use ($key, $question, $run_tool, $scope, $opts) {
+		return assistant_ask($key, $model, $effort, array(), $question, $run_tool, $scope['type'], 'assistant_api_post', $opts);
+	});
 	assistant_record($db, $user_id, '[scheduled task ' . (int)$task_id . '] ' . $task['command'], $result, $scope['key'], $scope['type'] === 'server' ? (int)$home_id : 0);
 	$db->query('UPDATE ' . assistant_table('tasks') . " SET last_result = '" . $db->real_escape_string(substr($result['text'], 0, 600))
 		. "' WHERE id = " . (int)$task_id);

@@ -3,7 +3,7 @@
  * Endpoint for the Assistant chat box: stage 1 of a question. Receives one question (POST) and the chat's
  * scope token and answers with JSON. Needs a logged-in panel session and the page's CSRF token.
  *
- * Chats that have tools (a server, the dashboard, the admin chat) get ONE small call with no tools: it answers
+ * Chats that have tools (a server, the dashboard, the admin chat) get ONE small call with no tools on the default model: it answers
  * at once, or says what it will check and sets `deep` so the page goes on to deep.php (stage 2).
  * `auto_deep` tells the page to do that by itself (administrators); customers press "Investigate deeper".
  * The product chat has no tools, so it stays one call.
@@ -23,13 +23,21 @@ function assistant_main()
 	$cfg = $req['cfg'];
 	$history = assistant_memory_get($scope['key']);
 
+	// "Think harder" (admin chat only, ignored for everybody else): no quick call; the deeper check runs at once
+	// on the upgrade model with the high effort (deep.php repeats the check).
+	if (assistant_think_allowed($req['is_admin'], $scope['type'], !empty($_POST['think']))) {
+		return assistant_json(200, array('text' => '', 'buttons' => array(), 'deep' => true, 'auto_deep' => true));
+	}
 	if ($scope['type'] === 'product') {
-		list($model, $effort) = assistant_model_for_scope($cfg, 'product');
 		$opts = array('cfg' => $cfg, 'max_steps' => 0, 'max_tokens' => (int)$cfg['assistant_max_output_tokens'], 'max_question_tokens' => (int)$cfg['assistant_max_question_tokens']);
-		$result = assistant_ask($req['key'], $model, $effort, $history, $req['question'], null, 'product', 'assistant_api_post', $opts);
+		$result = assistant_run_tiered($cfg, 'default', function ($model, $effort) use ($req, $history, $opts) {
+			return assistant_ask($req['key'], $model, $effort, $history, $req['question'], null, 'product', 'assistant_api_post', $opts);
+		});
 		$result['deep'] = false;
 	} else {
-		$result = assistant_quick($req['key'], $cfg['assistant_quick_model'], $cfg['assistant_quick_effort'], $history, $req['question'], $scope['type'], 'assistant_api_post', array('cfg' => $cfg));
+		$result = assistant_run_tiered($cfg, 'default', function ($model, $effort) use ($req, $history, $scope, $cfg) {
+			return assistant_quick($req['key'], $model, $effort, $history, $req['question'], $scope['type'], 'assistant_api_post', array('cfg' => $cfg));
+		});
 	}
 
 	assistant_record($db, $req['user_id'], $req['question'], $result, $scope['key'], $scope['type'] === 'server' ? $scope['home_id'] : 0);
