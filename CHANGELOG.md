@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased (2026-12-06, GameDig query tool, no version bump)
+- New: GameDig is installed as a third query tool next to LGSL and GameQ (`protocol/gamedig`, bundled, needs node 18+ on the panel host). `query_server()` takes `provider => 'gamedig'`, and `php scripts/gamedig_status.php` gives a live status from the command line. Every active game XML has a GameDig type; mods use their base game's. Monitors still use LGSL / GameQ; nothing existing was changed.
+- Fix: the admin AI Assist Brain and Effort controls sit side by side, Effort offers Medium and High, and the yellow warning is on Smartest and High.
+
 ## Unreleased (2026-12-05, 2.48.1, storefront: menu without Contact, Support with Discord, sales copy, icon feature cards)
 
 - **Storefront menu has no Contact link, and the contact details are on the Support page only.** The default menu is Home, Game Servers, Development, Documentation, Support (Features is reached from the home page). `contact.php` redirects to `support.php#contact`. The footer address block is gone; the Company and Careers pages point to Support instead of printing the email.

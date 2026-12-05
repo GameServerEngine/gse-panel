@@ -16,6 +16,9 @@ if (!function_exists('query_provider_names')) {
 			'gameq',
 			// TODO: Prefer for modern Source/Steam query games in a later phase.
 			'xpaw_source_query',
+			// GameDig (Node.js, bundled in protocol/gamedig): a third query tool next to LGSL and GameQ. Pass 'gamedig_query_name'
+			// (a GameDig type) in the server info, or let gamedig_type_for_game() pick one from 'game_key'.
+			'gamedig',
 			// TODO: Prefer dedicated Minecraft query handling in a later phase.
 			'minecraft_query',
 			// TODO: Allow custom scripts for unusual game protocols.
@@ -86,6 +89,23 @@ if (!function_exists('query_server')) {
 
 		$result['address'] = ($ip !== '' && $port > 0) ? $ip . ':' . $port : '';
 		$result['port'] = $port;
+
+		if ($provider === 'gamedig') {
+			require_once __DIR__ . '/gamedig/gamedig_lib.php';
+			$type = isset($server['gamedig_query_name']) ? trim((string)$server['gamedig_query_name']) : '';
+			if ($type === '') {
+				$type = gamedig_type_for_game(isset($server['game_key']) ? $server['game_key'] : '', isset($server['lgsl_query_name']) ? $server['lgsl_query_name'] : '', isset($server['gameq_query_name']) ? $server['gameq_query_name'] : '');
+			}
+			if ($type === '') {
+				$result['error'] = 'No GameDig type for this game.';
+				return $result;
+			}
+			$q_port = isset($server['query_port']) && (int)$server['query_port'] > 0 ? (int)$server['query_port'] : $port;
+			$g = gamedig_query($type, $query_ip, $q_port, $options);
+			$g['address'] = $result['address'];
+			$g['port'] = $port;
+			return $g;
+		}
 
 		if ($provider !== 'lgsl_legacy') {
 			$result['error'] = "Query provider not implemented yet: {$provider}";

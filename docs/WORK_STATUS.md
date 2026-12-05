@@ -83,3 +83,5 @@ Game artwork (2026-12-04 10:26 UTC, working): 20 requested banners added, all 20
 Agent-state review fixes (2026-12-05, working): dashboard widget state from agent, 10 s agent status cache, dsi starting state, notifications default. See [server state from agent](features/server-state-from-agent.md). Not pushed or deployed.
 
 Selected feature (2026-12-06, Claude, branch `working`): [AI Assist Brain/Effort layout](features/assistant-local-investigator.md). Brain and Effort sit side by side, Effort offers Medium and High, yellow warning on Smartest and High. No db change, no version bump.
+
+Selected feature (2026-12-06, Claude, branch `working`): [GameDig query tool](features/gamedig-query-tool.md). Bundled GameDig, PHP provider, CLI and type table; monitors not switched yet. No db change, no version bump.
