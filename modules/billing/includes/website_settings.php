@@ -67,6 +67,9 @@ if (!function_exists('billing_website_general_fields')) {
             'tagline' => array('type' => 'text', 'max' => 160),
             'support_email' => array('type' => 'email', 'max' => 120),
             'sales_email' => array('type' => 'email', 'max' => 120),
+            'discord_invite' => array('type' => 'url', 'max' => 200),
+            'discord_guild_id' => array('type' => 'id', 'max' => 25),
+            'discord_channel_id' => array('type' => 'id', 'max' => 25),
             'public_contact' => array('type' => 'text', 'max' => 300),
             'website_url' => array('type' => 'url', 'max' => 200),
             'copyright' => array('type' => 'text', 'max' => 200),
@@ -114,6 +117,9 @@ if (!function_exists('billing_website_field_error')) {
         }
         if ($type === 'email' && filter_var($value, FILTER_VALIDATE_EMAIL) === false) {
             return $label . ' must be an email address.';
+        }
+        if ($type === 'id' && preg_match('/^[0-9]+$/', $value) !== 1) {
+            return $label . ' must be a number (a Discord id).';
         }
         if ($type === 'url') {
             $ok = filter_var($value, FILTER_VALIDATE_URL) !== false && preg_match('#^https?://#i', $value);
@@ -176,6 +182,7 @@ if (!function_exists('billing_website_clean')) {
         }
         if ($savedIds === $legacyIds) $rawHomepage = billing_homepage_defaults();
         $rawHomepage = billing_homepage_upgrade_old_defaults($rawHomepage);
+        $rawHomepage = billing_homepage_upgrade_pitch_copy($rawHomepage);
         $homepage = billing_homepage_clean($rawHomepage);
         $settings['homepage'] = $homepage['homepage'];
         $errors = array_merge($errors, $homepage['errors']);

@@ -255,7 +255,8 @@ if (!function_exists('billing_homepage_cards_html')) {
             if (!$item['enabled']) {
                 continue;
             }
-            $html .= '    <article class="gsw-feature-card"><h3>' . billing_homepage_text($item['title']) . '</h3><p>'
+            $icon = ($item['icon'] ?? '') !== '' ?billing_icon_html($item['icon']) : '';
+            $html .= '    <article class="gsw-feature-card">' . $icon . '<h3>' . billing_homepage_text($item['title']) . '</h3><p>'
                 . billing_homepage_text($item['text']) . '</p></article>' . "\n";
         }
         $html .= '  </div>' . billing_homepage_buttons($section['button_label'], $section['button_url'], $section['button2_label'], $section['button2_url']);
@@ -379,7 +380,7 @@ if (!function_exists('billing_homepage_features_html')) {
         $html .= '  <div class="gsw-feature-grid">' . "\n";
         foreach ($cards as $card) {
             $html .= '    <article class="gsw-feature-card">';
-            $html .= '<span class="gsw-feature-icon gsw-icon-' . billing_homepage_e($card['icon']) . '" aria-hidden="true"></span>';
+            $html .= billing_icon_html($card['icon']);
             $html .= '<h3>' . billing_homepage_e($card['title']) . '</h3>';
             $html .= '<p>' . billing_homepage_e($card['text']) . '</p>';
             if ($card['doc_url'] !== '') {

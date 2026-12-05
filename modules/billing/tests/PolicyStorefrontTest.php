@@ -36,12 +36,12 @@ list($ok) = policy_store_save($db, $p, array('refund_preset' => 'guarantee_30', 
 policy_check($ok, 'saving the policies works');
 $saved = policy_store_settings($db, $p);
 policy_check($saved['refund_preset'] === 'guarantee_30' && $saved['refund_auto'] === 1 && $saved['performance_preset'] === 'auto' && $saved['performance_target_pct'] === 99.5, 'the saved policies read back');
-policy_check(ps_fill('{refund_headline_caps}') === '30-DAY MONEY-BACK GUARANTEE', 'a 30-day guarantee makes the homepage tile say so');
+policy_check(ps_fill('{refund_headline_caps}') === '30-DAY MONEY BACK', 'a 30-day guarantee makes the homepage tile say so');
 policy_check(strpos(ps_fill('{refund_claim}'), 'within 30 days') !== false, 'and the claim says 30 days');
 policy_check(strpos(ps_fill('{performance_claim}'), '99.5%') !== false && strpos(ps_fill('{performance_claim}'), 'service time') !== false, 'the uptime sentence names the target and says service time');
 
 list($ok) = policy_store_save($db, $p, array('refund_preset' => 'none', 'performance_preset' => 'none'));
-policy_check(stripos(ps_fill('{refund_headline} {refund_claim}'), 'money-back') === false && stripos(ps_fill('{refund_headline} {refund_claim}'), 'full refund') === false, 'with "no refunds" the storefront does not promise a refund');
+policy_check(preg_match('/money.back/i', ps_fill('{refund_headline} {refund_claim}')) !== 1 && stripos(ps_fill('{refund_headline} {refund_claim}'), 'full refund') === false, 'with "no refunds" the storefront does not promise a refund');
 policy_check(ps_fill('{performance_claim}') === '', 'with "no guarantee" there is no uptime sentence');
 
 list($ok) = policy_store_save($db, $p, array('refund_preset' => 'bogus', 'performance_preset' => 'bogus', 'performance_target_pct' => 'abc'));

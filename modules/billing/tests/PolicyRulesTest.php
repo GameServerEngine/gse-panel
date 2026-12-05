@@ -118,9 +118,9 @@ pr_check(policy_outage_decision(pr_perf('auto', 95.0), array('samples' => 960, '
 foreach (policy_refund_presets() as $key => $preset) {
     $refund = pr_snapshot($key)['refund'];
     $all = policy_refund_headline($refund) . ' ' . policy_refund_claim($refund) . ' ' . implode(' ', policy_refund_paragraphs($refund));
-    pr_check($all !== '' && ($key === 'none' ? stripos($all, 'money-back') === false : true), 'wording exists for ' . $key . ($key === 'none' ? ' and does not promise money back' : ''));
+    pr_check($all !== '' && ($key === 'none' ? preg_match('/money.back/i', $all) !== 1 : true), 'wording exists for ' . $key . ($key === 'none' ? ' and does not promise money back' : ''));
 }
-pr_check(stripos(policy_refund_headline(pr_snapshot('guarantee_14')['refund']), '14-day money-back guarantee') === 0, '14-day guarantee says 14 days');
+pr_check(stripos(policy_refund_headline(pr_snapshot('guarantee_14')['refund']), '14-day money back') === 0, '14-day guarantee says 14 days');
 pr_check(strpos(policy_refund_claim(pr_snapshot('prorated', 0, 21)['refund']), '21 days') !== false, 'prorated wording uses the configured full-refund days');
 pr_check(strpos(implode(' ', policy_refund_paragraphs(pr_snapshot('prorated', 1)['refund'])), 'automatically') !== false, 'automatic switch is stated');
 pr_check(strpos(implode(' ', policy_refund_paragraphs(pr_snapshot('prorated', 0)['refund'])), 'automatically') === false, 'no automatic claim while the switch is off');

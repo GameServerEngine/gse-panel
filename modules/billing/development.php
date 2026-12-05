@@ -201,9 +201,17 @@ $pageTitle = billing_text('services.title', 'Development');
 <?php if (!$ready || !$types): ?>
   <section class="panel"><p><?php echo billing_text_e('services.empty'); ?> <a href="<?php echo support_h(billing_url('support.php')); ?>">Open a support ticket</a>.</p></section>
 <?php else: ?>
+<?php
+  // The chosen service already shows its order form above, so the list shows only the other services.
+  $otherTypes = array_filter($types, function ($type) use ($selected) { return !$selected || $type['slug'] !== $selected['slug']; });
+?>
+<?php if ($otherTypes): ?>
   <section class="panel">
+<?php if ($selected): ?>
+    <h2>Other services</h2>
+<?php endif; ?>
     <div class="account-info-grid">
-<?php foreach ($types as $type): ?>
+<?php foreach ($otherTypes as $type): ?>
       <article class="account-section">
         <h2><?php echo support_h($type['name']); ?></h2>
         <p><?php echo support_h($type['summary']); ?></p>
@@ -213,6 +221,7 @@ $pageTitle = billing_text('services.title', 'Development');
 <?php endforeach; ?>
     </div>
   </section>
+<?php endif; ?>
 <?php endif; ?>
 
 <?php $steps = billing_text_list('services.how_steps'); if ($steps): ?>

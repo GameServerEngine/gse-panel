@@ -6,6 +6,8 @@ Selected feature (2026-12-05, Codex, branch `working`): [game knowledge acquisit
 
 Updated: 2026-12-05 UTC. Schema 2 reader/public publish-bar/MCP adapter work is locally implemented; route integration is blocked by owner-read-only storefront files. No production release.
 
+Selected feature (2026-12-05, Claude, branch `working`): [storefront menu, Support with Discord, sales copy and icons](features/storefront-support-discord-icons.md) (2.48.1, no db change). Reconciled after a cut-off session, verified against the CHANGELOG, 68 of 68 billing PHP tests pass, php -l clean; committed and pushed through Leroy. Not browser-checked. Next action: deploy state is in docs/TODO.md; then the browser check and the unused status snapshot cleanup (both in TODO).
+
 Selected feature (2026-12-05, Claude, branch `working`): [AI Assist faster local knowledge answers](features/assistant-local-investigator.md) (top-3 trimmed notes, answer time budget, notes fallback, single-source caveat). Unit-tested offline; not deployed. Next action: on core run `php tools/assistant_kb_index.php` (the chunk text changed), then re-measure a knowledge answer with the real dave:1.5b.
 
 Selected feature (2026-12-05, Claude, branch `working`): AI Assist review fixes (Haiku-first escalation, investigator deadline, stricter health and log rules, redaction, column widths); see docs/TODO.md. Unit-tested offline; not deployed. Next action: migration 8 on a MySQL copy.

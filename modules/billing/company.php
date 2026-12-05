@@ -12,12 +12,6 @@
 </head>
 <body>
 <?php include(__DIR__ . '/includes/top.php'); include(__DIR__ . '/includes/menu.php'); ?>
-<?php
-  $contactLines = billing_text_list('contact.address_lines');
-  $contactPhone = billing_text('contact.phone');
-  $contactEmail = billing_brand('email');
-  $phoneHref = preg_replace('/[^0-9+]/', '', $contactPhone);
-?>
 <main class="container-wide pad-40">
   <p class="gsw-section-eyebrow">Company</p>
   <h1>Company</h1>
@@ -36,15 +30,7 @@
   <section class="panel">
     <h2>Contact</h2>
     <?php echo $billingContact; ?>
-    <p>
-<?php foreach ($contactLines as $line): ?>
-      <?php echo htmlspecialchars($line, ENT_QUOTES, 'UTF-8'); ?><br>
-<?php endforeach; ?>
-<?php if ($contactPhone !== ''): ?>
-      Phone: <a href="tel:<?php echo htmlspecialchars($phoneHref, ENT_QUOTES, 'UTF-8'); ?>"><?php echo htmlspecialchars($contactPhone, ENT_QUOTES, 'UTF-8'); ?></a><br>
-<?php endif; ?>
-      Email: <a href="mailto:<?php echo htmlspecialchars($contactEmail, ENT_QUOTES, 'UTF-8'); ?>"><?php echo htmlspecialchars($contactEmail, ENT_QUOTES, 'UTF-8'); ?></a>
-    </p>
+    <p>Questions? <a href="<?php echo htmlspecialchars(billing_url('support.php') . '#contact', ENT_QUOTES, 'UTF-8'); ?>">Contact us on the Support page</a>.</p>
   </section>
   <?php if ($billingSupport !== ''): ?>
   <section class="panel"><h2>Support</h2><?php echo $billingSupport; ?></section>

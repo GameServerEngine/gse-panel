@@ -190,9 +190,9 @@ assertTrueValue(in_array('Discord bot', array_column($visibleCustom, 'title'), t
 
 // Missing navigation settings inherit the built-in menu; explicit off stays off.
 $defaultNav = billing_website_defaults()['navigation'];
-assertTrueValue(array_column(billing_nav_items($defaultNav), 'id') === array('home', 'games', 'development', 'docs', 'support', 'contact'), 'fresh storefront has its default primary menu');
+assertTrueValue(array_column(billing_nav_items($defaultNav), 'id') === array('home', 'games', 'development', 'docs', 'support'), 'fresh storefront has its default primary menu, without Contact');
 $partialNav = billing_product_clean_navigation(array('items' => array('docs' => array('enabled' => 0)), 'social' => array(array('label' => 'Community', 'url' => 'https://example.com'))));
-assertTrueValue($partialNav['items']['home']['enabled'] && !$partialNav['items']['docs']['enabled'] && !$partialNav['items']['status']['enabled'], 'missing values inherit while explicit disabled links stay disabled');
+assertTrueValue($partialNav['items']['home']['enabled'] && !$partialNav['items']['docs']['enabled'] && !isset($partialNav['items']['contact']) && !isset($partialNav['items']['status']), 'missing values inherit while explicit disabled links stay disabled');
 $storedNav = billing_product_clean_navigation(json_decode(json_encode($partialNav), true));
 assertTrueValue($storedNav === $partialNav, 'navigation and footer social links survive a stored-settings round trip');
 $navForm = billing_product_admin_navigation_page($defaultNav, 'test-token');

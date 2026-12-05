@@ -6,8 +6,8 @@
  *       while Settings > Show site name next to the logo is on. Emails and invoices always use it.
  *       If it is empty, the 'brand' name in site_config is used for page text.
  * Company: set 'brand' => ['company' => '...'] in site_config.local.php.
- * Support contact: 'brand' => ['email' => '...', 'discord_url' => 'https://discord.gg/...'] in
- *       site_config.local.php. The support page shows Discord only when discord_url is set.
+ * Support contact: Billing > Website > General (support email, Discord invite, Discord server and channel ids),
+ *       or 'brand' => ['email' => '...', 'discord_url' => '...'] in site_config.local.php.
  * Logo: set it in the panel under Settings > Panel logo (images/logo.png).
  */
 
@@ -19,7 +19,8 @@ if (!function_exists('billing_brand')) {
     function billing_brand(string $key): string
     {
         // A value the administrator published on Billing > Website wins over everything below.
-        $websiteFields = array('name' => 'site_name', 'company' => 'company_name', 'tagline' => 'tagline', 'email' => 'support_email');
+        $websiteFields = array('name' => 'site_name', 'company' => 'company_name', 'tagline' => 'tagline', 'email' => 'support_email',
+            'discord_url' => 'discord_invite', 'discord_guild_id' => 'discord_guild_id', 'discord_channel_id' => 'discord_channel_id');
         $general = billing_website_published()['general'] ?? array();
         if (isset($websiteFields[$key]) && (string)($general[$websiteFields[$key]] ?? '') !== '') {
             return (string)$general[$websiteFields[$key]];
@@ -46,7 +47,9 @@ if (!function_exists('billing_brand')) {
             'company' => 'Run Level Systems',
             'tagline' => 'Game server hosting with human support from Run Level Systems.',
             'email'   => 'runlevelsystems@gmail.com',
-            'discord_url' => '',
+            'discord_url' => 'https://discord.gg/vStZSvcM',
+            'discord_guild_id' => '',
+            'discord_channel_id' => '',
         );
         $cfg = (isset($GLOBALS['billing_runtime_site_config']['brand']) && is_array($GLOBALS['billing_runtime_site_config']['brand']))
             ? $GLOBALS['billing_runtime_site_config']['brand'] : array();

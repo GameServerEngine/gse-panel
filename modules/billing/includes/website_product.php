@@ -10,6 +10,7 @@
 
 require_once __DIR__ . '/website_settings.php';
 require_once __DIR__ . '/featured_recency.php';
+require_once __DIR__ . '/icons.php';
 
 if (!function_exists('billing_product_section_keys')) {
     /** The settings keys that this file owns. A form that saves one of them keeps the others as they are. */
@@ -233,11 +234,10 @@ if (!function_exists('billing_product_slots_label')) {
 /* ---------- Customer features ---------- */
 
 if (!function_exists('billing_features_icons')) {
-    /** The approved icon names. The storefront draws a neutral marker from the name; no uploaded icons. */
+    /** The approved icon names (see icons.php for the drawings). No uploaded icons. */
     function billing_features_icons(): array
     {
-        return array('gauge', 'chat', 'console', 'server', 'shield', 'clock', 'folder', 'plug', 'edit', 'content',
-            'puzzle', 'archive', 'users', 'database', 'chart', 'download', 'globe', 'support', 'star');
+        return array_keys(billing_icon_shapes());
     }
 }
 
@@ -250,26 +250,26 @@ if (!function_exists('billing_features_defaults')) {
     function billing_features_defaults(): array
     {
         $cards = array(
-            array('id' => 'easy_expert', 'title' => 'Easy and Expert Modes', 'text' => 'Start with simple settings, or open the full configuration when you need it.', 'icon' => 'gauge', 'capability' => ''),
-            array('id' => 'ai_assist', 'title' => 'AI Assist', 'text' => 'Ask in plain language about logs and settings. It proposes changes and waits for your approval.', 'icon' => 'chat', 'capability' => 'ai_assist'),
-            array('id' => 'game_console', 'title' => 'Game Console', 'text' => 'Read the server log and send commands from your browser.', 'icon' => 'console', 'capability' => ''),
-            array('id' => 'server_management', 'title' => 'Game Server Management', 'text' => 'Start, stop and restart your server from the control panel.', 'icon' => 'server', 'capability' => ''),
-            array('id' => 'crash_recovery', 'title' => 'Automatic Crash Recovery', 'text' => 'The server is restarted after a crash, as set in your server settings.', 'icon' => 'shield', 'capability' => ''),
-            array('id' => 'scheduled_tasks', 'title' => 'Scheduled Tasks', 'text' => 'Run restarts, backups and messages on a timetable you choose.', 'icon' => 'clock', 'capability' => ''),
-            array('id' => 'file_manager', 'title' => 'File Manager', 'text' => 'Upload, edit and download files inside your own server folder.', 'icon' => 'folder', 'capability' => ''),
-            array('id' => 'ftp_access', 'title' => 'FTP Access', 'text' => 'Connect with an FTP client to manage your server files.', 'icon' => 'plug', 'capability' => ''),
-            array('id' => 'config_editor', 'title' => 'Configuration Editor', 'text' => 'Edit game configuration files with a form or as text.', 'icon' => 'edit', 'capability' => ''),
-            array('id' => 'server_content', 'title' => 'Server Content', 'text' => 'Manage maps, mods and content that your game supports.', 'icon' => 'content', 'capability' => ''),
-            array('id' => 'mods_plugins', 'title' => 'Mods and Plugins', 'text' => 'Add the mods and plugins that your game supports.', 'icon' => 'puzzle', 'capability' => ''),
-            array('id' => 'steam_workshop', 'title' => 'Steam Workshop', 'text' => 'Subscribe to Steam Workshop content for games that support it.', 'icon' => 'download', 'capability' => ''),
-            array('id' => 'backup_restore', 'title' => 'Backup and Restore', 'text' => 'Make backups of your server and restore them when you need to.', 'icon' => 'archive', 'capability' => ''),
-            array('id' => 'sub_users', 'title' => 'Sub-Users', 'text' => 'Give friends or staff limited access to parts of your server.', 'icon' => 'users', 'capability' => ''),
-            array('id' => 'mysql', 'title' => 'MySQL Database Management', 'text' => 'Create and manage databases for games and plugins that use them.', 'icon' => 'database', 'capability' => ''),
-            array('id' => 'diagnostics', 'title' => 'Game Diagnostics', 'text' => 'See resource use and recent problems for your server.', 'icon' => 'chart', 'capability' => ''),
-            array('id' => 'fastdl', 'title' => 'FastDL', 'text' => 'Serve game files over HTTP for faster client downloads, where the game supports it.', 'icon' => 'download', 'capability' => ''),
-            array('id' => 'server_bots', 'title' => 'Supported Server Bots', 'text' => 'Run the bots that the game and the platform support.', 'icon' => 'star', 'capability' => ''),
-            array('id' => 'named_addresses', 'title' => 'Named Server Addresses', 'text' => 'Give your server an easy-to-remember address.', 'icon' => 'globe', 'capability' => ''),
-            array('id' => 'customer_support', 'title' => 'Customer Support', 'text' => 'Open a support ticket from your account. Support is best effort.', 'icon' => 'support', 'capability' => ''),
+            array('id' => 'easy_expert', 'title' => 'Easy and Expert Modes', 'text' => 'Start with simple settings. Open every option when you want them.', 'icon' => 'sliders', 'capability' => ''),
+            array('id' => 'ai_assist', 'title' => 'AI Assist', 'text' => 'Ask about errors and settings in plain words. It suggests the fix and you approve it.', 'icon' => 'sparkles', 'capability' => 'ai_assist'),
+            array('id' => 'game_console', 'title' => 'Game Console', 'text' => 'Watch the live log and send commands from your browser.', 'icon' => 'terminal', 'capability' => ''),
+            array('id' => 'server_management', 'title' => 'Game Server Management', 'text' => 'Start, stop and restart your server in one click.', 'icon' => 'power', 'capability' => ''),
+            array('id' => 'crash_recovery', 'title' => 'Automatic Crash Recovery', 'text' => 'Monitored servers restart on their own after a crash.', 'icon' => 'heart-pulse', 'capability' => ''),
+            array('id' => 'scheduled_tasks', 'title' => 'Scheduled Tasks', 'text' => 'Schedule restarts, backups and messages for the times you choose.', 'icon' => 'calendar-clock', 'capability' => ''),
+            array('id' => 'file_manager', 'title' => 'File Manager', 'text' => 'Upload, edit and download files right in your browser.', 'icon' => 'folder', 'capability' => ''),
+            array('id' => 'ftp_access', 'title' => 'FTP Access', 'text' => 'Use any FTP client for big uploads and quick edits.', 'icon' => 'upload', 'capability' => ''),
+            array('id' => 'config_editor', 'title' => 'Configuration Editor', 'text' => 'Change game settings with a simple form, or edit the file as text.', 'icon' => 'file-cog', 'capability' => ''),
+            array('id' => 'server_content', 'title' => 'Server Content', 'text' => 'Add the maps and content your game supports.', 'icon' => 'layers', 'capability' => ''),
+            array('id' => 'mods_plugins', 'title' => 'Mods and Plugins', 'text' => 'Install the mods and plugins your game supports.', 'icon' => 'puzzle', 'capability' => ''),
+            array('id' => 'steam_workshop', 'title' => 'Steam Workshop', 'text' => 'Subscribe to Workshop items and keep them up to date, for supported games.', 'icon' => 'package', 'capability' => ''),
+            array('id' => 'backup_restore', 'title' => 'Backup and Restore', 'text' => 'Back up your server and bring it back in a few clicks.', 'icon' => 'archive', 'capability' => ''),
+            array('id' => 'sub_users', 'title' => 'Sub-Users', 'text' => 'Give friends or staff access to only the parts you choose.', 'icon' => 'users', 'capability' => ''),
+            array('id' => 'mysql', 'title' => 'MySQL Database Management', 'text' => 'Create databases for the games and plugins that need one.', 'icon' => 'database', 'capability' => ''),
+            array('id' => 'diagnostics', 'title' => 'Game Diagnostics', 'text' => 'See how your server is running and spot problems early.', 'icon' => 'chart', 'capability' => ''),
+            array('id' => 'fastdl', 'title' => 'FastDL', 'text' => 'Faster map and file downloads for your players, where the game supports it.', 'icon' => 'download', 'capability' => ''),
+            array('id' => 'server_bots', 'title' => 'Supported Server Bots', 'text' => 'Run the bots your game and our platform support.', 'icon' => 'star', 'capability' => ''),
+            array('id' => 'named_addresses', 'title' => 'Named Server Addresses', 'text' => 'Give your server an address that is easy to remember.', 'icon' => 'globe', 'capability' => ''),
+            array('id' => 'customer_support', 'title' => 'Customer Support', 'text' => 'Open a ticket from your account and a real person answers.', 'icon' => 'life-buoy', 'capability' => ''),
         );
         $out = array();
         foreach ($cards as $i => $card) {
@@ -287,13 +287,14 @@ if (!function_exists('billing_product_clean_card')) {
     /** One feature card. The title and icon come from the cleaned input, falling back to the default card. */
     function billing_product_clean_card(array $base, array $row): array
     {
-        $icon = (string)($row['icon'] ?? $base['icon']);
+        // A name saved by an older version (such as 'gauge') becomes its new icon (billing_icon_name).
+        $icon = billing_icon_name((string)($row['icon'] ?? $base['icon']));
         $card = $base;
         $card['enabled'] = !empty($row['enabled']);
         $card['order'] = (int)($row['order'] ?? $base['order']);
         $card['title'] = billing_website_clean_text((string)($row['title'] ?? $base['title']), 80);
         $card['text'] = billing_website_clean_text((string)($row['text'] ?? $base['text']), 240);
-        $card['icon'] = in_array($icon, billing_features_icons(), true) ? $icon : 'star';
+        $card['icon'] = $icon;
         $card['doc_url'] = billing_product_safe_url((string)($row['doc_url'] ?? $base['doc_url']));
         return $card;
     }
@@ -377,8 +378,6 @@ if (!function_exists('billing_nav_defaults')) {
             'development' => array('label' => 'Development', 'target' => 'development.php', 'enabled' => true, 'order' => 30),
             'docs' => array('label' => 'Documentation', 'target' => 'docs.php', 'enabled' => true, 'order' => 40),
             'support' => array('label' => 'Support', 'target' => 'support.php', 'enabled' => true, 'order' => 50),
-            'contact' => array('label' => 'Contact', 'target' => 'contact.php', 'enabled' => true, 'order' => 60),
-            'status' => array('label' => 'Server Status', 'target' => 'server_status.php', 'enabled' => false, 'order' => 70),
         );
     }
 }
