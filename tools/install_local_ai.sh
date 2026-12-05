@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Installs the local AI for AI Assist on this machine (the panel host, or a separate AI box):
 # Ollama, the small triage model (dave:1.5b), the search model (nomic-embed-text) and, with --with-3b, dave:3b.
-# Safe to run again. Run as root:  sudo bash tools/install_local_ai.sh [--with-3b] [--listen ADDR] [--uninstall]
+# Safe to run again. Run as root:  sudo bash tools/install_local_ai.sh [--with-3b] [--listen ADDR] [--upgrade] [--uninstall]
+#   --upgrade      runs the official Ollama installer again to update Ollama, keeps the drop-in, re-pulls the models
+#                  and re-creates the dave models (dave:3b too when qwen2.5:3b is installed)
 #   --listen ADDR  address Ollama listens on, default 127.0.0.1:11434 (use this for a separate AI box)
 #   --uninstall    removes the systemd drop-in and the preload script (the models stay)
 
@@ -14,6 +16,7 @@ MODELFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/modules/assistant/o
 LISTEN=127.0.0.1:11434
 WITH_3B=0
 UNINSTALL=0
+UPGRADE=0
 
 say() { printf '%s\n' "$*"; }
 warn() { printf 'WARNING: %s\n' "$*" >&2; }
@@ -23,8 +26,9 @@ while [ $# -gt 0 ]; do
 	case "$1" in
 		--with-3b) WITH_3B=1 ;;
 		--uninstall) UNINSTALL=1 ;;
+		--upgrade) UPGRADE=1 ;;
 		--listen) shift; [ $# -gt 0 ] || die "--listen needs an address"; LISTEN=$1 ;;
-		-h|--help) sed -n '2,7p' "$0"; exit 0 ;;
+		-h|--help) sed -n '2,9p' "$0"; exit 0 ;;
 		*) die "unknown option: $1" ;;
 	esac
 	shift
@@ -61,11 +65,11 @@ check_machine() {
 }
 
 install_ollama() {
-	if command -v ollama >/dev/null 2>&1; then
+	if [ "$UPGRADE" -eq 0 ] && command -v ollama >/dev/null 2>&1; then
 		say "Ollama is already installed: $(ollama --version 2>&1 | tail -1)"
 		return
 	fi
-	say "Installing Ollama with the official script"
+	say "$( [ "$UPGRADE" -eq 1 ] && echo Upgrading || echo Installing ) Ollama with the official script"
 	curl -fsSL https://ollama.com/install.sh | sh || die "the Ollama install script failed"
 }
 
@@ -146,6 +150,11 @@ test_models() {
 	embed=$(curl -fs --max-time 120 "$BASE_URL/api/embed" -d '{"model":"nomic-embed-text","input":["hello"]}') || die "embed test failed: nomic-embed-text did not answer"
 	case "$embed" in *'"embeddings"'*) say "Embedding test OK (nomic-embed-text)" ;; *) die "embed test failed: $embed" ;; esac
 }
+
+# An upgrade keeps dave:3b when its base model is already installed
+if [ "$UPGRADE" -eq 1 ] && command -v ollama >/dev/null 2>&1 && ollama_cmd list 2>/dev/null | grep -q '^qwen2.5:3b'; then
+	WITH_3B=1
+fi
 
 check_machine
 install_ollama

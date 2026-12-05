@@ -224,6 +224,7 @@ function exec_module()
 	require_once(__DIR__ . '/assistant_usage.php');
 	require_once(__DIR__ . '/assistant_settings.php');
 	require_once(__DIR__ . '/assistant_manage.php');
+	require_once(__DIR__ . '/assistant_models_ui.php');
 
 	if (!$db->isAdmin((int)$_SESSION['user_id'])) {
 		echo '<p>Administrators only.</p>';
@@ -271,6 +272,8 @@ function exec_module()
 			$kb = assistant_kb_index(assistant_config($db->getSettings()), null, true);
 			assistant_audit($db, (int)$_SESSION['user_id'], 'Knowledge index rebuilt', 'settings', $kb['ok'] ? $kb['added'] . ' chunks embedded' : $kb['error']);
 			echo '<p class="' . ($kb['ok'] ? 'success' : 'failure') . '">' . assistant_h($kb['ok'] ? 'Knowledge index rebuilt: ' . $kb['added'] . ' chunks embedded, ' . $kb['removed'] . ' removed.' : 'Knowledge index failed: ' . $kb['error']) . '</p>';
+		} elseif (strpos((string)$_POST['assistant_action'], 'model_') === 0) {
+			echo assistant_models_handle($db, (string)$_POST['assistant_action'], $_POST, (int)$_SESSION['user_id']);
 		} elseif ($_POST['assistant_action'] === 'patch_status' && isset($_POST['patch_id'], $_POST['patch_status']) && in_array($_POST['patch_status'], array('applied', 'discarded'), true)) {
 			$db->query('UPDATE ' . assistant_table('proposals') . " SET status = '" . $db->real_escape_string($_POST['patch_status']) . "', decided = NOW() WHERE kind = 'patch' AND status = 'pending' AND id = " . (int)$_POST['patch_id']);
 			echo '<p class="success">Patch #' . (int)$_POST['patch_id'] . ' marked ' . assistant_h($_POST['patch_status']) . '.</p>';
@@ -298,6 +301,7 @@ function exec_module()
 	assistant_admin_usage($db, $cfg);
 	assistant_admin_local($db, $cfg);
 	assistant_admin_kb($db, $cfg, $csrf);
+	assistant_admin_local_ai($cfg, $csrf);
 	assistant_admin_key_form($db, $cfg, $csrf);
 	assistant_admin_knowledge($db, $csrf);
 	assistant_admin_patches($db, $csrf);

@@ -1,0 +1,19 @@
+{
+	"note": "Models the admin can install from AI Assist > Local AI. Sizes are download sizes. Timings are measured on our 4-vCPU panel VM and are not a promise.",
+	"models": [
+		{"name": "qwen2.5:1.5b", "role": "router", "size_mb": 986, "ram_mb": 1500, "license": "Apache-2.0", "commercial_use": true, "recommended": true,
+			"notes": "Router and grounded answers. On our 4-vCPU panel VM a grounded answer took 5-7 s (measured, not a promise). dave:1.5b is built from this model."},
+		{"name": "qwen3:1.7b", "role": "answer", "size_mb": 1400, "ram_mb": 2000, "license": "Apache-2.0", "commercial_use": true, "recommended": false,
+			"notes": "Similar speed to qwen2.5:1.5b on our 4-vCPU VM (grounded answers 5-7 s, measured, not a promise)."},
+		{"name": "qwen3:4b", "role": "answer", "size_mb": 2600, "ram_mb": 3500, "license": "Apache-2.0", "commercial_use": true, "recommended": false,
+			"notes": "Better wording, slower on a CPU-only host. Needs about 3.5 GB free RAM."},
+		{"name": "llama3.2:3b", "role": "answer", "size_mb": 2000, "ram_mb": 2800, "license": "Llama 3.2 Community licence", "commercial_use": "check", "recommended": false,
+			"notes": "Commercial use is allowed under conditions (attribution, acceptable use policy). Read the licence before you use it for customers."},
+		{"name": "qwen2.5:3b", "role": "answer", "size_mb": 1900, "ram_mb": 2200, "license": "Qwen Research licence", "commercial_use": false, "recommended": false,
+			"notes": "Non-commercial licence. dave:3b is built from this model. Do not use it on a paid service."},
+		{"name": "phi4-mini", "role": "answer", "size_mb": 2500, "ram_mb": 3500, "license": "MIT", "commercial_use": true, "recommended": false,
+			"notes": "3.8B model, strong at reasoning for its size; slower than the 1.5B models on a CPU."},
+		{"name": "nomic-embed-text", "role": "embed", "size_mb": 274, "ram_mb": 500, "license": "Apache-2.0", "commercial_use": true, "recommended": true,
+			"notes": "Search (embedding) model for the knowledge index. After you change it, rebuild the knowledge index."}
+	]
+}

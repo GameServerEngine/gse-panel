@@ -42,6 +42,10 @@ Admin chat only: two radio groups under the question box. **Brain**: Smart, Smar
 - **Not used for customers: Claude/Codex CLI subscriptions.** Subscription terms do not allow serving customer answers from a personal login. The owner-only "Hand to Leroy" path is the place for CLI-driven work later.
 - **Not verified.** Migration 8 on MySQL, a real OpenAI call, and the radios in a browser (the output is checked by a render test only).
 
+## Local AI admin (model catalog, install, update, roles)
+
+The AI Assist admin page has a "Local AI" section so a customer installation can manage its local models without a shell: catalog (`modules/assistant/ollama/catalog.json`), install/update/remove/test, role selects (router = `assistant_local_fast_model`, answer = `assistant_local_model`, embed = `assistant_embed_model`), licence tick, background pull with percentage, and `tools/install_local_ai.sh --upgrade` for the engine. Details and customer steps: docs/features/assistant-local-ai-admin.md. Measured on the 4-vCPU panel VM: 1.5B/1.7B grounded answers 5-7 s (a measurement, not a promise).
+
 ## Later phases
 - **Phase 2, verified resolutions.** Store fixes that a human confirmed (question shape, evidence codes, what worked) and offer them as rules or kb chunks. Needs an admin "this fixed it" control and review before anything becomes a rule.
 - **Phase 3, admin-only infrastructure diagnostics gateway.** Read-only checks over the existing agent RPC and SSH (the way Leroy does it) for panel, database and agent hosts. Admin chat only, never customers; every call audited.
