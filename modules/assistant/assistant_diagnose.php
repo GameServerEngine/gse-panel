@@ -279,14 +279,18 @@ function assistant_mark_stale_lines($text)
 function assistant_relative_path($path, array $roots)
 {
 	$path = str_replace('\\', '/', trim((string)$path));
+	$inside_root = false;
 	foreach ($roots as $root) {
 		$root = rtrim(str_replace('\\', '/', (string)$root), '/');
 		if ($root !== '' && stripos($path, $root . '/') === 0) {
 			$path = substr($path, strlen($root) + 1);
+			$inside_root = true;
 		}
 	}
-	$path = ltrim($path, '/');
-	// An absolute path that is not inside a known folder is not shown at all.
+	// An absolute path (/opt/x, //server/share) that is not inside a known folder is not shown at all.
+	if (!$inside_root && substr($path, 0, 1) === '/') {
+		return '';
+	}
 	if (preg_match('#^[A-Za-z]:#', $path) || strpos($path, '..') !== false || !preg_match('#^[A-Za-z0-9 _.@()+/\-]*$#', $path)) {
 		return '';
 	}
