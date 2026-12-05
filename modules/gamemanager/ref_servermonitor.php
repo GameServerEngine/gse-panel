@@ -68,7 +68,7 @@ function exec_module()
 	// The state comes from the agent only (process, ports, status file), the same as the server list dot.
 	$rserver = $db->getRemoteServerById($server_home['remote_server_id']);
 	$remote = new RemoteLibrary($rserver['agent_ip'], $rserver['agent_port'], $rserver['encryption_key'], $rserver['timeout']);
-	$agent_status = get_agent_server_status($remote, $server_xml, $home_id, $ip, $port, '', 5);
+	$agent_status = get_agent_server_status_cached($remote, $server_xml, $home_id, $ip, $port, '', 5);
 	$agent_kind = agent_state_kind($agent_status);
 	$state_text = htmlentities(agent_state_text($agent_status));
 
@@ -98,7 +98,8 @@ function exec_module()
 	if (!$query_answered)
 	{
 		$map = '';
-		unset($player_list, $notifications);
+		unset($player_list);
+		$notifications = '';
 	}
 	if (!isset($maplocation))
 		$maplocation = get_map_path($query_name,$mod,$map,$server_home);
@@ -139,7 +140,7 @@ function exec_module()
 		echo "<div class='monitor-2 bloc'>".@$SrvCtrl."</div>";
 	if(isset($player_list))
 		echo "<div class='monitor-3'>".@$player_list."</div>";
-	if(isset($notifications))
+	if($notifications !== '')
 		echo "<div class='monitor-3 bloc'>".@$notifications."</div>";
 }
 ?>

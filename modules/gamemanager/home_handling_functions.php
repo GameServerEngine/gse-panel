@@ -26,6 +26,27 @@ require_once(dirname(__DIR__, 2) . '/includes/lifecycle_contract_helpers.php');
 require_once(dirname(__DIR__) . '/server/crash_tickets.php');
 require_once(dirname(__DIR__, 2) . '/includes/game_query_port.php');
 
+/**
+ * get_agent_server_status() with a short per-home cache (default 10 s, file in the system temp
+ * dir) so a down or slow agent does not make every row or image wait for the full timeout.
+ * The timeout of a single call is not changed. Failed answers are cached too.
+ */
+function get_agent_server_status_cached($remote, $server_xml, $home_id, $server_ip, $server_port, $state_hint = "", $startup_timeout = 180, $ttl = 10)
+{
+	$file = sys_get_temp_dir() . '/gse_agent_status_' . md5($home_id . '|' . $server_ip . '|' . $server_port . '|' . $state_hint);
+	if (is_file($file) && (time() - (int)@filemtime($file)) < $ttl) {
+		$cached = json_decode((string)@file_get_contents($file), true);
+		if (is_array($cached)) {
+			return $cached;
+		}
+	}
+	$status = get_agent_server_status($remote, $server_xml, $home_id, $server_ip, $server_port, $state_hint, $startup_timeout);
+	if (is_array($status)) {
+		@file_put_contents($file, json_encode($status), LOCK_EX);
+	}
+	return $status;
+}
+
 function get_agent_server_status($remote, $server_xml, $home_id, $server_ip, $server_port, $state_hint = "", $startup_timeout = 180)
 {
 	$query_port = "";

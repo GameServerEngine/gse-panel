@@ -63,3 +63,5 @@ Storefront imagery: 27 bundled defaults populated by ChatGPT/Leroy; no changes t
 Storefront navigation (2026-12-01 09:07 UTC): source fix tested on working; production rollout and existing navigation settings review pending. No AI worker launched.
 
 Game artwork (2026-12-04 10:26 UTC, working): 20 requested banners added, all 20 exact config mappings verified; 32 game-image checks passed. Source manifest updated. See [catalog feature](features/game-catalog-sync.md). No production deployment; live display and third-party redistribution rights remain unverified.
+
+Agent-state review fixes (2026-12-05, working): dashboard widget state from agent, 10 s agent status cache, dsi starting state, notifications default. See [server state from agent](features/server-state-from-agent.md). Not pushed or deployed.

@@ -78,7 +78,7 @@ function exec_module(){
 		// The state on the picture comes from the agent only. The game query is an optional
 		// extra (name, map, players) and is only asked when the panel setting turns it on.
 		$remote = new RemoteLibrary($server_home['agent_ip'], $server_home['agent_port'], $server_home['encryption_key'], $server_home['timeout']);
-		$agent_status = get_agent_server_status($remote, $server_xml, $server_home['home_id'], $s[0], $s[1], '', 5);
+		$agent_status = get_agent_server_status_cached($remote, $server_xml, $server_home['home_id'], $s[0], $s[1], '', 5);
 		$agent_kind = agent_state_kind($agent_status);
 		$query_on = ($agent_kind === 'online' && game_query_enabled());
 		$status = '';
@@ -142,7 +142,7 @@ function exec_module(){
 		$icoimage_info = getimagesize($icoimg);
 		$icoimage = imagecreatefrompng($icoimg);
 
-		if($status == "offline"){
+		if($status != "online"){
 			$ip = $s[0];
 			$port = $s[1];
 		}
@@ -172,6 +172,11 @@ function exec_module(){
 		{
 			$text_color0 = ImageColorAllocate($im,125,125,125);
 			$text_color1 = ImageColorAllocate($im,125,125,125);
+		}
+		else if($status == "starting")
+		{
+			$text_color0 = ImageColorAllocate($im,255,191,0);
+			$text_color1 = ImageColorAllocate($im,255,191,0);
 		}
 		else
 		{
@@ -215,7 +220,7 @@ function exec_module(){
 			break;
 
 			case "sky":
-				if($status != "offline"){
+				if($status == "online"){
 					$mapFile = get_map_path($query_name, $mod, $map, $server_home);
 					require_once dirname(__DIR__, 2) . '/includes/game_images.php';
 					$localImage = game_image_local_path($mapFile);
