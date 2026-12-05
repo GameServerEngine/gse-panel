@@ -25,10 +25,10 @@
    "fix": {"customer": ["Please ask support to look at it."], "admin": ["Check the home id and the agent log for this home."]},
    "verification": {"customer": "Ask me again after support has looked.", "admin": "Run diagnose again."},
    "source": "docs/features/assistant-diagnose-home.md (agent diagnose_home contract 1)"},
-  {"rule_id": "healthy", "codes": [], "match": {"type": "healthy"}, "matching_conditions": {"diag_state": "ok", "state_running": true, "no_red_findings": true, "ports_listening": true, "log_fresh": true},
+  {"rule_id": "healthy", "codes": [], "match": {"type": "healthy"}, "matching_conditions": {"diag_state": "ok", "state_running": true, "no_findings": true, "ports_listening": true, "log_fresh": true},
    "required_evidence": ["status", "diag", "findings", "ports", "log_fresh", "agent_state"], "severity": "info",
    "customer_text": "{server} looks healthy: it is running, its game port {port} is listening and the log was written after the last start ({log_modified}).",
-   "admin_text": "{server} looks healthy: state {state}, no error findings, port {port} listening and owned by this home, log fresh ({log_modified}).",
+   "admin_text": "{server} looks healthy: state {state}, no findings, port {port} listening and owned by this home, log fresh ({log_modified}).",
    "fix": {"customer": ["Nothing needs fixing from what I can see."], "admin": ["No fix needed from the evidence."]},
    "verification": {"customer": "What exactly do you see (an error message, players who cannot join, lag)? Tell me and I will look at that.", "admin": "What exactly is reported (error, join failure, lag)? That narrows the next check."},
    "source": "docs/features/assistant-diagnose-home.md (agent diagnose_home contract 1)"}

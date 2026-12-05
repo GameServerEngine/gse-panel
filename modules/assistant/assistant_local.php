@@ -131,8 +131,13 @@ function assistant_local_call($deps, $name)
 
 // One read-only pass over one server. Returns the evidence array; 'have' says which pieces were really read and
 // 'unavailable' lists the ones that were not (never treated as "checked and fine").
-function assistant_local_gather($server, $deps, $question, $admin)
+// $deadline is one shared time limit (a microtime) for the whole pass: a read that would start after it is recorded as
+// unavailable. When the status read says the machine is not answering, diagnose and log are skipped (they would only wait).
+function assistant_local_gather($server, $deps, $question, $admin, $deadline = null)
 {
+	$late = function () use ($deadline) {
+		return $deadline !== null && microtime(true) >= $deadline;
+	};
 	$home_id = (int)$server['home_id'];
 	$info = assistant_local_call($deps, 'server', $home_id);
 	$info = is_array($info) ? $info : array();
@@ -154,7 +159,9 @@ function assistant_local_gather($server, $deps, $question, $admin)
 		$ev['unavailable'][] = 'status' . (is_array($status) && isset($status['error']) ? ': ' . $status['error'] : '');
 	}
 
-	$diag = assistant_local_call($deps, 'diagnose', $home_id);
+	$down = is_array($status) && isset($status['error']) && stripos((string)$status['error'], 'not answering') !== false;
+	$skip = $down ? 'the agent is not answering' : ($late() ? 'not gathered in time' : '');
+	$diag = $skip !== '' ? null : assistant_local_call($deps, 'diagnose', $home_id);
 	$diag = is_array($diag) && isset($diag['state']) ? $diag : array('state' => 'unknown', 'raw' => array());
 	$ev['diag_state'] = (string)$diag['state'];
 	$ev['agent'] = isset($diag['agent']) && is_array($diag['agent']) ? $diag['agent'] : array();
@@ -188,27 +195,36 @@ function assistant_local_gather($server, $deps, $question, $admin)
 			}
 		}
 	} else {
-		$ev['unavailable'][] = 'agent diagnostics (' . $ev['diag_state'] . ')';
+		$ev['unavailable'][] = 'agent diagnostics (' . ($skip !== '' ? $skip : $ev['diag_state']) . ')';
 	}
 
-	$log = assistant_local_call($deps, 'log', $home_id);
-	if (is_array($log) && count($log) >= 3 && $log[1] === '') {
+	$log_skip = $down ? 'the agent is not answering' : ($late() ? 'not gathered in time' : '');
+	$log = $log_skip !== '' ? null : assistant_local_call($deps, 'log', $home_id);
+	if ($log_skip !== '') {
+		$ev['unavailable'][] = 'log (' . $log_skip . ')';
+	} elseif (is_array($log) && count($log) >= 3 && $log[1] === '') {
 		$loginfo = is_array($log[2]) ? $log[2] : array();
 		$have['log'] = true;
 		$modified = isset($loginfo['log_modified']) ? (string)$loginfo['log_modified'] : 'unknown';
 		$stale = !empty($loginfo['stale']);
 		$ev['log'] = array('lines' => assistant_local_log_lines((string)$log[0]), 'modified' => $modified, 'stale' => $stale);
-		// Fresh = we know its time and it is not older than the last start. Anything else is not current evidence.
-		$have['log_fresh'] = $modified !== 'unknown' && !$stale && $ev['diag_state'] === 'ok';
+		// Fresh = we know its time AND the last start, and it is not older than that start. Anything else is not current evidence.
+		$start_known = isset($ev['raw']['status']['last_start_at']) && trim((string)$ev['raw']['status']['last_start_at']) !== '';
+		$have['log_fresh'] = $modified !== 'unknown' && !$stale && $ev['diag_state'] === 'ok' && $start_known;
 		if ($stale) {
 			$ev['unavailable'][] = 'current log: the log is older than the last start';
 		} elseif (empty($have['log_fresh'])) {
-			$ev['unavailable'][] = 'current log: its time is unknown';
+			$ev['unavailable'][] = 'current log: its time or the last start is unknown';
 		}
 	} else {
 		$ev['unavailable'][] = 'log' . (is_array($log) && isset($log[1]) && $log[1] !== '' ? ': ' . $log[1] : '');
 	}
 
+	if ($late()) {
+		$ev['unavailable'][] = 'game facts and knowledge notes (not gathered in time)';
+		$ev['have'] = $have;
+		return $ev;
+	}
 	$facts = $ev['server']['game_key'] === '' ? '' : assistant_local_call($deps, 'facts', $home_id, $ev['server']['game_key']);
 	$ev['facts'] = is_string($facts) ? $facts : '';
 	$hits = assistant_local_call($deps, 'kb_search', $question);
@@ -371,11 +387,8 @@ function assistant_local_conditions_hold(array $conditions, array $ev)
 			$words = array('RUNNING', 'ONLINE');
 			$known = array_filter(array($ev['state'], $ev['agent_state']), 'strlen');
 			$ok = $known && count(array_diff($known, $words)) === 0;
-		} elseif ($name === 'no_red_findings') {
-			$ok = true;
-			foreach (assistant_local_findings($ev) as $finding) {
-				$ok = $ok && !(isset($finding['severity']) && $finding['severity'] === 'red');
-			}
+		} elseif ($name === 'no_findings') {
+			$ok = count(assistant_local_findings($ev)) === 0;
 		} elseif ($name === 'ports_listening') {
 			$ok = !empty($ev['have']['ports']);
 			foreach (isset($ev['raw']['ports']) && is_array($ev['raw']['ports']) ? $ev['raw']['ports'] : array() as $port) {
@@ -656,7 +669,9 @@ function assistant_local_investigate($question, $triage, $scope, $cfg, $deps)
 function assistant_local_server($question, $home, array $info, $cfg, $deps)
 {
 	$admin = $info['admin'];
-	$ev = assistant_local_gather($home, $deps, $question, $admin);
+	// One shared deadline for everything this investigation reads (setting assistant_local_deadline, default 4 s).
+	$seconds = isset($cfg['assistant_local_deadline']) && (float)$cfg['assistant_local_deadline'] > 0 ? (float)$cfg['assistant_local_deadline'] : 4.0;
+	$ev = assistant_local_gather($home, $deps, $question, $admin, microtime(true) + $seconds);
 	$info['ev'] = $ev;
 	$info['hits'] = $ev['kb'];
 	list($answers, $tried, $unmatched) = assistant_local_run_rules($ev, $admin, assistant_local_rules());

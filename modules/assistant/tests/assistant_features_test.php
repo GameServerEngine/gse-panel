@@ -52,6 +52,9 @@ $r = assistant_redact("rconPassword = \"abc123\";\nname=Bob\n\"password\": \"xyz
 check('passwords and keys are blanked', strpos($r, 'abc123') === false && strpos($r, 'xyz') === false && strpos($r, 'hunter2') === false && strpos($r, 'ABCDEF') === false && strpos($r, 'q w e') === false);
 $cfgline = assistant_redact("rcon_password \"topsecret\"\nsv_password foo\nhostname My Server\n");
 check('source-style config lines are blanked', strpos($cfgline, 'topsecret') === false && strpos($cfgline, 'foo') === false && strpos($cfgline, 'My Server') !== false);
+$mid = assistant_redact("set rcon_password \"two words\" +map de_dust\nlaunch -password \"a b c\" -port 27015 +rcon_password 'x y' +hostname Fine\nexec cfg; sv_password hunter9 tickrate 64\n");
+check('secrets are blanked anywhere on a line, quoted values with spaces included', strpos($mid, 'two words') === false && strpos($mid, 'a b c') === false && strpos($mid, "x y") === false && strpos($mid, 'hunter9') === false && strpos($mid, 'a b') === false);
+check('redaction keeps the rest of the line', strpos($mid, '+map de_dust') !== false && strpos($mid, '-port 27015') !== false && strpos($mid, '+hostname Fine') !== false && strpos($mid, 'tickrate 64') !== false);
 $perl = assistant_redact("key => 'abc123',\n\"key\": \"k2\"\nport => 12679\n");
 check('perl and json style keys are blanked', strpos($perl, 'abc123') === false && strpos($perl, 'k2') === false && strpos($perl, '12679') !== false);
 check('config backups are refused too', assistant_secret_filename('includes/config.inc.php.bak') && assistant_secret_filename('includes/config.inc.php~'));

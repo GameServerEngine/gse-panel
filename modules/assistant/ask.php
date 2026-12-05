@@ -37,15 +37,17 @@ function assistant_main()
 	// The local investigator: answers from the panel's own evidence and rules, or the local model on documentation,
 	// or escalates with an evidence package. Mode shadow only works the answer out and logs it; off is the old flow.
 	$mode = assistant_local_mode($cfg);
-	if ($mode !== 'off' && $cfg['assistant_local_enabled'] === '1' && ($hint !== null || $scope['type'] === 'product')) {
+	$shadow = false;
+	$local_on = $mode !== 'off' && $cfg['assistant_local_enabled'] === '1' && ($hint !== null || $scope['type'] === 'product');
+	if ($local_on && $mode === 'shadow') {
+		$shadow = true; // never block the user: the local investigation runs after the cloud answer has been sent
+	} elseif ($local_on) {
 		require_once(__DIR__ . '/assistant_local.php');
 		$found = assistant_local_for_request($req, $hint);
 		$action = assistant_local_decide($mode, $found, $scope['type']);
 		$route = $hint === null ? '' : $hint['route'];
 		$home_id = $scope['type'] === 'server' ? $scope['home_id'] : 0;
-		if ($action === 'shadow') {
-			assistant_audit($db, $req['user_id'], '[shadow] ' . $req['question'], 'shadow:' . (isset($found['answered_by']) ? $found['answered_by'] : 'escalate:' . $found['reason']), isset($found['text']) ? $found['text'] : json_encode($found['package']));
-		} elseif ($action === 'answer') {
+		if ($action === 'answer') {
 			$local = assistant_triage_local_result($found['text'], '', $route, $found['answered_by']);
 			assistant_record($db, $req['user_id'], $req['question'], $local, $scope['key'], $home_id);
 			assistant_memory_add($scope['key'], $req['question'], $local['text']);
@@ -88,6 +90,15 @@ function assistant_main()
 		assistant_memory_add($scope['key'], $req['question'], $result['text']);
 	}
 	assistant_json(200, array('text' => $result['text'], 'buttons' => $result['buttons'], 'deep' => $result['deep'], 'auto_deep' => $result['deep'] && $req['is_admin']));
+	if ($shadow) {
+		// The user already has the answer; work out the local one for the comparison log (bounded by the investigator's deadline).
+		assistant_finish_response();
+		require_once(__DIR__ . '/assistant_local.php');
+		$found = assistant_local_for_request($req, $hint);
+		if ($found !== null) {
+			assistant_audit($db, $req['user_id'], '[shadow] ' . $req['question'], 'shadow:' . (isset($found['answered_by']) ? $found['answered_by'] : 'escalate:' . $found['reason']), isset($found['text']) ? $found['text'] : json_encode($found['package']));
+		}
+	}
 }
 
 assistant_main();

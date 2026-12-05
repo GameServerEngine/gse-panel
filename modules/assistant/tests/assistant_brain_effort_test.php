@@ -40,8 +40,8 @@ check('a customer, or an admin outside the admin chat, is always Smart + Average
 $first = assistant_tier_for_choice(assistant_choice_clean(true, 'admin', 'smartest', 'dietrying'), 'quick');
 $second = assistant_tier_for_choice(assistant_choice_clean(true, 'admin', '', ''), 'quick');
 check('reset per request: a chosen request runs on its choice, the next one on the default tier', $first === array('brain' => 'smartest', 'effort' => 'dietrying') && $second === 'default');
-check('deeper check: default choice is the Smarter upgrade, a chosen one is used as picked',
-	assistant_tier_for_choice($default, 'deep') === 'upgrade' && assistant_tier_for_choice(array('brain' => 'smarter', 'effort' => 'minimal'), 'deep') === array('brain' => 'smarter', 'effort' => 'minimal'));
+check('deeper check: default choice is the default tier (Smart, Average; run_tiered upgrades one step), a chosen one is used as picked',
+	assistant_tier_for_choice($default, 'deep') === 'default' && assistant_tier_for_choice(array('brain' => 'smarter', 'effort' => 'minimal'), 'deep') === array('brain' => 'smarter', 'effort' => 'minimal'));
 
 // ---- the chat UI --------------------------------------------------------------------------------------------------
 require_once(__DIR__ . '/../assistant_ui.php');

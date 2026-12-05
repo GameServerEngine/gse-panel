@@ -129,7 +129,7 @@ $endless = function ($key, $body) use (&$api_calls) {
 		'content' => array(array('type' => 'tool_use', 'id' => 'x' . $api_calls, 'name' => 'list_servers', 'input' => array()))));
 };
 assistant_job_run($db, '/tmp', new_job($db, array('type' => 'admin', 'key' => 'admin')), $endless);
-check('assistant_deep_max_steps limits the deeper check, and the partial findings are kept', $db->jobs[1]['status'] === 'done' && strpos($db->jobs[1]['result'], 'Partial findings.') !== false && substr_count($db->jobs[1]['tools'], 'list_servers') === 2);
+check('assistant_deep_max_steps limits each run, the capped Haiku run is retried once on Smarter (2 x (2 steps + summary + 1)), partial findings kept', $db->jobs[1]['status'] === 'done' && strpos($db->jobs[1]['result'], 'Partial findings.') !== false && $api_calls === 8);
 
 // A person who lost access, or a chat that is no longer allowed, gets an error and no model call
 $api_calls = 0;
@@ -261,7 +261,7 @@ $tier_api = function ($key, $body) use (&$models_seen) {
 $db = new JobsDb();
 $id = assistant_job_create($db, 1, array('type' => 'admin', 'key' => 'admin'), 'q', array(), 'claude-sonnet-5-5', 'medium');
 assistant_job_run($db, '/tmp', $id, $tier_api);
-check('deeper check by marker: upgrade model, medium, recorded on the job and the log', $models_seen === array(array('claude-sonnet-5-5', 'medium')) && $db->jobs[$id]['model'] === 'claude-sonnet-5-5' && $db->jobs[$id]['effort'] === 'medium' && strpos(implode("\n", $db->sql), "'claude-sonnet-5-5', 'medium', '', 'cloud', 'smarter', 'average', 'anthropic', '')") !== false);
+check('deeper check without an admin choice: Smart (Haiku) at Average, recorded on the job and the log', $models_seen === array(array('claude-haiku-5-5', 'medium')) && $db->jobs[$id]['model'] === 'claude-haiku-5-5' && $db->jobs[$id]['effort'] === 'medium' && strpos(implode("\n", $db->sql), "'claude-haiku-5-5', 'medium', '', 'cloud', 'smart', 'average', 'anthropic', '')") !== false);
 $models_seen = array();
 $db = new JobsDb();
 $id = assistant_job_create($db, 1, array('type' => 'admin', 'key' => 'admin'), 'q', array(), 'claude-sonnet-5-5', 'high', null, '', array('brain' => 'smarter', 'effort' => 'dietrying'));
@@ -271,12 +271,12 @@ $models_seen = array();
 $db = new JobsDb();
 $id = assistant_job_create($db, 7, array('type' => 'user', 'key' => 'user'), 'q', array(), 'claude-sonnet-5-5', 'high', null, '', array('brain' => 'smarter', 'effort' => 'dietrying'));
 assistant_job_run($db, '/tmp', $id, $tier_api);
-check('a customer job that claims high effort still runs at the upgrade effort', $models_seen === array(array('claude-sonnet-5-5', 'medium')) && $db->jobs[$id]['effort'] === 'medium');
+check('a customer job that claims high effort still runs at the default tier and effort', $models_seen === array(array('claude-haiku-5-5', 'medium')) && $db->jobs[$id]['effort'] === 'medium');
 $models_seen = array();
 $db = new JobsDb();
 $id = assistant_job_create($db, 1, array('type' => 'admin', 'key' => 'admin'), 'q', array());
 assistant_job_run($db, '/tmp', $id, $tier_api);
-check('the next request has no memory of "think harder": a job without it runs at medium', $models_seen === array(array('claude-sonnet-5-5', 'medium')));
+check('the next request has no memory of "think harder": a job without it runs on Haiku at medium', $models_seen === array(array('claude-haiku-5-5', 'medium')));
 
 // the route from the local triage travels with the job: stored by deep.php, a hint line in the worker's prompt, route in the log
 $prompts = array();
@@ -287,7 +287,7 @@ $hint_api = function ($key, $body) use (&$prompts) {
 $db = new JobsDb();
 $id = assistant_job_create($db, 1, array('type' => 'admin', 'key' => 'admin'), 'q', array(), 'claude-sonnet-5-5', 'medium', array('route' => 'diagnose', 'home_id' => 10));
 assistant_job_run($db, '/tmp', $id, $hint_api);
-check('job with a triage route: stored, hint in the prompt, route in the log row', $db->jobs[$id]['route'] === 'diagnose' && (int)$db->jobs[$id]['route_home_id'] === 10 && strpos($prompts[0], 'Routing hint:') !== false && strpos($prompts[0], 'diagnose_server') !== false && strpos(implode("\n", $db->sql), "'diagnose', 'cloud', 'smarter', 'average', 'anthropic', '')") !== false);
+check('job with a triage route: stored, hint in the prompt, route in the log row', $db->jobs[$id]['route'] === 'diagnose' && (int)$db->jobs[$id]['route_home_id'] === 10 && strpos($prompts[0], 'Routing hint:') !== false && strpos($prompts[0], 'diagnose_server') !== false && strpos(implode("\n", $db->sql), "'diagnose', 'cloud', 'smart', 'average', 'anthropic', '')") !== false);
 
 echo $failures === 0 ? "All passed\n" : $failures . " failed\n";
 exit($failures === 0 ? 0 : 1);

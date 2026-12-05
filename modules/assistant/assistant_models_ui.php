@@ -192,6 +192,7 @@ function assistant_models_progress($csrf)
 	if ($running) {
 		echo '<script>(function(){var t=document.getElementById("gse-model-job-text");function poll(){var f=new FormData();f.append("csrf",' . json_encode($csrf) . ');'
 			. 'fetch("modules/assistant/models_job.php",{method:"POST",body:f,credentials:"same-origin"}).then(function(r){return r.json();}).then(function(j){'
+			. 'if(j.none){t.textContent="finished or not found";return;}'
 			. 'if(j.finished){location.href=location.pathname+location.search;return;}'
 			. 't.textContent=(j.percent||0)+"% "+(j.status||"");setTimeout(poll,2000);}).catch(function(){setTimeout(poll,5000);});}setTimeout(poll,2000);})();</script>';
 	}

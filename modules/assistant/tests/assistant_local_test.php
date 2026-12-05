@@ -155,6 +155,34 @@ check('stale log (older than the last start) never makes a server healthy', !emp
 check('stale log: its lines are marked [STALE] in the package', strpos(implode("\n", $res['package']['log']['lines']), '[STALE]') === 0);
 check('stale log: listed as unavailable current evidence', strpos(implode(' ', $res['package']['unavailable']), 'older than the last start') !== false);
 
+// ---- log freshness needs a known last start; healthy needs no findings at all ------------------------------------
+$raw = base_raw();
+unset($raw['status']['last_start_at']);
+$ev = assistant_local_gather(array('home_id' => 9, 'name' => 'Texas CS2'), make_deps(array('raw' => $raw)), 'ok?', false);
+check('unknown last start: log freshness is unavailable', empty($ev['have']['log_fresh']) && strpos(implode(' ', $ev['unavailable']), 'last start is unknown') !== false);
+$res = assistant_local_investigate('is it ok?', $diag_triage, $server_scope, $cfg, make_deps(array('raw' => $raw)));
+check('unknown last start: the healthy rule cannot fire', !empty($res['escalate']));
+$raw = base_raw();
+$raw['findings'] = array(array('severity' => 'yellow', 'code' => 'weird_note', 'text' => 'a note', 'evidence' => 'e', 'fix' => ''));
+$res = assistant_local_investigate('is it ok?', $diag_triage, $server_scope, $cfg, make_deps(array('raw' => $raw)));
+check('healthy needs NO findings, not even a non-red one', !isset($res['answered_by']) || $res['evidence']['rules'] !== array('healthy'));
+
+// ---- the shared deadline -------------------------------------------------------------------------------------------
+$log_calls = 0;
+$deps = make_deps(array());
+$deps['diagnose'] = function ($id) use (&$log_calls) { $log_calls += 100; return array('state' => 'ok', 'raw' => base_raw()); };
+$deps['log'] = function ($id) use (&$log_calls) { $log_calls += 1; return array('', 'x', array()); };
+$deps['status'] = function ($id) { return array('error' => 'The machine this server runs on is not answering.'); };
+$ev = assistant_local_gather(array('home_id' => 9, 'name' => 'Texas CS2'), $deps, 'ok?', false, microtime(true) + 60);
+check('status says the agent is not answering: diagnose and log are not called', $log_calls === 0 && strpos(implode(' | ', $ev['unavailable']), 'agent diagnostics (the agent is not answering)') !== false && strpos(implode(' | ', $ev['unavailable']), 'log (the agent is not answering)') !== false);
+$log_calls = 0;
+$deps['status'] = function ($id) { return array('status' => 'RUNNING', 'last_error' => ''); };
+$ev = assistant_local_gather(array('home_id' => 9, 'name' => 'Texas CS2'), $deps, 'ok?', false, microtime(true) - 1);
+check('over the deadline: nothing more is read, each piece is recorded unavailable', $log_calls === 0 && strpos(implode(' | ', $ev['unavailable']), 'not gathered in time') !== false && empty($ev['have']['log']));
+$res = assistant_local_investigate('is it ok?', $diag_triage, $server_scope, array('assistant_local_deadline' => '1') + $cfg, array('status' => $deps['status'], 'server' => $deps['server'], 'diagnose' => function ($id) { usleep(1300000); return array('state' => 'ok', 'raw' => base_raw()); }, 'log' => $deps['log']));
+check('a slow read uses up the shared deadline: later reads skipped and the question escalates', !empty($res['escalate']) && strpos(implode(' | ', $res['package']['unavailable']), 'log (not gathered in time)') !== false);
+check('deadline setting: default 4 seconds, 1 to 30', assistant_config(array())['assistant_local_deadline'] === '4' && isset(assistant_setting_defs()['assistant_local_deadline']));
+
 // ---- customer versus administrator wording ---------------------------------------------------------------------
 $raw = with_finding('port_taken', 'kill_pid:4412', array('ports' => array(array('port' => 27015, 'proto' => 'udp', 'listening' => true, 'owner_pid' => 4412, 'owner_name' => 'srcds_old', 'owned_by_home' => false))));
 $customer = assistant_local_investigate('why', $diag_triage, $server_scope, $cfg, make_deps(array('raw' => $raw)));

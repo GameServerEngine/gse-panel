@@ -158,6 +158,12 @@ if (!function_exists('assistant_migrate_brain_effort')) {
             || !assistant_add_missing_columns($db, 'assistant_jobs', array('tier' => "VARCHAR(10) NOT NULL DEFAULT ''", 'effort_level' => "VARCHAR(10) NOT NULL DEFAULT ''"))) {
             return false;
         }
+        // The model setting allows 80 characters; the 40-character columns of migration 4 would cut or reject longer names.
+        foreach (array('assistant_log', 'assistant_jobs') as $table) {
+            if (!$db->query("ALTER TABLE `" . $prefix . $table . "` MODIFY COLUMN `model` VARCHAR(80) NOT NULL DEFAULT ''")) {
+                return false;
+            }
+        }
         $old = array();
         $rows = $db->resultQuery("SELECT `setting`, `value` FROM `" . $prefix . "settings` WHERE `setting` IN ('assistant_model','assistant_effort','assistant_upgrade_model','assistant_high_effort')");
         foreach (is_array($rows) ? $rows : array() as $row) {

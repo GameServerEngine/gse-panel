@@ -39,7 +39,7 @@ function assistant_deep_main()
 	}
 	require_once(__DIR__ . '/assistant_history.php');
 	$db = $req['db'];
-	// The deeper check runs on the Smarter tier unless an administrator picked a Brain and Effort for this one request.
+	// The deeper check runs on Smart (Haiku) at Average (the job upgrades one step if that ends without an answer) unless an administrator picked a Brain and Effort for this one request.
 	$choice = $req['choice'];
 	list($model, $effort) = assistant_model_for($req['cfg'], assistant_tier_for_choice($choice, 'deep'));
 	// The route the local triage chose in ask.php for this chat (kept in the session, used once).

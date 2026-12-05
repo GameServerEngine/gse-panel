@@ -19,6 +19,23 @@ function assistant_json($status, $data)
 	echo json_encode($data, JSON_INVALID_UTF8_SUBSTITUTE | JSON_PARTIAL_OUTPUT_ON_ERROR);
 }
 
+// Ends the HTTP response now (the reply is already echoed) so work that follows does not make the user wait.
+function assistant_finish_response()
+{
+	ignore_user_abort(true);
+	if (session_status() === PHP_SESSION_ACTIVE) {
+		session_write_close();
+	}
+	if (function_exists('fastcgi_finish_request')) {
+		fastcgi_finish_request();
+	} else {
+		while (ob_get_level() > 0) {
+			ob_end_flush();
+		}
+		flush();
+	}
+}
+
 // Starts the panel the same way modules/gamemanager/get_server_log.php does, checks the login
 // and (unless $need_csrf is false, for read-only downloads) the page's CSRF token. Returns array(panel_root, user_id) or null after answering the error.
 function assistant_boot($need_csrf = true)

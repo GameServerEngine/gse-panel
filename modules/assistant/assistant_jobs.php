@@ -167,7 +167,7 @@ function assistant_job_run($db, $panel_root, $job_id, $api_post = 'assistant_api
 			assistant_job_set($db, $job_id, array('progress' => assistant_job_progress_text($tool)));
 		},
 	);
-	// The admin's Brain and Effort choice for this request, checked again here (anybody else gets the Smarter tier).
+	// The admin's Brain and Effort choice for this request, checked again here (anybody else gets Smart + Average).
 	$choice = assistant_choice_clean($db->isAdmin($user_id), $scope['type'], (string)$job['tier'], (string)$job['effort_level']);
 	$history = json_decode((string)$job['history'], true);
 	require_once(__DIR__ . '/assistant_triage.php');

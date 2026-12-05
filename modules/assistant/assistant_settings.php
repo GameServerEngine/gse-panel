@@ -55,6 +55,7 @@ function assistant_setting_defs()
 		'assistant_local_timeout' => array('int', '8', 'Local triage timeout (seconds)', 'Total time for both local models. Past it, or when the local server is down, the question goes to the cloud model as before.', 'min' => 1, 'max' => 60),
 		'assistant_embed_model' => array('text', 'nomic-embed-text', 'Search (embedding) model', 'Local model that turns text into vectors for the knowledge search. Needs the local model server above. Install it with tools/install_local_ai.sh.'),
 		'assistant_kb_min_score' => array('float', '0.55', 'Knowledge search minimum score', 'A knowledge chunk must score at least this (0 to 1) to be used as a reference note. A how-to question with nothing above it goes to the cloud model without the how-to hint.', 'min' => 0, 'max' => 1),
+		'assistant_local_deadline' => array('int', '4', 'Local investigator deadline (seconds)', 'One shared time limit for everything the local investigator reads (status, agent diagnostics, log). Anything not read in time is recorded as unavailable and the question goes to the cloud model with what was gathered.', 'min' => 1, 'max' => 30),
 		'assistant_local_mode' => array('select', 'on', 'Local investigator', 'on: the panel answers from its own evidence and rules or the local model first, and only escalates what it cannot answer (with an evidence package for the cloud model). shadow: it works out the local answer and logs it, but every question is still answered by the cloud model (to compare). off: the old flow.', 'options' => array('on' => 'on', 'shadow' => 'shadow (compare only)', 'off' => 'off')),
 		'assistant_kb_answer_score' => array('float', '0.70', 'Knowledge answer minimum score', 'The local model writes a knowledge answer by itself only when the best documentation match scores at least this (0 to 1). Below it the question is escalated with the matches attached.', 'min' => 0, 'max' => 1),
 		'assistant_max_output_tokens' => array('int', '16000', 'Longest answer (tokens)', 'Thinking and the answer share this limit, so keep it high (16000). A low limit can use up the room before any answer is written, and that request is still billed. Only the tokens actually written are charged.', 'min' => 200, 'max' => 32000),
@@ -254,11 +255,12 @@ function assistant_choice_clean($is_admin, $scope_type, $brain, $effort)
 }
 
 // The tier to run a choice on. Stage 'quick' (ask.php): the default tier unless the admin chose.
-// Stage 'deep' (the deeper check): the upgrade tier (Smarter, Average) unless the admin chose.
+// Stage 'deep' (the deeper check) too: every first cloud request runs on Smart (Haiku) at Average; assistant_run_tiered
+// moves up to Smarter by itself when that run ends without an answer. Only an admin's pick changes the tier.
 function assistant_tier_for_choice($choice, $stage)
 {
 	if ($choice === assistant_choice_default()) {
-		return $stage === 'deep' ? 'upgrade' : 'default';
+		return 'default';
 	}
 	return array('brain' => $choice['brain'], 'effort' => $choice['effort']);
 }
