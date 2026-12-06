@@ -7,7 +7,7 @@ Acceptance criteria: section 32 of that document. Production deployment is NOT a
 
 ## Branch and worktrees
 
-**2026-12-06: the three worktree folders below were removed** (owner decision: a new, reliable installation method will be designed). The branch `feature/unified-game-installation` is kept in all three repos (panel also on github; the two agent branches are local only, tip 4255b07 Linux and 988e789 Windows, each with a WIP commit that saved the uncommitted edits). To look at the work again: `git worktree add <path> feature/unified-game-installation`.
+**2026-12-06 correction: this is no longer branch-only.** The panel branch was merged into `working` and deployed (core 2.48.1 has `includes/game_installation.php`, `rsync_source` in the schema and the `start_rsync_install_v2` wrappers; luanti, teamspeak3 and urban_terror_4 use `<rsync_source>`). Both agents' `working` have `GSE/Installation.pm` and the RPC; the last stranded agent commit (mods/ and tools/ sources) was landed on `working` today (Linux 04fb9fc, Windows 5170a8a). Whether the game hosts run that agent build is not verified. The three worktree folders were removed 2026-12-06; the branch is still there for reference (`git worktree add <path> feature/unified-game-installation`). The sections below are the 2026-12-03 checkpoints and are out of date.
 
 Branch `feature/unified-game-installation` in all three repos, isolated worktrees (nothing pushed; pushing `working` auto-syncs `testing`):
 - Panel: /home/dev/projects/gse-panel-unified-install, base 277fab53
