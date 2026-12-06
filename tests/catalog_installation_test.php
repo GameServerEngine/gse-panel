@@ -91,7 +91,7 @@ foreach ($expect as $file => $e) {
 	check($file . ' keeps its game key and query name', (string)$xml->game_key === $e[0] && (string)$xml->{$e[1]} === $e[2]);
 }
 
-// The isolated Teeworlds fixture resolves for both platforms, the real teeworlds.xml stays SteamCMD.
+// The isolated Teeworlds fixture resolves for both platforms, and the real teeworlds.xml installs over rsync like it.
 foreach (array('linux' => 'teeworlds_srv', 'windows' => 'teeworlds_srv.exe') as $os => $exe) {
 	$xml = read_server_config(__DIR__ . '/fixtures/installation/teeworlds_rsync.xml', $os);
 	$r = resolve_game_installation_definition($xml, $os, 'default', '64');
@@ -99,8 +99,10 @@ foreach (array('linux' => 'teeworlds_srv', 'windows' => 'teeworlds_srv.exe') as 
 		&& $r['definition']['rsync_source'] === GAME_RSYNC_BASE . 'teeworlds/' . $os . '/' && $r['definition']['executable'] === $exe);
 	check('teeworlds fixture executable is in the listing (' . $os . ')', in_array($listing['teeworlds/' . $os . '/' . $exe] ?? '', array('-', 'l'), true));
 }
-$real = resolve_game_installation_definition(read_server_config('modules/config_games/server_configs/teeworlds.xml.inactive', 'linux'), 'linux', 'default', '64');
-check('the real teeworlds.xml is still SteamCMD with its Steam app id', $real['ok'] && $real['definition']['installer'] === 'steamcmd' && $real['definition']['app_id'] === '380840');
+$real = resolve_game_installation_definition(read_server_config('modules/config_games/server_configs/teeworlds.xml', 'linux'), 'linux', 'default', '64');
+check('the real teeworlds.xml installs over rsync from the repository, with no Steam app id',
+	$real['ok'] && $real['definition']['installer'] === 'rsync' && $real['definition']['rsync_source'] === GAME_RSYNC_BASE . 'teeworlds/linux/'
+		&& $real['definition']['executable'] === 'teeworlds_srv' && empty($real['definition']['app_id']));
 
 echo $fail === 0 ? "All catalog installation checks passed.\n" : "$fail check(s) failed.\n";
 exit($fail === 0 ? 0 : 1);

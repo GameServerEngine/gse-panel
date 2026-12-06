@@ -3,10 +3,12 @@
   <game_key>wolfet</game_key>
   <protocol>lgsl</protocol>
   <lgsl_query_name>wolfet</lgsl_query_name>
+  <installer>rsync</installer>
   <game_name>Wolfenstein: Enemy Territory</game_name>
   <os>
     <linux>
       <exe>etded</exe>
+      <rsync_source>rsync://files.vpn.isaserver.net/repository/games/wolfet/linux/</rsync_source>
     </linux>
   </os>
   <cli_template>+set dedicated 2 %GAME_TYPE% %IP% %PORT% %PLAYERS% %MAP%</cli_template>

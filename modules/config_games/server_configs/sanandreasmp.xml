@@ -3,13 +3,12 @@
   <game_key>sanandreasmp</game_key>
   <protocol>lgsl</protocol>
   <lgsl_query_name>samp</lgsl_query_name>
+  <installer>rsync</installer>
   <game_name>San Andreas Multiplayer</game_name>
   <os>
-    <windows arch="x86">
-      <exe>samp-server.exe</exe>
-    </windows>
     <linux arch="x86">
       <exe>samp03svr</exe>
+      <rsync_source>rsync://files.vpn.isaserver.net/repository/games/sanandreasmp/linux/</rsync_source>
     </linux>
   </os>
   <console_log>server_log.txt</console_log>

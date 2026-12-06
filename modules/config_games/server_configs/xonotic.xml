@@ -3,13 +3,16 @@
   <game_key>xonotic</game_key>
   <protocol>lgsl</protocol>
   <lgsl_query_name>xonotic</lgsl_query_name>
+  <installer>rsync</installer>
   <game_name>Xonotic</game_name>
   <os>
     <windows arch="x86">
       <exe>xonotic.exe</exe>
+      <rsync_source>rsync://files.vpn.isaserver.net/repository/games/xonotic/windows/</rsync_source>
     </windows>
     <linux arch="x64">
       <exe>xonotic-linux64-dedicated</exe>
+      <rsync_source>rsync://files.vpn.isaserver.net/repository/games/xonotic/linux/</rsync_source>
     </linux>
   </os>
   <cli_template>%IP% %PORT% %PLAYERS%</cli_template>

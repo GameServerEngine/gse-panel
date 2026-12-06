@@ -3,13 +3,16 @@
   <game_key>multitheftauto</game_key>
   <protocol>lgsl</protocol>
   <lgsl_query_name>mta</lgsl_query_name>
+  <installer>rsync</installer>
   <game_name>Multi Theft Auto</game_name>
   <os>
     <windows arch="x64">
       <exe>MTA Server64.exe</exe>
+      <rsync_source>rsync://files.vpn.isaserver.net/repository/games/multitheftauto/windows/</rsync_source>
     </windows>
     <linux arch="x64">
       <exe>mta-server64</exe>
+      <rsync_source>rsync://files.vpn.isaserver.net/repository/games/multitheftauto/linux/</rsync_source>
     </linux>
   </os>
   <console_log>mods/deathmatch/logs/server.log</console_log>

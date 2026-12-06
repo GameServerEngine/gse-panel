@@ -5,24 +5,17 @@
   <game_key>teeworlds</game_key>
   <protocol>gameq</protocol>
   <gameq_query_name>teeworlds</gameq_query_name>
-  <installer>steamcmd</installer>
+  <installer>rsync</installer>
   <game_name>Teeworlds</game_name>
   <os>
     <linux arch="x64">
       <exe>teeworlds_srv</exe>
+      <rsync_source>rsync://files.vpn.isaserver.net/repository/games/teeworlds/linux/</rsync_source>
+      <rsync_protect>
+tw/server.cfg
+      </rsync_protect>
       <exe_location>tw</exe_location>
       <cli_template>-f server.cfg</cli_template>
-      <post_install><![CDATA[
-# steamclient.so for the Steam API (LinuxGSM fix_steamcmd.sh does the same).
-for bits in 64 32; do
-  lib="$(find . "$HOME/.steam" "$HOME/.local/share/Steam" -maxdepth 4 -path "*linux$bits/steamclient.so" 2> /dev/null | head -n 1)"
-  if [ -z "$lib" ]; then lib="$(find "$HOME" -maxdepth 5 -path "*steamcmd/linux$bits/steamclient.so" 2> /dev/null | head -n 1)"; fi
-  if [ -n "$lib" ]; then
-    mkdir -p "$HOME/.steam/sdk$bits"
-    ln -sf "$(readlink -f "$lib")" "$HOME/.steam/sdk$bits/steamclient.so"
-  fi
-done
-]]></post_install>
       <configuration_files>
         <file description="Server config">tw/server.cfg</file>
       </configuration_files>
@@ -32,7 +25,6 @@ done
   <mods>
     <mod key="default">
       <name>Default</name>
-      <installer_name>380840</installer_name>
     </mod>
   </mods>
 </game_config>

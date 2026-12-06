@@ -37,10 +37,13 @@ check('every GameDig type in gamedig_types.php exists in the bundled GameDig' . 
 check('mods use the base game type', $table['arma2oa_mod_dayzmod'] === 'a2oa' && $table['arma2oa_mod_epochmod'] === 'a2oa' && $table['cstrike'] === 'counterstrike16' && $table['hldm_mod_vampireslayer'] === 'hld');
 check('fallback by LGSL/GameQ name: source and halflife use the Valve protocol, unknown gives nothing',
 	gamedig_type_for_game('no_such_game', 'source') === 'protocol-valve' && gamedig_type_for_game('no_such_game', '', 'halflife') === 'protocol-valve' && gamedig_type_for_game('no_such_game', 'nonsense') === '');
+// GameDig has no protocol for these games; they are queried through their XML's LGSL / GameQ name instead.
+$gamedig_cannot_query = array('quakeworld', 'shoutcast', 'teeworlds', 'ut4');
 $active_none = array();
 foreach (glob(__DIR__ . '/../../modules/config_games/server_configs/*.xml') as $file) {
 	$x = simplexml_load_file($file);
-	if ($x && gamedig_type_for_game((string)$x->game_key, (string)$x->lgsl_query_name, (string)$x->gameq_query_name) === '') {
+	if ($x && !in_array((string)$x->game_key, $gamedig_cannot_query, true)
+		&& gamedig_type_for_game((string)$x->game_key, (string)$x->lgsl_query_name, (string)$x->gameq_query_name) === '') {
 		$active_none[] = (string)$x->game_key;
 	}
 }
