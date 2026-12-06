@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased (2026-12-06, GameDig query tool and GameQ 5.4.0, no version bump)
+- Fix: with the setting Remote query on, an agent that gave no answer to the LGSL query ended the whole page with "REMOTE LGSL: BAD RESPONSE" (the Game Monitor stopped after the first server row). The server now just counts as not answering and the page keeps loading. Test: `php includes/tests/lgsl_remote_query_failure_test.php`. Cause of the missing answer: the agent runs the query with php-cgi and its bundled php-query scripts; a game host without them returns nothing.
 - Change: `protocol/GameQ` is now GameQ 5.4.0 (SoftCreatRMedia), replacing the old copy in place (one copy, same `GameQ\` namespace, PHP 8.1+). The vendored files are unmodified upstream; `GseGameQ` keeps the old `setFilter()` and `requestData()` names, and the Homefront and Starbound protocols stay local. The DSI pages now load GameQ through the autoloader and the adapter. Test: `php includes/tests/gameq_library_test.php`. Not deployed.
 - New: GameDig is installed as a third query tool next to LGSL and GameQ (`protocol/gamedig`, bundled, needs node 18+ on the panel host). `query_server()` takes `provider => 'gamedig'`, and `php scripts/gamedig_status.php` gives a live status from the command line. Every active game XML has a GameDig type; mods use their base game's. Monitors still use LGSL / GameQ; nothing existing was changed.
 - Fix: the admin AI Assist Brain and Effort controls sit side by side, Effort offers Medium and High, and the yellow warning is on Smartest and High.

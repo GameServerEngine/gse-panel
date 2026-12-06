@@ -4430,7 +4430,7 @@ if (!function_exists('lgsl_version')) { // START OF DOUBLE LOAD PROTECTION
 			require_once('includes/lib_remote.php');
 			$remote = new RemoteLibrary($home_info['agent_ip'], $home_info['agent_port'], $home_info['encryption_key'], $home_info['timeout']);
 			$http_reply = $remote->remote_query('lgsl', $server['b']['type'], $server['b']['ip'], $server['b']['c_port'], $server['b']['q_port'], $server['b']['s_port']);
-			if($http_reply == NULL) exit("REMOTE LGSL: BAD RESPONSE");
+			if($http_reply == NULL) return false; // the agent gave no answer (no php-cgi, no query scripts, old agent): server counts as not answering, the page keeps loading
 		}
 		else
 		{
