@@ -1,4 +1,5 @@
 <?php
+
 /**
  * This file is part of GameQ.
  *
@@ -22,6 +23,7 @@ namespace GameQ\Protocols;
  * Red Orchestra: Ostfront 41-45 Class
  *
  * @package GameQ\Protocols
+ *
  * @author naXe <naxeify@gmail.com>
  * @author Austin Bischoff <austin@codebeard.com>
  */
@@ -29,15 +31,11 @@ class Redorchestraostfront extends Source
 {
     /**
      * String name of this protocol class
-     *
-     * @type string
      */
-    protected $name = 'redorchestraostfront';
+    protected string $name = 'redorchestraostfront';
 
     /**
      * Longer string name of this protocol class
-     *
-     * @type string
      */
-    protected $name_long = "Red Orchestra: Ostfront 41-45";
+    protected string $name_long = "Red Orchestra: Ostfront 41-45";
 }

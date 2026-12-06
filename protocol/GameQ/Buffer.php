@@ -1,4 +1,5 @@
 <?php
+
 /**
  * This file is part of GameQ.
  *
@@ -14,13 +15,11 @@
  *
  * You should have received a copy of the GNU Lesser General Public License
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
- *
- *
  */
 
 namespace GameQ;
 
-use GameQ\Exception\Protocol as Exception;
+use GameQ\Exception\ProtocolException;
 
 /**
  * Class Buffer
@@ -35,51 +34,34 @@ use GameQ\Exception\Protocol as Exception;
  */
 class Buffer
 {
-
     /**
      * Constants for the byte code types we need to read as
      */
-    const NUMBER_TYPE_BIGENDIAN = 'be',
-        NUMBER_TYPE_LITTLEENDIAN = 'le',
-        NUMBER_TYPE_MACHINE = 'm';
+    public const NUMBER_TYPE_BIGENDIAN = 'be';
+    public const NUMBER_TYPE_LITTLEENDIAN = 'le';
 
     /**
      * The number type we use for reading integers.  Defaults to little endian
-     *
-     * @type string
      */
-    private $number_type = self::NUMBER_TYPE_LITTLEENDIAN;
+    private string $number_type;
 
     /**
      * The original data
-     *
-     * @type string
      */
-    private $data;
+    private string $data;
 
     /**
      * The original data
-     *
-     * @type int
      */
-    private $length;
+    private int $length;
 
     /**
      * Position of pointer
-     *
-     * @type int
      */
-    private $index = 0;
+    private int $index = 0;
 
-    /**
-     * Constructor
-     *
-     * @param string $data
-     * @param string $number_type
-     */
-    public function __construct($data, $number_type = self::NUMBER_TYPE_LITTLEENDIAN)
+    public function __construct(string $data, string $number_type = self::NUMBER_TYPE_LITTLEENDIAN)
     {
-
         $this->number_type = $number_type;
         $this->data = $data;
         $this->length = strlen($data);
@@ -87,50 +69,39 @@ class Buffer
 
     /**
      * Return all the data
-     *
-     * @return  string    The data
      */
-    public function getData()
+    public function getData(): string
     {
-
         return $this->data;
     }
 
     /**
      * Return data currently in the buffer
-     *
-     * @return  string    The data currently in the buffer
      */
-    public function getBuffer()
+    public function getBuffer(): string
     {
-
         return substr($this->data, $this->index);
     }
 
     /**
      * Returns the number of bytes in the buffer
-     *
-     * @return  int  Length of the buffer
      */
-    public function getLength()
+    public function getLength(): int
     {
-
         return max($this->length - $this->index, 0);
     }
 
     /**
      * Read from the buffer
      *
-     * @param int $length
+     * @phpstan-impure
      *
-     * @return string
-     * @throws \GameQ\Exception\Protocol
+     * @throws ProtocolException
      */
-    public function read($length = 1)
+    public function read(int $length = 1): string
     {
-
-        if (($length + $this->index) > $this->length) {
-            throw new Exception("Unable to read length={$length} from buffer.  Bad protocol format or return?");
+        if ($length < 0 || ($length + $this->index) > $this->length) {
+            throw new ProtocolException("Unable to read length=$length from buffer. Bad protocol format or return?");
         }
 
         $string = substr($this->data, $this->index, $length);
@@ -145,15 +116,20 @@ class Buffer
      * Unlike the other read functions, this function actually removes
      * the character from the buffer.
      *
-     * @return string
+     * @phpstan-impure
+     *
+     * @throws ProtocolException
      */
-    public function readLast()
+    public function readLast(): string
     {
+        if ($this->length === 0) {
+            throw new ProtocolException('Unable to read the last byte from an empty buffer.');
+        }
 
         $len = strlen($this->data);
         $string = $this->data[strlen($this->data) - 1];
         $this->data = substr($this->data, 0, $len - 1);
-        $this->length -= 1;
+        --$this->length;
 
         return $string;
     }
@@ -161,12 +137,13 @@ class Buffer
     /**
      * Look at the buffer, but don't remove
      *
-     * @param int $length
-     *
-     * @return string
+     * @throws ProtocolException
      */
-    public function lookAhead($length = 1)
+    public function lookAhead(int $length = 1): string
     {
+        if ($length < 0) {
+            throw new ProtocolException('Unable to look ahead by a negative length.');
+        }
 
         return substr($this->data, $this->index, $length);
     }
@@ -174,10 +151,15 @@ class Buffer
     /**
      * Skip forward in the buffer
      *
-     * @param int $length
+     * @phpstan-impure
+     *
+     * @throws ProtocolException
      */
-    public function skip($length = 1)
+    public function skip(int $length = 1): void
     {
+        if ($length < 0 || ($length + $this->index) > $this->length) {
+            throw new ProtocolException("Unable to skip length=$length in buffer. Bad protocol format or return?");
+        }
 
         $this->index += $length;
     }
@@ -185,23 +167,17 @@ class Buffer
     /**
      * Jump to a specific position in the buffer,
      * will not jump past end of buffer
-     *
-     * @param $index
      */
-    public function jumpto($index)
+    public function jumpto(int $index): void
     {
-
-        $this->index = min($index, $this->length - 1);
+        $this->index = max(0, min($index, $this->length));
     }
 
     /**
      * Get the current pointer position
-     *
-     * @return int
      */
-    public function getPosition()
+    public function getPosition(): int
     {
-
         return $this->index;
     }
 
@@ -210,14 +186,12 @@ class Buffer
      *
      * If not found, return everything
      *
-     * @param string $delim
+     * @phpstan-impure
      *
-     * @return string
-     * @throws \GameQ\Exception\Protocol
+     * @throws ProtocolException
      */
-    public function readString($delim = "\x00")
+    public function readString(string $delim = "\x00"): string
     {
-
         // Get position of delimiter
         $len = strpos($this->data, $delim, min($this->index, $this->length));
 
@@ -239,12 +213,12 @@ class Buffer
      * @param int  $offset      Number of bits to cut off the end
      * @param bool $read_offset True if the data after the offset is to be read
      *
-     * @return string
-     * @throws \GameQ\Exception\Protocol
+     * @phpstan-impure
+     *
+     * @throws ProtocolException
      */
-    public function readPascalString($offset = 0, $read_offset = false)
+    public function readPascalString(int $offset = 0, bool $read_offset = false): string
     {
-
         // Get the proper offset
         $len = $this->readInt8();
         $offset = max($len - $offset, 0);
@@ -252,9 +226,9 @@ class Buffer
         // Read the data
         if ($read_offset) {
             return $this->read($offset);
-        } else {
-            return substr($this->read($len), 0, $offset);
         }
+
+        return substr($this->read($len), 0, $offset);
     }
 
     /**
@@ -262,34 +236,38 @@ class Buffer
      *
      * If not found, return everything
      *
-     * @param      $delims
-     * @param null $delimfound
+     * @param list<string> $delims
      *
-     * @return string
-     * @throws \GameQ\Exception\Protocol
+     * @phpstan-impure
      *
-     * @todo: Check to see if this is even used anymore
+     * @throws ProtocolException
      */
-    public function readStringMulti($delims, &$delimfound = null)
+    public function readStringMulti(array $delims, ?string &$delimfound = null): string
     {
+        $delimfound = null;
+        $delimiterPosition = null;
 
-        // Get position of delimiters
-        $pos = [];
-        foreach ((array)$delims as $delim) {
-            if ($p = strpos($this->data, $delim, min($this->index, $this->length))) {
-                $pos[] = $p;
+        foreach ($delims as $delim) {
+            if ($delim === '') {
+                continue;
+            }
+
+            $index = strpos($this->data, $delim, min($this->index, $this->length));
+
+            if ($index !== false && ($delimiterPosition === null || $index < $delimiterPosition)) {
+                $delimiterPosition = $index;
+                $delimfound = $delim;
             }
         }
 
         // If none are found then return whole buffer
-        if (empty($pos)) {
+        if ($delimiterPosition === null || $delimfound === null) {
             return $this->read(strlen($this->data) - $this->index);
         }
 
         // Read the string and remove the delimiter
-        sort($pos);
-        $string = $this->read($pos[0] - $this->index);
-        $delimfound = $this->read();
+        $string = $this->read($delimiterPosition - $this->index);
+        $this->read(strlen($delimfound));
 
         return $string;
     }
@@ -297,168 +275,150 @@ class Buffer
     /**
      * Read an 8-bit unsigned integer
      *
-     * @return int
-     * @throws \GameQ\Exception\Protocol
+     * @phpstan-impure
+     *
+     * @throws ProtocolException
      */
-    public function readInt8()
+    public function readInt8(): int
     {
-
-        $int = unpack('Cint', $this->read(1));
-
-        return $int['int'];
+        return $this->unpackInteger('Cvalue', $this->read());
     }
 
     /**
      * Read and 8-bit signed integer
      *
-     * @return int
-     * @throws \GameQ\Exception\Protocol
+     * @phpstan-impure
+     *
+     * @throws ProtocolException
      */
-    public function readInt8Signed()
+    public function readInt8Signed(): int
     {
-
-        $int = unpack('cint', $this->read(1));
-
-        return $int['int'];
+        return $this->unpackInteger('cvalue', $this->read());
     }
 
     /**
      * Read a 16-bit unsigned integer
      *
-     * @return int
-     * @throws \GameQ\Exception\Protocol
+     * @phpstan-impure
+     *
+     * @throws ProtocolException
      */
-    public function readInt16()
+    public function readInt16(): int
     {
-
         // Change the integer type we are looking up
-        switch ($this->number_type) {
-            case self::NUMBER_TYPE_BIGENDIAN:
-                $type = 'nint';
-                break;
+        $type = match ($this->number_type) {
+            self::NUMBER_TYPE_BIGENDIAN => 'nvalue',
+            self::NUMBER_TYPE_LITTLEENDIAN => 'vvalue',
+            default => 'Svalue',
+        };
 
-            case self::NUMBER_TYPE_LITTLEENDIAN:
-                $type = 'vint';
-                break;
-
-            default:
-                $type = 'Sint';
-        }
-
-        $int = unpack($type, $this->read(2));
-
-        return $int['int'];
+        return $this->unpackInteger($type, $this->read(2));
     }
 
     /**
      * Read a 16-bit signed integer
      *
-     * @return int
-     * @throws \GameQ\Exception\Protocol
+     * @phpstan-impure
+     *
+     * @throws ProtocolException
      */
-    public function readInt16Signed()
+    public function readInt16Signed(): int
     {
-
         // Read the data into a string
         $string = $this->read(2);
 
         // For big endian we need to reverse the bytes
-        if ($this->number_type == self::NUMBER_TYPE_BIGENDIAN) {
+        if ($this->number_type === self::NUMBER_TYPE_BIGENDIAN) {
             $string = strrev($string);
         }
 
-        $int = unpack('sint', $string);
-
-        unset($string);
-
-        return $int['int'];
+        return $this->unpackInteger('svalue', $string);
     }
 
     /**
      * Read a 32-bit unsigned integer
      *
-     * @return int
-     * @throws \GameQ\Exception\Protocol
+     * @phpstan-impure
+     *
+     * @throws ProtocolException
      */
-    public function readInt32()
+    public function readInt32(int $length = 4): int
     {
+        if ($length < 1 || $length > 4) {
+            throw new ProtocolException('The length of a 32-bit integer must be between 1 and 4 bytes.');
+        }
 
         // Change the integer type we are looking up
+        $littleEndian = null;
+
         switch ($this->number_type) {
             case self::NUMBER_TYPE_BIGENDIAN:
-                $type = 'Nint';
+                $type = 'N';
+                $littleEndian = false;
+
                 break;
 
             case self::NUMBER_TYPE_LITTLEENDIAN:
-                $type = 'Vint';
+                $type = 'V';
+                $littleEndian = true;
+
                 break;
 
             default:
-                $type = 'Lint';
+                $type = 'L';
         }
 
-        // Unpack the number
-        $int = unpack($type, $this->read(4));
+        // read from the buffer and append/prepend empty bytes for shortened int32
+        $corrected = $this->read($length);
 
-        return $int['int'];
+        // Unpack the number
+        return $this->unpackInteger(
+            $type . 'value',
+            self::extendBinaryString($corrected, $littleEndian),
+        );
     }
 
     /**
      * Read a 32-bit signed integer
      *
-     * @return int
-     * @throws \GameQ\Exception\Protocol
+     * @phpstan-impure
+     *
+     * @throws ProtocolException
      */
-    public function readInt32Signed()
+    public function readInt32Signed(): int
     {
-
         // Read the data into a string
         $string = $this->read(4);
 
         // For big endian we need to reverse the bytes
-        if ($this->number_type == self::NUMBER_TYPE_BIGENDIAN) {
+        if ($this->number_type === self::NUMBER_TYPE_BIGENDIAN) {
             $string = strrev($string);
         }
 
-        $int = unpack('lint', $string);
-
-        unset($string);
-
-        return $int['int'];
+        return $this->unpackInteger('lvalue', $string);
     }
 
     /**
      * Read a 64-bit unsigned integer
      *
-     * @return int
-     * @throws \GameQ\Exception\Protocol
+     * @phpstan-impure
+     *
+     * @throws ProtocolException
      */
-    public function readInt64()
+    public function readInt64(): int
     {
-
         // We have the pack 64-bit codes available. See: http://php.net/manual/en/function.pack.php
-        if (version_compare(PHP_VERSION, '5.6.3') >= 0 && PHP_INT_SIZE == 8) {
+        if (PHP_INT_SIZE === 8 && version_compare(PHP_VERSION, '5.6.3') >= 0) {
             // Change the integer type we are looking up
-            switch ($this->number_type) {
-                case self::NUMBER_TYPE_BIGENDIAN:
-                    $type = 'Jint';
-                    break;
+            $type = match ($this->number_type) {
+                self::NUMBER_TYPE_BIGENDIAN => 'Jvalue',
+                self::NUMBER_TYPE_LITTLEENDIAN => 'Pvalue',
+                default => 'Qvalue',
+            };
 
-                case self::NUMBER_TYPE_LITTLEENDIAN:
-                    $type = 'Pint';
-                    break;
-
-                default:
-                    $type = 'Qint';
-            }
-
-            $int64 = unpack($type, $this->read(8));
-
-            $int = $int64['int'];
-
-            unset($int64);
+            $int = $this->unpackInteger($type, $this->read(8));
         } else {
-            if ($this->number_type == self::NUMBER_TYPE_BIGENDIAN) {
+            if ($this->number_type === self::NUMBER_TYPE_BIGENDIAN) {
                 $high = $this->readInt32();
                 $low = $this->readInt32();
             } else {
@@ -478,24 +438,64 @@ class Buffer
     /**
      * Read a 32-bit float
      *
-     * @return float
-     * @throws \GameQ\Exception\Protocol
+     * @phpstan-impure
+     *
+     * @throws ProtocolException
      */
-    public function readFloat32()
+    public function readFloat32(): float
     {
-
         // Read the data into a string
         $string = $this->read(4);
 
         // For big endian we need to reverse the bytes
-        if ($this->number_type == self::NUMBER_TYPE_BIGENDIAN) {
+        if ($this->number_type === self::NUMBER_TYPE_BIGENDIAN) {
             $string = strrev($string);
         }
 
-        $float = unpack('ffloat', $string);
+        $value = unpack('fvalue', $string);
 
-        unset($string);
+        if ($value === false || !isset($value['value']) || !is_float($value['value'])) {
+            throw new ProtocolException('Unable to unpack a 32-bit float from the buffer.');
+        }
 
-        return $float['float'];
+        return $value['value'];
+    }
+
+    private static function extendBinaryString(string $input, ?bool $littleEndian = null): string
+    {
+        if (is_null($littleEndian)) {
+            $littleEndian = self::isLittleEndian();
+        }
+
+        $extension = str_repeat(pack($littleEndian ? 'V' : 'N', 0b0000), 4 - strlen($input));
+
+        if ($littleEndian) {
+            return $input . $extension;
+        }
+
+        return $extension . $input;
+    }
+
+    private static function isLittleEndian(): bool
+    {
+        $value = unpack('vvalue', pack('S', 0x00FF));
+
+        return $value !== false && ($value['value'] ?? null) === 0x00FF;
+    }
+
+    /**
+     * Unpack a single integer value and turn malformed binary data into a protocol error.
+     *
+     * @throws ProtocolException
+     */
+    private function unpackInteger(string $format, string $data): int
+    {
+        $value = unpack($format, $data);
+
+        if ($value === false || !isset($value['value']) || !is_int($value['value'])) {
+            throw new ProtocolException('Unable to unpack an integer from the buffer.');
+        }
+
+        return $value['value'];
     }
 }

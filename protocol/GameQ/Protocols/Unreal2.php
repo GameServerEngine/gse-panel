@@ -1,4 +1,5 @@
 <?php
+
 /**
  * This file is part of GameQ.
  *
@@ -18,10 +19,10 @@
 
 namespace GameQ\Protocols;
 
-use GameQ\Protocol;
 use GameQ\Buffer;
+use GameQ\Exception\ProtocolException;
+use GameQ\Protocol;
 use GameQ\Result;
-use GameQ\Exception\Protocol as Exception;
 
 /**
  * Unreal 2 Protocol class
@@ -30,14 +31,13 @@ use GameQ\Exception\Protocol as Exception;
  */
 class Unreal2 extends Protocol
 {
+    use GroupedResponseTrait;
 
     /**
      * Array of packets we want to look up.
      * Each key should correspond to a defined method in this or a parent class
-     *
-     * @type array
      */
-    protected $packets = [
+    protected array $packets = [
         self::PACKET_DETAILS => "\x79\x00\x00\x00\x00",
         self::PACKET_RULES   => "\x79\x00\x00\x00\x01",
         self::PACKET_PLAYERS => "\x79\x00\x00\x00\x02",
@@ -46,9 +46,8 @@ class Unreal2 extends Protocol
     /**
      * Use the response flag to figure out what method to run
      *
-     * @type array
      */
-    protected $responses = [
+    protected array $responses = [
         "\x80\x00\x00\x00\x00" => "processDetails", // 0
         "\x80\x00\x00\x00\x01" => "processRules", // 1
         "\x80\x00\x00\x00\x02" => "processPlayers", // 2
@@ -56,31 +55,23 @@ class Unreal2 extends Protocol
 
     /**
      * The query protocol used to make the call
-     *
-     * @type string
      */
-    protected $protocol = 'unreal2';
+    protected string $protocol = 'unreal2';
 
     /**
      * String name of this protocol class
-     *
-     * @type string
      */
-    protected $name = 'unreal2';
+    protected string $name = 'unreal2';
 
     /**
      * Longer string name of this protocol class
-     *
-     * @type string
      */
-    protected $name_long = "Unreal 2";
+    protected string $name_long = "Unreal 2";
 
     /**
      * Normalize settings for this protocol
-     *
-     * @type array
      */
-    protected $normalize = [
+    protected array $normalize = [
         // General
         'general' => [
             // target       => source
@@ -102,47 +93,13 @@ class Unreal2 extends Protocol
     /**
      * Process the response
      *
-     * @return array
-     * @throws \GameQ\Exception\Protocol
+     * @return array<string, mixed>
+     *
+     * @throws ProtocolException
      */
-    public function processResponse()
+    public function processResponse(): array
     {
-
-        // Will hold the packets after sorting
-        $packets = [];
-
-        // We need to pre-sort these for split packets so we can do extra work where needed
-        foreach ($this->packets_response as $response) {
-            $buffer = new Buffer($response);
-
-            // Pull out the header
-            $header = $buffer->read(5);
-
-            // Add the packet to the proper section, we will combine later
-            $packets[$header][] = $buffer->getBuffer();
-        }
-
-        unset($buffer);
-
-        $results = [];
-
-        // Now let's iterate and process
-        foreach ((array)$packets as $header => $packetGroup) {
-            // Figure out which packet response this is
-            if (!array_key_exists($header, $this->responses)) {
-                throw new Exception(__METHOD__ . " response type '" . bin2hex($header) . "' is not valid");
-            }
-
-            // Now we need to call the proper method
-            $results = array_merge(
-                $results,
-                call_user_func_array([$this, $this->responses[$header]], [new Buffer(implode($packetGroup))])
-            );
-        }
-
-        unset($packets);
-
-        return $results;
+        return $this->processGroupedResponses($this->packets_response, 5);
     }
 
     /*
@@ -152,14 +109,12 @@ class Unreal2 extends Protocol
     /**
      * Handles processing the details data into a usable format
      *
-     * @param \GameQ\Buffer $buffer
+     * @return array<string, mixed>
      *
-     * @return mixed
-     * @throws \GameQ\Exception\Protocol
+     * @throws ProtocolException
      */
-    protected function processDetails(Buffer $buffer)
+    protected function processDetails(Buffer $buffer): array
     {
-
         // Set the result to a new result instance
         $result = new Result();
 
@@ -167,14 +122,12 @@ class Unreal2 extends Protocol
         $result->add('serverip', $buffer->readPascalString(1)); // empty
         $result->add('gameport', $buffer->readInt32());
         $result->add('queryport', $buffer->readInt32()); // 0
-        $result->add('servername', mb_convert_encoding($buffer->readPascalString(1), 'UTF-8', 'ISO-8859-1'));
-        $result->add('mapname', mb_convert_encoding($buffer->readPascalString(1), 'UTF-8', 'ISO-8859-1'));
+        $result->add('servername', $this->convertToUtf8($buffer->readPascalString(1)));
+        $result->add('mapname', $this->convertToUtf8($buffer->readPascalString(1)));
         $result->add('gametype', $buffer->readPascalString(1));
         $result->add('numplayers', $buffer->readInt32());
         $result->add('maxplayers', $buffer->readInt32());
         $result->add('ping', $buffer->readInt32()); // 0
-
-        unset($buffer);
 
         return $result->fetch();
     }
@@ -182,13 +135,12 @@ class Unreal2 extends Protocol
     /**
      * Handles processing the player data into a usable format
      *
-     * @param \GameQ\Buffer $buffer
+     * @return array<string, mixed>
      *
-     * @return mixed
+     * @throws ProtocolException
      */
-    protected function processPlayers(Buffer $buffer)
+    protected function processPlayers(Buffer $buffer): array
     {
-
         // Set the result to a new result instance
         $result = new Result();
 
@@ -198,7 +150,7 @@ class Unreal2 extends Protocol
             if (($id = $buffer->readInt32()) !== 0) {
                 // Add the results
                 $result->addPlayer('id', $id);
-                $result->addPlayer('name', mb_convert_encoding($buffer->readPascalString(1), 'UTF-8', 'ISO-8859-1'));
+                $result->addPlayer('name', $this->convertToUtf8($buffer->readPascalString(1)));
                 $result->addPlayer('ping', $buffer->readInt32());
                 $result->addPlayer('score', $buffer->readInt32());
 
@@ -207,7 +159,7 @@ class Unreal2 extends Protocol
             }
         }
 
-        unset($buffer, $id);
+        unset($id);
 
         return $result->fetch();
     }
@@ -215,18 +167,18 @@ class Unreal2 extends Protocol
     /**
      * Handles processing the rules data into a usable format
      *
-     * @param \GameQ\Buffer $buffer
+     * @return array<string, mixed>
      *
-     * @return mixed
+     * @throws ProtocolException
      */
-    protected function processRules(Buffer $buffer)
+    protected function processRules(Buffer $buffer): array
     {
-
         // Set the result to a new result instance
         $result = new Result();
 
         // Named values
         $inc = -1;
+
         while ($buffer->getLength()) {
             // Grab the key
             $key = $buffer->readPascalString(1);
@@ -236,10 +188,8 @@ class Unreal2 extends Protocol
                 $key .= ++$inc;
             }
 
-            $result->add(strtolower($key), mb_convert_encoding($buffer->readPascalString(1), 'UTF-8', 'ISO-8859-1'));
+            $result->add(strtolower($key), $this->convertToUtf8($buffer->readPascalString(1)));
         }
-
-        unset($buffer);
 
         return $result->fetch();
     }

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * This file is part of GameQ.
  *
@@ -22,22 +23,23 @@ namespace GameQ\Protocols;
  * Class PixARK
  *
  * @package GameQ\Protocols
+ *
  * @author  Austin Bischoff <austin@codebeard.com>
  */
 class Pixark extends Arkse
 {
-
     /**
      * String name of this protocol class
-     *
-     * @type string
      */
-    protected $name = 'pixark';
+    protected string $name = 'pixark';
 
     /**
      * Longer string name of this protocol class
-     *
-     * @type string
      */
-    protected $name_long = "PixARK";
+    protected string $name_long = "PixARK";
+
+    /**
+     * Query port = client_port + 1
+     */
+    protected int $port_diff = 1;
 }

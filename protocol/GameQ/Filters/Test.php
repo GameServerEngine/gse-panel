@@ -1,4 +1,5 @@
 <?php
+
 /**
  * This file is part of GameQ.
  *
@@ -32,16 +33,12 @@ class Test extends Base
     /**
      * Apply the filter.  For this we just return whatever is sent
      *
-     * @SuppressWarnings(PHPMD)
+     * @param array<string, mixed> $result
      *
-     * @param array         $result
-     * @param \GameQ\Server $server
-     *
-     * @return array
+     * @return array<string, mixed>
      */
-    public function apply(array $result, Server $server)
+    public function apply(array $result, Server $server): array
     {
-
         return $result;
     }
 }

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * This file is part of GameQ.
  *
@@ -18,10 +19,10 @@
 
 namespace GameQ\Protocols;
 
-use GameQ\Protocol;
 use GameQ\Buffer;
+use GameQ\Exception\ProtocolException;
+use GameQ\Protocol;
 use GameQ\Result;
-use GameQ\Exception\Protocol as Exception;
 
 /**
  * Lost Heaven Protocol class
@@ -32,14 +33,11 @@ use GameQ\Exception\Protocol as Exception;
  */
 class Lhmp extends Protocol
 {
-
     /**
      * Array of packets we want to look up.
      * Each key should correspond to a defined method in this or a parent class
-     *
-     * @type array
      */
-    protected $packets = [
+    protected array $packets = [
         self::PACKET_DETAILS => "LHMPo",
         self::PACKET_PLAYERS => "LHMPp",
     ];
@@ -47,47 +45,36 @@ class Lhmp extends Protocol
     /**
      * Use the response flag to figure out what method to run
      *
-     * @type array
      */
-    protected $responses = [
+    protected array $responses = [
         "LHMPo" => "processDetails",
         "LHMPp" => "processPlayers",
     ];
 
     /**
      * The query protocol used to make the call
-     *
-     * @type string
      */
-    protected $protocol = 'lhmp';
+    protected string $protocol = 'lhmp';
 
     /**
      * String name of this protocol class
-     *
-     * @type string
      */
-    protected $name = 'lhmp';
+    protected string $name = 'lhmp';
 
     /**
      * Longer string name of this protocol class
-     *
-     * @type string
      */
-    protected $name_long = "Lost Heaven";
+    protected string $name_long = "Lost Heaven";
 
     /**
      * query_port = client_port + 1
-     *
-     * @type int
      */
-    protected $port_diff = 1;
+    protected int $port_diff = 1;
 
     /**
      * Normalize settings for this protocol
-     *
-     * @type array
      */
-    protected $normalize = [
+    protected array $normalize = [
         // General
         'general' => [
             // target       => source
@@ -107,10 +94,11 @@ class Lhmp extends Protocol
     /**
      * Process the response
      *
-     * @return array
-     * @throws \GameQ\Exception\Protocol
+     * @return array<string, mixed>
+     *
+     * @throws ProtocolException
      */
-    public function processResponse()
+    public function processResponse(): array
     {
         // Will hold the packets after sorting
         $packets = [];
@@ -128,25 +116,25 @@ class Lhmp extends Protocol
 
         unset($buffer);
 
-        $results = [];
+        $resultSets = [];
 
         // Now let's iterate and process
-        foreach ((array)$packets as $header => $packetGroup) {
+        foreach ($packets as $header => $packetGroup) {
             // Figure out which packet response this is
             if (!array_key_exists($header, $this->responses)) {
-                throw new Exception(__METHOD__ . " response type '{$header}' is not valid");
+                throw new ProtocolException(__METHOD__ . " response type '$header' is not valid");
             }
 
             // Now we need to call the proper method
-            $results = array_merge(
-                $results,
-                call_user_func_array([$this, $this->responses[$header]], [new Buffer(implode($packetGroup))])
+            $resultSets[] = $this->processResponseMethod(
+                $this->responses[$header],
+                new Buffer(implode($packetGroup)),
             );
         }
 
         unset($packets);
 
-        return $results;
+        return array_merge(...$resultSets);
     }
 
     /*
@@ -156,14 +144,12 @@ class Lhmp extends Protocol
     /**
      * Handles processing the details data into a usable format
      *
-     * @param Buffer $buffer
+     * @return array<string, mixed>
      *
-     * @return array
-     * @throws Exception
+     * @throws ProtocolException
      */
-    protected function processDetails(Buffer $buffer)
+    protected function processDetails(Buffer $buffer): array
     {
-
         // Set the result to a new result instance
         $result = new Result();
 
@@ -171,12 +157,10 @@ class Lhmp extends Protocol
         $result->add('password', $buffer->readString());
         $result->add('numplayers', $buffer->readInt16());
         $result->add('maxplayers', $buffer->readInt16());
-        $result->add('servername', mb_convert_encoding($buffer->readPascalString(), 'UTF-8', 'ISO-8859-1'));
+        $result->add('servername', $this->convertToUtf8($buffer->readPascalString()));
         $result->add('gamemode', $buffer->readPascalString());
-        $result->add('website', mb_convert_encoding($buffer->readPascalString(), 'UTF-8', 'ISO-8859-1'));
-        $result->add('mapname', mb_convert_encoding($buffer->readPascalString(), 'UTF-8', 'ISO-8859-1'));
-
-        unset($buffer);
+        $result->add('website', $this->convertToUtf8($buffer->readPascalString()));
+        $result->add('mapname', $this->convertToUtf8($buffer->readPascalString()));
 
         return $result->fetch();
     }
@@ -184,13 +168,12 @@ class Lhmp extends Protocol
     /**
      * Handles processing the player data into a usable format
      *
-     * @param Buffer $buffer
+     * @return array<string, mixed>
      *
-     * @return array
+     * @throws ProtocolException
      */
-    protected function processPlayers(Buffer $buffer)
+    protected function processPlayers(Buffer $buffer): array
     {
-
         // Set the result to a new result instance
         $result = new Result();
 
@@ -203,11 +186,11 @@ class Lhmp extends Protocol
             if (($id = $buffer->readInt16()) !== 0) {
                 // Add the results
                 $result->addPlayer('id', $id);
-                $result->addPlayer('name', mb_convert_encoding($buffer->readPascalString(), 'UTF-8', 'ISO-8859-1'));
+                $result->addPlayer('name', $this->convertToUtf8($buffer->readPascalString()));
             }
         }
 
-        unset($buffer, $id);
+        unset($id);
 
         return $result->fetch();
     }

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * This file is part of GameQ.
  *
@@ -18,38 +19,31 @@
 
 namespace GameQ\Protocols;
 
-use GameQ\Buffer;
-
 /**
  * Class Dow
  *
  * Apparently the player response is incomplete as there is no information being returned for that packet
  *
  * @package GameQ\Protocols
+ *
  * @author  Austin Bischoff <austin@codebeard.com>
  */
 class Dow extends Source
 {
     /**
      * String name of this protocol class
-     *
-     * @type string
      */
-    protected $name = 'dow';
+    protected string $name = 'dow';
 
     /**
      * Longer string name of this protocol class
-     *
-     * @type string
      */
-    protected $name_long = "Days of War";
+    protected string $name_long = "Days of War";
 
     /**
      * Normalize main fields
-     *
-     * @var array
      */
-    protected $normalize = [
+    protected array $normalize = [
         // General
         'general' => [
             // target       => source

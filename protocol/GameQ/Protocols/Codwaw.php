@@ -1,4 +1,5 @@
 <?php
+
 /**
  * This file is part of GameQ.
  *
@@ -22,22 +23,19 @@ namespace GameQ\Protocols;
  * Call of Duty World at War Class
  *
  * @package GameQ\Protocols
+ *
  * @author  naXe <naxeify@gmail.com>
  * @author  Austin Bischoff <austin@codebeard.com>
  */
-class Codwaw extends Quake3
+class Codwaw extends Cod
 {
     /**
      * String name of this protocol class
-     *
-     * @type string
      */
-    protected $name = 'codwaw';
+    protected string $name = 'codwaw';
 
     /**
      * Longer string name of this protocol class
-     *
-     * @type string
      */
-    protected $name_long = "Call of Duty: World at War";
+    protected string $name_long = "Call of Duty: World at War";
 }

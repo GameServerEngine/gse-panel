@@ -1,4 +1,5 @@
 <?php
+
 /**
  * This file is part of GameQ.
  *
@@ -22,28 +23,23 @@ namespace GameQ\Protocols;
  * Soldier of Fortune 2 Class
  *
  * @package GameQ\Protocols
+ *
  * @author  Austin Bischoff <austin@codebeard.com>
  */
 class Sof2 extends Quake3
 {
     /**
      * String name of this protocol class
-     *
-     * @type string
      */
-    protected $name = 'sof2';
+    protected string $name = 'sof2';
 
     /**
      * Longer string name of this protocol class
-     *
-     * @type string
      */
-    protected $name_long = "Solder of Fortune II";
+    protected string $name_long = "Solder of Fortune II";
 
     /**
      * The client join link
-     *
-     * @type string
      */
-    protected $join_link = "sof2mp://%s:%d/";
+    protected ?string $join_link = "sof2mp://%s:%d/";
 }

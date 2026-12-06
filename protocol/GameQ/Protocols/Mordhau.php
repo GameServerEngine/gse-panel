@@ -1,4 +1,5 @@
 <?php
+
 /**
  * This file is part of GameQ.
  *
@@ -22,32 +23,18 @@ namespace GameQ\Protocols;
  * Class MORDHAU
  *
  * @package GameQ\Protocols
+ *
  * @author Wilson Jesus <>
  */
 class Mordhau extends Source
 {
-
     /**
      * String name of this protocol class
-     *
-     * @type string
      */
-    protected $name = 'mordhau';
+    protected string $name = 'mordhau';
 
     /**
      * Longer string name of this protocol class
-     *
-     * @type string
      */
-    protected $name_long = "MORDHAU";
-
-    #protected $port = 7777;
-
-    /**
-     * query_port = client_port + 19238
-     * 27015 = 7777 + 19238
-     *
-     * @type int
-     */
-    #protected $port_diff = 19238;
+    protected string $name_long = "MORDHAU";
 }

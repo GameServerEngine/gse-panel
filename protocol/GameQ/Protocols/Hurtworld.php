@@ -1,4 +1,5 @@
 <?php
+
 /**
  * This file is part of GameQ.
  *
@@ -22,6 +23,7 @@ namespace GameQ\Protocols;
  * Class Hurtworld
  *
  * @package GameQ\Protocols
+ *
  * @author  Nikolay Ipanyuk <rostov114@gmail.com>
  * @author  Austin Bischoff <austin@codebeard.com>
  */
@@ -29,14 +31,10 @@ class Hurtworld extends Source
 {
     /**
      * String name of this protocol class
-     *
-     * @type string
      */
-    protected $name = 'hurtworld';
+    protected string $name = 'hurtworld';
     /**
      * Longer string name of this protocol class
-     *
-     * @type string
      */
-    protected $name_long = "Hurtworld";
+    protected string $name_long = "Hurtworld";
 }

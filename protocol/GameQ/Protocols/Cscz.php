@@ -1,4 +1,5 @@
 <?php
+
 /**
  * This file is part of GameQ.
  *
@@ -24,22 +25,18 @@ namespace GameQ\Protocols;
  * Based off of CS 1.6
  *
  * @package GameQ\Protocols
+ *
  * @author  Austin Bischoff <austin@codebeard.com>
  */
 class Cscz extends Cs16
 {
-
     /**
      * String name of this protocol class
-     *
-     * @type string
      */
-    protected $name = 'cscz';
+    protected string $name = 'cscz';
 
     /**
      * Longer string name of this protocol class
-     *
-     * @type string
      */
-    protected $name_long = "Counter-Strike: Condition Zero";
+    protected string $name_long = "Counter-Strike: Condition Zero";
 }

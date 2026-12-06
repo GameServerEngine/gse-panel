@@ -1,4 +1,5 @@
 <?php
+
 /**
  * This file is part of GameQ.
  *
@@ -22,6 +23,7 @@ namespace GameQ\Protocols;
  * Class Contagion
  *
  * @package GameQ\Protocols
+ *
  * @author  Nikolay Ipanyuk <rostov114@gmail.com>
  * @author  Austin Bischoff <austin@codebeard.com>
  */
@@ -29,14 +31,10 @@ class Contagion extends Source
 {
     /**
      * String name of this protocol class
-     *
-     * @type string
      */
-    protected $name = 'contagion';
+    protected string $name = 'contagion';
     /**
      * Longer string name of this protocol class
-     *
-     * @type string
      */
-    protected $name_long = "Contagion";
+    protected string $name_long = "Contagion";
 }

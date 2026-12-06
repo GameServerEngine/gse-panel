@@ -1,4 +1,5 @@
 <?php
+
 /**
  * This file is part of GameQ.
  *
@@ -22,21 +23,18 @@ namespace GameQ\Protocols;
  * Class Aapg
  *
  * @package GameQ\Protocols
+ *
  * @author Austin Bischoff <austin@codebeard.com>
  */
 class Aapg extends Aa3
 {
     /**
      * String name of this protocol class
-     *
-     * @type string
      */
-    protected $name = 'aapg';
+    protected string $name = 'aapg';
 
     /**
      * Longer string name of this protocol class
-     *
-     * @type string
      */
-    protected $name_long = "America's Army: Proving Grounds";
+    protected string $name_long = "America's Army: Proving Grounds";
 }

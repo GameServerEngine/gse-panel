@@ -1,4 +1,5 @@
 <?php
+
 /**
  * This file is part of GameQ.
  *
@@ -18,10 +19,10 @@
 
 namespace GameQ\Protocols;
 
+use GameQ\Exception\ProtocolException;
 use GameQ\Protocol;
-use GameQ\Buffer;
 use GameQ\Result;
-use GameQ\Exception\Protocol as Exception;
+use SimpleXMLElement;
 
 /**
  * Tibia Protocol Class
@@ -35,57 +36,42 @@ use GameQ\Exception\Protocol as Exception;
  */
 class Tibia extends Protocol
 {
-
     /**
      * Array of packets we want to query.
-     *
-     * @type array
      */
-    protected $packets = [
+    protected array $packets = [
         self::PACKET_STATUS => "\x06\x00\xFF\xFF\x69\x6E\x66\x6F",
     ];
 
     /**
      * The transport mode for this protocol is TCP
-     *
-     * @type string
-     */
-    protected $transport = self::TRANSPORT_TCP;
+      */
+    protected string $transport = self::TRANSPORT_TCP;
 
     /**
      * The query protocol used to make the call
-     *
-     * @type string
      */
-    protected $protocol = 'tibia';
+    protected string $protocol = 'tibia';
 
     /**
      * String name of this protocol class
-     *
-     * @type string
      */
-    protected $name = 'tibia';
+    protected string $name = 'tibia';
 
     /**
      * Longer string name of this protocol class
-     *
-     * @type string
      */
-    protected $name_long = "Tibia";
+    protected string $name_long = "Tibia";
 
     /**
      * The client join link
-     *
-     * @type string
      */
-    protected $join_link = "otserv://%s/%d/";
+    protected ?string $join_link = "otserv://%s/%d/";
 
     /**
      * Normalize settings for this protocol
-     *
-     * @type array
      */
-    protected $normalize = [
+    protected array $normalize = [
         // General
         'general' => [
             // target       => source
@@ -102,17 +88,18 @@ class Tibia extends Protocol
     /**
      * Process the response for the Tibia server
      *
-     * @return array
-     * @throws \GameQ\Exception\Protocol
+     * @return array<string, mixed>
+     *
+     * @throws ProtocolException
      */
-    public function processResponse()
+    public function processResponse(): array
     {
         // Merge the response packets
         $xmlString = implode('', $this->packets_response);
 
         // Check to make sure this is will decode into a valid XML Document
-        if (($xmlDoc = @simplexml_load_string($xmlString)) === false) {
-            throw new Exception(__METHOD__ . " Unable to load XML string.");
+        if (($xmlDoc = @simplexml_load_string($xmlString, SimpleXMLElement::class, LIBXML_NONET)) === false) {
+            throw new ProtocolException(__METHOD__ . " Unable to load XML string.");
         }
 
         // Set the result to a new result instance
@@ -124,18 +111,18 @@ class Tibia extends Protocol
         // Iterate over the info
         foreach (['serverinfo', 'owner', 'map', 'npcs', 'monsters', 'players'] as $property) {
             foreach ($xmlDoc->{$property}->attributes() as $key => $value) {
-                if (!in_array($property, ['serverinfo'])) {
+                if ($property !== 'serverinfo') {
                     $key = $property . '_' . $key;
                 }
 
                 // Add the result
-                $result->add($key, (string)$value);
+                $result->add($key, (string) $value);
             }
         }
 
-        $result->add("motd", (string)$xmlDoc->motd);
+        $result->add("motd", (string) $xmlDoc->motd);
 
-        unset($xmlDoc, $xmlDoc);
+        unset($xmlDoc);
 
         return $result->fetch();
     }

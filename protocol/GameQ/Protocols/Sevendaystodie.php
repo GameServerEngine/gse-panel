@@ -1,4 +1,5 @@
 <?php
+
 /**
  * This file is part of GameQ.
  *
@@ -22,28 +23,18 @@ namespace GameQ\Protocols;
  * Class 7 Days to Die
  *
  * @package GameQ\Protocols
+ *
  * @author Austin Bischoff <austin@codebeard.com>
  */
 class Sevendaystodie extends Source
 {
     /**
      * String name of this protocol class
-     *
-     * @type string
      */
-    protected $name = 'sevendaystodie';
+    protected string $name = 'sevendaystodie';
 
     /**
      * Longer string name of this protocol class
-     *
-     * @type string
      */
-    protected $name_long = "7 Days to Die";
-
-    /**
-     * query_port = client_port + 1
-     *
-     * @type int
-     */
-    protected $port_diff = 1;
+    protected string $name_long = "7 Days to Die";
 }

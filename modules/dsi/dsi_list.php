@@ -29,7 +29,7 @@ require_once('modules/gamemanager/home_handling_functions.php');
 require_once("modules/config_games/server_config_parser.php");
 require_once('includes/lib_remote.php');
 require_once('protocol/lgsl/lgsl_protocol.php');
-require_once('protocol/GameQ/GameQ.php');
+require_once('protocol/GameQ/Autoloader.php');
 function exec_module(){
 	global $db;
 	$online = isset( $_POST['online'] ) ? TRUE : FALSE;
@@ -102,7 +102,7 @@ function exec_module(){
 			}
 			else if ($server_xml->protocol == "gameq"){
 				$query_port = get_query_port($server_xml, $port);
-				$gq = new \GameQ\GameQ();
+				$gq = new \GameQ\GseGameQ();
 				$server = array(
 									'id' => 'server',
 									'type' => $server_xml->gameq_query_name,

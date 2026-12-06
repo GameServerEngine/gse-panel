@@ -1,4 +1,5 @@
 <?php
+
 /**
  * This file is part of GameQ.
  *
@@ -22,22 +23,18 @@ namespace GameQ\Protocols;
  * Class Dark and Light
  *
  * @package GameQ\Protocols
+ *
  * @author  Austin Bischoff <austin@codebeard.com>
  */
 class Dal extends Arkse
 {
-
     /**
      * String name of this protocol class
-     *
-     * @type string
      */
-    protected $name = 'dal';
+    protected string $name = 'dal';
 
     /**
      * Longer string name of this protocol class
-     *
-     * @type string
      */
-    protected $name_long = "Dark and Light";
+    protected string $name_long = "Dark and Light";
 }

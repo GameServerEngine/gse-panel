@@ -1,4 +1,5 @@
 <?php
+
 /**
  * This file is part of GameQ.
  *
@@ -18,10 +19,10 @@
 
 namespace GameQ\Protocols;
 
-use GameQ\Protocol;
 use GameQ\Buffer;
+use GameQ\Exception\ProtocolException;
+use GameQ\Protocol;
 use GameQ\Result;
-use GameQ\Exception\Protocol as Exception;
 
 /**
  * Counter-Strike 2d Protocol Class
@@ -33,13 +34,12 @@ use GameQ\Exception\Protocol as Exception;
  */
 class Cs2d extends Protocol
 {
+    use GroupedResponseTrait;
 
     /**
      * Array of packets we want to query.
-     *
-     * @type array
      */
-    protected $packets = [
+    protected array $packets = [
         self::PACKET_STATUS  => "\x01\x00\xFB\x01",
         //self::PACKET_STATUS => "\x01\x00\x03\x10\x21\xFB\x01\x75\x00",
         self::PACKET_PLAYERS => "\x01\x00\xFB\x05",
@@ -48,47 +48,36 @@ class Cs2d extends Protocol
     /**
      * Use the response flag to figure out what method to run
      *
-     * @type array
      */
-    protected $responses = [
+    protected array $responses = [
         "\x01\x00\xFB\x01" => "processDetails",
         "\x01\x00\xFB\x05" => "processPlayers",
     ];
 
     /**
      * The query protocol used to make the call
-     *
-     * @type string
      */
-    protected $protocol = 'cs2d';
+    protected string $protocol = 'cs2d';
 
     /**
      * String name of this protocol class
-     *
-     * @type string
      */
-    protected $name = 'cs2d';
+    protected string $name = 'cs2d';
 
     /**
      * Longer string name of this protocol class
-     *
-     * @type string
      */
-    protected $name_long = "Counter-Strike 2d";
+    protected string $name_long = "Counter-Strike 2d";
 
     /**
      * The client join link
-     *
-     * @type string
      */
-    protected $join_link = "cs2d://%s:%d/";
+    protected ?string $join_link = "cs2d://%s:%d/";
 
     /**
      * Normalize settings for this protocol
-     *
-     * @type array
      */
-    protected $normalize = [
+    protected array $normalize = [
         // General
         'general' => [
             // target       => source
@@ -112,78 +101,49 @@ class Cs2d extends Protocol
     /**
      * Process the response for the Tibia server
      *
-     * @return array
-     * @throws \GameQ\Exception\Protocol
+     * @return array<string, mixed>
+     *
+     * @throws ProtocolException
      */
-    public function processResponse()
+    public function processResponse(): array
     {
-
         // We have a merged packet, try to split it back up
-        if (count($this->packets_response) == 1) {
+        if (count($this->packets_response) === 1) {
             // Temp buffer to make string manipulation easier
             $buffer = new Buffer($this->packets_response[0]);
 
             // Grab the header and set the packet we need to split with
-            $packet = (($buffer->lookAhead(4) === $this->packets[self::PACKET_PLAYERS]) ?
-                self::PACKET_STATUS : self::PACKET_PLAYERS);
+            $packet = (($buffer->lookAhead(4) === $this->packets[self::PACKET_PLAYERS])
+                ? self::PACKET_STATUS : self::PACKET_PLAYERS);
 
             // Explode the merged packet as the response
-            $responses = explode(substr($this->packets[$packet], 2), $buffer->getData());
+            $separator = substr($this->packets[$packet], 2);
+
+            if ($separator === '') {
+                throw new ProtocolException('The CS2D packet separator is empty.');
+            }
+
+            $responses = explode($separator, $buffer->getData());
 
             // Try to rebuild the second packet to the same as if it was sent as two separate responses
-            $responses[1] = $this->packets[$packet] . ((count((array)$responses) === 2) ? $responses[1] : "");
+            $responses[1] = $this->packets[$packet] . ((count($responses) === 2) ? $responses[1] : "");
 
             unset($buffer);
         } else {
             $responses = $this->packets_response;
         }
 
-        // Will hold the packets after sorting
-        $packets = [];
-
-        // We need to pre-sort these for split packets so we can do extra work where needed
-        foreach ((array)$responses as $response) {
-            $buffer = new Buffer($response);
-
-            // Pull out the header
-            $header = $buffer->read(4);
-
-            // Add the packet to the proper section, we will combine later
-            $packets[$header][] = $buffer->getBuffer();
-        }
-
-        unset($buffer);
-
-        $results = [];
-
-        // Now let's iterate and process
-        foreach ((array)$packets as $header => $packetGroup) {
-            // Figure out which packet response this is
-            if (!array_key_exists($header, $this->responses)) {
-                throw new Exception(__METHOD__ . " response type '" . bin2hex($header) . "' is not valid");
-            }
-
-            // Now we need to call the proper method
-            $results = array_merge(
-                $results,
-                call_user_func_array([$this, $this->responses[$header]], [new Buffer(implode($packetGroup))])
-            );
-        }
-
-        unset($packets);
-
-        return $results;
+        return $this->processGroupedResponses($responses, 4);
     }
 
     /**
      * Handles processing the details data into a usable format
      *
-     * @param Buffer $buffer
+     * @return array<string, mixed>
      *
-     * @return array
-     * @throws Exception
+     * @throws ProtocolException
      */
-    protected function processDetails(Buffer $buffer)
+    protected function processDetails(Buffer $buffer): array
     {
         // Set the result to a new result instance
         $result = new Result();
@@ -192,23 +152,21 @@ class Cs2d extends Protocol
         $serverFlags = $buffer->readInt8();
 
         // Read server flags
-        $result->add('password', (int)$this->readFlag($serverFlags, 0));
-        $result->add('registered_only', (int)$this->readFlag($serverFlags, 1));
-        $result->add('fog_of_war', (int)$this->readFlag($serverFlags, 2));
-        $result->add('friendly_fire', (int)$this->readFlag($serverFlags, 3));
-        $result->add('bots_enabled', (int)$this->readFlag($serverFlags, 5));
-        $result->add('lua_scripts', (int)$this->readFlag($serverFlags, 6));
+        $result->add('password', (int) $this->readFlag($serverFlags, 0));
+        $result->add('registered_only', (int) $this->readFlag($serverFlags, 1));
+        $result->add('fog_of_war', (int) $this->readFlag($serverFlags, 2));
+        $result->add('friendly_fire', (int) $this->readFlag($serverFlags, 3));
+        $result->add('bots_enabled', (int) $this->readFlag($serverFlags, 5));
+        $result->add('lua_scripts', (int) $this->readFlag($serverFlags, 6));
 
         // Read the rest of the buffer data
-        $result->add('servername', mb_convert_encoding($buffer->readPascalString(0), 'UTF-8', 'ISO-8859-1'));
-        $result->add('mapname', mb_convert_encoding($buffer->readPascalString(0), 'UTF-8', 'ISO-8859-1'));
+        $result->add('servername', $this->convertToUtf8($buffer->readPascalString()));
+        $result->add('mapname', $this->convertToUtf8($buffer->readPascalString()));
         $result->add('num_players', $buffer->readInt8());
         $result->add('max_players', $buffer->readInt8());
         $result->add('game_mode', $buffer->readInt8());
         $result->add('num_bots', (($this->readFlag($serverFlags, 5)) ? $buffer->readInt8() : 0));
         $result->add('dedicated', 1);
-
-        unset($buffer);
 
         return $result->fetch();
     }
@@ -216,14 +174,12 @@ class Cs2d extends Protocol
     /**
      * Handles processing the player data into a usable format
      *
-     * @param Buffer $buffer
+     * @return array<string, mixed>
      *
-     * @return array
-     * @throws Exception
+     * @throws ProtocolException
      */
-    protected function processPlayers(Buffer $buffer)
+    protected function processPlayers(Buffer $buffer): array
     {
-
         // Set the result to a new result instance
         $result = new Result();
 
@@ -236,14 +192,14 @@ class Cs2d extends Protocol
             if (($id = $buffer->readInt8()) !== 0) {
                 // Add the results
                 $result->addPlayer('id', $id);
-                $result->addPlayer('name', mb_convert_encoding($buffer->readPascalString(0), 'UTF-8', 'ISO-8859-1'));
+                $result->addPlayer('name', $this->convertToUtf8($buffer->readPascalString()));
                 $result->addPlayer('team', $buffer->readInt8());
                 $result->addPlayer('score', $buffer->readInt32());
                 $result->addPlayer('deaths', $buffer->readInt32());
             }
         }
 
-        unset($buffer, $id);
+        unset($id);
 
         return $result->fetch();
     }
@@ -251,13 +207,13 @@ class Cs2d extends Protocol
     /**
      * Read flags from stored value
      *
-     * @param $flags
-     * @param $offset
+     * @param int $flags
+     * @param int $offset
      *
      * @return bool
      */
-    protected function readFlag($flags, $offset)
+    protected function readFlag(int $flags, int $offset): bool
     {
-        return !!($flags & (1 << $offset));
+        return (bool) ($flags & (1 << $offset));
     }
 }

@@ -1,12 +1,11 @@
 <?php
 
-
 namespace GameQ\Protocols;
 
-use GameQ\Protocol;
 use GameQ\Buffer;
+use GameQ\Exception\ProtocolException;
+use GameQ\Protocol;
 use GameQ\Result;
-use GameQ\Exception\Protocol as Exception;
 
 /**
  * Quake2 Protocol Class
@@ -17,59 +16,48 @@ use GameQ\Exception\Protocol as Exception;
  */
 class Quake2 extends Protocol
 {
+    use QuakeResponseTrait;
+
     /**
      * Array of packets we want to look up.
      * Each key should correspond to a defined method in this or a parent class
-     *
-     * @type array
      */
-    protected $packets = [
+    protected array $packets = [
         self::PACKET_STATUS => "\xFF\xFF\xFF\xFFstatus\x00",
     ];
 
     /**
      * Use the response flag to figure out what method to run
      *
-     * @type array
      */
-    protected $responses = [
+    protected array $responses = [
         "\xFF\xFF\xFF\xFF\x70\x72\x69\x6e\x74" => 'processStatus',
     ];
 
     /**
      * The query protocol used to make the call
-     *
-     * @type string
      */
-    protected $protocol = 'quake2';
+    protected string $protocol = 'quake2';
 
     /**
      * String name of this protocol class
-     *
-     * @type string
      */
-    protected $name = 'quake2';
+    protected string $name = 'quake2';
 
     /**
      * Longer string name of this protocol class
-     *
-     * @type string
      */
-    protected $name_long = "Quake 2 Server";
+    protected string $name_long = "Quake 2 Server";
 
     /**
      * The client join link
-     *
-     * @type string
      */
-    protected $join_link = null;
+    protected ?string $join_link = null;
 
     /**
      * Normalize settings for this protocol
-     *
-     * @type array
      */
-    protected $normalize = [
+    protected array $normalize = [
         // General
         'general' => [
             // target       => source
@@ -90,58 +78,13 @@ class Quake2 extends Protocol
     ];
 
     /**
-     * Handle response from the server
-     *
-     * @return mixed
-     * @throws Exception
-     */
-    public function processResponse()
-    {
-        // Make a buffer
-        $buffer = new Buffer(implode('', $this->packets_response));
-
-        // Grab the header
-        $header = $buffer->readString("\x0A");
-
-        // Figure out which packet response this is
-        if (empty($header) || !array_key_exists($header, $this->responses)) {
-            throw new Exception(__METHOD__ . " response type '" . bin2hex($header) . "' is not valid");
-        }
-
-        return call_user_func_array([$this, $this->responses[$header]], [$buffer]);
-    }
-
-    /**
-     * Process the status response
-     *
-     * @param Buffer $buffer
-     *
-     * @return array
-     */
-    protected function processStatus(Buffer $buffer)
-    {
-        // We need to split the data and offload
-        $results = $this->processServerInfo(new Buffer($buffer->readString("\x0A")));
-
-        $results = array_merge_recursive(
-            $results,
-            $this->processPlayers(new Buffer($buffer->getBuffer()))
-        );
-
-        unset($buffer);
-
-        // Return results
-        return $results;
-    }
-
-    /**
      * Handle processing the server information
      *
-     * @param Buffer $buffer
+     * @return array<string, mixed>
      *
-     * @return array
+     * @throws ProtocolException
      */
-    protected function processServerInfo(Buffer $buffer)
+    protected function processServerInfo(Buffer $buffer): array
     {
         // Set the result to a new result instance
         $result = new Result();
@@ -154,14 +97,12 @@ class Quake2 extends Protocol
             // Add result
             $result->add(
                 trim($buffer->readString('\\')),
-                mb_convert_encoding(trim($buffer->readStringMulti(['\\', "\x0a"])), 'UTF-8', 'ISO-8859-1')
+                $this->convertToUtf8(trim($buffer->readStringMulti(['\\', "\x0a"]))),
             );
         }
 
         $result->add('password', 0);
         $result->add('mod', 0);
-
-        unset($buffer);
 
         return $result->fetch();
     }
@@ -169,11 +110,11 @@ class Quake2 extends Protocol
     /**
      * Handle processing of player data
      *
-     * @param Buffer $buffer
+     * @return array<string, mixed>
      *
-     * @return array
+     * @throws ProtocolException
      */
-    protected function processPlayers(Buffer $buffer)
+    protected function processPlayers(Buffer $buffer): array
     {
         // Some games do not have a number of current players
         $playerCount = 0;
@@ -184,23 +125,26 @@ class Quake2 extends Protocol
         // Loop until we are out of data
         while ($buffer->getLength()) {
             // Make a new buffer with this block
-            $playerInfo = new Buffer($buffer->readString("\x0A"));
+            $playerData = $buffer->readString("\x0A");
+
+            if ($playerData === '') {
+                continue;
+            }
+
+            $playerInfo = new Buffer($playerData);
 
             // Add player info
             $result->addPlayer('frags', $playerInfo->readString("\x20"));
             $result->addPlayer('ping', $playerInfo->readString("\x20"));
 
             // Skip first "
-            $playerInfo->skip(1);
+            $playerInfo->skip();
 
             // Add player name, encoded
-            $result->addPlayer('name', mb_convert_encoding(trim(($playerInfo->readString('"'))), 'UTF-8', 'ISO-8859-1'));
+            $result->addPlayer('name', $this->convertToUtf8(trim(($playerInfo->readString('"')))));
 
-            // Skip first "
-            $playerInfo->skip(2);
-
-            // Add address
-            $result->addPlayer('address', trim($playerInfo->readString('"')));
+            // Some servers omit the optional quoted address entirely.
+            $result->addPlayer('address', trim($playerInfo->getBuffer(), " \t\n\r\0\x0B\""));
 
             // Increment
             $playerCount++;
@@ -211,8 +155,7 @@ class Quake2 extends Protocol
 
         $result->add('clients', $playerCount);
 
-        // Clear
-        unset($buffer, $playerCount);
+        unset($playerCount);
 
         return $result->fetch();
     }

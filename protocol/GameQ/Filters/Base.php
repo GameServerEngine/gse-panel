@@ -1,4 +1,5 @@
 <?php
+
 /**
  * This file is part of GameQ.
  *
@@ -27,32 +28,35 @@ use GameQ\Server;
  */
 abstract class Base
 {
-
     /**
      * Holds the options for this instance of the filter
      *
-     * @type array
+     * @var array<string, mixed>
      */
-    protected $options = [];
+    protected array $options = [];
 
     /**
-     * Construct
-     *
-     * @param array $options
+     * @param array<string, mixed> $options
      */
     public function __construct(array $options = [])
     {
-
         $this->options = $options;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getOptions(): array
+    {
+        return $this->options;
     }
 
     /**
      * Apply the filter to the data
      *
-     * @param array         $result
-     * @param \GameQ\Server $server
+     * @param array<string, mixed> $result
      *
-     * @return mixed
+     * @return array<string, mixed>
      */
-    abstract public function apply(array $result, Server $server);
+    abstract public function apply(array $result, Server $server): array;
 }

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * This file is part of GameQ.
  *
@@ -25,19 +26,15 @@ namespace GameQ\Protocols;
  *
  * @author  Wilson Jesus <>
  */
-class Coduo extends Quake3
+class Coduo extends Cod
 {
     /**
      * String name of this protocol class
-     *
-     * @type string
      */
-    protected $name = 'coduo';
+    protected string $name = 'coduo';
 
     /**
      * Longer string name of this protocol class
-     *
-     * @type string
      */
-    protected $name_long = "Call of Duty: United Offensive";
+    protected string $name_long = "Call of Duty: United Offensive";
 }
