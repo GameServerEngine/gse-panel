@@ -13,8 +13,8 @@ function game_path_test_assert($condition, $message)
 
 $error = '';
 game_path_test_assert(
-	resolve_game_root('/srv/games/42', 'arma3_linux64', $error) === '/srv/games/42/arma3_linux64',
-	'derives game_root from management_home and game_key'
+	resolve_game_root('/srv/games/42', 'arma3_linux64', $error) === '/srv/games/42/gamefiles',
+	'derives game_root as gamefiles under the management home'
 );
 game_path_test_assert($error === '', 'valid game key leaves no error');
 

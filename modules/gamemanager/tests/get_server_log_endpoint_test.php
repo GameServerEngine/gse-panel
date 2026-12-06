@@ -13,6 +13,11 @@ if (!function_exists('clean_path')) {
 	}
 }
 
+function os_for_install_row($row)
+{
+	return "linux";
+}
+
 function read_server_config($filename)
 {
 	if (!empty($GLOBALS['test_missing_xml'])) {
@@ -156,7 +161,7 @@ GetServerLogFakeRemote::$retval = 1;
 GetServerLogFakeRemote::$log = implode("\n", $lines);
 $response = get_server_log_test_response(get_server_log_test_db(), 10, 20, 1);
 get_server_log_test_assert($response['status'] === 200 && strpos($response['body'], 'line006') !== false && strpos($response['body'], 'line005') === false, 'successful log retrieval returns the last 40 lines');
-get_server_log_test_assert(GetServerLogFakeRemote::$lastArgs[2] === '/srv/game/test_game' && GetServerLogFakeRemote::$lastArgs[4] === 'logs/default/console.log', 'console_log path substitution and clean game-root base path are preserved');
+get_server_log_test_assert(GetServerLogFakeRemote::$lastArgs[2] === '/srv/game/gamefiles' && GetServerLogFakeRemote::$lastArgs[4] === 'logs/default/console.log', 'console_log path substitution and clean game-root base path are preserved');
 
 $GLOBALS['test_xml'] = '<game_config><game_key>test_game</game_key><console_log>logs/*.log</console_log></game_config>';
 GetServerLogFakeRemote::$retval = -8;

@@ -5,6 +5,10 @@
 - Change: `protocol/GameQ` is now GameQ 5.4.0 (SoftCreatRMedia), replacing the old copy in place (one copy, same `GameQ\` namespace, PHP 8.1+). The vendored files are unmodified upstream; `GseGameQ` keeps the old `setFilter()` and `requestData()` names, and the Homefront and Starbound protocols stay local. The DSI pages now load GameQ through the autoloader and the adapter. Test: `php includes/tests/gameq_library_test.php`. Not deployed.
 - New: GameDig is installed as a third query tool next to LGSL and GameQ (`protocol/gamedig`, bundled, needs node 18+ on the panel host). `query_server()` takes `provider => 'gamedig'`, and `php scripts/gamedig_status.php` gives a live status from the command line. Every active game XML has a GameDig type; mods use their base game's. Monitors still use LGSL / GameQ; nothing existing was changed.
 - Fix: the admin AI Assist Brain and Effort controls sit side by side, Effort offers Medium and High, and the yellow warning is on Smartest and High.
+- Fix: new FTP accounts made from Add Game Home point at the server's home folder, as edit, billing and the API already did (they used the gamefiles folder).
+- Fix: removed a dead "Payment received" notification at the end of `activateOrderProvisioning()` that used variables it never had (PHP warnings, sent to user 0).
+- Removed: three never-run migration files in `sql/migrations` (`2026-10-28-bot-start-mode`, `2026-10-28-drop-table-prefix-and-users-role`, `2026-11-08-remove-prefixes`); their results are already in the live database and in `install/gse_panel.sql`.
+- Fix: `install/gse_panel.sql` now has `billing_featured_recency`; four tests that expected the old game-root layout or lacked a stub were updated.
 
 ## Unreleased (2026-12-05, 2.48.1, storefront: menu without Contact, Support with Discord, sales copy, icon feature cards)
 

@@ -523,10 +523,6 @@ class BillingLifecycleService
             }
 
             $this->commit();
-            if (!$alreadyPaid) {
-                $this->notifyCustomer((int)($invoice['user_id'] ?? 0), 'Payment received',
-                    'Invoice #' . $invoiceId . ' (' . number_format($amount, 2) . ' ' . $currency . ') was paid. Thank you.');
-            }
             return ['success' => true, 'order_id' => $orderId, 'home_id' => $homeId, 'end_date' => $endDate];
         } catch (Throwable $e) {
             $this->rollback();
