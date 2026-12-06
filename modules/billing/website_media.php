@@ -34,11 +34,11 @@ if ($stored !== '' && billing_media_stored_name_ok($stored)) {
         billing_media_send($file, $mimes[pathinfo($stored, PATHINFO_EXTENSION)]);
     }
 } elseif ($slot !== '' && isset(billing_media_slots()[$slot])) {
-    // The bundled tactical art is trusted repository content, never an uploaded SVG.
+    // The bundled zombie hero is the default for desktop and mobile.
     if ($slot === 'hero_background' || $slot === 'hero_mobile') {
-        $art = __DIR__ . '/images/brand/gse-hero-tactical.svg';
+        $art = __DIR__ . '/images/brand/gse-hero-zombie.png';
         if (is_file($art)) {
-            billing_media_send($art, 'image/svg+xml');
+            billing_media_send($art, 'image/png');
         }
     }
     $file = billing_media_defaults_dir() . '/placeholder-' . $slot . '.webp';
