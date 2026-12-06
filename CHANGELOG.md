@@ -9,6 +9,7 @@
 - Fix: removed a dead "Payment received" notification at the end of `activateOrderProvisioning()` that used variables it never had (PHP warnings, sent to user 0).
 - Removed: three never-run migration files in `sql/migrations` (`2026-10-28-bot-start-mode`, `2026-10-28-drop-table-prefix-and-users-role`, `2026-11-08-remove-prefixes`); their results are already in the live database and in `install/gse_panel.sql`.
 - Fix: `install/gse_panel.sql` now has `billing_featured_recency`; four tests that expected the old game-root layout or lacked a stub were updated.
+- Change: the Log Analyzer AI API key is stored encrypted (`includes/secret_store.php`, AES-256-GCM, key derived from the database login in `config.inc.php`). An old plain key keeps working until the settings are saved again.
 
 ## Unreleased (2026-12-05, 2.48.1, storefront: menu without Contact, Support with Discord, sales copy, icon feature cards)
 
