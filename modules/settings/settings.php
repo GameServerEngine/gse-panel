@@ -97,7 +97,6 @@ function exec_module()
 			"smtp_ssl" => $ssl,
 			"smtp_tls" => $tls,
 			"panel_email_address" => $_REQUEST['panel_email_address'],
-			"remote_query" => $_REQUEST['remote_query'],
 			"feed_enable" => $_REQUEST['feed_enable'],
 			"feed_url" => $_REQUEST['feed_url'],
 			"game_query_enabled" => ($_REQUEST['game_query_enabled'] ?? '0') == '1' ? '1' : '0',
@@ -216,7 +215,6 @@ function exec_module()
 										'>SSL&nbsp;&nbsp;<input  type=radio name=smtp_secure value=tls '.$tls.'>TLS');
 	$ft->add_field('string','smtp_login',@$row['smtp_login']);
 	$ft->add_field('password','smtp_passw',@$row['smtp_passw']);
-	$ft->add_field('on_off','remote_query',@$row['remote_query']);
 	$ft->add_field('on_off','feed_enable',@$row['feed_enable']);
 	$ft->add_field('string','feed_url',@$row['feed_url']);
 		 $query_cache_life = (isset($row['query_cache_life']) and $row['query_cache_life'] != "" )? $row['query_cache_life'] : "30";

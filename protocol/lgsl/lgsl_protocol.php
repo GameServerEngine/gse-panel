@@ -690,12 +690,6 @@ if (!function_exists('lgsl_version')) { // START OF DOUBLE LOAD PROTECTION
 		{
 			$response = lgsl_query_feed($server, $request, $lgsl_config['feed']['method'], $lgsl_config['feed']['url']);
 		}
-		elseif (isset($settings['remote_query']) and $settings['remote_query'] == 1)
-		{
-			global $db;
-			$home_info = $db->getGameHomeByIP($ip, $c_port);
-			$response = lgsl_query_feed($server, $request, $lgsl_config['feed']['method'], $lgsl_config['feed']['url'], $home_info);
-		}
 		elseif ($lgsl_function == "lgsl_query_30")
 		{
 			$response = lgsl_query_direct($server, $request, $lgsl_function, "tcp");
@@ -4422,17 +4416,9 @@ if (!function_exists('lgsl_version')) { // START OF DOUBLE LOAD PROTECTION
 
 //------------------------------------------------------------------------------------------------------------+
 //------------------------------------------------------------------------------------------------------------+
-	function lgsl_query_feed(&$server, $request, $lgsl_feed_method, $lgsl_feed_url, $home_info = False)
+	function lgsl_query_feed(&$server, $request, $lgsl_feed_method, $lgsl_feed_url)
 	{
 		$lgsl_feed_error = 0;
-		if(is_array($home_info) && !empty($home_info))
-		{
-			require_once('includes/lib_remote.php');
-			$remote = new RemoteLibrary($home_info['agent_ip'], $home_info['agent_port'], $home_info['encryption_key'], $home_info['timeout']);
-			$http_reply = $remote->remote_query('lgsl', $server['b']['type'], $server['b']['ip'], $server['b']['c_port'], $server['b']['q_port'], $server['b']['s_port']);
-			if($http_reply == NULL) return false; // the agent gave no answer (no php-cgi, no query scripts, old agent): server counts as not answering, the page keeps loading
-		}
-		else
 		{
 			$host = parse_url($lgsl_feed_url);
 

@@ -1802,19 +1802,6 @@ class RemoteLibrary
 		return 1;
 	}
 
-	public function remote_query($protocol, $game_type, $ip, $c_port, $q_port, $s_port)
-	{
-		$params_array = $this->encrypt_params($protocol, $game_type, $ip, $c_port, $q_port, $s_port);
-		$this->add_enc_chk($params_array);
-		$request = xmlrpc_encode_request("remote_query", $params_array);
-		$response = $this->sendRequest($request);
-		if (is_array($response) && xmlrpc_is_fault($response))
-			return NULL;
-		if ($response === -1 or $response === 0)
-			return NULL;
-		return base64_decode($response);
-	}
-
 	public function send_steam_guard_code($home_id, $sgc)
 	{
 		$params_array = $this->encrypt_params($home_id, $sgc);

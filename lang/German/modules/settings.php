@@ -90,8 +90,6 @@ define('LANG_login_attempts_before_banned', "Anzahl der fehlgeschlagenen Anmelde
 define('LANG_login_attempts_before_banned_info', "Wenn ein Benutzer mehrmals versucht, sich mit ungültigen Anmeldeinformationen anzumelden, wird er vorübergehend vom Panel gebannt.");
 define('LANG_custom_github_update_username', "GitHub update Nutzername");
 define('LANG_custom_github_update_username_info', "Geben Sie NUR Ihren GitHub-Benutzernamen ein, um Ihre eigenen verzweigten Repositorys zum Aktualisieren von GSP zu verwenden. Dies sollte nur von Entwicklern geändert werden, die ihre eigenen Repos für die Entwicklung verwenden möchten, anstatt möglicherweise fehlerhaften Code im Hauptzweig einzuchecken.");
-define('LANG_remote_query', "Abfrage query");
-define('LANG_remote_query_info', "Verwenden Sie den Remote-Server (Agent), um Abfragen an die Spieleserver (Nur GameQ und LGSL) zu stellen.");
 define('LANG_check_expiry_by', "Überprüfen Sie den Ablauf");
 define('LANG_check_expiry_by_info', "Bei der Einstellung \"Once_logged_in\" werden die Spieleserver-Zuweisungen des Benutzers nach Ablauf des Ablaufdatums automatisch gelöscht. Bei Auswahl von cron_job müssen Sie eine cron-Aufgabe mit dem cron-Modul erstellen, um das Ablaufdatum in einem konfigurierten Intervall zu überprüfen.");
 define('LANG_once_logged_in', "Einmal angemeldet");

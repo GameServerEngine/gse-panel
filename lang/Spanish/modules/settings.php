@@ -90,8 +90,6 @@ define('LANG_login_attempts_before_banned', "Número de intentos de logueo falli
 define('LANG_login_attempts_before_banned_info', "Si un usuario intenta loguearse con credenciales inválidas más de estas veces, el usuario será baneado temporalmente por el panel.");
 define('LANG_custom_github_update_username', "Nombre de usuario de GitHub update");
 define('LANG_custom_github_update_username_info', "Ingrese su nombre de usuario GitHub SOLAMENTE para usar sus propios repositorios bifurcados para actualizar GSP. Esto sólo debe ser cambiado por los desarrolladores que deseen utilizar sus propios repos para el desarrollo en lugar de comprobar el código posiblemente buggy en la rama principal.");
-define('LANG_remote_query', "Peticiones remotas");
-define('LANG_remote_query_info', "Usar el servidor remoto (Agente) para hacer peticiones a los servidores de juegos (Solo GameQ y LGSL).");
 define('LANG_check_expiry_by', "Comprobar caducidad por");
 define('LANG_check_expiry_by_info', "Al elegir <i>\"Una vez dentificado\"</i> los servidores ( o asignaciones de servidores ),<br>seran eliminados ( o quitados al usuario/grupo ) una vez que el usuario al que pertenecen <br>( o estan asignados ) se identifica.<br>Sin embargo, si elige la opción <i>\"Trabajo de Cron\"</i> usted debera tener configurado un trabajo de cron<br>para ejecutar cada cierto tiempo el script que comprueba la fecha de caducidad y,<br>de este modo, llevar a cabo estas tareas lo mas pronto posible.");
 define('LANG_once_logged_in', "Una vez dentificado");

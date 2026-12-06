@@ -90,8 +90,6 @@ define('LANG_login_attempts_before_banned', "Broj neuspjelih pokušaja prijave p
 define('LANG_login_attempts_before_banned_info', "Ako se korisnik više puta pokuša prijaviti s nevažećim detaljima za prijavu, Panel će privremeno zabraniti korisnika.");
 define('LANG_custom_github_update_username', "Korisničko Ime za GitHub ažuriranje");
 define('LANG_custom_github_update_username_info', "Unesite GitHub korisničko ime SAMO za korištenje vlastitih repozitoriji za ažuriranje GSP-a. To bi trebalo mijenjati samo razvojni programeri koji žele koristiti vlastiti repozitorij za razvoj, umjesto da provjere eventualno pogrešan kod u glavnu granu.");
-define('LANG_remote_query', "Udaljeni upit");
-define('LANG_remote_query_info', "Upotrijebite udaljeni poslužitelj (agent) za upite na igre (samo GameQ i LGSL).");
 define('LANG_check_expiry_by', "Provjerite istek");
 define('LANG_check_expiry_by_info', "Ako je postavljeno na once_logged_in, igre koje su dodjeljenje korisnicma automatski će se izbrisati nakon isteka datuma. Ako je postavljeno na cron_job, trebat ćete napraviti cron zadatak pomoću cron modula kako biste provjerili datum isteka u konfiguriranom intervalu.");
 define('LANG_once_logged_in', "Kada se prijavi");
