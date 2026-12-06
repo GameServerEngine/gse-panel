@@ -6,6 +6,9 @@ Owner: Claude (via Leroy), requested by Frank 2026-12-03. Restore rsync as a nat
 Acceptance criteria: section 32 of that document. Production deployment is NOT authorized. No existing customer game server is touched; tests use isolated homes on game4 (Linux) and game3 (Windows).
 
 ## Branch and worktrees
+
+**2026-12-06: the three worktree folders below were removed** (owner decision: a new, reliable installation method will be designed). The branch `feature/unified-game-installation` is kept in all three repos (panel also on github; the two agent branches are local only, tip 4255b07 Linux and 988e789 Windows, each with a WIP commit that saved the uncommitted edits). To look at the work again: `git worktree add <path> feature/unified-game-installation`.
+
 Branch `feature/unified-game-installation` in all three repos, isolated worktrees (nothing pushed; pushing `working` auto-syncs `testing`):
 - Panel: /home/dev/projects/gse-panel-unified-install, base 277fab53
 - Linux agent: /home/dev/projects/gse-agent-linux-unified-install, base 34ad52a
