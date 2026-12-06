@@ -233,3 +233,10 @@ Tests run: 92 required scripts (validate_server_configs, game_installation, cata
 - [ ] Agent parity checks pass: no, 171 > 165 baseline failure.
 - [ ] All changes are documented and committed: panel committed locally, not pushed.
 - [x] No unrelated development changes were overwritten (original checkout untouched; only this worktree).
+
+## 2026-12-06 verification against the live files server (Linux, repo agent build)
+Run from the dev server with `tools/rsync_install_matrix.py` (real installs through `GSE/Installation.pm` into scratch homes, exactly the arguments the panel sends: blank exec paths, source `rsync://files.vpn.isaserver.net/repository/<area>/<key>/<os>/`). 19 of 21 completed and each transferred exactly the byte count the server lists: games luanti and teamspeak3; mods actionhalflife, naturalselection, thespecialists, vampireslayer, the four wasteland404 and four a3wasteland missions, amxmodx, metamod, sourcemod, sourceforts; tools spunkybot, bigbrotherbot. Skipped by the 600 MB cap: urban_terror_4 (1.5 GB), zombiemaster_reborn (1.7 GB).
+- All five live agents (game3 Windows/Cygwin, game4, game5, game6, Local Demo) answer `agent_version` with `rsync_install_v2` 1 and `install_contract` 1, so **games install over rsync today**.
+- The agent build on those hosts predates commit bf17e69: it rejects `mods/` and `tools/` sources (`invalid_rsync_source`), so **mods and tools do not install on the hosts until the agents are updated**. The repo build installs them.
+- Not covered: Windows (needs game3 and its updated agent), the panel UI path, ownership/sudo/chattr as the agent's service user.
+
