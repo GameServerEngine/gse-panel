@@ -11,6 +11,7 @@ Last updated: 2026-10-20. Plans with full detail live in `docs/plans/`. Active l
 6. **Scheduler v2, phase P2.** Panel-owned execution through existing agent calls. Tighten the conflict lock so it can tell read-only runs from mutating ones.
 
 ## Next
+- Panel-managed Content Acquisition: select storage, discover and download content through durable Panel jobs; reuse existing Server Content and agents. See `docs/features/panel-content-acquisition.md`.
 - MySQL in Docker, after ntfy in Docker works and backups are proven.
 - Customer AI assistant. Waiting on the model provider decision. Design is in `docs/plans/ai-assistant/`.
 - Global port pools and per-IP blocks. Plan in `docs/plans/global-port-allocation/`. Phase 1 is a read-only inventory.

@@ -1,5 +1,7 @@
 # Active work status
 
+Planned feature (2026-12-06, Frank, branch `working`): [Panel-managed content acquisition](features/panel-content-acquisition.md). Owner requests storage-selectable downloading as part of the Panel, not a standalone script. TODO recorded; no implementation or deployment. Next: schedule architecture review and implementation.
+
 Selected feature (2026-12-06, Claude, branch `working`): GameQ 5.4.0 replaces the old protocol/GameQ in place with a GseGameQ adapter (setFilter/requestData kept; Homefront and Starbound local). Implemented and tested offline against a fake Steam server; dev only, not deployed to core. Next action: measure on real game servers, then switch games to GameQ ids one family at a time; see docs/plans/QUERY_LIBRARY_UPDATE_INVESTIGATION.md.
 
 Selected feature (2026-12-05, Codex, branch `working`): [game knowledge acquisition and storefront documentation](features/game-knowledge-acquisition.md). Added XML/facts coverage tooling, safe resumable research state, source manifest/prompt, read-only stdio MCP adapter, shared evidence renderer, legacy direct-route rewrite, noindex controls, and Ask AI schema2 source metadata. Measured 227 fact families from 73 XML files: 191 complete by evidence rules, 36 partial/missing, 600 source records. No release or deployment. Next: permitted source acquisition and normalized pilot imports; MCP framework corpus remains unavailable and reports empty accurately.
