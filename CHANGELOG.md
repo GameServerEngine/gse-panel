@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (2026-12-06, GameDig query tool and GameQ 5.4.0, no version bump)
+## Unreleased (2026-12-06, GameDig query tool and GameQ 5.4.0, no version bump; GameQ, Remote query removal and the bug fixes are on core)
 - Removed: the Remote query setting and the code behind it. With it on, LGSL asked the game host's agent to run the query (the agent needed php-cgi and its own copy of the query scripts), and an agent with no answer ended the whole Game Monitor page with "REMOTE LGSL: BAD RESPONSE". The panel now always queries the game servers directly. The old `remote_query` row in the settings table is left alone and unused.
 - Change: `protocol/GameQ` is now GameQ 5.4.0 (SoftCreatRMedia), replacing the old copy in place (one copy, same `GameQ\` namespace, PHP 8.1+). The vendored files are unmodified upstream; `GseGameQ` keeps the old `setFilter()` and `requestData()` names, and the Homefront and Starbound protocols stay local. The DSI pages now load GameQ through the autoloader and the adapter. Test: `php includes/tests/gameq_library_test.php`. Not deployed.
 - New: GameDig is installed as a third query tool next to LGSL and GameQ (`protocol/gamedig`, bundled, needs node 18+ on the panel host). `query_server()` takes `provider => 'gamedig'`, and `php scripts/gamedig_status.php` gives a live status from the command line. Every active game XML has a GameDig type; mods use their base game's. Monitors still use LGSL / GameQ; nothing existing was changed.
