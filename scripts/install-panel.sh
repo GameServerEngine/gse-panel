@@ -295,6 +295,29 @@ harden_apache() {
   reload_apache
 }
 
+# Scheduled panel jobs (see cron/README.md). Written to /etc/cron.d so an update of the
+# panel files never loses them; each job runs as the web server user.
+install_cron_jobs() {
+  local path="$1"
+  local file=/etc/cron.d/gse-panel
+  log "Installing the panel's scheduled jobs in $file"
+  if [[ "$DRY_RUN" == "1" ]]; then
+    return 0
+  fi
+  cat > "$file" <<CRON
+# GSE panel scheduled jobs. Written by scripts/install-panel.sh; see cron/README.md.
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+# Backups (first backup after install, recording finished jobs) and game changes.
+* * * * * $DEFAULT_WEB_USER flock -n /tmp/gse-cron-backups.lock php $path/cron/cron-backups.php >> /var/log/gse-backups.log 2>&1
+# Backups of deleted game servers, 7 days after deletion.
+30 3 * * * $DEFAULT_WEB_USER php $path/cron/cron-purge.php >> /var/log/gse-restic-purge.log 2>&1
+CRON
+  chmod 644 "$file"
+  touch /var/log/gse-backups.log /var/log/gse-restic-purge.log
+  chown "$DEFAULT_WEB_USER" /var/log/gse-backups.log /var/log/gse-restic-purge.log
+}
+
 detect_browser_host() {
   local detected=""
 
@@ -674,6 +697,7 @@ fi
 
 repair_permissions "$install_path" "$INSTALLING_USER" "$WEB_GROUP"
 harden_apache "$install_path"
+install_cron_jobs "$install_path"
 
 log "Permission repair mode: sudo bash scripts/install-panel.sh --repair-permissions --path '$install_path' --owner '$INSTALLING_USER' --group '$WEB_GROUP'"
 print_completion_box "$install_path" "$release_label"

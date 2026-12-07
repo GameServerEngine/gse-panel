@@ -25,7 +25,7 @@
 // Module general information
 $module_title = "User games";
 $module_version = "1.0";
-$db_version = 3;
+$db_version = 4;
 $module_required = TRUE;
 $module_menus = array(
 	array( 'subpage' => '', 'name'=>'Game Servers', 'group'=>'admin' )
@@ -69,4 +69,29 @@ $install_queries[2] = array(
 
 $install_queries[3] = array(
 	"ALTER TABLE `".DB_PREFIX."game_mods` modify column `cpu_affinity` varchar(64) null AFTER `extra_params`, comment = 'utf8mb4_general_ci';");
+
+// db_version 4 - game switches (Change game on the Edit game server page). One row per switch;
+// the backup worker (cron/cron-backups.php) and the switch page move each one forward.
+$install_queries[4] = array(
+	"CREATE TABLE IF NOT EXISTS `".DB_PREFIX."game_switches` (
+		`switch_id` INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+		`home_id` INT UNSIGNED NOT NULL,
+		`user_id` INT UNSIGNED NOT NULL DEFAULT 0,
+		`by_admin` TINYINT(1) NOT NULL DEFAULT 0,
+		`old_home_cfg_id` INT UNSIGNED NOT NULL,
+		`new_home_cfg_id` INT UNSIGNED NOT NULL,
+		`slots` INT UNSIGNED NOT NULL DEFAULT 0,
+		`restore_snapshot_id` VARCHAR(64) NOT NULL DEFAULT '',
+		`state` VARCHAR(16) NOT NULL DEFAULT 'queued',
+		`job_row_id` INT UNSIGNED NOT NULL DEFAULT 0,
+		`plan` TEXT,
+		`old_setup` MEDIUMTEXT,
+		`billing_result` TEXT,
+		`message` VARCHAR(255) NOT NULL DEFAULT '',
+		`created_at` INT UNSIGNED NOT NULL DEFAULT 0,
+		`updated_at` INT UNSIGNED NOT NULL DEFAULT 0,
+		`finished_at` INT UNSIGNED NOT NULL DEFAULT 0,
+		KEY `idx_game_switch_home` (`home_id`, `created_at`),
+		KEY `idx_game_switch_state` (`state`)
+	) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 ?>

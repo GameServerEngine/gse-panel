@@ -3,6 +3,7 @@
   <page key="add" file="add_home.php" access="admin" />
   <page key="mods" file="home_mods.php" access="user,admin" />
   <page key="edit" file="edit_home.php" access="admin,user,subuser" />
+  <page key="switch" file="switch_game.php" access="admin,user" />
   <page key="del" file="del_home.php" access="admin" />
   <page key="migrate" file="migrate_home.php" access="admin" />
   <page key="default" file="show_homes.php" access="admin" />

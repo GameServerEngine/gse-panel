@@ -1256,26 +1256,6 @@ class DatabaseMySQL extends Database
 		return $this->listQuery($query);
 	}
 
-	public function updateHomeCfgId($home_id, $new_home_cfg_id)
-	{
-		$query = sprintf("UPDATE `%sserver_homes`
-						  SET home_cfg_id='%d'
-						  WHERE home_id = '%d';",
-						  $this->table_prefix,
-						  $this->realEscapeSingle($new_home_cfg_id),
-						  $this->realEscapeSingle($home_id) );
-		++$this->queries_;
-		mysqli_query($this->link,$query);
-
-		if( mysqli_errno($this->link) != 0 )
-			return FALSE;
-
-		return true;
-	}
-	/// \brief Used to make plain query to the database.
-	/// \return true if success and false otherwise.
-	/// When false is returned user can check error with getError() function.
-	// Runs a SELECT and returns all rows as arrays (DB_PREFIX placeholder allowed). FALSE on failure.
 	public function queryRows( $query )
 	{
 		if ( !$this->link ) return FALSE;

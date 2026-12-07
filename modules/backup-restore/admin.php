@@ -19,7 +19,7 @@ function restic_admin_defaults()
         'restic_target_path'       => '/srv/restic-dev',          // storage directory on the backup server (reference only)
         'restic_policy_mode'       => 'manual',   // manual | daily | every_x_days
         'restic_policy_every_days' => '7',
-        'restic_initial_backup'    => '0',        // 1 = baseline snapshot at install
+        'restic_initial_backup'    => '1',        // 1 = baseline snapshot after install (later backups upload only changes)
     );
 }
 

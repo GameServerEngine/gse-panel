@@ -51,29 +51,6 @@ function exec_module()
 	$home_id = $home_info['home_id'];
 	$enabled_mods = $db->getHomeMods($home_id);
 
-	if( $isAdmin and isset( $_POST['change_home_cfg_id'] ) )
-	{
-		if( !empty($enabled_mods) )
-		{
-			foreach ((array)$enabled_mods as $enabled_rows)
-			{
-				$db->delGameMod($enabled_rows['mod_id']);
-			}
-		}
-		$home_cfg_id = $home_info['home_cfg_id'];
-		$new_home_cfg_id = $_POST['home_cfg_id'];
-		if($db->updateHomeCfgId($home_id, $new_home_cfg_id))
-		{
-			$json_message = array('result' => 'success', 'info' => get_lang("successfully_changed_game_server"));
-
-			echo json_encode($json_message);
-			$db->logger( get_lang("successfully_changed_game_server") ." HOME ID:$home_id - ". get_lang("change_game_type") .":old home_cfg_id:$home_cfg_id, new home_cfg_id:$new_home_cfg_id");
-		}
-		else
-			echo json_encode(array('result' => 'failure', 'info' => 'Error while updating game type.'));
-		return;
-	}
-
 	$server_xml = read_server_config(SERVER_CONFIG_LOCATION.$home_info['home_cfg_file'], os_for_install_row($home_info));
 	include_once('includes/lib_remote.php');
 	$remote = new RemoteLibrary($home_info['agent_ip'],$home_info['agent_port'],$home_info['encryption_key'],$home_info['timeout']);
@@ -603,23 +580,15 @@ function exec_module()
 	}
 	echo "</p>";
 	echo "<table class='center' id='main_settings' >";
+	// Changing the game is its own page (backup, fresh install, paid time converted).
+	if ( $isAdmin or (int)$home_info['user_id_main'] === (int)$_SESSION['user_id'] )
+	{
+		echo "<tr><td class='right'>". get_lang("game_type") .":</td><td class='left'>"
+			. htmlspecialchars($home_info['game_name']) . " &nbsp; <a class='button' href='?m=user_games&amp;p=switch&amp;home_id=" . (int)$home_id . "'>"
+			. get_lang("change_game_type") . "</a></td></tr>";
+	}
 	if ( $isAdmin )
 	{
-		// Form to change game type
-		echo "<tr><td rowspan='2' class='right'>". get_lang("game_type") .":</td><td class='left'>";
-		echo "<form action='?m=user_games&p=edit&home_id=".$home_id."' method='post'>";
-		$game_cfgs = $db->getGameCfgs(true, true);
-		$host_stat = $remote->status_chk();
-		if( $host_stat === 1)
-			$os = $remote->what_os();
-		else
-			$os = "Unknown OS";
-		echo "<select name='home_cfg_id' >";
-		echo get_game_selector($os, $game_cfgs, $home_info['home_cfg_id']);
-		echo "</select>";
-		echo "<input type='submit' name='change_home_cfg_id' value='". get_lang("change_game_type") ."' />";
-		echo "</form></td></tr>";
-		echo "<tr><td colspan='2' class='info'>". get_lang("change_game_type_info") ."</td></tr>";
 		// Form to edit main user.
 		echo "<tr><td class='right'>". get_lang("user_id_main") .":</td><td class='left'>";
 		echo "<form action='?m=user_games&p=edit&home_id=".$home_id."' method='post'>";

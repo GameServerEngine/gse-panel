@@ -2084,9 +2084,56 @@ CREATE TABLE `DB_PREFIXrestic_homes` (
   `home_id` int unsigned NOT NULL,
   `rest_user` varchar(64) NOT NULL,
   `repo_state` varchar(20) NOT NULL DEFAULT 'pending',
+  `repo_inited` tinyint(1) NOT NULL DEFAULT '0',
   `created_at` int unsigned NOT NULL DEFAULT '0',
   `delete_after` int unsigned DEFAULT NULL,
   PRIMARY KEY (`home_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=latin1;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `DB_PREFIXgame_switches` (
+  `switch_id` int unsigned NOT NULL AUTO_INCREMENT,
+  `home_id` int unsigned NOT NULL,
+  `user_id` int unsigned NOT NULL DEFAULT '0',
+  `by_admin` tinyint(1) NOT NULL DEFAULT '0',
+  `old_home_cfg_id` int unsigned NOT NULL,
+  `new_home_cfg_id` int unsigned NOT NULL,
+  `slots` int unsigned NOT NULL DEFAULT '0',
+  `restore_snapshot_id` varchar(64) NOT NULL DEFAULT '',
+  `state` varchar(16) NOT NULL DEFAULT 'queued',
+  `job_row_id` int unsigned NOT NULL DEFAULT '0',
+  `plan` text,
+  `old_setup` mediumtext,
+  `billing_result` text,
+  `message` varchar(255) NOT NULL DEFAULT '',
+  `created_at` int unsigned NOT NULL DEFAULT '0',
+  `updated_at` int unsigned NOT NULL DEFAULT '0',
+  `finished_at` int unsigned NOT NULL DEFAULT '0',
+  PRIMARY KEY (`switch_id`),
+  KEY `idx_game_switch_home` (`home_id`,`created_at`),
+  KEY `idx_game_switch_state` (`state`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `DB_PREFIXrestic_jobs` (
+  `job_row_id` int unsigned NOT NULL AUTO_INCREMENT,
+  `home_id` int unsigned NOT NULL,
+  `job_id` char(32) NOT NULL,
+  `kind` varchar(12) NOT NULL,
+  `home_cfg_id` int unsigned NOT NULL DEFAULT '0',
+  `comment` varchar(200) NOT NULL DEFAULT '',
+  `created_by` varchar(120) NOT NULL DEFAULT '',
+  `snapshot_id` varchar(64) NOT NULL DEFAULT '',
+  `started_at` int unsigned NOT NULL DEFAULT '0',
+  `state` varchar(12) NOT NULL DEFAULT 'running',
+  `exit_code` int NOT NULL DEFAULT '0',
+  `message` varchar(255) NOT NULL DEFAULT '',
+  `finished_at` int unsigned NOT NULL DEFAULT '0',
+  PRIMARY KEY (`job_row_id`),
+  UNIQUE KEY `uniq_restic_job` (`job_id`),
+  KEY `idx_restic_job_state` (`state`,`home_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=latin1;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -2096,6 +2143,7 @@ CREATE TABLE `DB_PREFIXrestic_snapshots` (
   `home_id` int unsigned NOT NULL,
   `snapshot_id` varchar(64) NOT NULL,
   `kind` varchar(12) NOT NULL DEFAULT 'customer',
+  `home_cfg_id` int unsigned NOT NULL DEFAULT '0',
   `comment` varchar(200) NOT NULL DEFAULT '',
   `created_by` varchar(120) NOT NULL DEFAULT '',
   `created_at` int unsigned NOT NULL DEFAULT '0',

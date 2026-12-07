@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased (2026-12-07, game switch and working customer backups)
+- New: Change game type for customers and admins: backs up the old game, checks the disk, installs the new game fresh (or puts back the saved files when changing back), converts the paid time by value, and deletes the old files only after the new game installed. Customers once a day. docs/features/game-switch-and-backups.md.
+- New: first backup (baseline) of every installed server by cron/cron-backups.php; later backups upload only changes. Backups only start when they fit on the backup server.
+- Fix: customer backups work on Linux (they were Windows-only, and the Linux agent refused the upload cap and could not create its job folder).
+- Fix: restore puts the files back in place (it only unpacked them into a folder before) and stops the server first.
+- Change: 5 customer backups per server (was 3); game-change and baseline backups do not count.
+- New: scripts/install-panel.sh installs the panel's scheduled jobs in /etc/cron.d/gse-panel.
+- Removed: the old admin-only game type change, DatabaseMySQL::updateHomeCfgId, the pending-backup settings, the agents' staging restore, backup-restore "Old Stuff" (old rsync backup code).
+
 ## Unreleased (2026-12-07, passwords, forms and web server hardening)
 - Security: passwords use bcrypt; existing MD5 passwords are wrapped at update (user_admin db_version 8) and upgrade at the next sign-in. Lost-password links no longer contain the password hash.
 - Security: forms sent from other websites are refused; session cookies are HttpOnly, SameSite=Lax and Secure.

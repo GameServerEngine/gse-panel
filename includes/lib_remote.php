@@ -1289,6 +1289,22 @@ class RemoteLibrary
 		);
 	}
 
+	/// Game switch folder step on the agent (space, park, unpark, discard, status).
+	/// Returns array('ok', ...) or array('error', reason), or FALSE if the agent did not answer
+	/// or does not know the call yet (older agent).
+	public function home_switch_slot($action, $home_id)
+	{
+		$args = $this->encrypt_params((string)$action, (string)(int)$home_id);
+		$this->add_enc_chk($args);
+		$request = xmlrpc_encode_request("home_switch_slot", $args);
+		$values = $this->decode_restic_job_reply($this->sendRequest($request));
+		if ($values === FALSE || !isset($values[0]) || ($values[0] !== 'ok' && $values[0] !== 'error'))
+			return FALSE;
+		while (count($values) > 1 && end($values) === '')
+			array_pop($values);
+		return $values;
+	}
+
 	/// The agent replies "1;" then one base64 line per value. Returns the decoded values, or FALSE.
 	private function decode_restic_job_reply($response)
 	{

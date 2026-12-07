@@ -1,0 +1,21 @@
+#!/bin/bash
+# Forced command for the GSE panel's SSH key on the backup server (DR). Installed by install-dr.sh
+# as /usr/local/sbin/restic-home-admin-ssh; the panel key's authorized_keys line uses
+#   command="/usr/local/sbin/restic-home-admin-ssh",no-port-forwarding,no-X11-forwarding,no-agent-forwarding,no-pty
+# Accepts only:
+#   sudo -n /usr/local/sbin/restic-home-admin set|purge home-<id>
+#   sudo -n /usr/local/sbin/restic-home-admin space
+set -euo pipefail
+read -r -a args <<< "${SSH_ORIGINAL_COMMAND:-}"
+if [[ ${#args[@]} -eq 5 && "${args[0]}" == sudo && "${args[1]}" == -n \
+   && "${args[2]}" == /usr/local/sbin/restic-home-admin \
+   && ( "${args[3]}" == set || "${args[3]}" == purge ) \
+   && "${args[4]}" =~ ^home-[0-9]+$ ]]; then
+  exec sudo -n /usr/local/sbin/restic-home-admin "${args[3]}" "${args[4]}"
+fi
+if [[ ${#args[@]} -eq 4 && "${args[0]}" == sudo && "${args[1]}" == -n \
+   && "${args[2]}" == /usr/local/sbin/restic-home-admin && "${args[3]}" == space ]]; then
+  exec sudo -n /usr/local/sbin/restic-home-admin space
+fi
+echo denied >&2
+exit 126
