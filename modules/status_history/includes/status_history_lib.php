@@ -140,9 +140,9 @@ function sh_parse_agent_reply($reply)
 		if ($key === 'baseline') {
 			$baseline = json_decode($value, true);
 			if (is_array($baseline) && isset($baseline['measured_at']) && is_numeric($baseline['measured_at'])) {
-				$model = isset($baseline['cpu_model']) ? (string)$baseline['cpu_model'] : '';
-				$error = isset($baseline['error']) ? substr(preg_replace('/[^A-Za-z0-9 .,:_\-\/]/', '', (string)$baseline['error']), 0, 255) : null;
-				if (($model !== '' && (!preg_match('/^[A-Za-z0-9() .@_+\-]+$/', $model) || strlen($model) > 128)) || ($model === '' && $error === null)) continue;
+				// Printable text only, cut to the column size; a strange CPU name never drops the measurements.
+				$model = isset($baseline['cpu_model']) ? trim(substr(preg_replace('/[^\x20-\x7E]/', '', (string)$baseline['cpu_model']), 0, 128)) : '';
+				$error = isset($baseline['error']) ? substr(preg_replace('/[^\x20-\x7E]/', '', (string)$baseline['error']), 0, 255) : null;
 				$fields['baseline'] = array(
 					'measured_at' => (int)$baseline['measured_at'], 'cpu_model' => substr($model, 0, 128),
 					'cores' => isset($baseline['cores']) && is_numeric($baseline['cores']) ? (int)$baseline['cores'] : null,
