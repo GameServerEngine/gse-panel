@@ -4,6 +4,7 @@ Done (2026-12-07, Claude through Leroy, branch `working`): [rent games that pass
 
 # Active work status
 
+Done (2026-12-07): [security hardening](features/security-hardening-2026-12-07.md) live on core (bcrypt passwords with MD5 wrapped, cross-site form refusal, Apache hardening and fail2ban fixed, check.php admin-only, testuser dropped). Stats agent update (gse-agent-linux 81d6bd9, gse-agent-windows e168b54) rolled out to game3, game4, game5, game6; backups agent_core.pl.bak-20261207-prestats on each; daily baselines arriving.
 Done (2026-12-07, branch `working`): [storefront abuse protection](features/storefront-abuse-protection.md). Order limits, one-time coupons per account, rate limits, Turnstile (off until keys are saved) and email verification (off until mail works). Migration 0035 / billing db_version 32.
 
 Selected feature (2026-12-07, Codex, branch `working`): [resource stats toggle and baseline](features/resource-stats-toggle-baseline.md). Panel implementation and local validation complete; no push or deployment. Protected Leroy Battlefield XML edits remain untouched. Next: commit task files locally and hand off to Leroy for deployment/browser/MySQL replay.
