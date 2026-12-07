@@ -25,7 +25,7 @@
 // Module general information
 $module_title = "billing";
 $module_version = "3.9";
-$db_version = 30;
+$db_version = 31;
 $module_required = TRUE;
 // Module description
 $module_description = "Billing storefront / provisioning integration.";
@@ -573,8 +573,8 @@ $install_queries[27] = array(
     function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXremote_servers', 'storefront_enabled', 'TINYINT(1) NOT NULL DEFAULT 1'); }
 );
 
-// db_version 30 - status history is enabled per agent, with daily hardware baselines.
-$install_queries[30] = array(
+// db_version 31 - status history is enabled per agent, with daily hardware baselines.
+$install_queries[31] = array(
     function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXremote_servers', 'stats_enabled', 'TINYINT(1) NOT NULL DEFAULT 1'); },
     "CREATE TABLE IF NOT EXISTS `DB_PREFIXserver_baseline` (
         `remote_server_id` INT NOT NULL, `measured_at` INT UNSIGNED NOT NULL, `cpu_model` VARCHAR(128) NOT NULL,
