@@ -7,6 +7,7 @@ require_once(__DIR__ . '/includes/login_required.php');
 require_once(__DIR__ . '/includes/log.php');
 require_once(__DIR__ . '/includes/catalog_pricing.php');
 require_once(__DIR__ . '/includes/catalog_storefront.php');
+require_once(__DIR__ . '/includes/order_guard.php');
 
 // Variables from config.inc.php (helps IDEs understand scope)
 /** @var string $db_host Database host */
@@ -119,6 +120,12 @@ if (!$db) {
     $trace = __DIR__ . '/logs/add_to_cart.log';
     $masked_pass = strlen($db_pass) ? '***' : '';
     file_put_contents($trace, date('c') . " - DB connected host={$db_host} user={$db_user} pass={$masked_pass} db={$db_name}\n", FILE_APPEND);
+}
+
+$orderGuard = billing_order_guard($db, (string)$table_prefix, $user_id, max(1, $qty));
+if (!$orderGuard['ok']) {
+    $_SESSION['billing_cart_notice'] = $orderGuard['message'];
+    billing_fail_add_to_cart($orderGuard['message'], ['reason' => $orderGuard['reason']], billing_url('cart.php'));
 }
 
 // If we deferred resolving username to user_id, do it now with the DB connection

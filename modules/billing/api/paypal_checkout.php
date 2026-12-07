@@ -20,6 +20,7 @@ require_once __DIR__ . '/../includes/payment_methods.php';
 require_once __DIR__ . '/../includes/stripe_config.php';
 require_once __DIR__ . '/../classes/BillingRepository.php';
 require_once __DIR__ . '/../classes/GatewayFactory.php';
+require_once __DIR__ . '/../includes/order_guard.php';
 header('Content-Type: application/json');
 
 function pc_reply(int $code, array $body): void
@@ -81,6 +82,8 @@ foreach ($ids as $id) {
     $invoices[] = $inv;
     $totalCents += (int)round((float)($inv['total_due'] ?? $inv['amount'] ?? 0) * 100);
 }
+$guard = billing_order_guard($db, $prefix, $userId, 0, $invoices);
+if (!$guard['ok']) pc_reply(409, ['error' => $guard['message'], 'reason' => $guard['reason']]);
 
 // The cart coupon, checked the same way cart.php checks it.
 $discountCents = 0;
@@ -93,7 +96,7 @@ if ($code !== '') {
     $stmt->close();
     if ($coupon) {
         $index = billing_coupon_build_service_index($db, $prefix, $invoices);
-        $check = billing_coupon_validate_for_invoices($coupon, $invoices, $index);
+        $check = billing_coupon_validate_for_invoices($coupon, $invoices, $index, $db, $prefix, $userId);
         if (!empty($check['valid'])) {
             $discountCents = min($totalCents, (int)array_sum(billing_coupon_discount_map($invoices, $coupon, $index)));
         }

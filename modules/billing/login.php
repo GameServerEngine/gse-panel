@@ -9,6 +9,7 @@ session_start();
 // Include billing bootstrap (loads database configuration)
 require_once(__DIR__ . '/bootstrap.php');
 require_once(__DIR__ . '/includes/log.php');
+require_once(__DIR__ . '/includes/abuse_protection.php');
 
 // Variables from config.inc.php (helps IDEs understand scope)
 /** @var string $db_host Database host */
@@ -59,6 +60,12 @@ function logger($logtext){
     file_put_contents(__DIR__ . "/logfile.txt", $logtext . PHP_EOL, FILE_APPEND);
 }
 
+if (isset($_GET['registered'])) {
+    $success_message = $_GET['registered'] === 'verify'
+        ? 'Your account is ready. We sent you an email: open its link to confirm your address before ordering.'
+        : 'Your account is ready. You can sign in now.';
+}
+
 // If user already has a website session, redirect to index.php (no return_to)
 if (isset($_SESSION['website_user_id']) && !empty($_SESSION['website_user_id'])) {
     header('Location: ' . billing_url('index.php'));
@@ -75,6 +82,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error_message = 'Please enter both a username and password.';
         site_log_warn('login_failed_missing_fields', ['ip'=>$_SERVER['REMOTE_ADDR'] ?? '', 'script'=>$_SERVER['SCRIPT_NAME'] ?? '']);
         $debug_messages[] = 'missing username or password';
+    } elseif (billing_rate_count($db, (string)$table_prefix, 'login_fail', billing_client_ip() . '|' . strtolower($username), 900) >= 5) {
+        // Five wrong passwords for this name from this address in the current 15 minutes: wait.
+        $error_message = 'Too many failed sign-ins. Please wait 15 minutes and try again, or reset your password.';
+        site_log_warn('login_throttled', ['username'=>$username, 'ip'=>$_SERVER['REMOTE_ADDR'] ?? '']);
+    } elseif (!billing_turnstile_passes($db, (string)$table_prefix)) {
+        $error_message = 'Please complete the check below the form and try again.';
     } else {
         $safe = mysqli_real_escape_string($db, $username);
         $sql = "SELECT * FROM {$table_prefix}users WHERE users_login = '$safe' LIMIT 1";
@@ -121,6 +134,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
         $error_message = 'Invalid username or password.';
+        billing_rate_hit($db, (string)$table_prefix, 'login_fail', billing_client_ip() . '|' . strtolower($username), 900);
         site_log_warn('login_failed_invalid_credentials', ['username'=>$username, 'ip'=>$_SERVER['REMOTE_ADDR'] ?? '']);
     }
 }
@@ -172,6 +186,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <input type="password" id="upassword" name="upassword" required>
             </div>
 
+            <?php echo $db ? billing_turnstile_widget($db, (string)$table_prefix) : ''; ?>
             <button type="submit" name="login" class="btn-login">Sign In</button>
         </form>
         <div class="login-links">

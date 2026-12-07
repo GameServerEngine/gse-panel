@@ -18,6 +18,7 @@ require_once __DIR__ . '/../billing_bootstrap.php';
 require_once __DIR__ . '/../classes/PaymentGatewayInterface.php';
 require_once __DIR__ . '/../classes/PayPalGateway.php';
 require_once __DIR__ . '/../classes/GatewayFactory.php';
+require_once __DIR__ . '/../includes/order_guard.php';
 
 // Logging
 $logDir  = __DIR__ . '/../logs';
@@ -60,6 +61,15 @@ if (!$userId || !preg_match('/^(?:cart:)?([1-9][0-9]*(?:,[1-9][0-9]*){0,24})$/D'
 $ids = array_values(array_unique(array_map('intval', explode(',', $match[1]))));
 $db = new mysqli($db_host, $db_user, $db_pass, $db_name, (int)($db_port ?? 3306));
 $invoices = (new BillingRepository($db, $table_prefix))->getInvoicesForUserByIds($userId, $ids, true);
+if (!$invoices) {
+    http_response_code(409);
+    exit(json_encode(['success'=>false, 'message'=>'Choose an unpaid invoice.']));
+}
+$guard = billing_order_guard($db, (string)$table_prefix, $userId, 0, $invoices);
+if (!$guard['ok']) {
+    http_response_code(409);
+    exit(json_encode(['success'=>false, 'reason'=>$guard['reason'], 'message'=>$guard['message']]));
+}
 if (count($invoices) !== count($ids) || !placement_reserve_invoices($db, $table_prefix, $invoices, time() + 3600)) {
     http_response_code(409);
     exit(json_encode(['success'=>false, 'message'=>'Selected invoices or locations unavailable.']));

@@ -4,6 +4,8 @@ Done (2026-12-07, Claude through Leroy, branch `working`): [rent games that pass
 
 # Active work status
 
+Done (2026-12-07, branch `working`): [storefront abuse protection](features/storefront-abuse-protection.md). Order limits, one-time coupons per account, rate limits, Turnstile (off until keys are saved) and email verification (off until mail works). Migration 0035 / billing db_version 32.
+
 Selected feature (2026-12-07, Codex, branch `working`): [resource stats toggle and baseline](features/resource-stats-toggle-baseline.md). Panel implementation and local validation complete; no push or deployment. Protected Leroy Battlefield XML edits remain untouched. Next: commit task files locally and hand off to Leroy for deployment/browser/MySQL replay.
 
 Planned feature (2026-12-06, Frank, branch `working`): [Panel-managed content acquisition](features/panel-content-acquisition.md). Owner requests storage-selectable downloading as part of the Panel, not a standalone script. TODO recorded; no implementation or deployment. Next: schedule architecture review and implementation.

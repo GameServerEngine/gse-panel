@@ -415,6 +415,17 @@ CREATE TABLE `DB_PREFIXbilling_config` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `DB_PREFIXbilling_coupon_redemptions` (
+  `coupon_id` int NOT NULL,
+  `user_id` int NOT NULL,
+  `invoice_id` int NOT NULL,
+  `redeemed_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`coupon_id`,`user_id`),
+  KEY `idx_coupon_redemptions_user` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE `DB_PREFIXbilling_coupons` (
   `coupon_id` int NOT NULL AUTO_INCREMENT,
   `code` varchar(50) NOT NULL,
@@ -630,6 +641,17 @@ CREATE TABLE `DB_PREFIXbilling_paypal_webhook_events` (
   UNIQUE KEY `uidx_paypal_event_id` (`paypal_event_id`),
   KEY `idx_event_type` (`event_type`),
   KEY `idx_billing_order_id` (`billing_order_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `DB_PREFIXbilling_rate_limit` (
+  `bucket` varchar(40) NOT NULL,
+  `key_hash` char(64) NOT NULL,
+  `window_start` datetime NOT NULL,
+  `count` int NOT NULL DEFAULT '0',
+  PRIMARY KEY (`bucket`,`key_hash`,`window_start`),
+  KEY `idx_rate_limit_window` (`window_start`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -2712,6 +2734,10 @@ CREATE TABLE `DB_PREFIXusers` (
   `users_parent` int DEFAULT NULL,
   `users_page_limit` int DEFAULT '25',
   `user_receives_emails` tinyint(1) NOT NULL DEFAULT '1',
+  `users_email_verified` tinyint(1) NOT NULL DEFAULT '1',
+  `users_email_verify_token` char(64) DEFAULT NULL,
+  `users_email_verify_expires` datetime DEFAULT NULL,
+  `billing_server_limit` int DEFAULT NULL,
   PRIMARY KEY (`users_login`),
   UNIQUE KEY `id` (`user_id`),
   UNIQUE KEY `email` (`users_email`)

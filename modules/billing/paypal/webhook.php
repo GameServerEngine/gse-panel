@@ -650,7 +650,8 @@ function wh_fulfill_payment(mysqli $db, string $pfx, array $payment, string $bil
     }
 
     if ($applied_coupon_id > 0 && $paid_count > 0) {
-        mysqli_query($db, "UPDATE `{$pfx}billing_coupons` SET current_uses = current_uses + 1 WHERE coupon_id = {$applied_coupon_id}");
+        require_once __DIR__ . '/../includes/coupon_helper.php';
+        billing_coupon_record_use($db, (string)$pfx, (int)$applied_coupon_id, (int)$user_id, (int)$invoice_id);
     }
 
     if ($last_order_id <= 0 || $paid_count <= 0) {

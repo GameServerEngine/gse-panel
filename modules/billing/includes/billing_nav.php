@@ -40,6 +40,7 @@ if (!function_exists('billing_admin_groups')) {
                 'config' => array('Payment gateways', 'admin_config.php'),
                 'config_schedule' => array('Billing schedule', 'admin_config.php'),
                 'config_refunds' => array('Refund policies', 'admin_config.php'),
+                'config_protection' => array('Order protection', 'admin_config.php'),
                 'config_diagnostics' => array('Diagnostics', 'admin_config.php'),
             )),
         );

@@ -7,6 +7,8 @@
 // Ensure all errors are logged, not displayed
 ini_set('display_errors', '0');
 error_reporting(E_ALL);
+require_once __DIR__ . '/../bootstrap.php';
+require_once __DIR__ . '/../includes/abuse_protection.php';
 
 header('Content-Type: application/json');
 
@@ -14,6 +16,10 @@ header('Content-Type: application/json');
 $logDir = __DIR__ . '/../logs';
 @mkdir($logDir, 0755, true);
 $logFile = $logDir . '/client_errors.log';
+$db = billing_get_db();
+if (!$db || !billing_rate_allowed($db, (string)$table_prefix, 'client_error', billing_client_ip(), 30, 3600)) {
+    http_response_code(429); echo json_encode(['status' => 'rate_limited']); exit;
+}
 
 function log_client_error($data) {
     global $logFile;
@@ -27,11 +33,12 @@ function log_client_error($data) {
         $entry .= (string)$data;
     }
     $entry .= "\n" . str_repeat('-', 80) . "\n";
-    @file_put_contents($logFile, $entry, FILE_APPEND | LOCK_EX);
+    if (file_exists($logFile) && filesize($logFile) >= 5242880) { @rename($logFile, $logFile . '.1'); }
+    @file_put_contents($logFile, substr($entry, 0, 2048), FILE_APPEND | LOCK_EX);
 }
 
 // Read and parse input
-$rawInput = file_get_contents('php://input');
+$rawInput = substr((string)file_get_contents('php://input'), 0, 2048);
 $data = json_decode($rawInput, true);
 
 if ($data) {

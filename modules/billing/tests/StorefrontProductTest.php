@@ -154,7 +154,7 @@ foreach ($checkoutFiles as $file) {
 }
 
 // 53. Payment integration remains unaffected: the payment code files do not load the website settings either.
-$paymentFiles = array('includes/payment_processor.php', 'includes/stripe_billing.php', 'includes/payment_methods.php', 'includes/paypal_credentials.php');
+$paymentFiles = array('includes/stripe_billing.php', 'includes/payment_methods.php', 'includes/paypal_credentials.php');
 foreach ($paymentFiles as $file) {
     if (!is_file(__DIR__ . '/../' . $file)) {
         continue;

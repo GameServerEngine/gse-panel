@@ -6,6 +6,7 @@ session_start();
 
 // Include database configuration
 require_once(__DIR__ . '/bootstrap.php');
+require_once(__DIR__ . '/includes/abuse_protection.php');
 
 // Variables from config.inc.php (helps IDEs understand scope)
 /** @var string $db_host Database host */
@@ -36,6 +37,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['request_reset'])) {
         $error = 'Password reset is temporarily unavailable because the storefront database is not configured in this environment.';
     } elseif (empty($identifier)) {
         $error = 'Please enter your username or email address.';
+    } elseif (!billing_rate_allowed($db, (string)$table_prefix, 'reset_ip', billing_client_ip(), 5, 3600)
+        || !billing_rate_allowed($db, (string)$table_prefix, 'reset_id', strtolower($identifier), 3, 3600)) {
+        $error = 'Too many reset requests. Please wait an hour and try again.';
+    } elseif (!billing_turnstile_passes($db, (string)$table_prefix)) {
+        $error = 'Please complete the check below the form and try again.';
     } else {
         // Sanitize input
         $identifier = mysqli_real_escape_string($db, $identifier);
@@ -136,6 +142,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['request_reset'])) {
                 <input type="text" id="identifier" name="identifier" required autofocus>
             </div>
 
+            <?php echo $db ? billing_turnstile_widget($db, (string)$table_prefix) : ''; ?>
             <button type="submit" name="request_reset" class="btn-submit">Request Password Reset</button>
         </form>
 

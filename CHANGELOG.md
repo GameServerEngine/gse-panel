@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased (2026-12-07, storefront abuse protection)
+- New: order limits. New accounts run up to 3 servers, established ones 10, at most 2 unpaid new servers in the cart; servers cancelled at once in the last 24 hours still count. Per-account override. Billing > Order protection.
+- New: one-time coupons are used once per account (permanent coupons stay reusable).
+- New: rate limits on sign-up (3/hour per address), storefront sign-in (5 failures per 15 minutes), password reset and the client error log; optional Cloudflare Turnstile on those forms.
+- New: optional email verification for new accounts (off until outgoing mail works).
+- Fix: sign-up checks the username, email and password length; the error log is size-capped and rotated.
+- Removed: unused `includes/payment_processor.php`.
+- Migration 0035 / billing db_version 32.
+
 ## Unreleased (2026-12-07, resource stats switches and baselines)
 - New: status history is enabled per remote agent, with CSRF-protected all-on/all-off controls.
 - New: daily agent CPU/storage baselines are parsed, retained, shown on server charts, and pruned with daily data.

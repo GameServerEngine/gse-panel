@@ -25,7 +25,7 @@
 // Module general information
 $module_title = "billing";
 $module_version = "3.9";
-$db_version = 31;
+$db_version = 32;
 $module_required = TRUE;
 // Module description
 $module_description = "Billing storefront / provisioning integration.";
@@ -582,6 +582,16 @@ $install_queries[31] = array(
         `fsync_ms_avg` DECIMAL(9,2) NULL, `fsync_ms_p95` DECIMAL(9,2) NULL, `error` VARCHAR(255) NULL,
         PRIMARY KEY (`remote_server_id`,`measured_at`)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
+);
+
+// db_version 32 — storefront abuse protection and account verification fields.
+$install_queries[32] = array(
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXusers', 'users_email_verified', 'TINYINT(1) NOT NULL DEFAULT 1'); },
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXusers', 'users_email_verify_token', 'CHAR(64) NULL'); },
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXusers', 'users_email_verify_expires', 'DATETIME NULL'); },
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXusers', 'billing_server_limit', 'INT NULL'); },
+    "CREATE TABLE IF NOT EXISTS `DB_PREFIXbilling_coupon_redemptions` (`coupon_id` INT NOT NULL, `user_id` INT NOT NULL, `invoice_id` INT NOT NULL, `redeemed_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (`coupon_id`,`user_id`), KEY `idx_coupon_redemptions_user` (`user_id`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+    "CREATE TABLE IF NOT EXISTS `DB_PREFIXbilling_rate_limit` (`bucket` VARCHAR(40) NOT NULL, `key_hash` CHAR(64) NOT NULL, `window_start` DATETIME NOT NULL, `count` INT NOT NULL DEFAULT 0, PRIMARY KEY (`bucket`,`key_hash`,`window_start`), KEY `idx_rate_limit_window` (`window_start`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
 );
 
 // db_version 29 - server content ticked on the order page, kept with the invoice (and linked to the server once it exists).
