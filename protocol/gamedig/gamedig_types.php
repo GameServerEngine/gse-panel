@@ -159,7 +159,6 @@ return array(
 	'ut3' => 'unrealtournament3',
 	'valheim' => 'valheim',
 	'velocity' => 'minecraft',
-	'ventrilo' => 'ventrilo',
 	'vicecitymp' => 'vcm',
 	'vintagestory' => 'vintagestory',
 	'vrising' => 'vrising',

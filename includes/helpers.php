@@ -347,8 +347,6 @@ function removeOldGameConfigs(){ // Wrote this function in-case we rename config
 		'modules/config_games/server_configs/7_days_to_die_linux64.xml',
 		'modules/config_games/server_configs/TrackManiaForever.xml',
 		'modules/config_games/server_configs/trackmania_nations.xml',
-		'modules/config_games/server_configs/ventrilo.xml',
-		'modules/config_games/server_configs/ventrilo_win.xml',
 		'modules/config_games/server_configs/vice_city_multiplayer.xml',
 		'modules/config_games/server_configs/vice_city_multiplayer_win.xml',
 		'modules/config_games/server_configs/san_andreas_multiplayer.xml',

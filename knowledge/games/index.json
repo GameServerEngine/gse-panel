@@ -5112,30 +5112,6 @@
   }
  },
  {
-  "game_key": "ventrilo",
-  "name": "Ventrilo",
-  "schema": 1,
-  "sha256": "6e27c1cc909d8b9f66ca37b98efb61de1e764808b9a966c1fe1b53d1f3fb340e",
-  "updated": "2026-12-04",
-  "coverage": {
-   "ports": 2,
-   "parameters": 0,
-   "config_files": 0,
-   "logs": 0,
-   "players": 0,
-   "admin": 0,
-   "known_problems": 0,
-   "scripting": 0,
-   "sources": 2,
-   "verified": {
-    "tested": 0,
-    "two_sources": 0,
-    "one_source": 2,
-    "unverified": 0
-   }
-  }
- },
- {
   "game_key": "vicecitymp",
   "name": "Vice City Multiplayer",
   "schema": 1,

@@ -125,7 +125,7 @@ The generator intelligently combines data from multiple sources:
 
 **Arena/Combat**: Jedi Knight series, Mount & Blade, Mordhau, Soldat, Smashball, Blood Frontier, Citadel, Red Orchestra 2, Rising Storm 2, Arma Reforger, Homefront
 
-**Voice/Communication**: TeamSpeak 2/3, Mumble, Ventrilo, SinusBot, Shoutcast
+**Voice/Communication**: TeamSpeak 2/3, Mumble, SinusBot, Shoutcast
 
 **Classic/Retro**: Unreal Tournament series, Serious Sam HD, Roadkill, Wolfenstein RTCW, Enemy Territory, Warsow, Nexuiz, Xonotic, IL-2, Halo CE
 

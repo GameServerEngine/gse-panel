@@ -305,7 +305,6 @@ return array(
         'valheim'                      => array('family' => 'survival'),
         'vbox'                         => array('family' => 'general'),
         'velocity'                     => array('family' => 'general'),
-        'ventrilo'                     => array('family' => 'voice'),
         'vicecitymp'                   => array('family' => 'general'),
         'vintagestory'                 => array('family' => 'general'),
         'vrising'                      => array('family' => 'general'),

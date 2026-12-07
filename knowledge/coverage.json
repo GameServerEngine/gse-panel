@@ -2347,17 +2347,6 @@
       "category_total": 9,
       "complete": false,
       "evidence_items": 0,
-      "game_key": "ventrilo",
-      "name": "Ventrilo",
-      "placeholder": false,
-      "populated_categories": 3,
-      "source_count": 2,
-      "xml_variants": 0
-    },
-    {
-      "category_total": 9,
-      "complete": false,
-      "evidence_items": 0,
       "game_key": "vicecitymp",
       "name": "Vice City Multiplayer",
       "placeholder": false,

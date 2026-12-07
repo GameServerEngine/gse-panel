@@ -1230,13 +1230,6 @@
     "source": "Existing repository images/games/valheim.png",
     "source_revision": "4528c7e51668c9fb857893f198e573f4b2acead9"
   },
-  "ventrilo.png": {
-    "identity_review": "Visually reviewed existing named game/service icon, 256x256. Spearhead demo shares Spearhead artwork where applicable.",
-    "reuse": "Existing shipped repository artwork; original third-party reuse grant is not recorded. No new external download.",
-    "sha256": "2a9758484be6a996fb27fc7ddd6980f91fa9994ec8cece53d58d87eeba9ae761",
-    "source": "themes/Evolution/images/modules/billing/ventrilo.png",
-    "source_revision": "4528c7e51668c9fb857893f198e573f4b2acead9"
-  },
   "vice_city_multiplayer.jpg": {
     "reuse": "Legacy shipped artwork; original source and third-party reuse permission not recorded. Needs provenance review before claiming a license.",
     "sha256": "4efb4ca9dd0d25df0676affdc679cb5d2e21532b1db9230f7f13c5437e74687c",

@@ -56,7 +56,7 @@ if($num_of_servers < $numberservers_to_skip_query)
 		$name = $results['server']['gq_hostname'];
 		$map  = preg_replace("/[^a-z0-9_]/", "_", strtolower($results['server']['gq_mapname']));
 		
-		//----------+ patches for voice servers (ts2, ts3, ventrilo)
+		//----------+ patches for voice servers (ts2, ts3)
 		if(!$players)$players = 0;
 
 		@$stats_players += $players;       // COUNT VISIBLE NUMBER OF PLAYERS

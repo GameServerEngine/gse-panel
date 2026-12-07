@@ -4910,7 +4910,7 @@
                         "var": "game_mode =",
                         "filepath": "config/Server/cluster.ini",
                         "options": "s",
-                        "desc": "The cluster\u2019s game mode. This field is the equivalent of the \"Game Mode\" field on the \"Host Game\" screen"
+                        "desc": "The cluster’s game mode. This field is the equivalent of the \"Game Mode\" field on the \"Host Game\" screen"
                     },
                     {
                         "key": "cluster_intention",
@@ -4920,7 +4920,7 @@
                         "var": "cluster_intention =",
                         "filepath": "config/Server/cluster.ini",
                         "options": "s",
-                        "desc": "The cluster\u2019s playstyle. This field is the equivalent of the \"Server Playstyle\" field on the \"Host Game\" screen"
+                        "desc": "The cluster’s playstyle. This field is the equivalent of the \"Server Playstyle\" field on the \"Host Game\" screen"
                     },
                     {
                         "key": "console_enabled",
@@ -15486,52 +15486,6 @@
         "platform_list": [
             "generic"
         ]
-    },
-    {
-        "game_key": "ventrilo",
-        "game_name": "Ventrilo",
-        "platforms": {
-            "generic": {
-                "source_file": "ventrilo.xml",
-                "game_key_raw": "ventrilo",
-                "platform": "generic",
-                "game_name": "Ventrilo",
-                "installer": null,
-                "protocol": null,
-                "server_exec_name": null,
-                "exe_location": null,
-                "cli_template": null,
-                "cli_params": [],
-                "ports": {
-                    "query_port": null,
-                    "reserve_ports": [],
-                    "server_param_ports": []
-                },
-                "server_params": [],
-                "config_files": [],
-                "custom_fields": [],
-                "mods": [
-                    {
-                        "key": "default",
-                        "name": "None",
-                        "installer_name": null,
-                        "installer_login": null
-                    }
-                ],
-                "map_list": null,
-                "maps_location": null,
-                "max_user_amount": null,
-                "control_protocol": null
-            }
-        },
-        "platform_list": [
-            "generic"
-        ],
-        "docs": {
-            "folder": "ventrilo",
-            "title": "Ventrilo",
-            "description": "Setup and configuration guide for Ventrilo game servers"
-        }
     },
     {
         "game_key": "vicecitymp",
