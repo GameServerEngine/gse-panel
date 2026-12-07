@@ -134,7 +134,7 @@ The following games now have comprehensive hosting documentation:
 
 ### Voice/Communication
 - TeamSpeak 2, TeamSpeak 3, Mumble
-- SinusBot, Shoutcast, Shoutcast Bot
+- SinusBot
 
 ### Classic/Retro
 - Unreal Tournament 99, UT2004, UT3

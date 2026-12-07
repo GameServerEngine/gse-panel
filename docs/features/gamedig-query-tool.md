@@ -14,7 +14,7 @@ Goal: use GameDig, installed as a real tool beside LGSL and GameQ, to get a live
 - The monitors were not changed. The game XML schema has no `gamedig` protocol yet (see TODO).
 
 ## Coverage (from the XML configs)
-All 73 active game XMLs get a type. Of the 154 inactive ones, the ones with no type are old-protocol or non-game entries (Teeworlds, QuakeWorld, ET: Legacy, Shoutcast, SinusBot, VirtualBox and similar).
+All 73 active game XMLs get a type. Of the 154 inactive ones, the ones with no type are old-protocol or non-game entries (Teeworlds, QuakeWorld, ET: Legacy, SinusBot, VirtualBox and similar).
 
 ## Verified
 Offline: every type id exists in the bundle; a live query against a fake Steam server returns name, map and max players; bad type, host and port are refused. NOT verified: a real game server per family.

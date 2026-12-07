@@ -4104,54 +4104,6 @@
   }
  },
  {
-  "game_key": "shoutcast",
-  "name": "Shoutcast server",
-  "schema": 1,
-  "sha256": "149e0b9d8a73a7f7e5622ffecd0c2240f63211a50676c61bdeb02abd22909851",
-  "updated": "2026-12-04",
-  "coverage": {
-   "ports": 0,
-   "parameters": 0,
-   "config_files": 0,
-   "logs": 0,
-   "players": 0,
-   "admin": 0,
-   "known_problems": 0,
-   "scripting": 0,
-   "sources": 1,
-   "verified": {
-    "tested": 0,
-    "two_sources": 0,
-    "one_source": 0,
-    "unverified": 0
-   }
-  }
- },
- {
-  "game_key": "shoutcast_bot",
-  "name": "Shoutcast server Bot",
-  "schema": 1,
-  "sha256": "fa9a9df086aed56391eb90fd12012a4942015fa4347163b281f4033a462d1b1a",
-  "updated": "2026-12-04",
-  "coverage": {
-   "ports": 0,
-   "parameters": 0,
-   "config_files": 0,
-   "logs": 0,
-   "players": 0,
-   "admin": 0,
-   "known_problems": 0,
-   "scripting": 0,
-   "sources": 0,
-   "verified": {
-    "tested": 0,
-    "two_sources": 0,
-    "one_source": 0,
-    "unverified": 0
-   }
-  }
- },
- {
   "game_key": "sinusbot",
   "name": "SinusBot for TS 3 and Discord",
   "schema": 1,

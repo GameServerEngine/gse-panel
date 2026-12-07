@@ -256,8 +256,6 @@ return array(
         'serious_sam_hd_TFE'           => array('family' => 'general'),
         'serious_sam_hd_TSE'           => array('family' => 'general'),
         'shootmania_storm'             => array('family' => 'general'),
-        'shoutcast'                    => array('family' => 'general'),
-        'shoutcast_bot'                => array('family' => 'general'),
         'sinusbot'                     => array('family' => 'general'),
         'smokin_guns'                  => array('family' => 'general'),
         'sniperelitev2'                => array('family' => 'general'),

@@ -1885,28 +1885,6 @@
       "category_total": 9,
       "complete": false,
       "evidence_items": 0,
-      "game_key": "shoutcast",
-      "name": "Shoutcast server",
-      "placeholder": false,
-      "populated_categories": 2,
-      "source_count": 1,
-      "xml_variants": 0
-    },
-    {
-      "category_total": 9,
-      "complete": false,
-      "evidence_items": 0,
-      "game_key": "shoutcast_bot",
-      "name": "Shoutcast server Bot",
-      "placeholder": false,
-      "populated_categories": 2,
-      "source_count": 0,
-      "xml_variants": 0
-    },
-    {
-      "category_total": 9,
-      "complete": false,
-      "evidence_items": 0,
       "game_key": "sinusbot",
       "name": "SinusBot for TS 3 and Discord",
       "placeholder": false,

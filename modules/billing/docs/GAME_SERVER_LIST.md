@@ -170,7 +170,6 @@ This list contains multiplayer games that support dedicated server hosting, orde
 
 ## Streaming & Broadcasting
 
-115. Shoutcast - Internet radio streaming
 116. SinusBot - TeamSpeak music bot
 
 ## Specialized Game Servers
