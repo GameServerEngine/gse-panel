@@ -1,5 +1,7 @@
 # Active work status
 
+Blocked handoff (2026-12-07, Codex, branch `working`): [rent games that passed the tester](features/rent-passed-games-2026-12-07.md). Reports are imported and identify 12 rentable Linux games, but three XML edits are owner-read-only (`leroy:dev`, 0640) and production/catalog access is unavailable. No XML, catalog, database, release, or deployment changes were made. Next action: apply the documented XML paths or grant write access, then run catalog actions and deploy.
+
 Planned feature (2026-12-06, Frank, branch `working`): [Panel-managed content acquisition](features/panel-content-acquisition.md). Owner requests storage-selectable downloading as part of the Panel, not a standalone script. TODO recorded; no implementation or deployment. Next: schedule architecture review and implementation.
 
 Selected feature (2026-12-06, Claude, branch `working`): GameQ 5.4.0 replaces the old protocol/GameQ in place with a GseGameQ adapter (setFilter/requestData kept; Homefront and Starbound local). Implemented and tested offline against a fake Steam server; dev only, not deployed to core. Next action: measure on real game servers, then switch games to GameQ ids one family at a time; see docs/plans/QUERY_LIBRARY_UPDATE_INVESTIGATION.md.
