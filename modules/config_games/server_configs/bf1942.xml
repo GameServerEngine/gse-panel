@@ -29,7 +29,7 @@ export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:{GAME_HOME_DIR}
       <post_install>
 [ -f mods/bf1942/settings/serversettings.con ] || printf 'game.serverName "BF1942 Server"\ngame.maxPlayers 16\n' &gt; mods/bf1942/settings/serversettings.con
       </post_install>
-      <console_log>mods/bf1942/logs/bflog_local.log</console_log>
+      <console_log>mods/bf1942/logs/bflog_*.log</console_log>
     </linux>
   </os>
   <max_user_amount>64</max_user_amount>
