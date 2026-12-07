@@ -9,7 +9,7 @@ Card payments come built in. A site owner only needs a Stripe account and two ke
    The panel checks the key with Stripe, stores it encrypted, and registers the payment notification webhook
    (`<site>/stripe/webhook.php`) with Stripe automatically. "Payment notifications: connected" confirms it.
 3. Set the **Billing schedule**: renewal invoice days (default 7), auto-renew charge days (default 3), delete days (default 7).
-4. Schedule the daily billing job (`cron/cron-shop.php`, see `cron/README.md`).
+4. Turn on **Automatic billing** (Billing > Payment gateways). The daily job (`cron/cron-shop.php`) is installed with the panel and does nothing while it is off.
 
 Test keys (`pk_test_` / `sk_test_`) take only test cards. Switch to live keys when ready; roll any key that was ever shared.
 If the database login changes, the saved secret key can no longer be read: enter it again.

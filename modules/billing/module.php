@@ -25,7 +25,7 @@
 // Module general information
 $module_title = "billing";
 $module_version = "3.9";
-$db_version = 32;
+$db_version = 33;
 $module_required = TRUE;
 // Module description
 $module_description = "Billing storefront / provisioning integration.";
@@ -592,6 +592,12 @@ $install_queries[32] = array(
     function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXusers', 'billing_server_limit', 'INT NULL'); },
     "CREATE TABLE IF NOT EXISTS `DB_PREFIXbilling_coupon_redemptions` (`coupon_id` INT NOT NULL, `user_id` INT NOT NULL, `invoice_id` INT NOT NULL, `redeemed_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (`coupon_id`,`user_id`), KEY `idx_coupon_redemptions_user` (`user_id`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
     "CREATE TABLE IF NOT EXISTS `DB_PREFIXbilling_rate_limit` (`bucket` VARCHAR(40) NOT NULL, `key_hash` CHAR(64) NOT NULL, `window_start` DATETIME NOT NULL, `count` INT NOT NULL DEFAULT 0, PRIMARY KEY (`bucket`,`key_hash`,`window_start`), KEY `idx_rate_limit_window` (`window_start`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
+);
+
+// db_version 33 - Billing > Payment gateways has an "Automatic billing" switch (billing_config.automation_enabled).
+// Off by default: cron/cron-shop.php then makes no invoices, charges, suspensions or deletions. Idempotent.
+$install_queries[33] = array(
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXbilling_config', 'automation_enabled', 'TINYINT(1) NOT NULL DEFAULT 0'); },
 );
 
 // db_version 29 - server content ticked on the order page, kept with the invoice (and linked to the server once it exists).

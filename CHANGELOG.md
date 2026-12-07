@@ -7,6 +7,7 @@
 - Fix: restore puts the files back in place (it only unpacked them into a folder before) and stops the server first.
 - Change: 5 customer backups per server (was 3); game-change and baseline backups do not count.
 - New: scripts/install-panel.sh installs the panel's scheduled jobs in /etc/cron.d/gse-panel.
+- New: Billing > Payment gateways has an Automatic billing switch (billing db_version 33, off by default). The daily billing job (cron/cron-shop.php, now installed in /etc/cron.d/gse-panel) changes nothing while it is off.
 - Removed: the old admin-only game type change, DatabaseMySQL::updateHomeCfgId, the pending-backup settings, the agents' staging restore, backup-restore "Old Stuff" (old rsync backup code).
 
 ## Unreleased (2026-12-07, passwords, forms and web server hardening)

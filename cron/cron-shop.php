@@ -11,11 +11,9 @@
  * Run by hand (CLI only; a browser request gets a 404):
  *   php /var/www/html/GSE/Panel/cron/cron-shop.php
  *
- * Suggested schedule: once a day, early morning, after midnight so the
- * full-day expiration rule is applied to the previous day.
- *   0 3 * * * php /var/www/html/GSE/Panel/cron/cron-shop.php >> /var/log/gse-cron-shop.log 2>&1
- *
- * Add it with: crontab -e   (as the web server user, for example www-data or apache)
+ * Schedule: installed by scripts/install-panel.sh in /etc/cron.d/gse-panel, once a day at 03:00.
+ * It does nothing while Billing > Payment gateways > Automatic billing is off (the default);
+ * --dry-run reports what it would do either way.
  * Safe to re-run: yes. Each step only changes servers whose state requires it.
  * See cron/README.md for the full cron list and the rules for adding scripts.
  */
@@ -104,6 +102,14 @@ if ($billing_mysqli) {
     $db->logger("BILLING-CRON: WARNING lifecycle service database connection failed: " . mysqli_connect_error());
 }
 
+// Billing > Payment gateways > Automatic billing. Off: nothing changes (a dry run still reports).
+$dry_run_requested = in_array('--dry-run', (array)($argv ?? array()), true);
+if (!$dry_run_requested && !($billing_mysqli && billing_automation_enabled($billing_mysqli, $table_prefix))) {
+    $db->logger("BILLING-CRON: automatic billing is off (Billing > Payment gateways); nothing done.");
+    echo date('Y-m-d H:i:s') . " Automatic billing is off (Billing > Payment gateways); nothing done.\n";
+    exit(0);
+}
+
 $rundate = date('Y-m-d H:i:s');
 $db->logger("BILLING-CRON: ===== Lifecycle automation started at {$rundate} =====");
 
@@ -122,7 +128,7 @@ $default_rate_type    = $global_cfg['rate_type']                        ?? 'mont
 $db->logger("BILLING-CRON: Config => grace_days={$grace_days}, delete_after={$delete_after_days}, rate={$default_rate_type}");
 
 // Billing schedule from Billing > Settings, and dry-run mode (php cron/cron-shop.php --dry-run)
-$dry_run = in_array('--dry-run', (array)($argv ?? array()), true);
+$dry_run = $dry_run_requested;
 $schedule = $billing_mysqli
     ? billing_schedule_settings($billing_mysqli, $table_prefix)
     : billing_schedule_clamp(array('invoice_days' => 7, 'autopay_days' => 3, 'delete_days' => $delete_after_days, 'grace_days' => $grace_days));

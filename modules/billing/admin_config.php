@@ -86,7 +86,7 @@ require_once(__DIR__ . '/includes/billing_autopay.php');
 require_once(__DIR__ . '/includes/policy_store.php');
 require_once(__DIR__ . '/includes/abuse_protection.php');
 $stripeWebhookUrl = billing_stripe_site_base() . '/stripe/webhook.php';
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['action'] ?? '', array('save_stripe', 'check_stripe', 'register_stripe_webhook', 'save_schedule', 'save_policies', 'save_protection', 'save_user_limit'), true)) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['action'] ?? '', array('save_stripe', 'check_stripe', 'register_stripe_webhook', 'save_schedule', 'save_policies', 'save_protection', 'save_user_limit', 'save_automation'), true)) {
     $pfx = (string)($table_prefix ?? '');
     if (!hash_equals($csrf, (string)($_POST['csrf'] ?? ''))) {
         $stripeMsg = array('error', 'Your session expired. Reload the page and try again.');
@@ -111,6 +111,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['action'] ?? '', ar
     } elseif ($_POST['action'] === 'save_user_limit') {
         list($ok, $text) = billing_abuse_set_user_limit($stripeDb, $pfx, trim((string)($_POST['limit_login'] ?? '')), (int)($_POST['limit_servers'] ?? 0));
         $stripeMsg = array($ok ? 'success' : 'error', $text);
+    } elseif ($_POST['action'] === 'save_automation') {
+        list($ok, $text) = billing_automation_save($stripeDb, $pfx, ($_POST['automation_enabled'] ?? '') === '1');
+        $stripeMsg = array($ok ? 'success' : 'error', $text);
     } elseif ($_POST['action'] === 'save_schedule') {
         list($ok, $text) = billing_schedule_save($stripeDb, $pfx, $_POST);
         $stripeMsg = array($ok ? 'success' : 'error', $text);
@@ -121,6 +124,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['action'] ?? '', ar
 }
 $stripeView = $stripeDb ? billing_stripe_config($stripeDb, (string)($table_prefix ?? '')) : array('configured' => false, 'mode' => 'test', 'publishable_key' => '', 'secret_key' => '', 'webhook_secret' => '', 'automatic_tax' => false, 'checkout_ui' => 'hosted', 'problem' => 'Database connection failed.');
 $scheduleView = $stripeDb ? billing_schedule_settings($stripeDb, (string)($table_prefix ?? '')) : array('invoice_days' => 7, 'autopay_days' => 3, 'delete_days' => 7);
+$automationOn = $stripeDb ? billing_automation_enabled($stripeDb, (string)($table_prefix ?? '')) : false;
 $policyView = $stripeDb ? policy_store_settings($stripeDb, (string)($table_prefix ?? '')) : policy_defaults();
 
 // ---------------------------------------------------------------------------
@@ -279,6 +283,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_
   <?php endif; ?>
 
   <?php if ($cfgView === 'config'): ?>
+  <div class="cfg-section" style="margin-bottom:18px;">
+    <form method="post" action="home.php?m=billing&amp;p=billing&amp;s=config">
+      <input type="hidden" name="csrf" value="<?php echo h($csrf); ?>">
+      <input type="hidden" name="action" value="save_automation">
+      <input type="hidden" name="automation_enabled" value="<?php echo $automationOn ? '0' : '1'; ?>">
+      <h2 style="margin-top:0;">Automatic billing: <?php echo $automationOn ? '<span style="color:#3c3;">On</span>' : '<span style="color:#e55;">Off</span>'; ?></h2>
+      <p class="field-help">When on, the daily billing job creates renewal invoices, charges auto-renew payments,
+        suspends servers that are not paid by the due date and deletes them after the grace period
+        (see Billing schedule). When off, it changes nothing. Leave it off until the store is live.</p>
+      <button type="submit"<?php if (!$automationOn) echo ' onclick="return confirm(\'Turn on automatic billing? Unpaid servers will be suspended and later deleted.\');"'; ?>><?php echo $automationOn ? 'Turn automatic billing off' : 'Turn automatic billing on'; ?></button>
+    </form>
+  </div>
   <!-- ===================================================================
        SECTION A: Interactive form
   ==================================================================== -->

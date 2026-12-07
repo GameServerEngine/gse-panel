@@ -310,6 +310,8 @@ SHELL=/bin/bash
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 # Backups (first backup after install, recording finished jobs) and game changes.
 * * * * * $DEFAULT_WEB_USER flock -n /tmp/gse-cron-backups.lock php $path/cron/cron-backups.php >> /var/log/gse-backups.log 2>&1
+# Billing renewals, suspensions and deletions; does nothing while Billing > Automatic billing is off.
+0 3 * * * $DEFAULT_WEB_USER flock -n /tmp/gse-cron-shop.lock php $path/cron/cron-shop.php >> /var/log/gse-cron-shop.log 2>&1
 # Backups of deleted game servers, 7 days after deletion.
 30 3 * * * $DEFAULT_WEB_USER php $path/cron/cron-purge.php >> /var/log/gse-restic-purge.log 2>&1
 CRON

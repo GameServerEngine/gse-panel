@@ -391,6 +391,7 @@ CREATE TABLE `DB_PREFIXbilling_config` (
   `stripe_secret_key_enc` text,
   `stripe_webhook_secret_enc` text,
   `stripe_automatic_tax` tinyint(1) NOT NULL DEFAULT '0',
+  `automation_enabled` tinyint(1) NOT NULL DEFAULT '0',
   `invoice_days_before` int NOT NULL DEFAULT '7',
   `autopay_days_before` int NOT NULL DEFAULT '3',
   `stripe_checkout_ui` varchar(10) NOT NULL DEFAULT 'hosted',

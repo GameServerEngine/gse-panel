@@ -66,7 +66,7 @@ The storefront is installable: `manifest.php` (not .json, which `.htaccess` bloc
 
 ## Lifecycle (cron)
 
-`cron-shop.php` runs once a morning. It handles renewal invoices, expiry notices, suspension at expiry and deletion after the grace period. Expiry and deletion only apply to services that have an expiration date. Admin servers are not billed.
+`cron-shop.php` runs once a morning while Automatic billing (Billing > Payment gateways) is on; while it is off it changes nothing. It handles renewal invoices, expiry notices, suspension at expiry and deletion after the grace period. Expiry and deletion only apply to services that have an expiration date. Admin servers are not billed.
 
 ## Documentation in this folder
 
