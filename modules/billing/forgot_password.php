@@ -107,8 +107,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['request_reset'])) {
     }
 }
 
-// Close database connection
-            billing_maybe_close_db($db);
+// The bot check is drawn from settings, so read it before the connection closes.
+$turnstile_html = $db ? billing_turnstile_widget($db, (string)$table_prefix) : '';
+billing_maybe_close_db($db);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -142,7 +143,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['request_reset'])) {
                 <input type="text" id="identifier" name="identifier" required autofocus>
             </div>
 
-            <?php echo $db ? billing_turnstile_widget($db, (string)$table_prefix) : ''; ?>
+            <?php echo $turnstile_html; ?>
             <button type="submit" name="request_reset" class="btn-submit">Request Password Reset</button>
         </form>
 
