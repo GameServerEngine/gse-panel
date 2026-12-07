@@ -9,9 +9,10 @@
     <linux arch="x86">
       <exe>cod2_lnxded</exe>
       <rsync_source>rsync://files.vpn.isaserver.net/repository/games/callofduty2/linux/</rsync_source>
+      <console_log>main/console_mp_server.log</console_log>
     </linux>
   </os>
-  <cli_template>+set dedicated 2 %IP% %PORT% %BASE_PATH% %HOME_PATH% %OUTPUT_PATH% %USER_PATH% %FS_GAME% %PB% +set sv_mapRotation gametype tdm map mp_breakout %EXEC% %CONTROL_PASSWORD% %PLAYERS% +map_rotate</cli_template>
+  <cli_template>+set dedicated 2 %IP% %PORT% %BASE_PATH% %HOME_PATH% %OUTPUT_PATH% %USER_PATH% %FS_GAME% %PB% +set sv_mapRotation gametype tdm map mp_breakout %EXEC% %CONTROL_PASSWORD% %PLAYERS% +map_rotate +set logfile 2</cli_template>
   <cli_params>
     <cli_param id="IP" cli_string="+set net_ip" options="s"/>
     <cli_param id="PORT" cli_string="+set net_port" options="s"/>

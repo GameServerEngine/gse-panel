@@ -9,17 +9,19 @@
   <os>
     <linux arch="x64">
       <exe>sof2ded</exe>
-      <cli_template>+set sv_punkbuster 0 +set dedicated 2 +set net_ip %IP% +set net_port %PORT% +exec server.cfg +map mp_shop</cli_template>
+      <cli_template>+set sv_punkbuster 0 +set dedicated 2 +set net_ip %IP% +set net_port %PORT% +exec server.cfg +map mp_shop +set logfile 2</cli_template>
       <cli_params>
         <cli_param id="IP" cli_string=""/>
         <cli_param id="PORT" cli_string=""/>
       </cli_params>
       <rsync_source>rsync://files.vpn.isaserver.net/repository/games/sof2/linux/</rsync_source>
+      <console_log>.sof2/base/qconsole.log</console_log>
       <rsync_protect>
 base/server.cfg
       </rsync_protect>
       <environment_variables>
 export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:{GAME_HOME_DIR}
+      export HOME={GAME_HOME_DIR}
       </environment_variables>
       <configuration_files>
         <file description="Server config">base/server.cfg</file>

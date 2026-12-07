@@ -9,9 +9,13 @@
     <linux>
       <exe>etded</exe>
       <rsync_source>rsync://files.vpn.isaserver.net/repository/games/wolfet/linux/</rsync_source>
+      <environment_variables>
+export HOME={GAME_HOME_DIR}
+      </environment_variables>
+      <console_log>.etwolf/etmain/etconsole.log</console_log>
     </linux>
   </os>
-  <cli_template>+set dedicated 2 %GAME_TYPE% %IP% %PORT% %PLAYERS% %MAP%</cli_template>
+  <cli_template>+set dedicated 2 %GAME_TYPE% %IP% %PORT% %PLAYERS% +map oasis %MAP% +set logfile 2</cli_template>
   <cli_params>
     <cli_param id="MAP" cli_string="+map" options="s"/>
     <cli_param id="IP" cli_string="+set net_ip" options="s"/>

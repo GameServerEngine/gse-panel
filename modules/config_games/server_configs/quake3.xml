@@ -9,13 +9,15 @@
     <linux>
       <exe>q3ded</exe>
       <rsync_source>rsync://files.vpn.isaserver.net/repository/games/quake3/linux/</rsync_source>
+      <console_log>baseq3/qconsole.log</console_log>
     </linux>
   </os>
-  <cli_template>%PUNKBUSTER% %BASE_PATH% %MASTER% %FSGAME% %IP% %PORT% %PLAYERS% %EXEC%</cli_template>
+  <cli_template>%PUNKBUSTER% %BASE_PATH% %HOME_PATH% %MASTER% %FSGAME% %IP% %PORT% %PLAYERS% %EXEC% +set logfile 2</cli_template>
   <cli_params>
     <cli_param id="IP" cli_string="+set net_ip" options="s"/>
     <cli_param id="PORT" cli_string="+set net_port" options="s"/>
     <cli_param id="BASE_PATH" cli_string="+set fs_basepath" options="s"/>
+    <cli_param id="HOME_PATH" cli_string="+set fs_homepath" options="s"/>
     <cli_param id="PLAYERS" cli_string="+set sv_maxclients" options="s"/>
   </cli_params>
   <max_user_amount>32</max_user_amount>

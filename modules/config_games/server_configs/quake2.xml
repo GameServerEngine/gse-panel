@@ -9,12 +9,13 @@
   <os>
     <linux arch="x64">
       <exe>quake2</exe>
-      <cli_template>+set dedicated 1 +set ip %IP% +set port %PORT% +exec server.cfg +set deathmatch 1 +map q2dm1</cli_template>
+      <cli_template>+set dedicated 1 +set ip %IP% +set port %PORT% +exec server.cfg +set deathmatch 1 +map q2dm1 +set logfile 2</cli_template>
       <cli_params>
         <cli_param id="IP" cli_string=""/>
         <cli_param id="PORT" cli_string=""/>
       </cli_params>
       <rsync_source>rsync://files.vpn.isaserver.net/repository/games/quake2/linux/</rsync_source>
+      <console_log>baseq2/qconsole.log</console_log>
       <rsync_protect>
 baseq2/server.cfg
       </rsync_protect>

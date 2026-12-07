@@ -10,6 +10,7 @@
     <linux arch="x64">
       <exe>mvdsv</exe>
       <rsync_source>rsync://files.vpn.isaserver.net/repository/games/quakeworld/linux/</rsync_source>
+      <console_log>logs/qconsole_*.log</console_log>
       <rsync_protect>
 ktx/server.cfg
 ktx/ktx.cfg
@@ -20,7 +21,7 @@ ktx/vip_ip.cfg
 ktx/demos/
 logs/
       </rsync_protect>
-      <cli_template>-port %PORT% -game ktx +exec server.cfg</cli_template>
+      <cli_template>-port %PORT% -game ktx +exec server.cfg +logfile</cli_template>
       <cli_params>
         <cli_param id="PORT" cli_string=""/>
       </cli_params>

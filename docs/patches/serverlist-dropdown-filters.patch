@@ -1,0 +1,49 @@
+--- /home/dev/projects/gse-panel/modules/billing/serverlist.php	2026-12-04 11:47:53.974714435 -0600
++++ /home/dev/projects/gse-panel/docs/serverlist.new.php	2026-12-05 16:00:19.812152044 -0600
+@@ -120,35 +120,32 @@
+       <p>No enabled game-server products are currently published in the billing catalog.</p>
+     </section>
+   <?php else: ?>
+-    <style>
+-      .gsw-catalog-filter{border:1px solid rgba(128,128,128,.5);border-radius:8px;padding:8px 14px;margin:0}
+-      .gsw-catalog-filter legend{padding:0 6px;font-weight:bold}
+-      .gsw-filter-group{margin:6px 0}
+-      .gsw-filter-opt{display:inline-block;margin:2px 14px 2px 8px;white-space:nowrap}
+-    </style>
+     <div class="gsw-catalog-toolbar">
+       <label class="gsw-catalog-search">
+         <span class="muted">Search games</span>
+         <input type="search" id="catalog-search" placeholder="For example: Rust" autocomplete="off">
+       </label>
+-      <fieldset class="gsw-catalog-filter" id="catalog-filter-box">
+-        <legend class="muted">Filter</legend>
+-        <p class="muted" style="margin:0 0 4px">Tick what you want to see. Nothing ticked shows every game.</p>
++      <?php /* Nothing ticked in a drop-down shows every game. js/catalog_filter.js opens the lists and writes the button text. */ ?>
+ <?php if (!empty($storefrontRegions)): ?>
+-        <div class="gsw-filter-group"><b>Locations</b>
++      <div class="gsw-multi">
++        <button type="button" class="gsw-multi-btn" data-label="Location" aria-haspopup="true" aria-expanded="false" aria-controls="filter-menu-region">Location: Any</button>
++        <div class="gsw-multi-menu" id="filter-menu-region" role="group" aria-label="Location" hidden>
+ <?php foreach (array_keys($storefrontRegions) as $region): $slug = strtolower(preg_replace('/[^a-z0-9]+/i', '-', $region)); ?>
+-          <label class="gsw-filter-opt"><input type="checkbox" class="catalog-filter-box" data-group="region" value="<?php echo billing_serverlist_e($slug); ?>"> <?php echo billing_serverlist_e($region); ?></label>
++          <label class="gsw-multi-opt"><input type="checkbox" class="catalog-filter-box" data-group="region" value="<?php echo billing_serverlist_e($slug); ?>"> <?php echo billing_serverlist_e($region); ?></label>
+ <?php endforeach; ?>
+         </div>
++      </div>
+ <?php endif; ?>
+ <?php if (!empty($storefrontCollections)): ?>
+-        <div class="gsw-filter-group"><b>Collections</b>
++      <div class="gsw-multi">
++        <button type="button" class="gsw-multi-btn" data-label="Collections" aria-haspopup="true" aria-expanded="false" aria-controls="filter-menu-collection">Collections: Any</button>
++        <div class="gsw-multi-menu" id="filter-menu-collection" role="group" aria-label="Collections" hidden>
+ <?php foreach ($storefrontCollections as $col): ?>
+-          <label class="gsw-filter-opt"><input type="checkbox" class="catalog-filter-box" data-group="collection" value="<?php echo (int)$col['collection_id']; ?>"> <?php echo billing_serverlist_e($col['name']); ?></label>
++          <label class="gsw-multi-opt"><input type="checkbox" class="catalog-filter-box" data-group="collection" value="<?php echo (int)$col['collection_id']; ?>"> <?php echo billing_serverlist_e($col['name']); ?></label>
+ <?php endforeach; ?>
+         </div>
++      </div>
+ <?php endif; ?>
+-      </fieldset>
+     </div>
+     <p class="muted" id="catalog-empty" hidden>No game matches your search.</p>
+     <section class="gsw-catalog-grid" id="catalog-grid" aria-label="Available game servers">

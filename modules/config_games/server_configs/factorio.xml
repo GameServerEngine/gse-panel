@@ -22,6 +22,11 @@ config/
 script-output/
 player-data.json
       </rsync_protect>
+      <post_install>
+mkdir -p saves
+[ -f data/server-settings.json ] || sed -e 's/"public": *true/"public": false/' -e 's/"require_user_verification": *true/"require_user_verification": false/' data/server-settings.example.json > data/server-settings.json
+[ -f saves/save.zip ] || ./bin/x64/factorio --create saves/save.zip
+      </post_install>
     </linux>
   </os>
   <cli_template>%SAVES% --server-settings ./data/server-settings.json %WL% %PORT%</cli_template>

@@ -13,13 +13,23 @@
     <linux arch="x64">
       <exe>xonotic-linux64-dedicated</exe>
       <rsync_source>rsync://files.vpn.isaserver.net/repository/games/xonotic/linux/</rsync_source>
+      <console_log>data/server.log</console_log>
+      <rsync_protect>
+data/server.cfg
+      </rsync_protect>
+      <post_install>
+mkdir -p data
+[ -f data/server.cfg ] || cp server/server.cfg data/server.cfg
+grep -q '^log_file' data/server.cfg || printf '\nlog_file "server.log"\n' >> data/server.cfg
+      </post_install>
     </linux>
   </os>
-  <cli_template>%IP% %PORT% %PLAYERS%</cli_template>
+  <cli_template>%IP% %PORT% %PLAYERS% %HOME_PATH%</cli_template>
   <cli_params>
     <cli_param id="IP" cli_string="+set net_address" options="s"/>
     <cli_param id="PORT" cli_string="-port" options="s"/>
     <cli_param id="PLAYERS" cli_string="+set maxplayers" options="s"/>
+    <cli_param id="HOME_PATH" cli_string="-userdir" options="s"/>
   </cli_params>
   <max_user_amount>32</max_user_amount>
   <control_protocol>rcon</control_protocol>

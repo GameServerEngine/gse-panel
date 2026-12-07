@@ -13,6 +13,14 @@
     <linux arch="x86">
       <exe>cs2d_dedicated</exe>
       <rsync_source>rsync://files.vpn.isaserver.net/repository/games/cs2d/linux/</rsync_source>
+      <rsync_protect>
+sys/server.cfg
+sys/logs/
+      </rsync_protect>
+      <post_install>
+for kv in 'debuglog 1' 'logbatch 1' 'logmaxflushrate 1000' 'logstamp 1' 'logsplit 0'; do k=${kv%% *}; grep -q "^$k " sys/server.cfg || echo "$kv" &gt;&gt; sys/server.cfg; done
+      </post_install>
+      <console_log>sys/logs/*.txt</console_log>
     </linux>
   </os>
   <cli_template>%PORT% %PLAYERS% %CONTROL_PASSWORD% %HOSTNAME% %MAP%</cli_template>

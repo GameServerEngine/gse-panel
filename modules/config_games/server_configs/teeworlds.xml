@@ -10,12 +10,15 @@
   <os>
     <linux arch="x64">
       <exe>teeworlds_srv</exe>
+      <environment_variables>
+export HOME={GAME_HOME_DIR}
+      </environment_variables>
       <rsync_source>rsync://files.vpn.isaserver.net/repository/games/teeworlds/linux/</rsync_source>
+      <console_log>.local/share/teeworlds/dumps/teeworlds.log.txt</console_log>
       <rsync_protect>
 tw/server.cfg
       </rsync_protect>
-      <exe_location>tw</exe_location>
-      <cli_template>-f server.cfg</cli_template>
+      <cli_template>-f server.cfg "logfile teeworlds.log"</cli_template>
       <configuration_files>
         <file description="Server config">tw/server.cfg</file>
       </configuration_files>

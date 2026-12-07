@@ -11,7 +11,10 @@
   <os>
     <linux arch="x64">
       <exe>start.sh</exe>
-      <cli_template>+hostServer 1 +dedicated 1</cli_template>
+      <cli_template>+hostServer 1 +dedicated 1 %PORT%</cli_template>
+      <cli_params>
+        <cli_param id="PORT" cli_string="+game.serverPort"/>
+      </cli_params>
       <rsync_source>rsync://files.vpn.isaserver.net/repository/games/bf1942/linux/</rsync_source>
       <rsync_protect>
 mods/bf1942/settings/serversettings.con
@@ -23,6 +26,9 @@ export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:{GAME_HOME_DIR}
       <configuration_files>
         <file description="Server config">mods/bf1942/settings/serversettings.con</file>
       </configuration_files>
+      <post_install>
+[ -f mods/bf1942/settings/serversettings.con ] || printf 'game.serverName "BF1942 Server"\ngame.maxPlayers 16\n' &gt; mods/bf1942/settings/serversettings.con
+      </post_install>
     </linux>
   </os>
   <max_user_amount>64</max_user_amount>

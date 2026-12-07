@@ -9,9 +9,10 @@
     <linux arch="x64">
       <exe>wsw_server.x86_64</exe>
       <rsync_source>rsync://files.vpn.isaserver.net/repository/games/warsow/linux/</rsync_source>
+      <console_log>basewsw/console.log</console_log>
     </linux>
   </os>
-  <cli_template>%IP% %PORT% %PLAYERS% +set fs_usehomedir 0 %BASE_PATH%</cli_template>
+  <cli_template>%IP% %PORT% %PLAYERS% +set fs_usehomedir 0 %BASE_PATH% +set logconsole console.log +set logconsole_flush 1</cli_template>
   <cli_params>
     <cli_param id="IP" cli_string="+set sv_ip" options="s"/>
     <cli_param id="PORT" cli_string="+set sv_port" options="s"/>
