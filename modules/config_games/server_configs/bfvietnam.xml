@@ -23,6 +23,7 @@ export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:{GAME_HOME_DIR}
       <configuration_files>
         <file description="Server config">mods/bfvietnam/settings/serversettings.con</file>
       </configuration_files>
+      <console_log>mods/bfvietnam/logs/bflog_local.log</console_log>
     </linux>
   </os>
   <max_user_amount>64</max_user_amount>

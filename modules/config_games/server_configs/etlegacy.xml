@@ -37,6 +37,7 @@ legacy/wolfadmin.toml
       <configuration_files>
         <file description="Server config">etmain/server.cfg</file>
       </configuration_files>
+      <console_log>legacy/etconsole.log</console_log>
     </linux>
   </os>
   <max_user_amount>64</max_user_amount>

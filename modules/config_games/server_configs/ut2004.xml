@@ -10,6 +10,7 @@
       <exe>ucc-bin</exe>
       <rsync_source>rsync://files.vpn.isaserver.net/repository/games/ut2004/linux/</rsync_source>
       <exe_location>System</exe_location>
+      <console_log>ut2004.log</console_log>
     </linux>
   </os>
   <cli_template>server %MAP%%GAME_TYPE%%PLAYERS%%MUTATOR% %IP% %PORT% -log=../ut2004.log -nohomedir</cli_template>

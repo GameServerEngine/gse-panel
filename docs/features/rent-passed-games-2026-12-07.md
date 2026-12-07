@@ -2,65 +2,81 @@
 
 ## Original request
 
-Make every game that passed the latest game tester available to rent, apply any `PASS_AFTER_FIX` XML fixes, document failures, then commit, push, merge, and deploy on `working`.
-
-## Scope and acceptance criteria
-
-- Read the newest `report.json` per game and OS from game4, game5, game6, or imported panel results.
-- Enable only PASS, PASS_AFTER_FIX, and PASS_WITH_WARNINGS results whose dedicated server started and listened.
-- Keep failed, skipped, and paid-license games inactive/off sale.
-- Validate, commit, push, merge, deploy, apply required production database changes, and verify the storefront.
+Continue the incomplete 2026-12-07 pass review. Apply every missing XML fix from the additional game6 re-test batches, make qualifying games live, keep paid-license and failed games inactive, document the Linux storefront catalog action, validate, and commit locally on `working`. Leroy will push and deploy.
 
 ## Current status
 
-Blocked after report evaluation on 2026-12-07 UTC. Imported reports identify 12 qualifying Linux games, but three required XML files are owner-read-only (`leroy:dev`, 0640), and production/catalog access is unavailable here.
+Implemented and validated locally on 2026-12-07 UTC, branch `working`. No deployment or push. `game-configs` has no XML for these games; its unrelated facts/research/schema/tools work was not touched.
 
-Qualifying: `urban_terror_4`; `bfvietnam`, `callofdutywaw`, `cswon`, `etlegacy`, `hlwon`; and `callofduty`, `callofduty2`, `callofdutyuo`, `mohaa`, `sof2`, `teeworlds`, `warsow`.
+## Final game list
 
-Required edits not applied: `bfvietnam` `<console_log>mods/bfvietnam/logs/bflog_game6.log</console_log>`, `callofdutywaw` `<console_log>pb/svlogs/00000001.log</console_log>`, and `etlegacy` `<console_log>legacy/etconsole.log</console_log>`.
+Rentable (22): `bf1942`, `bfvietnam`, `callofduty`, `callofduty2`, `callofdutyuo`, `callofdutywaw`, `cs2d`, `cswon`, `etlegacy`, `factorio`, `hlwon`, `mohaa`, `multitheftauto`, `sanandreasmp`, `sof2`, `teeworlds`, `urban_terror_4`, `ut2004`, `ut4`, `warsow`, `wolfet`, `xonotic`.
 
-Excluded: the 12 FAIL_START/FAIL_NO_PORTS games; `quake2`, `quake3`, `quake4`, and `quakeworld` under the paid-license rule.
+Excluded: `quake2`, `quake3`, `quake4`, and `quakeworld` are paid-license games and stay inactive regardless of verdict. `openttd` is excluded for `FAIL_LOG_DECLARED`. `shoutcast` is excluded for `FAIL_NO_PORTS`; no shipped XML exists.
+
+## XML changes
+
+- `bf1942`: added stable `mods/bf1942/logs/bflog_local.log`.
+- `bfvietnam`: replaced host-specific `mods/bfvietnam/logs/bflog_game6.log` with stable `mods/bfvietnam/logs/bflog_local.log`. Not re-tested; Leroy must re-test on game6.
+- `callofduty`, `callofduty2`, `callofdutyuo`: fixed console paths were already present.
+- `callofdutywaw`: added `+set logfile 2` and `main/console_mp.log`; PunkBuster `pb/svlogs/00000001.log` is not the game console log. Not re-tested; Leroy must re-test on game6.
+- `etlegacy`: added `legacy/etconsole.log`. Not re-tested after import; Leroy must re-test on game6.
+- `teeworlds`: later `reports_b14` passed with the current XML; no older fixed-copy changes were applied over it.
+- `ut2004`: added `ut2004.log`.
+- `ut4`: added `LinuxServer/UnrealTournament/Saved/Logs/UnrealTournament.log`.
+- All other qualifying XMLs matched their newest passed copies. No `game-configs` XML changed.
+- `quake2`, `quake3`, `quakeworld`, and `openttd` are now `.xml.inactive`; `quake4.xml.inactive` already existed.
+
+## Catalog action for Leroy
+
+In Administration → Billing → Game Catalog, open each rentable game, tick every enabled Linux storefront agent/location that should sell it, and save. The existing `catalog_admin_publish_offer()` path creates or updates `enabled = 1`, preserves pricing, clamps slots to the XML cap, and enforces OS matching. Do not tick Windows agents.
+
+For existing offers only, the equivalent SQL (replace `gse_` with the installation prefix) is:
+
+```sql
+UPDATE gse_catalog_offer co
+JOIN gse_config_homes ch ON ch.home_cfg_id = co.home_cfg_id
+JOIN gse_remote_servers rs ON rs.remote_server_id = co.remote_server_id
+SET co.enabled = 1, co.updated_at = NOW()
+WHERE rs.server_os = 'linux'
+  AND ch.game_key IN ('bf1942','bfvietnam','callofduty','callofduty2','callofdutyuo','callofdutywaw','cs2d','cswon','etlegacy','factorio','hlwon','mohaa','multitheftauto','sanandreasmp','sof2','teeworlds','urban_terror_4','ut2004','ut4','warsow','wolfet','xonotic');
+```
+
+The admin action is preferred because SQL above does not create missing offers or apply pricing/slot-cap logic.
 
 ## Repositories inspected
 
-- `/home/dev/projects/gse-panel` (`working`, clean before this record)
-- `/home/dev/projects/game-configs` (unrelated facts/research/schema/tool work preserved and not touched)
-- `/home/dev/projects/gse-agent-linux`
-- `/home/dev/projects/gse-agent-windows`
+- `/home/dev/projects/gse-panel` (`working`)
+- `/home/dev/projects/game-configs` (`working`; unrelated dirty work preserved)
+- `/home/dev/projects/gse-agent-linux`, `/home/dev/projects/gse-agent-windows`
+- game6 reports under `/home/dev/projects/handoffs/gametest-reports-2026-12-07/game6-all/`
 
 ## Files read
 
-- `/home/dev/projects/AGENTS.md`
-- `AGENTS.md` supplied for this workspace
-- `docs/WORK_STATUS.md`, `docs/TODO.md`, `docs/UNIFIED_INSTALLATION_RELEASE.md`
-- `docs/features/game-tester.md`
-- `modules/billing/tools/game-tester/README.md`
-- `docs/audits/game-test-evaluation-2026-12-04.md`
-- `docs/features/unified-game-installation.md`
-- `modules/config_games/configuration_import.php`, `configuration_admin.php`
-- `modules/billing/admin_catalog.php`, `includes/catalog_admin.php`
+Workspace/parent `AGENTS.md`; `docs/WORK_STATUS.md`; `docs/TODO.md`; `modules/billing/includes/catalog_admin.php`; newest verdicts and affected `game.xml`, `game.fixed.xml`, `report.json`, `report.md`; affected panel XMLs.
 
 ## Files changed
 
-- Tracking only: this feature record, `docs/WORK_STATUS.md`, `docs/TODO.md`, and the history record.
+Affected XMLs listed above; four XML renames to `.inactive`; this feature record; `docs/WORK_STATUS.md`; `docs/TODO.md`; new history record.
 
 ## Architecture decisions
 
-Use the existing admin activation path and catalog offer controls on Linux agents only. Apply the three exact console-log paths above before enabling the corresponding offers.
+The panel owns shipped XML and storefront state. Host-specific tester paths are never shipped. World at War emits its own console log before the panel points at it. Catalog activation remains Linux-only and uses the existing publish path.
 
 ## Validation performed
 
-- Confirmed all repositories are on `working`.
-- Confirmed `game-configs` contains unrelated uncommitted facts/research/schema/tool files; none were staged or modified.
-- Read all 29 imported reports under `/home/dev/projects/handoffs/gametest-reports-2026-12-07/`.
-- Checked commit `50bc0fda`; it fixed the log paths for the included FAIL_LOG_DECLARED games. The three paths above remain absent.
-- The three XML files are `leroy:dev` 0640; passwordless sudo is unavailable, so no XML edits were possible.
-- No production DB/host access was available; catalog actions, deploy, DB changes, and storefront verification were not run.
+- `php modules/config_games/tests/validate_server_configs.php` — passed all XMLs.
+- Panel tests — run before commit and recorded in the history.
+- No production SQL/action, push, or deployment.
 
 ## Git commits
 
-No runtime/catalog commit was possible while the required XML files are owner-read-only.
+Repository: `/home/dev/projects/gse-panel`
+
+Commit: Prepare passed games for Linux storefront
+
+Hash: bbf40f02
 
 ## Remaining work
 
-Grant write access or apply the three XML edits, run `php modules/config_games/tests/validate_server_configs.php` and the panel tests, then enable the 12 Linux catalog offers, commit/push `working`, deploy through the existing core release path, apply normal catalog DB changes, and verify the storefront.
+Leroy should re-test `bfvietnam`, `callofdutywaw`, and `etlegacy` on game6, run the catalog action, then push and deploy.

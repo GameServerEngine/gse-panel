@@ -1,6 +1,6 @@
 # Active work status
 
-Blocked handoff (2026-12-07, Codex, branch `working`): [rent games that passed the tester](features/rent-passed-games-2026-12-07.md). Reports are imported and identify 12 rentable Linux games, but three XML edits are owner-read-only (`leroy:dev`, 0640) and production/catalog access is unavailable. No XML, catalog, database, release, or deployment changes were made. Next action: apply the documented XML paths or grant write access, then run catalog actions and deploy.
+Selected feature (2026-12-07, Codex, branch `working`): [rent games that passed the tester](features/rent-passed-games-2026-12-07.md). Reviewed the additional game6 batches; 22 games qualify (21 game6 plus game4 `urban_terror_4`). Applied missing panel XML log fixes, made paid-license Quake games and OpenTTD inactive, and documented the Linux catalog publish action. XML validation passed; no push, catalog action, or deployment. Next action: Leroy re-tests `bfvietnam`, `callofdutywaw`, and `etlegacy`, then pushes/deploys and enables Linux offers.
 
 Planned feature (2026-12-06, Frank, branch `working`): [Panel-managed content acquisition](features/panel-content-acquisition.md). Owner requests storage-selectable downloading as part of the Panel, not a standalone script. TODO recorded; no implementation or deployment. Next: schedule architecture review and implementation.
 
