@@ -3,13 +3,13 @@
 ## Customer backups (Backup/Restore)
 
 Each game server has its own restic repository on the backup server (rest-server on node0,
-`/srv/restic-dev`). The agent of the game's machine runs restic as a job; the panel never
+`/backup/restic-gse` on the 1.8 TB backup disk, next to the Proxmox Backup Server datastore). The agent of the game's machine runs restic as a job; the panel never
 puts the repository password in an argument.
 
 - **First backup (baseline).** When "Initial backup at install" is on (Backup/Restore Admin,
   on by default), `cron/cron-backups.php` makes one backup of every installed game server
   that has none for its current game. One backup runs per machine at a time, and it only
-  starts when it fits on the backup server with 20 GB left over (`restic-home-admin space`).
+  starts when it fits on the backup server with 150 GB left over for the Proxmox VM backups that share the disk (`restic-home-admin space`).
 - **Changes only.** restic stores each piece of data once per repository, so every later
   backup uploads only what changed since the last one.
 - **Customer backups.** Up to 5 per server (`RESTIC_CUSTOMER_LIMIT`); the oldest is removed

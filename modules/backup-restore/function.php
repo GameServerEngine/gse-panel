@@ -260,8 +260,9 @@ function restic_backup_space_kb()
     return (int)$m[1];
 }
 
-// Room kept free on the backup server; backups that would go below it are not started.
-const RESTIC_BACKUP_RESERVE_KB = 20971520;
+// Room kept free on the backup server; backups that would go below it are not started. The disk is
+// shared with the Proxmox VM backups, so 150 GB stays free for them.
+const RESTIC_BACKUP_RESERVE_KB = 157286400;
 
 // True when a backup of about $size_kb fits on the backup server with the reserve left.
 function restic_backup_fits($size_kb)
