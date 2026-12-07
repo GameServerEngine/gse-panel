@@ -1,3 +1,5 @@
+Deployed (2026-12-07, Claude through Leroy, branch `working`): [per-agent resource stats, baselines and ranges](features/resource-stats-toggle-baseline.md) on core; agents updated in git (Linux bd6ff58/81d6bd9, Windows e168b54) but not rolled out yet. Next action: owner go-ahead to update agents.
+
 Done (2026-12-07, Claude through Leroy, branch `working`): [rent games that passed the tester](features/rent-passed-games-2026-12-07.md). 22 Linux games live on core after re-testing the four untested XML edits on game6 (bfvietnam needed a pre_start log link); quake2/3/4/quakeworld and openttd made inactive with offers off. Only the game XMLs were deployed; backup /var/backups/gse-panel/pre-games-20261207. Next action: fix the root-owned server_configs folder on core (TODO).
 
 # Active work status

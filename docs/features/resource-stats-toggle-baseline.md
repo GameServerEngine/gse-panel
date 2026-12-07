@@ -45,3 +45,21 @@ Agents already emit the optional `baseline=` line and daily folder measurements.
 - Validation passed: PHP lint, status-history tests, snapshot test, update safety tests, billing suite, and `git diff --check`.
 - Migration replay was skipped because no disposable MySQL connection was configured.
 - Next action: stage task files only, commit locally, and hand off without push/deploy.
+
+## Review and deployment (2026-12-07, Claude through Leroy)
+
+Fixed after review: game.php read only raw samples (5 days to 6 months showed one day at most) and
+called a missing `$db->real_escape_string` (rewritten, e4054413); the baseline parser dropped a whole
+baseline on an unusual CPU name (now sanitized); billing `install_queries[30]` was shadowed by the
+existing step 30 and db_version stayed 30 (now step 31, 74e04f0d).
+
+Deployed to core (nix3): the 14 runtime files of a16d03fe..74e04f0d, each checked to equal its
+pre-change version on core first, so nothing else came along; backup
+/var/backups/gse-panel/pre-stats-20261207/panel-files.tgz. Migration 0034 was applied by hand (the
+poller stopped for about 20 seconds on the missing column after its restart), recorded in
+schema_migrations; post_update_cli.php took billing 30 to 31. Checked: poller active, all four
+agents stats on, switching DC off stopped its samples while the others continued, game page renders
+against core's data (7daystodie on DC: 2,453 MB RAM average, 2,700 MB peak, 0.09 cores).
+
+Not done: agents. The panel works with current agents (no `baseline=` line until they update);
+rolling the agent changes out restarts each agent and needs the owner's go-ahead.
