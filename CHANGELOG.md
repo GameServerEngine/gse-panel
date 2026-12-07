@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased (2026-12-07, passwords, forms and web server hardening)
+- Security: passwords use bcrypt; existing MD5 passwords are wrapped at update (user_admin db_version 8) and upgrade at the next sign-in. Lost-password links no longer contain the password hash.
+- Security: forms sent from other websites are refused; session cookies are HttpOnly, SameSite=Lax and Secure.
+- Security: the installer hardens Apache by default (version hidden, timeouts, safety headers, mod_evasive flood protection, fail2ban jails that read the Apache logs); --no-harden-apache skips it.
+- Security: check.php is admin-only in the browser (open before install and on the command line).
+- Security check page: passwords, form protection and web server protections.
+- Removed: unused database.sh (contained a MySQL password), billing tools/check_db_user.php, users_pass_hash code, is_valid_login().
+
 ## Unreleased (2026-12-07, mail test and security check)
 - New: Settings > Send test email; the SMTP port sets SSL/TLS automatically; the first successful test turns on email confirmation for new store accounts.
 - New: Settings > Security check lists what protects the panel and what to fix (mail, confirmation, Turnstile, lockout, HTTPS, PHP errors, info pages, public phpMyAdmin, open database accounts).

@@ -39,7 +39,8 @@ check($db->s['billing_email_verification'] === '0', 'later tests respect the adm
 $root = sys_get_temp_dir() . '/gse_sec_' . getmypid();
 @mkdir($root);
 file_put_contents("$root/index.php", '<?php echo 1;');
-$env = array('root' => $root, 'https' => true, 'display_errors' => 'Off', 'http' => function ($u) { return 404; });
+$env = array('root' => $root, 'https' => true, 'display_errors' => 'Off', 'http' => function ($u) { return 404; },
+    'auto_prepend_file' => '/srv/panel/includes/request_guard.php', 'apache_modules' => array('mod_reqtimeout', 'mod_evasive20', 'mod_headers'));
 $_SERVER['HTTP_HOST'] = 'panel.example.test';
 $db = new FakeSettingsDb();
 $c = panel_security_checks($db, $env);
@@ -47,6 +48,8 @@ check($c['mail']['status'] === 'fail' && $c['verify']['status'] === 'warn' && $c
 check($c['lockout']['status'] === 'fail', 'no panel lockout is a failure');
 check($c['files']['status'] === 'ok' && $c['dbadmin']['status'] === 'ok' && $c['https']['status'] === 'ok' && $c['errors']['status'] === 'ok', 'clean server passes');
 check($c['dbusers']['status'] === 'ok', 'no wildcard database accounts');
+check($c['webserver']['status'] === 'ok', 'web server protections found');
+check(panel_security_checks($db, array('apache_modules' => array('mod_headers')) + $env)['webserver']['status'] === 'warn', 'missing flood protection is reported');
 $db->s = array('smtp_server' => 'm', 'mail_test_ok_at' => (string)time(), 'billing_email_verification' => '1',
     'billing_turnstile_site_key' => 'a', 'billing_turnstile_secret_key' => 'b', 'login_attempts_before_banned' => '5');
 $db->users = array(array('who' => 'app@%'));

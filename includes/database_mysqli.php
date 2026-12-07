@@ -28,6 +28,7 @@
 require_once("includes/database.php");
 require_once("includes/port_allocator.php");
 require_once(__DIR__ . "/api_token_helpers.php");
+require_once(__DIR__ . "/password.php");
 
 function real_escape_string_recursive(&$item, $key, $link){
     $item = $this->realEscapeSingle($item);
@@ -234,6 +235,7 @@ class DatabaseMySQL extends Database
 		return mysqli_fetch_assoc($result);
 	}
 
+	/// Stores an already hashed password (panel_password_hash()); never a plain password.
 	public function updateUsersPassword($user_id, $new_password)
 	{
 		if ( !$this->link ) return FALSE;
@@ -418,8 +420,8 @@ class DatabaseMySQL extends Database
 		$query = "INSERT INTO `" . $this->table_prefix . "users` (`users_login`,`users_passwd`,
 			`users_lang`,`user_expires`,`users_role`,`users_email`, `users_parent`)
 			VALUES('" . $this->realEscapeSingle($username) .
-			"', MD5('" . $this->realEscapeSingle($password) .
-			"'),'" . $this->realEscapeSingle($panel_language) .
+			"', '" . $this->realEscapeSingle(panel_password_hash((string)$password)) .
+			"','" . $this->realEscapeSingle($panel_language) .
 			"', 'X', '" . $this->realEscapeSingle($user_role) . "', ";
 
 		if(is_null($user_email)){
@@ -3547,25 +3549,6 @@ class DatabaseMySQL extends Database
 		return TRUE;
 	}
 
-
-	public function is_valid_login($user_id,$password)
-	{
-		++$this->queries_;
-		$query = sprintf("SELECT *
-			FROM `%susers`
-			WHERE `user_id` = %d AND
-			`users_passwd` = MD5('%s');",
-				$this->table_prefix,
-				$this->realEscapeSingle($user_id),
-				$this->realEscapeSingle($password));
-
-		$result = mysqli_query($this->link,$query);
-
-		if (mysqli_affected_rows($this->link) == 1)
-			return TRUE;
-
-		return FALSE;
-	}
 
 	public function addAdminExternalLink($name, $url, $user_id) {
 		$name = $this->realEscapeSingle($name);

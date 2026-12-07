@@ -29,6 +29,7 @@ VHOST_APACHE_SITES_DIR="/etc/apache2/sites-available"
 # operator explicitly opts in.
 INSTALL_WEBSERVER=0
 INSTALL_DB_SERVER=0
+HARDEN_APACHE=1
 WANT_HTTPS=0
 INSTALL_PATH_FOR_REQUIREMENTS=""
 DOCROOT_OVERRIDE=""
@@ -56,6 +57,7 @@ Usage:
   sudo bash scripts/install-panel.sh --source git --repo-url URL --branch BRANCH
   sudo bash scripts/install-panel.sh --repair-permissions [--path PATH] [--owner USER|www-data] [--group www-data]
   sudo bash scripts/install-panel.sh [--path PATH] [--docroot PATH]
+  sudo bash scripts/install-panel.sh ... --no-harden-apache   skip the web server hardening step
   bash scripts/install-panel.sh --print-release-zip-url [URL]
   bash scripts/install-panel.sh --test-archive-copy URL TARGET
 
@@ -63,6 +65,11 @@ This installer targets Debian/Ubuntu first. It installs OS prerequisites,
 downloads and extracts the selected Panel release ZIP, configures permissions,
 and prints the browser installer URL. Database, admin, vhost, SSL, and install
 options are completed in the web installer.
+
+Web server hardening runs by default (skip with --no-harden-apache). It only adds
+its own files: hides the Apache version, sets slow-client timeouts and browser safety
+headers, enables per-address flood protection (mod_evasive, private networks exempt)
+and fail2ban jails that read the Apache logs. See install/apache/.
 
 Normal installs use one release ZIP. Default:
   https://github.com/GameServerEngine/gse-panel/archive/refs/heads/stable.zip
@@ -254,6 +261,38 @@ reload_apache() {
   if command -v systemctl >/dev/null 2>&1; then
     run systemctl reload apache2 || log "Apache reload failed; reload manually."
   fi
+}
+
+# Web server hardening (default; --no-harden-apache skips it). Adds GSE's own files only:
+# conf-available/zz-gse-hardening.conf, mods-available/evasive.conf, a PHP ini drop-in and fail2ban jails.
+harden_apache() {
+  local src="$1/install/apache"
+  [[ "$HARDEN_APACHE" == "1" ]] || { log "Web server hardening skipped (--no-harden-apache)."; return 0; }
+  command -v apache2ctl >/dev/null 2>&1 || { log "Apache not found; web server hardening skipped."; return 0; }
+  [[ -f "$src/zz-gse-hardening.conf" ]] || { log "Hardening files not found in $src; skipped."; return 0; }
+  log "Hardening the web server (version hidden, timeouts, safety headers, flood protection, fail2ban)."
+  run env DEBIAN_FRONTEND=noninteractive apt-get install -y -q libapache2-mod-evasive fail2ban
+  run install -m 644 "$src/zz-gse-hardening.conf" /etc/apache2/conf-available/zz-gse-hardening.conf
+  if [[ "$DRY_RUN" == "1" ]]; then
+    log "[dry-run] write /etc/apache2/mods-available/evasive.conf (private networks exempt)"
+  else
+    sed 's|    # @@WHITELIST@@|    DOSWhitelist        10.*.*.*\n    DOSWhitelist        192.168.*.*|' "$src/evasive.conf" > /etc/apache2/mods-available/evasive.conf
+  fi
+  run mkdir -p /var/log/mod_evasive
+  run chown www-data:www-data /var/log/mod_evasive
+  run a2enmod -q headers reqtimeout evasive
+  run a2enconf -q zz-gse-hardening
+  local ini
+  for ini in /etc/php/*/apache2/conf.d; do
+    [[ -d "$ini" ]] && run sh -c "echo 'expose_php = Off' > '$ini/99-gse-hardening.ini'"
+  done
+  if [[ -d /etc/fail2ban/jail.d ]]; then
+    run install -m 644 "$src/fail2ban-gse.conf" /etc/fail2ban/jail.d/30-gse.local
+    run install -m 644 "$src/fail2ban-filter-gse-evasive.conf" /etc/fail2ban/filter.d/gse-evasive.conf
+    run systemctl enable --now fail2ban
+    run fail2ban-client reload
+  fi
+  reload_apache
 }
 
 detect_browser_host() {
@@ -508,6 +547,7 @@ while [[ $# -gt 0 ]]; do
     --prereqs-only) PREREQS_ONLY=1; shift ;;
     --install-webserver) INSTALL_WEBSERVER=1; shift ;;
     --install-db-server) INSTALL_DB_SERVER=1; shift ;;
+    --no-harden-apache) HARDEN_APACHE=0; shift ;;
     --https) WANT_HTTPS=1; shift ;;
     --source) INSTALL_SOURCE="${2:-}"; shift 2 ;;
     --channel) CHANNEL="${2:-}"; shift 2 ;;
@@ -581,6 +621,7 @@ if [[ "$PREREQS_ONLY" == "1" ]]; then
   INSTALL_PATH_FOR_REQUIREMENTS="${PATH_OVERRIDE:-}"
   install_packages
   enable_apache_modules
+  harden_apache "$(requirements_base)"
   log "Prerequisite installation complete. Panel files were not downloaded or modified."
   exit 0
 fi
@@ -632,6 +673,7 @@ else
 fi
 
 repair_permissions "$install_path" "$INSTALLING_USER" "$WEB_GROUP"
+harden_apache "$install_path"
 
 log "Permission repair mode: sudo bash scripts/install-panel.sh --repair-permissions --path '$install_path' --owner '$INSTALLING_USER' --group '$WEB_GROUP'"
 print_completion_box "$install_path" "$release_label"

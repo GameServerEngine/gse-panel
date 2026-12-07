@@ -10,6 +10,7 @@ session_start();
 require_once(__DIR__ . '/bootstrap.php');
 require_once(__DIR__ . '/includes/log.php');
 require_once(__DIR__ . '/includes/abuse_protection.php');
+require_once(__DIR__ . '/../../includes/password.php');
 
 // Variables from config.inc.php (helps IDEs understand scope)
 /** @var string $db_host Database host */
@@ -95,16 +96,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($res && mysqli_num_rows($res) === 1) {
             $row = mysqli_fetch_assoc($res);
             $userId = intval($row['user_id']);
-            $legacyHash = $row['users_passwd'] ?? '';
-            $modernHash = $row['users_pass_hash'] ?? '';
-            $authOk = false;
-            if (!empty($modernHash) && function_exists('password_verify')) {
-                $authOk = password_verify($password, $modernHash);
-            }
-            if (!$authOk && !empty($legacyHash)) {
-                $authOk = (md5($password) === $legacyHash);
-            }
+            $stored = (string)($row['users_passwd'] ?? '');
+            $authOk = panel_password_verify($password, $stored);
             if ($authOk) {
+                // Old MD5 passwords become a modern hash on this sign-in; the session keeps the stored value.
+                $legacyHash = panel_password_upgrade($db, (string)$table_prefix, $userId, $password, $stored);
                 session_regenerate_id(true);
                 $_SESSION['user_id'] = $userId;
                 $_SESSION['users_login'] = $row['users_login'] ?? $username;

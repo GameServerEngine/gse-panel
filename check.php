@@ -15,6 +15,28 @@
 ini_set('display_errors', '0');
 error_reporting(E_ALL);
 
+// Command line: always. Browser: before the panel is installed (the installer links here), otherwise only for a
+// signed-in administrator. The page lists server software and versions, which must not be public.
+if (PHP_SAPI !== 'cli' && is_file(__DIR__ . '/includes/config.inc.php')) {
+    require_once __DIR__ . '/includes/functions.php';
+    require_once __DIR__ . '/includes/helpers.php';
+    require_once __DIR__ . '/includes/config.inc.php';
+    startSession();
+    $checkAllowed = false;
+    if (!empty($_SESSION['user_id']) && !empty($_SESSION['users_passwd'])) {
+        $checkDb = createDatabaseConnection($db_type, $db_host, $db_user, $db_pass, $db_name, $table_prefix, isset($db_port) ? $db_port : null);
+        $checkUser = $checkDb ? $checkDb->getUserById($_SESSION['user_id']) : null;
+        $checkAllowed = $checkUser && ($checkUser['users_role'] ?? '') === 'admin'
+            && hash_equals((string)$checkUser['users_passwd'], (string)$_SESSION['users_passwd']);
+    }
+    if (!$checkAllowed) {
+        http_response_code(403);
+        header('Content-Type: text/plain; charset=utf-8');
+        echo "Sign in to the panel as an administrator to see this page, or run: php check.php\n";
+        exit;
+    }
+}
+
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------

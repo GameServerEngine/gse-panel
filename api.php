@@ -248,7 +248,7 @@ function api_token()
 
 		$userInfo = $db->getUser($user);
 
-		if(isset($userInfo['users_passwd']) && md5($password) == $userInfo['users_passwd'])
+		if(isset($userInfo['users_passwd']) && panel_password_verify((string)$password, (string)$userInfo['users_passwd']))
 		{
 			$token = api_new_token();
 			$old_token = $db->currentApiToken($userInfo['user_id']);

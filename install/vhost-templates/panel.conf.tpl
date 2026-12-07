@@ -17,6 +17,14 @@
         AllowOverride All
         Require all granted
     </Directory>
+    # Refuse form posts from other websites and harden session cookies before any page runs.
+    <IfModule php_module>
+        php_value auto_prepend_file {{DOCUMENT_ROOT}}/includes/request_guard.php
+    </IfModule>
+    <IfModule mod_headers.c>
+        Header always set X-Frame-Options "SAMEORIGIN"
+    </IfModule>
+
 
     RewriteEngine On
     RewriteCond %{REQUEST_URI} !^/\.well-known/acme-challenge/
@@ -36,6 +44,15 @@
         AllowOverride All
         Require all granted
     </Directory>
+    # Refuse form posts from other websites and harden session cookies before any page runs.
+    <IfModule php_module>
+        php_value auto_prepend_file {{DOCUMENT_ROOT}}/includes/request_guard.php
+    </IfModule>
+    <IfModule mod_headers.c>
+        Header always set X-Frame-Options "SAMEORIGIN"
+        Header always set Strict-Transport-Security "max-age=15552000"
+    </IfModule>
+
 
     SSLEngine on
     SSLCertificateFile {{CERT_FULLCHAIN}}

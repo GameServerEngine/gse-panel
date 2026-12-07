@@ -97,6 +97,36 @@ if (!function_exists('panel_security_checks')) {
             $add('dbadmin', 'unknown', 'Database admin pages not public', 'Could not tell (no host name for this request).');
         }
 
+        // Passwords: no plain MD5 left (old ones are wrapped and upgrade at the next sign-in).
+        $pw = @$db->resultQuery("SELECT SUM(users_passwd REGEXP '^[0-9a-f]{32}$') AS md5, SUM(users_passwd LIKE 'md5wrap:%') AS wrapped, COUNT(*) AS total FROM `DB_PREFIXusers`");
+        if (is_array($pw) && isset($pw[0]) && array_key_exists('md5', $pw[0])) {
+            $raw = (int)$pw[0]['md5'];
+            $wrapped = (int)$pw[0]['wrapped'];
+            $add('passwords', $raw > 0 ? 'fail' : 'ok', 'Passwords stored safely',
+                $raw > 0 ? "{$raw} account(s) still have a plain MD5 password." : 'Modern hashing' . ($wrapped > 0 ? "; {$wrapped} older account(s) switch to the newest form at their next sign-in." : '.'),
+                $raw > 0 ? 'Run the panel update (Administration > Update) so the user admin module protects them.' : '');
+        }
+
+        // Cross-site form protection and web server hardening.
+        $guard = defined('GSE_REQUEST_GUARD');
+        $early = strpos((string)($env['auto_prepend_file'] ?? ini_get('auto_prepend_file')), 'request_guard.php') !== false;
+        $add('forms', $guard ? ($early ? 'ok' : 'warn') : 'fail', 'Forms refused when sent from other websites',
+            $guard ? ($early ? 'On for every page, before the page runs.' : 'On, but some store pages start their session before it runs.') : 'Off.',
+            $guard && !$early ? 'Add to the panel and store site configs: php_value auto_prepend_file /path/to/panel/includes/request_guard.php (new installs have it).' : '');
+        $mods = $env['apache_modules'] ?? (function_exists('apache_get_modules') ? apache_get_modules() : null);
+        if (is_array($mods)) {
+            $missing = array();
+            foreach (array('mod_reqtimeout' => 'slow-client timeouts', 'mod_evasive20' => 'flood protection', 'mod_headers' => 'safety headers') as $m => $what) {
+                if (!in_array($m, $mods, true)) {
+                    $missing[] = $what;
+                }
+            }
+            $add('webserver', $missing ? 'warn' : 'ok', 'Web server protections', $missing ? 'Missing: ' . implode(', ', $missing) . '.' : 'Slow-client timeouts, flood protection and safety headers are on.',
+                $missing ? 'Run: sudo bash ' . $root . '/scripts/install-panel.sh --prereqs-only --path ' . $root . ' (installs and switches them on).' : '');
+        } else {
+            $add('webserver', 'unknown', 'Web server protections', 'PHP does not run inside Apache here, so the modules cannot be listed.', 'Check that mod_reqtimeout and mod_evasive (or your web server\'s equivalents) are on.');
+        }
+
         // MySQL accounts that accept connections from any address.
         $rows = @$db->resultQuery("SELECT CONCAT(user, '@', host) AS who FROM mysql.user WHERE host = '%' AND user <> ''");
         if ($rows === false || $rows === null) {

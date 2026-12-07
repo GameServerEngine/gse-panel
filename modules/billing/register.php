@@ -28,17 +28,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     } elseif (strlen($password) < 8) {
         $error = 'Please use a password of at least 8 characters.';
     } else {
-        $md5pw = md5($password);
-        $modern = password_hash($password, PASSWORD_DEFAULT);
-        $res = $db->query("SHOW COLUMNS FROM {$prefix}users LIKE 'users_pass_hash'");
-        $has_shadow = $res && $res->num_rows > 0;
-        if ($has_shadow) {
-            $stmt = $db->prepare("INSERT INTO {$prefix}users (users_login, users_passwd, users_pass_hash, users_email, users_role) VALUES (?, ?, ?, ?, 'user')");
-            $stmt->bind_param('ssss', $username, $md5pw, $modern, $email);
-        } else {
-            $stmt = $db->prepare("INSERT INTO {$prefix}users (users_login, users_passwd, users_email, users_role) VALUES (?, ?, ?, 'user')");
-            $stmt->bind_param('sss', $username, $md5pw, $email);
-        }
+        require_once(__DIR__ . '/../../includes/password.php');
+        $hash = panel_password_hash($password);
+        $stmt = $db->prepare("INSERT INTO {$prefix}users (users_login, users_passwd, users_email, users_role) VALUES (?, ?, ?, 'user')");
+        $stmt->bind_param('sss', $username, $hash, $email);
         if ($stmt && $stmt->execute()) {
             $newUserId = (int)$stmt->insert_id;
             $verify = billing_verification_start($db, $prefix, $newUserId, $email, $username);

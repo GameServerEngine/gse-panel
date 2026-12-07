@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/request_guard.php';
+require_once __DIR__ . '/password.php';
 /*
  *
  * GSP - GameServer Panel

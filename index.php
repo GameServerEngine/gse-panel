@@ -231,7 +231,7 @@ function home()
 			$userInfo = $db->getUser($_POST['ulogin']);
 
 			// If result matched $myusername and $mypassword, table row must be 1 row
-			if( isset($userInfo['users_passwd']) && md5($_POST['upassword']) == $userInfo['users_passwd'])
+			if( isset($userInfo['users_passwd']) && panel_password_verify((string)$_POST['upassword'], (string)$userInfo['users_passwd']))
 			{
 				// Handle recaptcha if enabled
 				// But admins don't have to do this :)
@@ -259,6 +259,9 @@ function home()
 			discordmsg(array('content' => $msg), $settings['discord_webhook_admin'] ?? '');
 		}
 
+				// Old MD5 passwords become a modern hash on this sign-in; the session keeps the stored value.
+				$userInfo['users_passwd'] = panel_password_upgrade($db, '', (int)$userInfo['user_id'], (string)$_POST['upassword'], (string)$userInfo['users_passwd']);
+				session_regenerate_id(true);
 				$_SESSION['user_id'] = $userInfo['user_id'];
 				$_SESSION['users_login'] = $userInfo['users_login'];
 				$_SESSION['users_passwd'] = $userInfo['users_passwd'];

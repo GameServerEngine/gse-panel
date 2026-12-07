@@ -191,16 +191,6 @@ function exec_module()
 			$user_id = $user['user_id'];
 			register_log_event('registration_db_insert_succeeded', array('username' => $users_login, 'user_id' => $user_id));
 
-			$users_pass_hash = password_hash($users_passwd, PASSWORD_DEFAULT);
-			if($users_pass_hash !== false)
-			{
-				$hash_column = $db->resultQuery("SHOW COLUMNS FROM `DB_PREFIXusers` LIKE 'users_pass_hash';");
-				if($hash_column)
-				{
-					$db->query("UPDATE `DB_PREFIXusers` SET `users_pass_hash` = '".$db->realEscapeSingle($users_pass_hash)."' WHERE `user_id` = ".(int)$user_id." LIMIT 1;");
-				}
-			}
-
 			$fields['users_fname'] = $users_fname;
 			$fields['users_lname'] = $users_lname;
 			$fields['users_comment'] = $users_comment;

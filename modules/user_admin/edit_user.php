@@ -79,13 +79,6 @@ function exec_module() {
 	{
 		print_failure(get_lang('password_mismatch'));
 	}
-	# If we are editing our own profile we need to enter our current password as well
-	# elseif (isset($_POST['edit_user']) &&
-	#	   ($my_user_id === $user_id) &&
-	#	   !$db->is_valid_login($my_user_id,$_REQUEST['current_password']))
-	#{
-	#	print_failure(get_lang('current_password_mismatch'));
-	#}
 	else if (isset($_POST['edit_user']))
 	{
 		$user_id = sanitizeInputStr($_POST['user_id']);
@@ -173,7 +166,7 @@ function exec_module() {
 		}
 
 		if ( isset($_POST['new_password']) && !empty($_POST['new_password']) )
-			$fields['users_passwd'] = md5($_POST['new_password']);
+			$fields['users_passwd'] = panel_password_hash((string)$_POST['new_password']);
 
 		if ( !$db->editUser($fields,$user_id) )
 		{
