@@ -27,7 +27,6 @@ chdir(realpath(dirname(__FILE__)));
 chdir('..'); // panel base path
 error_reporting(E_ALL & ~E_NOTICE & ~E_DEPRECATED);
 $_SESSION = array('user_id' => 0, 'users_lang' => 'English', 'users_role' => 'admin', 'users_login' => 'backup worker');
-$_SERVER['REMOTE_ADDR'] = '127.0.0.1';  // the panel log records an address
 defined('CONFIG_FILE') || define('CONFIG_FILE', 'includes/config.inc.php');
 require_once 'includes/functions.php';
 require_once 'includes/helpers.php';

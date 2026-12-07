@@ -699,7 +699,8 @@ function getClientIPAddress(){
 		return $ip;
 	}
 
-	return $_SERVER['REMOTE_ADDR'];
+	// Command-line runs (cron jobs) have no client address.
+	return $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
 }
 
 function getSiteURL(){
