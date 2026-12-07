@@ -50,6 +50,12 @@ Commit
 
 Hash
 
+Panel (`/home/dev/projects/gse-panel`)
+
+Add per-agent resource stats and baselines
+
+`a16d03fe`
+
 ## Remaining Work
 
 No deployment or push performed. A disposable MySQL replay and browser check remain for the owner/Leroy. The two pre-existing Leroy XML edits remain unstaged.
