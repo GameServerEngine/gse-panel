@@ -7,13 +7,7 @@ function exec_module()
 {
 	global $db;
 	$isAdmin = $db->isAdmin($_SESSION['user_id']);
-	$cfg = sv_settings($db);
-
 	echo "<h2>Server status</h2>";
-	if (!$cfg['enabled']) {
-		echo "<p>Status history reporting is turned off.</p>";
-		return;
-	}
 
 	$sid = isset($_GET['remote_server_id']) ? (int)$_GET['remote_server_id'] : 0;
 	$server = null;

@@ -9,10 +9,15 @@
 function ch_ranges()
 {
 	return array(
-		'6h'  => array('label' => '6 hours', 'seconds' => 21600,   'source' => 'sample', 'step' => 130),
-		'24h' => array('label' => '24 hours', 'seconds' => 86400,   'source' => 'hour',   'step' => 3600),
-		'7d'  => array('label' => '7 days',  'seconds' => 604800,  'source' => 'hour',   'step' => 3600),
-		'30d' => array('label' => '30 days', 'seconds' => 2592000, 'source' => 'day',    'step' => 86400),
+		'30m' => array('label' => '30 minutes', 'seconds' => 1800, 'source' => 'sample', 'step' => 130),
+		'1h' => array('label' => '1 hour', 'seconds' => 3600, 'source' => 'sample', 'step' => 130),
+		'6h' => array('label' => '6 hours', 'seconds' => 21600, 'source' => 'sample', 'step' => 130),
+		'24h' => array('label' => '24 hours', 'seconds' => 86400, 'source' => 'sample', 'step' => 130),
+		'5d' => array('label' => '5 days', 'seconds' => 432000, 'source' => 'hour', 'step' => 3600),
+		'10d' => array('label' => '10 days', 'seconds' => 864000, 'source' => 'hour', 'step' => 3600),
+		'30d' => array('label' => '30 days', 'seconds' => 2592000, 'source' => 'day', 'step' => 86400),
+		'3mo' => array('label' => '3 months', 'seconds' => 7776000, 'source' => 'day', 'step' => 86400),
+		'6mo' => array('label' => '6 months', 'seconds' => 15724800, 'source' => 'day', 'step' => 86400),
 	);
 }
 

@@ -102,6 +102,8 @@ expect_resource((int)$link->query('SELECT COUNT(*) FROM schema_migrations')->fet
     'every migration is recorded after the first run');
 expect_resource(replay_has_column($link, 'status_sample', 'resource_json'), 'status_sample.resource_json exists');
 expect_resource(replay_has_column($link, 'game_sample', 'cpu_gru'), 'game_sample.cpu_gru exists');
+expect_resource(replay_has_column($link, 'remote_servers', 'stats_enabled'), 'remote_servers.stats_enabled exists');
+expect_resource(in_array('server_baseline', replay_tables($link), true), 'server_baseline exists');
 expect_resource(replay_has_column($link, 'game_day', 'main_thread_gru_max'), 'game_day.main_thread_gru_max exists');
 // 0028 (allocation) and 0029 (policies) on a fresh install.
 expect_resource(!replay_has_column($link, 'placement_limits', 'home_cfg_id') && !replay_has_column($link, 'placement_limits', 'cpu_pct'),

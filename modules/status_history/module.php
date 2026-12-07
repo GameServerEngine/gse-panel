@@ -17,4 +17,5 @@ $module_required = FALSE;
 $module_menus = array(
     array( 'subpage' => 'detail', 'name' => 'Server status', 'group' => 'user' ),
     array( 'subpage' => 'history_settings', 'name' => 'Status history', 'group' => 'admin' )
+    ,array( 'subpage' => 'game', 'name' => 'Game resource stats', 'group' => 'admin' )
 );

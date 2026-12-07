@@ -14,10 +14,9 @@ require_once __DIR__ . '/game_usage_lib.php';
 function sh_default_settings()
 {
 	return array(
-		'enabled' => 1,
 		'interval_seconds' => 30,
-		'raw_hours' => 6,
-		'hourly_days' => 7,
+		'raw_hours' => 25,
+		'hourly_days' => 14,
 		'daily_days' => 365,
 	);
 }
@@ -39,7 +38,6 @@ function sh_settings_from_rows(array $settings)
 		return isset($settings[$name]) ? $settings[$name] : null;
 	};
 	return array(
-		'enabled' => sh_clamp_int($get('enabled'), 0, 1, $d['enabled']),
 		'interval_seconds' => sh_clamp_int($get('interval_seconds'), 10, 3600, $d['interval_seconds']),
 		'raw_hours' => sh_clamp_int($get('raw_hours'), 1, 48, $d['raw_hours']),
 		'hourly_days' => sh_clamp_int($get('hourly_days'), 1, 90, $d['hourly_days']),
@@ -136,6 +134,24 @@ function sh_parse_agent_reply($reply)
 			$container = gu_parse_container($value);
 			if ($container !== null) {
 				$fields['containers'][] = $container;
+			}
+			continue;
+		}
+		if ($key === 'baseline') {
+			$baseline = json_decode($value, true);
+			if (is_array($baseline) && isset($baseline['measured_at']) && is_numeric($baseline['measured_at'])) {
+				$model = isset($baseline['cpu_model']) ? (string)$baseline['cpu_model'] : '';
+				$error = isset($baseline['error']) ? substr(preg_replace('/[^A-Za-z0-9 .,:_\-\/]/', '', (string)$baseline['error']), 0, 255) : null;
+				if (($model !== '' && (!preg_match('/^[A-Za-z0-9() .@_+\-]+$/', $model) || strlen($model) > 128)) || ($model === '' && $error === null)) continue;
+				$fields['baseline'] = array(
+					'measured_at' => (int)$baseline['measured_at'], 'cpu_model' => substr($model, 0, 128),
+					'cores' => isset($baseline['cores']) && is_numeric($baseline['cores']) ? (int)$baseline['cores'] : null,
+					'cpu_score' => isset($baseline['cpu_score']) && is_numeric($baseline['cpu_score']) ? (int)$baseline['cpu_score'] : null,
+					'disk_write_mb_s' => isset($baseline['disk_write_mb_s']) && is_numeric($baseline['disk_write_mb_s']) ? (float)$baseline['disk_write_mb_s'] : null,
+					'fsync_ms_avg' => isset($baseline['fsync_ms_avg']) && is_numeric($baseline['fsync_ms_avg']) ? (float)$baseline['fsync_ms_avg'] : null,
+					'fsync_ms_p95' => isset($baseline['fsync_ms_p95']) && is_numeric($baseline['fsync_ms_p95']) ? (float)$baseline['fsync_ms_p95'] : null,
+					'error' => $error,
+				);
 			}
 			continue;
 		}

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased (2026-12-07, resource stats switches and baselines)
+- New: status history is enabled per remote agent, with CSRF-protected all-on/all-off controls.
+- New: daily agent CPU/storage baselines are parsed, retained, shown on server charts, and pruned with daily data.
+- Change: 24-hour charts use raw samples; longer charts use hourly or daily rollups, and the Game resource stats page reports running-only per-game usage.
+
 ## Unreleased (2026-12-07, 27 more games install from the files server)
 - New: 27 games are live and sold on the three Linux agents (Dallas, NYC, DC) at 0.25 USD per slot per month (1 to 32 slots, capped by each game's max players), all installing over rsync from the files server: Battlefield 1942, Battlefield Vietnam, Call of Duty 1, 2, United Offensive and World at War, CS2D, Counter-Strike (WON), ET: Legacy, Factorio, Half-Life (WON), MOHAA, Multi Theft Auto, OpenTTD, Quake 2, 3, 4 and QuakeWorld, SA-MP, Shoutcast, Soldier of Fortune 2, Teeworlds, Unreal Tournament 2004 and UT4, Warsow, Wolfenstein: ET and Xonotic. Each one was installed for real through the agent first (30 of 30 completed with the bytes the server lists).
 - Change: those XMLs are no longer `.xml.inactive`. Seventeen of them were wired to rsync here (`<installer>rsync</installer>`, a `<rsync_source>` per platform, `<rsync_protect>` for the config files the panel edits); a platform block with no files on the server (no Windows folder for most of them) was removed instead of left as a promise it cannot keep. Teeworlds lost its SteamCMD app id and Steam-library fix script.

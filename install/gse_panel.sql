@@ -1315,6 +1315,21 @@ CREATE TABLE `DB_PREFIXgame_port_offsets` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `DB_PREFIXserver_baseline` (
+  `remote_server_id` int NOT NULL,
+  `measured_at` int unsigned NOT NULL,
+  `cpu_model` varchar(128) NOT NULL,
+  `cores` smallint unsigned DEFAULT NULL,
+  `cpu_score` int unsigned DEFAULT NULL,
+  `disk_write_mb_s` decimal(9,1) DEFAULT NULL,
+  `fsync_ms_avg` decimal(9,2) DEFAULT NULL,
+  `fsync_ms_p95` decimal(9,2) DEFAULT NULL,
+  `error` varchar(255) DEFAULT NULL,
+  PRIMARY KEY (`remote_server_id`,`measured_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE `DB_PREFIXgame_sample` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
   `remote_server_id` int NOT NULL,
@@ -1969,6 +1984,7 @@ CREATE TABLE `DB_PREFIXremote_servers` (
   `install_enabled` tinyint(1) NOT NULL DEFAULT '1',
   `hardware_class` char(1) DEFAULT NULL,
   `storefront_enabled` tinyint(1) NOT NULL DEFAULT '1',
+  `stats_enabled` tinyint(1) NOT NULL DEFAULT '1',
   PRIMARY KEY (`remote_server_id`),
   UNIQUE KEY `agent_ip` (`agent_ip`,`agent_port`)
 ) ENGINE=MyISAM DEFAULT CHARSET=latin1 COMMENT='Remote servers and IPs';
@@ -2170,7 +2186,8 @@ INSERT INTO `DB_PREFIXschema_migrations` (`migration_id`, `applied_at`) VALUES (
 ('0030_hardware_classes','2000-01-01 00:00:00'),
 ('0031_storefront_agent_switch','2000-01-01 00:00:00'),
 ('0032_placement_ram_max','2000-01-01 00:00:00'),
-('0033_billing_invoice_content','2000-01-01 00:00:00');
+('0033_billing_invoice_content','2000-01-01 00:00:00'),
+('0034_stats_agent_switch','2000-01-01 00:00:00');
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE `DB_PREFIXserver_content_install_history` (

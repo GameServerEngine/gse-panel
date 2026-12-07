@@ -573,6 +573,17 @@ $install_queries[27] = array(
     function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXremote_servers', 'storefront_enabled', 'TINYINT(1) NOT NULL DEFAULT 1'); }
 );
 
+// db_version 30 - status history is enabled per agent, with daily hardware baselines.
+$install_queries[30] = array(
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXremote_servers', 'stats_enabled', 'TINYINT(1) NOT NULL DEFAULT 1'); },
+    "CREATE TABLE IF NOT EXISTS `DB_PREFIXserver_baseline` (
+        `remote_server_id` INT NOT NULL, `measured_at` INT UNSIGNED NOT NULL, `cpu_model` VARCHAR(128) NOT NULL,
+        `cores` SMALLINT UNSIGNED NULL, `cpu_score` INT UNSIGNED NULL, `disk_write_mb_s` DECIMAL(9,1) NULL,
+        `fsync_ms_avg` DECIMAL(9,2) NULL, `fsync_ms_p95` DECIMAL(9,2) NULL, `error` VARCHAR(255) NULL,
+        PRIMARY KEY (`remote_server_id`,`measured_at`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
+);
+
 // db_version 29 - server content ticked on the order page, kept with the invoice (and linked to the server once it exists).
 // Same as sql/migrations/0033. Idempotent.
 $install_queries[29] = array(

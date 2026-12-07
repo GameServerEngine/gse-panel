@@ -2,6 +2,8 @@ Done (2026-12-07, Claude through Leroy, branch `working`): [rent games that pass
 
 # Active work status
 
+Selected feature (2026-12-07, Codex, branch `working`): [resource stats toggle and baseline](features/resource-stats-toggle-baseline.md). Panel implementation and local validation complete; no push or deployment. Protected Leroy Battlefield XML edits remain untouched. Next: commit task files locally and hand off to Leroy for deployment/browser/MySQL replay.
+
 Planned feature (2026-12-06, Frank, branch `working`): [Panel-managed content acquisition](features/panel-content-acquisition.md). Owner requests storage-selectable downloading as part of the Panel, not a standalone script. TODO recorded; no implementation or deployment. Next: schedule architecture review and implementation.
 
 Selected feature (2026-12-06, Claude, branch `working`): GameQ 5.4.0 replaces the old protocol/GameQ in place with a GseGameQ adapter (setFilter/requestData kept; Homefront and Starbound local). Implemented and tested offline against a fake Steam server; dev only, not deployed to core. Next action: measure on real game servers, then switch games to GameQ ids one family at a time; see docs/plans/QUERY_LIBRARY_UPDATE_INVESTIGATION.md.

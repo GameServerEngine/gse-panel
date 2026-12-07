@@ -3,4 +3,5 @@
   <page key="detail" file="detail.php" access="admin,user,subuser" />
   <page key="history_settings" file="settings.php" access="admin" />
   <page key="chart" file="chart.php" access="admin" />
+  <page key="game" file="game.php" access="admin" />
 </navigation>

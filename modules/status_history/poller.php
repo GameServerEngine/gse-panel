@@ -56,7 +56,7 @@ function sh_read_settings(mysqli $db, $prefix)
 function sh_read_servers(mysqli $db, $prefix)
 {
 	$servers = array();
-	$res = $db->query('SELECT `remote_server_id`, `agent_ip`, `agent_port`, `encryption_key`, `timeout` FROM `' . $prefix . 'remote_servers` ORDER BY `remote_server_id`');
+	$res = $db->query('SELECT `remote_server_id`, `agent_ip`, `agent_port`, `encryption_key`, `timeout` FROM `' . $prefix . 'remote_servers` WHERE `stats_enabled` = 1 ORDER BY `remote_server_id`');
 	if ($res) {
 		while ($row = $res->fetch_assoc()) {
 			$servers[] = $row;
@@ -79,10 +79,10 @@ function sh_scalar(mysqli $db, $sql)
 }
 
 /** Inserts one row. With $upsert, an existing row with the same key is replaced. */
-function sh_insert_row(mysqli $db, $table, array $row, $upsert = false)
+function sh_insert_row(mysqli $db, $table, array $row, $upsert = false, $ignore = false)
 {
 	$cols = array_keys($row);
-	$sql = 'INSERT INTO `' . $table . '` (`' . implode('`, `', $cols) . '`) VALUES (' . implode(', ', array_fill(0, count($cols), '?')) . ')';
+	$sql = 'INSERT ' . ($ignore ? 'IGNORE ' : '') . 'INTO `' . $table . '` (`' . implode('`, `', $cols) . '`) VALUES (' . implode(', ', array_fill(0, count($cols), '?')) . ')';
 	if ($upsert) {
 		$parts = array();
 		foreach ($cols as $col) {
@@ -149,6 +149,10 @@ function sh_poll_server(mysqli $db, $prefix, array $server, $now)
 	$row['remote_server_id'] = $sid;
 	sh_insert_row($db, $prefix . 'status_sample', $row);
 	if ($parsed !== null) {
+		if (isset($parsed['baseline'])) {
+			$b = $parsed['baseline'];
+			sh_insert_row($db, $prefix . 'server_baseline', $b + array('remote_server_id' => $sid), false, true);
+		}
 		sh_store_snapshot($db, $prefix, $server, $row);
 		gu_store_samples($db, $prefix, $sid, $parsed, $now);
 		gpo_learn_running($db, $prefix, $parsed, $now);
@@ -420,6 +424,7 @@ function sh_prune(mysqli $db, $prefix, array $settings, $now)
 	$db->query('DELETE FROM `' . $prefix . 'game_sample` WHERE `sampled_at` < ' . ((int)$now - $settings['raw_hours'] * 3600));
 	$db->query('DELETE FROM `' . $prefix . 'game_hour` WHERE `bucket_start` < ' . ((int)$now - $settings['hourly_days'] * 86400));
 	$db->query('DELETE FROM `' . $prefix . 'game_day` WHERE `bucket_start` < ' . ((int)$now - $settings['daily_days'] * 86400));
+	$db->query('DELETE FROM `' . $prefix . 'server_baseline` WHERE `measured_at` < ' . ((int)$now - $settings['daily_days'] * 86400));
 }
 
 sh_log('status poller started');
@@ -430,11 +435,6 @@ while (true) {
 	configuration_recheck($db, $prefix); // Panel-level, five-minute cache; failures never stop polling.
 	$raw = sh_read_settings($db, $prefix);
 	$settings = sh_settings_from_rows($raw);
-	if ((int)$settings['enabled'] !== 1) {
-		sleep(30);
-		continue;
-	}
-
 	$servers = sh_read_servers($db, $prefix);
 	if (count($servers) > 0) {
 		$index = $next % count($servers);

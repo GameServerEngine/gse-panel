@@ -1,6 +1,6 @@
 # Status history
 
-Default module. Admins can turn reporting off, and change the poll interval and the keep times.
+Default module. Admins can change the poll interval and keep times. Reporting is enabled per remote agent from Remote servers.
 
 ## Parts
 
@@ -13,6 +13,7 @@ Default module. Admins can turn reporting off, and change the poll interval and 
   - `status_sample`: one row per poll, kept for the raw window (default 6 hours).
   - `status_hour`: one row per server per clock hour, kept for the hourly window (default 7 days).
   - `status_day`: one row per server per local day, kept for the daily window (default 365 days).
+- `server_baseline`: one daily agent hardware/storage baseline, keyed by agent and measured time.
 - `includes/game_usage_lib.php`: the same for game usage (parsing the `home.` and `container.`
   lines, building rows, hourly and daily rollups). Tests: `tests/game_usage_test.php`.
 - Game usage tables (migration `sql/migrations/0013_game_usage.sql`), same keep times as above:
@@ -29,10 +30,9 @@ Default module. Admins can turn reporting off, and change the poll interval and 
 
 | key | default | range |
 | --- | --- | --- |
-| `status_history_enabled` | 1 | 0 or 1 |
 | `status_history_interval_seconds` | 30 | 10 to 3600 |
-| `status_history_raw_hours` | 6 | 1 to 48 |
-| `status_history_hourly_days` | 7 | 1 to 90 |
+| `status_history_raw_hours` | 25 | 1 to 48 |
+| `status_history_hourly_days` | 14 | 1 to 90 |
 | `status_history_daily_days` | 365 | 30 to 3650 |
 
 ## Agent call: `status_sample`
@@ -52,6 +52,19 @@ Encrypted like `mon_stats`. The reply starts with `1;` and then one `key=value` 
   once an hour, and `disk_at` when; both are empty until the first measurement.
 - `container.<n>` (Linux): `name|image|cpu|ram|process`, one per Docker container that is not a game
   server's own container.
+- `baseline`: JSON emitted at most once per day with CPU model/score and disk write/fsync results. A
+  baseline with `error` is retained when the test volume could not be written.
+
+The poller calls only agents whose `remote_servers.stats_enabled` is 1. The Remote servers page has
+per-agent and all-on/all-off controls. The old `status_history_enabled` setting is migrated into those
+switches and removed.
+
+## Ranges and game page
+
+Charts query the database on demand: 30m, 1h, 6h, and 24h use raw samples; 5d and 10d use hourly
+rollups; 30d, 3mo (90 days), and 6mo (182 days) use daily rollups. The default is 24h. The `game`
+page selects a game key and shows running-only RAM and CPU averages/peaks and largest disk across
+agents, with per-home charts and last-seen data.
 
 Until an agent implements `status_sample`, its server shows UNKNOWN (`unknown_agent`), not DOWN.
 
