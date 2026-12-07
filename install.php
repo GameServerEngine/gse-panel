@@ -225,6 +225,9 @@ function install_render_result_panel($title, $status_class, array $messages, arr
     }
     install_render_progress_panel($progress_lines);
     if ($success) {
+        echo "<div class='message-box'><strong>Next: secure your panel.</strong> After you log in, open <a href='home.php?m=settings&amp;p=security'>Settings &gt; Security check</a>. "
+            . "It lists what is already protected (sign-in lockout, order and rate limits) and what to finish: set up outgoing email and press Send test email "
+            . "(this also turns on email confirmation for new store accounts), add the free Cloudflare Turnstile keys, and close any database admin page open to the internet.</div>";
         echo "<div class='form-actions'><a href='home.php' class='btn btn-primary btn-lg'>Open Panel</a><a href='index.php' class='btn btn-secondary'>Log In</a></div>";
     } else {
         install_render_recovery_actions();

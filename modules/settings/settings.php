@@ -67,6 +67,7 @@ function settings_logo_size($value)
 function exec_module()
 {
 	require_once('includes/form_table_class.php');
+	require_once('includes/mail_setup.php');
 	global $db,$view;
 	if (!function_exists('settings_port_block_size')) {
 		function settings_port_block_size($value)
@@ -76,10 +77,32 @@ function exec_module()
 		}
 	}
 
-	if ( isset($_REQUEST['update_settings']) )
+	$csrf_refused = false;
+	$mail_notice = null;
+	if ( isset($_POST['send_test_mail']) )
 	{
-		$ssl = (isset($_POST['smtp_secure']) and $_POST['smtp_secure'] == 'ssl') ? 1 : 0;
-		$tls = (isset($_POST['smtp_secure']) and $_POST['smtp_secure'] == 'tls') ? 1 : 0;
+		$mail_notice = panel_csrf_ok()
+			? panel_mail_send_test($db, trim((string)($_POST['test_mail_to'] ?? '')))
+			: array(false, 'Your session expired. Reload the page and try again.');
+	}
+	elseif ( isset($_REQUEST['update_settings']) && !panel_csrf_ok() )
+	{
+		// Settings change only from this page's own form (POST with the session token).
+		$csrf_refused = true;
+	}
+	elseif ( isset($_REQUEST['update_settings']) )
+	{
+		// The port decides the encryption when it is a standard one: 465 is SSL, 587 is TLS.
+		$secure = panel_smtp_secure_for_port($_POST['smtp_port'] ?? '', (string)($_POST['smtp_secure'] ?? ''));
+		$ssl = $secure === 'ssl' ? 1 : 0;
+		$tls = $secure === 'tls' ? 1 : 0;
+		// Secret fields are not printed into the page; left empty, they keep the saved value.
+		$saved = (array)$db->getSettings();
+		foreach (array('smtp_passw', 'steam_pass', 'recaptcha_secret_key') as $secret_field) {
+			if (!isset($_REQUEST[$secret_field]) || $_REQUEST[$secret_field] === '') {
+				$_REQUEST[$secret_field] = $saved[$secret_field] ?? '';
+			}
+		}
 		settings_save_panel_logo();
 		$settings = array("panel_name" => $_REQUEST['panel_name'],
 			"header_code" => $_REQUEST['header_code'],
@@ -177,13 +200,21 @@ function exec_module()
 	$row = $db->getSettings();
 
 	echo "<h2>".get_lang('settings')."</h2>";
+	echo "<p><a href='?m=settings&amp;p=security'>Security check</a>: what protects this panel and what still needs doing.</p>";
 
 	if(@$row['use_authorized_hosts']){
 		echo "<h4><a href='?m=settings&p=api_hosts'>".get_lang('setup_api_authorized_hosts')."</a></h4>";
 	}
 
 	$ft = new FormTable();
+	if ($csrf_refused) {
+		print_failure('Settings were not saved: your session expired. Please save again.');
+	}
+	if ($mail_notice !== null) {
+		$mail_notice[0] ? print_success(htmlspecialchars($mail_notice[1])) : print_failure(htmlspecialchars($mail_notice[1]));
+	}
 	$ft->start_form("?m=settings", "post", "autocomplete=\"off\" enctype=\"multipart/form-data\"");
+	$ft->add_field_hidden('panel_csrf', panel_csrf_token());
 	$ft->start_table();
 	$ft->add_field('string','panel_name',@$row['panel_name']);
 	$logo_preview = is_file('images/logo.png') ? "<img src='images/logo.png?v=" . filemtime('images/logo.png') . "' style='max-height:64px;background:#222;padding:4px;'>" : '';
@@ -214,7 +245,7 @@ function exec_module()
 										'>'.get_lang('no').'&nbsp;&nbsp;<input type=radio name=smtp_secure value=ssl '.$ssl.
 										'>SSL&nbsp;&nbsp;<input  type=radio name=smtp_secure value=tls '.$tls.'>TLS');
 	$ft->add_field('string','smtp_login',@$row['smtp_login']);
-	$ft->add_field('password','smtp_passw',@$row['smtp_passw']);
+	$ft->add_field('password','smtp_passw','', 50, empty($row['smtp_passw']) ? '' : 'placeholder="saved (leave empty to keep)"');
 	$ft->add_field('on_off','feed_enable',@$row['feed_enable']);
 	$ft->add_field('string','feed_url',@$row['feed_url']);
 		 $query_cache_life = (isset($row['query_cache_life']) and $row['query_cache_life'] != "" )? $row['query_cache_life'] : "30";
@@ -224,7 +255,7 @@ function exec_module()
 	$query_num_servers_stop = (isset($row['query_num_servers_stop']) and $row['query_num_servers_stop'] != "" )? $row['query_num_servers_stop'] : "15";
 	$ft->add_field('string','query_num_servers_stop',$query_num_servers_stop);
 	$ft->add_field('string','steam_user',@$row['steam_user']);
-	$ft->add_field('password','steam_pass',@$row['steam_pass']);
+	$ft->add_field('password','steam_pass','', 50, empty($row['steam_pass']) ? '' : 'placeholder="saved (leave empty to keep)"');
 	$ft->add_field('password','steam_guard',@$row['steam_guard']);
 		 $mail_setting = isset($row['editable_email']) ? $row['editable_email'] : "1";
 	$ft->add_field('on_off','editable_email',$mail_setting);
@@ -238,7 +269,7 @@ function exec_module()
 	$ft->add_custom_field('administration_menu',
 		create_drop_box_from_array(array('page' => get_lang('administration_menu_page'), 'dropdown' => get_lang('administration_menu_dropdown')),"administration_menu",@$row['administration_menu'] ?: 'page',false));
 	$ft->add_field('string','recaptcha_site_key',@$row['recaptcha_site_key']);
-	$ft->add_field('string','recaptcha_secret_key',@$row['recaptcha_secret_key']);
+	$ft->add_field('password','recaptcha_secret_key','', 50, empty($row['recaptcha_secret_key']) ? '' : 'placeholder="saved (leave empty to keep)"');
 	$ft->add_field('on_off','recaptcha_use_login',@$row['recaptcha_use_login']);
 
 	$login_attempts_before_banned = (isset($row['login_attempts_before_banned']) and $row['login_attempts_before_banned'] != "" and is_numeric($row['login_attempts_before_banned']))? $row['login_attempts_before_banned'] : "6";
@@ -299,5 +330,15 @@ function exec_module()
 	$ft->end_table();
 	$ft->add_button("submit","update_settings",get_lang('update_settings'));
 	$ft->end_form();
+
+	// Test the saved mail settings (save first). A first success also turns on store email verification.
+	$last_ok = (int)($row['mail_test_ok_at'] ?? 0);
+	echo "<h3>Test email</h3><form method='post' action='?m=settings'>"
+		. "<input type='hidden' name='panel_csrf' value='" . htmlspecialchars(panel_csrf_token(), ENT_QUOTES) . "'>"
+		. "<input type='email' name='test_mail_to' required size='40' value='" . htmlspecialchars((string)($row['panel_email_address'] ?? ''), ENT_QUOTES) . "'> "
+		. "<button type='submit' name='send_test_mail' value='1'>Send test email</button> "
+		. ($last_ok > 0 ? "<small>Last successful test: " . date('Y-m-d H:i', $last_ok) . "</small>"
+			: (!empty($row['mail_test_error']) ? "<small>Last test failed: " . htmlspecialchars((string)$row['mail_test_error']) . "</small>" : "<small>Mail has not been tested yet.</small>"))
+		. "</form>";
 }
 ?>

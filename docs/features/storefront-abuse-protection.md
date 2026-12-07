@@ -62,3 +62,15 @@ limits, cancel churn, overrides, coupons, verification tokens, rate limiter, Tur
 
     GSE_PLACEMENT_TEST_SOCKET=/run/mysqld/mysqld.sock GSE_PLACEMENT_TEST_DB=gse_storefront_test_abuse \
       php modules/billing/tests/StorefrontAbuseMysqlTest.php
+
+## Every install: mail and security check
+- Settings has a **Send test email** button. Port 465 always uses SSL and 587 TLS (the save corrects a wrong choice).
+  The first successful test turns on email confirmation for new store accounts; an admin can turn it off afterwards.
+  Mail, Steam and reCAPTCHA secrets are no longer printed into the page (empty field keeps the saved value), and the
+  settings form needs a session token (POST only).
+- **Settings > Security check** (`home.php?m=settings&p=security`, `includes/security_check.php`) lists, with a fix
+  for each: outgoing email, email confirmation, Turnstile, order limits, panel sign-in lockout, HTTPS, PHP errors
+  shown, test/info pages in the panel folder, public phpMyAdmin/Adminer, and MySQL accounts open to any host.
+- Fresh installs start with the panel sign-in lockout on (5 wrong passwords, 30 minutes) and the web installer's
+  last page sends the admin to the Security check.
+- Test: `php tests/panel_security_test.php`.

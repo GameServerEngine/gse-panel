@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased (2026-12-07, mail test and security check)
+- New: Settings > Send test email; the SMTP port sets SSL/TLS automatically; the first successful test turns on email confirmation for new store accounts.
+- New: Settings > Security check lists what protects the panel and what to fix (mail, confirmation, Turnstile, lockout, HTTPS, PHP errors, info pages, public phpMyAdmin, open database accounts).
+- New: fresh installs ban an address after 5 wrong panel passwords for 30 minutes; the installer's last page points to the Security check.
+- Fix: the settings form needs a session token and no longer prints the mail, Steam and reCAPTCHA secrets into the page.
+- Removed: unused public files index.orig.php, biedi.php and tz.php.
+
 ## Unreleased (2026-12-07, storefront abuse protection)
 - New: order limits. New accounts run up to 3 servers, established ones 10, at most 2 unpaid new servers in the cart; servers cancelled at once in the last 24 hours still count. Per-account override. Billing > Order protection.
 - New: one-time coupons are used once per account (permanent coupons stay reusable).
