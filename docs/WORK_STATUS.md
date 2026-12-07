@@ -1,6 +1,6 @@
-# Active work status
+Done (2026-12-07, Claude through Leroy, branch `working`): [rent games that passed the tester](features/rent-passed-games-2026-12-07.md). 22 Linux games live on core after re-testing the four untested XML edits on game6 (bfvietnam needed a pre_start log link); quake2/3/4/quakeworld and openttd made inactive with offers off. Only the game XMLs were deployed; backup /var/backups/gse-panel/pre-games-20261207. Next action: fix the root-owned server_configs folder on core (TODO).
 
-Selected feature (2026-12-07, Codex, branch `working`): [rent games that passed the tester](features/rent-passed-games-2026-12-07.md). Reviewed the additional game6 batches; 22 games qualify (21 game6 plus game4 `urban_terror_4`). Applied missing panel XML log fixes, made paid-license Quake games and OpenTTD inactive, and documented the Linux catalog publish action. XML validation passed; no push, catalog action, or deployment. Next action: Leroy re-tests `bfvietnam`, `callofdutywaw`, and `etlegacy`, then pushes/deploys and enables Linux offers.
+# Active work status
 
 Planned feature (2026-12-06, Frank, branch `working`): [Panel-managed content acquisition](features/panel-content-acquisition.md). Owner requests storage-selectable downloading as part of the Panel, not a standalone script. TODO recorded; no implementation or deployment. Next: schedule architecture review and implementation.
 

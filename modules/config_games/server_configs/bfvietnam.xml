@@ -23,6 +23,12 @@ export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:{GAME_HOME_DIR}
       <configuration_files>
         <file description="Server config">mods/bfvietnam/settings/serversettings.con</file>
       </configuration_files>
+      <pre_start><![CDATA[
+# The server names its log bflog_<hostname>.log; give the panel one fixed name on every host.
+mkdir -p mods/bfvietnam/logs
+f=mods/bfvietnam/logs/bflog_local.log
+if [ ! -f "$f" ] || [ -L "$f" ]; then ln -sfn "bflog_$(hostname).log" "$f"; fi
+]]></pre_start>
       <console_log>mods/bfvietnam/logs/bflog_local.log</console_log>
     </linux>
   </os>

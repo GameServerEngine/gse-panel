@@ -6,7 +6,21 @@ Continue the incomplete 2026-12-07 pass review. Apply every missing XML fix from
 
 ## Current status
 
-Implemented and validated locally on 2026-12-07 UTC, branch `working`. No deployment or push. `game-configs` has no XML for these games; its unrelated facts/research/schema/tools work was not touched.
+Done and deployed to core (nix3) on 2026-12-07 UTC. 22 Linux games are live and listed on https://order.gameserverengine.com/serverlist.php; quake2, quake3, quake4, quakeworld and openttd are inactive there with their offers off.
+
+## Re-test of the untested XML edits (game6, 2026-12-07, --no-autofix)
+
+- `reports_b18`: bf1942 PASS_WITH_WARNINGS (`bflog_local.log` written), callofdutywaw PASS (`main/console_mp.log`), etlegacy PASS (`legacy/etconsole.log`), bfvietnam FAIL_LOG_DECLARED: Battlefield Vietnam names its log `bflog_<hostname>.log`, so no fixed path works on every host.
+- Fix: bfvietnam `<pre_start>` links `mods/bfvietnam/logs/bflog_local.log` to `bflog_$(hostname).log` (only when no real file of that name exists). `reports_b19`: bfvietnam PASS_WITH_WARNINGS with the log found.
+
+## Deployment (core, 2026-12-07 UTC, by Claude through Leroy)
+
+- Backup: `/var/backups/gse-panel/pre-games-20261207/server_configs.tgz` (the whole server_configs folder before the change).
+- Copied only the 19 changed game XMLs (bf1942, bfvietnam, callofduty, callofduty2, callofdutyuo, callofdutywaw, cs2d, etlegacy, factorio, mohaa, multitheftauto, sanandreasmp, sof2, teeworlds, ut2004, ut4, warsow, wolfet, xonotic), www-data:www-data 664, sha256 checked against the repo. No other panel files were deployed (earlier undeployed commits on `working` stay undeployed).
+- Made inactive like `configuration_deactivate()`: catalog offers set to enabled = 0 for config 921, 926, 927, 928, 930, then `quake2/quake3/quake4/quakeworld/openttd.xml` renamed to `.xml.inactive`. No game servers used them.
+- The 22 rentable games already had enabled offers in Dallas, NYC and DC (Linux); nothing to change there.
+- Checked: serverlist.php returns 200, lists the new games and none of the inactive ones; no PHP fatal errors in the Apache log. No database schema change, so post_update_cli.php and an Apache reload were not needed.
+- Found: on core `modules/config_games/server_configs` is root:root 775, so the panel's own Make inactive / Make live buttons cannot rename files there (www-data has no write permission). Recorded in TODO.
 
 ## Final game list
 
