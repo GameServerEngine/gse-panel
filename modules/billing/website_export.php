@@ -1,5 +1,5 @@
 <?php
-// Admin only: download the website draft as an export file (see includes/website_transfer.php).
+// Admin only: download the website (published or draft) as an export file (see includes/website_transfer.php).
 // It is a POST with the admin CSRF token, so a link on another site cannot start a download.
 require_once(__DIR__ . '/includes/login_required.php');
 require_once(__DIR__ . '/bootstrap.php');
@@ -25,7 +25,9 @@ if (!$db) {
     exit;
 }
 $prefix = (string)($GLOBALS['table_prefix'] ?? '');
-$json = billing_transfer_export_json($db, $prefix, billing_website_load($db, $prefix, 'draft'));
+// "published" is what visitors see now (the default); "draft" is the unpublished working copy.
+$state = (($_POST['state'] ?? 'published') === 'draft') ? 'draft' : 'published';
+$json = billing_transfer_export_json($db, $prefix, billing_website_load($db, $prefix, $state));
 header('Content-Type: application/json; charset=UTF-8');
 header('Content-Disposition: attachment; filename="website-export-' . gmdate('Ymd-His') . '.json"');
 header('X-Content-Type-Options: nosniff');

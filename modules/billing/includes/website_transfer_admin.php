@@ -138,10 +138,13 @@ if (!function_exists('billing_transfer_admin_page')) {
     {
         $e = 'billing_transfer_admin_e';
         $html = '<h4>Export</h4>'
-            . '<p class="muted">The export is the current draft. The file holds the website text, colours, homepage, featured games, customer features, navigation, legal pages and the images they use. '
+            . '<p class="muted">Choose the published website (what visitors see now) or the draft (your unpublished changes). The file holds the website text, colours, homepage, featured games, customer features, navigation, legal pages and the images they use. '
             . 'It never holds payment or agent credentials, database settings, customers, orders, invoices or prices.</p>'
             . '<form method="POST" action="website_export.php" style="margin-bottom:18px;">'
-            . '<input type="hidden" name="csrf" value="' . $e($csrf) . '"><button type="submit">Download website export</button></form>'
+            . '<input type="hidden" name="csrf" value="' . $e($csrf) . '">'
+            . '<label><input type="radio" name="state" value="published" checked> Published (live)</label> '
+            . '<label><input type="radio" name="state" value="draft"> Draft</label> '
+            . '<button type="submit">Download website export</button></form>'
             . '<h4>Import</h4>'
             . '<p class="muted">Import a file made by another installation. It is checked first, then saved to the draft. Featured games are matched to the games enabled here; games that are not enabled are removed.</p>'
             . '<form method="POST" enctype="multipart/form-data" style="margin-bottom:18px;">'

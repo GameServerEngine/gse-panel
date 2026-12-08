@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased (2026-12-08, owner decisions: Server Content update, website export, Steam IDs)
+- Change: Server Content "Update" starts the same agent install as Install (files copied over the game again) for each installed Files Server Content (rsync) add-on. Before, it looked for a script path in the game XML (`server_content`) and failed with "Configured server content script path is invalid". The script-path code is removed; add-ons with a post script or another install method are reported as skipped.
+- New: Billing > Website > Import & Export lets you export the Published website (what visitors see, the default) or the Draft. The file name says which.
+- Fix: Steam app IDs now follow LinuxGSM: starbound (Linux and Windows) 533830 -> 211820, killingfloor Windows 215350 -> 215360, unturned Windows 304930 -> 1110390.
+
 ## Unreleased (2026-12-08, owner decisions: old tables, storefront host, PayPal webhook)
 - Removed: the old stats tables `machines`, `machine_samples` and `process_samples`. Cause: no agent ever filled them and new installs no longer created them, but older panels kept them. Fix: migration 0038 drops them (`DROP TABLE IF EXISTS`, so panels that already dropped them are fine). Migration 0037 already drops every container table from migration 0004.
 - Security: the public storefront pages (home, order, cart, login, register, account, invoices, support and the other customer pages) were also reachable on the panel host at `/panel/modules/billing/`. Fix: they now answer only on the host set as `storefront_host` in `modules/billing/site_config.php` (or `site_config.local.php`) and give a 404 on any other host. With no storefront host set they are blocked. Admin pages, payment return pages, the PayPal and Stripe webhooks and the API calls are not affected.
