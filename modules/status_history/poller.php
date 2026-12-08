@@ -270,7 +270,7 @@ function gu_players_by_home(mysqli $db, $prefix, $sid, $now)
 	return $out;
 }
 
-/** Stores one game_sample row per game server and container in the agent's reply. */
+/** Stores one game_sample row per game server in the agent's reply. */
 function gu_store_samples(mysqli $db, $prefix, $sid, array $parsed, $now)
 {
 	$players = gu_players_by_home($db, $prefix, $sid, $now);
@@ -280,7 +280,7 @@ function gu_store_samples(mysqli $db, $prefix, $sid, array $parsed, $now)
 	}
 }
 
-/** Rows in [from, to) grouped by series (one game server or container on one agent). */
+/** Rows in [from, to) grouped by series (one game server on one agent). */
 function gu_series_between(mysqli $db, $table, $timeColumn, $from, $to)
 {
 	$out = array();
