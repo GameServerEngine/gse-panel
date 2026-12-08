@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased (2026-12-08, owner decisions: old tables, storefront host, PayPal webhook)
+- Removed: the old stats tables `machines`, `machine_samples` and `process_samples`. Cause: no agent ever filled them and new installs no longer created them, but older panels kept them. Fix: migration 0038 drops them (`DROP TABLE IF EXISTS`, so panels that already dropped them are fine). Migration 0037 already drops every container table from migration 0004.
+- Security: the public storefront pages (home, order, cart, login, register, account, invoices, support and the other customer pages) were also reachable on the panel host at `/panel/modules/billing/`. Fix: they now answer only on the host set as `storefront_host` in `modules/billing/site_config.php` (or `site_config.local.php`) and give a 404 on any other host. With no storefront host set they are blocked. Admin pages, payment return pages, the PayPal and Stripe webhooks and the API calls are not affected.
+- Change: the PayPal webhook answers 404 and reads nothing unless the panel setting `paypal_webhook_enabled` is `1` (default off), because the owner does not use it for now. The webhook code is kept.
+
 ## Unreleased (2026-12-08, agents without root)
 - Removed: container mode; every game server now runs the same way, natively as `gameserver`.
 - Security: the agent account (`gameserver`) no longer has sudo; its only root command is the agent's `gse-root` helper. The panel no longer sends root commands: the `sudo_exec` RPC call, the per-agent Firewall Settings page (unused on every server; host firewalls open the game port ranges once) and its database column (server module db_version 6) are removed. Reseller FTP removal goes through the agent's FTP call, and cloning a server no longer reads the agent's /etc/passwd.

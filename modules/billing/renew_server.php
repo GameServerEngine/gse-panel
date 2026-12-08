@@ -1,3 +1,4 @@
+<?php require_once __DIR__ . '/includes/storefront_host.php'; billing_require_storefront_host(); ?>
 <?php
 // Silent renew endpoint: mark an existing order as 'renew' and redirect back.
 // This endpoint produces no visible output — it always redirects back to the referrer.

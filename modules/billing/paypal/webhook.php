@@ -17,6 +17,7 @@
  *   401 — PayPal signature verification failed or OAuth failed
  *   503 — no webhook ID is set, so events cannot be verified
  *   500 — internal error (DB unavailable, etc.)
+ *   404 — the webhook is switched off (setting paypal_webhook_enabled is not 1; default off)
  */
 
 ini_set('display_errors', '0');
@@ -42,6 +43,38 @@ function wh_log(string $level, string $message, array $context = []): void
     @file_put_contents($_wh_log_file, $line, FILE_APPEND | LOCK_EX);
 }
 
+/** True when the panel setting paypal_webhook_enabled is 1. Missing or any other value means off. */
+function wh_is_enabled(mysqli $db, string $prefix): bool
+{
+    $result = @mysqli_query($db, "SELECT `value` FROM `{$prefix}settings` WHERE `setting` = 'paypal_webhook_enabled' LIMIT 1");
+    $row = $result ? mysqli_fetch_assoc($result) : null;
+    return $row !== null && trim((string)$row['value']) === '1';
+}
+
+// ---------------------------------------------------------------------------
+// 0. DB connection (needed for the on/off setting, the idempotency log and order updates)
+// ---------------------------------------------------------------------------
+$db_port_int = intval($db_port ?? 3306) ?: 3306;
+$wh_db = @mysqli_connect($db_host ?? 'localhost', $db_user ?? '', $db_pass ?? '', $db_name ?? '', $db_port_int);
+if (!$wh_db) {
+    wh_log('error', 'db_connect_failed', ['error' => mysqli_connect_error()]);
+    http_response_code(500);
+    echo json_encode(['error' => 'db_unavailable']);
+    exit;
+}
+mysqli_set_charset($wh_db, 'utf8mb4');
+
+$pfx = $table_prefix ?? '';
+
+// The webhook is switched off unless the setting paypal_webhook_enabled is 1 (default off).
+// A switched-off webhook answers 404, as if the page did not exist, and reads nothing.
+if (!wh_is_enabled($wh_db, $pfx)) {
+    wh_log('info', 'webhook_disabled');
+    http_response_code(404);
+    mysqli_close($wh_db);
+    exit;
+}
+
 // ---------------------------------------------------------------------------
 // 1. Read raw input
 // ---------------------------------------------------------------------------
@@ -65,20 +98,6 @@ if (json_last_error() !== JSON_ERROR_NONE || !is_array($evt)) {
     exit;
 }
 
-// ---------------------------------------------------------------------------
-// 2. DB connection (needed for idempotency log and order updates)
-// ---------------------------------------------------------------------------
-$db_port_int = intval($db_port ?? 3306) ?: 3306;
-$wh_db = @mysqli_connect($db_host ?? 'localhost', $db_user ?? '', $db_pass ?? '', $db_name ?? '', $db_port_int);
-if (!$wh_db) {
-    wh_log('error', 'db_connect_failed', ['error' => mysqli_connect_error()]);
-    http_response_code(500);
-    echo json_encode(['error' => 'db_unavailable']);
-    exit;
-}
-mysqli_set_charset($wh_db, 'utf8mb4');
-
-$pfx = $table_prefix ?? '';
 
 // ---------------------------------------------------------------------------
 // 2a. Ensure the webhook event log table exists (idempotent DDL)

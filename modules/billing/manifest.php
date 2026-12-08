@@ -1,3 +1,4 @@
+<?php require_once __DIR__ . '/includes/storefront_host.php'; billing_require_storefront_host(); ?>
 <?php
 /*
  * Web app manifest, so the storefront can be installed on a phone's home screen.

@@ -1,3 +1,4 @@
+<?php require_once __DIR__ . '/includes/storefront_host.php'; billing_require_storefront_host(); ?>
 <?php
 // Session and login setup must run before any HTML is sent.
 require_once(__DIR__ . '/includes/login_required.php');
