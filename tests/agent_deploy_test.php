@@ -144,8 +144,7 @@ function deploy_test_zip($installer_text)
 	return $bytes;
 }
 
-const DEPLOY_TEST_INSTALLER = "#!/bin/bash\n# --key-file --password-file --zip\necho installing\n";
-const DEPLOY_TEST_AGENT_PASSWORD = 'AgentUserPw24charsXYZ12';
+const DEPLOY_TEST_INSTALLER = "#!/bin/bash\n# --key-file --zip\nbash root-helper/install-root-helper.sh\necho installing\n";
 
 function deploy_test_context($db, $conn, array $overrides = array())
 {
@@ -154,7 +153,7 @@ function deploy_test_context($db, $conn, array $overrides = array())
 	@mkdir($workdir, 0700, true);
 	$ctx = array(
 		'db' => $db, 'job' => $db->job, 'conn' => $conn, 'workdir' => $workdir,
-		'secrets' => array('s3cretPass', DEPLOY_TEST_AGENT_PASSWORD), 'agent_password' => DEPLOY_TEST_AGENT_PASSWORD,
+		'secrets' => array('s3cretPass'),
 		'release' => function () { return array('tag' => 'testing-9.9.9', 'url' => 'https://example.test/a.zip', 'sha256_url' => 'https://example.test/a.zip.sha256'); },
 		'fetch' => function ($url, $max, $dest) use ($zip_bytes) {
 			file_put_contents($dest, substr($url, -7) === '.sha256' ? hash('sha256', $zip_bytes) . "\n" : $zip_bytes);
@@ -203,8 +202,8 @@ try { ssh_deploy_remote_steps('run_installer', array('panel_url' => 'https://x.t
 t_assert($threw, 'panel url with shell characters is refused');
 $cmd = ssh_deploy_remote_command(ssh_deploy_remote_steps('run_installer', array('panel_url' => 'https://panel.example.test')));
 t_assert(strpos($cmd, "'sudo' '-n' 'bash'") === 0, 'installer command is fixed and quoted');
-// The real installer's options (gse-agent-linux-install.sh): --panel --key-file --password-file --zip.
-t_assert(strpos($cmd, "'--panel' 'https://panel.example.test' '--key-file' '/tmp/gse-agent-deploy/agent.key' '--password-file' '/tmp/gse-agent-deploy/agent.pass' '--zip' '/tmp/gse-agent-deploy/agent.zip'") !== false
+// The real installer's options (gse-agent-linux-install.sh): --panel --key-file --zip.
+t_assert(strpos($cmd, "'--panel' 'https://panel.example.test' '--key-file' '/tmp/gse-agent-deploy/agent.key' '--zip' '/tmp/gse-agent-deploy/agent.zip'") !== false
 	&& strpos($cmd, '--panel-url') === false && strpos($cmd, '--agent-key-file') === false, 'installer is called with the options the real installer has');
 t_assert(strpos($cmd, '--key ') === false && strpos($cmd, '--key\'') === false, 'the agent key is never a command line argument');
 
@@ -213,7 +212,7 @@ $real_installer = '/home/dev/projects/gse-agent-linux/gse-agent-linux-install.sh
 if (is_file($real_installer)) {
 	$text = file_get_contents($real_installer);
 	$all = true;
-	foreach (array('--panel)', '--key-file)', '--password-file)', '--zip)') as $option) {
+	foreach (array('--panel)', '--key-file)', '--zip)', 'install-root-helper.sh') as $option) {
 		$all = $all && strpos($text, $option) !== false;
 	}
 	t_assert($all, 'the real installer accepts every option the job passes');
@@ -271,14 +270,15 @@ t_assert($db->job['state'] === 'succeeded', 'job state is succeeded');
 t_assert(count($db->servers) === 1 && strlen($db->servers[1]['encryption_key']) === 16, 'one server row with a 16-character key');
 t_assert($db->servers[1]['install_enabled'] === 0, 'sales stay off when not requested');
 t_assert($conn->steps === array('probe', 'sudo_check', 'os_info', 'arch', 'mkdir_work', 'run_installer', 'cleanup'), 'remote steps are the fixed list in order');
-t_assert(array_column($conn->uploads, 0) === array('gse-agent-linux-install.sh', 'agent.zip', 'agent.key', 'agent.pass'), 'installer, verified ZIP, key file and password file uploaded');
+t_assert(array_column($conn->uploads, 0) === array('gse-agent-linux-install.sh', 'agent.zip', 'agent.key'), 'installer, verified ZIP and key file uploaded (no agent user password: the user gets none)');
+t_assert(strpos($cmd, 'password') === false, 'the installer is not given a password');
 t_assert($conn->uploads[0][2] === DEPLOY_TEST_INSTALLER, 'the installer is the one inside the verified ZIP');
-t_assert($conn->uploads[2][2] === $db->servers[1]['encryption_key'] . "\n" && $conn->uploads[3][2] === DEPLOY_TEST_AGENT_PASSWORD . "\n", 'key and agent password go in files (not on the command line)');
-t_assert($conn->uploads[2][1] === '0600' && $conn->uploads[3][1] === '0600' && $conn->uploads[0][1] === '0700', 'secret files are uploaded 0600, the installer 0700');
+t_assert($conn->uploads[2][2] === $db->servers[1]['encryption_key'] . "\n", 'the agent key goes in a file (not on the command line)');
+t_assert($conn->uploads[2][1] === '0600' && $conn->uploads[0][1] === '0700', 'secret files are uploaded 0600, the installer 0700');
 t_assert(glob(deploy_cred_dir() . '/work-test/*') === array(), 'local work folder is emptied when the job ends (ZIP, installer, key files)');
 t_assert($conn->closed && !is_file(deploy_cred_file($id)), 'connection closed and credential deleted at the end');
 t_assert($db->reservations['GSE agent'] === 12679 && $db->reservations['SSH'] === 22 && $db->reservations['FTP'] === 21, 'agent, SSH and FTP ports reserved so game blocks skip them');
-t_assert(strpos($db->job['log'], 's3cretPass') === false && strpos($db->job['log'], $db->servers[1]['encryption_key']) === false, 'job log holds no password and no agent key');t_assert(strpos($db->job['log'], DEPLOY_TEST_AGENT_PASSWORD) === false, 'job log holds no agent user password');
+t_assert(strpos($db->job['log'], 's3cretPass') === false && strpos($db->job['log'], $db->servers[1]['encryption_key']) === false, 'job log holds no password and no agent key');
 
 /* ---------- the port allocator really skips the reserved agent port ---------- */
 class DeployAllocDb
@@ -437,14 +437,6 @@ $job = deploy_job_claim($dbn, $id, time());
 $conn = new DeployFakeConn();
 $conn->fail_step = array('sudo_check', 'sudo_check_pw');
 t_assert(deploy_run_job(deploy_test_context($dbn, $conn, array('job' => $job, 'ssh_password' => 's3cretPass'))) === false && $conn->uploads === array(), 'a user without sudo fails the job before any upload');
-
-/* ---------- the agent user's password is made per job and only lives in the credential file ---------- */
-$dbp = new DeployFakeDb();
-$pid = deploy_test_new_job($dbp);
-$cred = deploy_read_credential($pid);
-t_assert(preg_match('/^[A-Za-z0-9]{24}$/', $cred['agent_password']) === 1, 'a 24-character agent user password is generated for the job');
-t_assert(strpos(implode("\n", $dbp->queries), $cred['agent_password']) === false, 'the agent user password is not written to the database');
-deploy_delete_credential($pid);
 
 /* ---------- durability: expiry of jobs whose worker died, attempts cap, takeover rules ---------- */
 $dbe = new DeployFakeDb();

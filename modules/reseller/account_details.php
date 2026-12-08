@@ -75,8 +75,7 @@ function exec_module()
 		$home_info = $db->getGameHomeWithoutMods($home_id);
 		$server_info = $db->getRemoteServerById($home_info['remote_server_id']);
 		$remote = new RemoteLibrary($server_info['agent_ip'], $server_info['agent_port'], $server_info['encryption_key']);
-		$update_ftp_users = "pure-pw userdel ".$home_id." && pure-pw mkdb";
-		$remote->sudo_exec( $update_ftp_users );
+		$remote->ftp_mgr("userdel", $home_id);
 		$addresses = $db->getHomeIpPorts($home_id);
 		foreach($addresses as $address)
 		{

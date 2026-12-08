@@ -109,39 +109,10 @@ function exec_module() {
 		$stop_result = lifecycle_remote_stop_verified($remote, $server_xml, $home_info, $ip, $port, $home_info['control_password'], $control_type);
 		$remote_retval = !empty($stop_result['success']) ? 1 : 0;
 		$agent_status = isset($stop_result['status_evidence']) ? $stop_result['status_evidence'] : array();
-		$firewall_settings = $db->getFirewallSettings($home_info['remote_server_id']);
 		if ( $remote_retval === 1 )
 		{
 			$db->logger(get_lang_f('server_stopped', $home_info['home_name'] ) . "($ip:$port)");
 			print_success(get_lang_f("server_stopped",htmlentities($home_info['home_name'])));
-			if ($firewall_settings['status'] == "enable")
-			{
-				$ip_ports = $db->getHomeIpPorts($home_id);
-				if (!is_array($ip_ports)) {
-					$ip_ports = [];
-				}
-				foreach ((array)$ip_ports as $ip_port)
-				{
-					if ($server_xml->protocol == "gameq")
-					{
-						$query_port = get_query_port($server_xml, $ip_port['port']);
-					}
-					elseif ($server_xml->protocol == "lgsl")
-					{
-						require('protocol/lgsl/lgsl_protocol.php');
-						$get_ports = lgsl_port_conversion((string)$server_xml->lgsl_query_name, $ip_port['port'], "", "");
-						// The query port the game XML sets (the one on the start command) wins over the LGSL default.
-						$query_port = xml_query_port_offset($server_xml) !== null ? get_query_port($server_xml, $ip_port['port']) : $get_ports['1'];
-					}
-					elseif ($server_xml->protocol == "teamspeak3")
-					{
-						$query_port = "10011";
-					}
-					set_firewall($remote, $firewall_settings, 'deny', $ip_port['port'], $ip_port['ip']);
-					if(isset($query_port) and $query_port != "" and $query_port != $ip_port['port'])
-						set_firewall($remote, $firewall_settings, 'deny', $query_port, $ip_port['ip']);
-				}
-			}
 		}
 		if ( $remote_retval === 0 )
 			lifecycle_print_failure($stop_result, get_lang("agent_offline"));

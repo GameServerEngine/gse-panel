@@ -71,9 +71,6 @@ try
 				}
 				if(!$FAILURE)
 				{
-					$firewall_settings = $db->getFirewallSettings($server_home['remote_server_id']);
-					if ($firewall_settings['status'] == "enable")
-						set_firewall($remote, $firewall_settings, 'allow', $new_port, $server_home['ip']);
 				}
 				$view->refresh("?m=gamemanager&p=game_monitor&home_id-mod_id-ip-port=" . $server_home['home_id'] . "-" . $server_home['mod_id'] . "-" . $server_home['ip'] . "-" . $new_port, 0);
 			}

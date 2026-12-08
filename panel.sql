@@ -631,7 +631,6 @@ CREATE TABLE `DB_PREFIXremote_servers` (
   `timeout` int(11) NOT NULL,
   `use_nat` int(11) NOT NULL,
   `ftp_ip` varchar(255) NOT NULL,
-  `firewall_settings` longtext,
   `display_public_ip` varchar(255) NOT NULL,
   `enabled` int(11) NOT NULL DEFAULT '1'
 ) ENGINE=MyISAM DEFAULT CHARSET=latin1 COMMENT='Remote servers and IPs';

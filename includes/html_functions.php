@@ -96,21 +96,6 @@ function create_drop_box_from_passwd($input_array,$listname)
     return $retval;
 }
 
-function get_user_uid_gid_from_passwd($input_array,$name)
-{
-    foreach ((array)$input_array as $line)
-    {
-        $line = trim($line);
-        if ( empty($line) ) continue;
-        list($username, $junk, $uid, $gid, $comment, $home_dir, $shell) = explode(':', $line);
-        if ( $username === $name )
-		{
-			$retval = "$uid:$gid";
-			return $retval;
-		}
-    }
-}
-
 function check_theme_image($base_image_path)
 {
 	$base_image_path = ltrim($base_image_path, "/");

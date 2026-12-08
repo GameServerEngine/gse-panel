@@ -1999,7 +1999,6 @@ CREATE TABLE `DB_PREFIXremote_servers` (
   `timeout` int NOT NULL,
   `use_nat` int NOT NULL,
   `ftp_ip` varchar(255) NOT NULL,
-  `firewall_settings` longtext,
   `display_public_ip` varchar(255) NOT NULL,
   `server_os` enum('linux','windows','any') NOT NULL DEFAULT 'linux',
   `enabled` int NOT NULL DEFAULT '1',

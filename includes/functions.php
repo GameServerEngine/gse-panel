@@ -525,21 +525,6 @@ if( !function_exists("sys_get_temp_dir") )
 	}
 }
 
-function set_firewall($remote, $firewall_settings, $action, $port, $ip = FALSE)
-{
-	if($action == "allow" or $action == "deny")
-	{
-		if($ip)
-			$command = str_replace("%IP%",$ip,str_replace("%PORT%",$port,$firewall_settings[$action.'_ip_port_command']));
-		else
-			$command = str_replace("%PORT%",$port,$firewall_settings[$action.'_port_command']);
-	}
-	if(isset($command))
-		return $remote->sudo_exec($command);
-	else
-		return FALSE;
-}
-
 function strip_real_escape_string($text)
 {
 	$search = array('\"', "\'", "\\r", "\\n","\\\\");

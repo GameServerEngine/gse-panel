@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased (2026-12-08, agents without root)
+- Security: the agent account (`gameserver`) no longer has sudo; its only root command is the agent's `gse-root` helper. The panel no longer sends root commands: the `sudo_exec` RPC call, the per-agent Firewall Settings page (unused on every server; host firewalls open the game port ranges once) and its database column (server module db_version 6) are removed. Reseller FTP removal goes through the agent's FTP call, and cloning a server no longer reads the agent's /etc/passwd.
+- Change: the automatic agent install (Remote Agents) no longer makes a password for the agent user and refuses agent releases whose installer still gives that user full sudo.
+
 ## Unreleased (2026-12-07, game switch and working customer backups)
 - New: Change game type for customers and admins: backs up the old game, checks the disk, installs the new game fresh (or puts back the saved files when changing back), converts the paid time by value, and deletes the old files only after the new game installed. Customers once a day. docs/features/game-switch-and-backups.md.
 - New: first backup (baseline) of every installed server by cron/cron-backups.php; later backups upload only changes. Backups only start when they fit on the backup server.

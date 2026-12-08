@@ -662,10 +662,8 @@ function api_user_games()
 			$db->changeFtpStatus('enabled', $clone_home_id);
 		}
 
-		$user_group = get_user_uid_gid_from_passwd(explode("\n", $remote->sudo_exec('cat /etc/passwd')), $game_home['user']);
-
 		$status = "200";
-		$message = array("clone_home_id" => $clone_home_id, "cloning_status" => $remote->clone_home($game_home['home_path'], $game_path, $user_group));
+		$message = array("clone_home_id" => $clone_home_id, "cloning_status" => $remote->clone_home($game_home['home_path'], $game_path));
 	}
 
 	if($request[0] == "set_expiration")
@@ -1070,27 +1068,6 @@ function api_gamemanager()
 			return array("status" => '331', "message" => lifecycle_result_message($start_result, "The server could not be started."));
 		else
 		{
-			$firewall_settings = $db->getFirewallSettings($home_info['remote_server_id']);
-			if ($firewall_settings['status'] == "enable")
-			{
-				if ($server_xml->protocol == "gameq")
-				{
-					$query_port = get_query_port($server_xml, $port);
-				}
-				elseif ($server_xml->protocol == "lgsl")
-				{
-					$get_ports = lgsl_port_conversion((string)$server_xml->lgsl_query_name, $port, "", "");
-					// The query port the game XML sets (the one on the start command) wins over the LGSL default.
-					$query_port = xml_query_port_offset($server_xml) !== null ? get_query_port($server_xml, $port) : $get_ports['1'];
-				}
-				elseif ($server_xml->protocol == "teamspeak3")
-				{
-					$query_port = $port + 24;
-				}
-				set_firewall($remote, $firewall_settings, 'allow', $port, $ip);
-				if(isset($query_port) and $query_port != "" and $query_port != $port)
-					set_firewall($remote, $firewall_settings, 'allow', $query_port, $ip);
-			}
 
 			$db->delServerStatusCache($home_info['ip_id'],$port);
 			$status = "200";
@@ -1128,28 +1105,6 @@ function api_gamemanager()
 			return array("status" => '332', "message" => lifecycle_result_message($stop_result, "The server could not be stopped."));
 		else
 		{
-			$firewall_settings = $db->getFirewallSettings($home_info['remote_server_id']);
-			if ($firewall_settings['status'] == "enable")
-			{
-				if ($server_xml->protocol == "gameq")
-				{
-					$query_port = get_query_port($server_xml, $port);
-				}
-				elseif ($server_xml->protocol == "lgsl")
-				{
-					require('protocol/lgsl/lgsl_protocol.php');
-					$get_ports = lgsl_port_conversion((string)$server_xml->lgsl_query_name, $port, "", "");
-					// The query port the game XML sets (the one on the start command) wins over the LGSL default.
-					$query_port = xml_query_port_offset($server_xml) !== null ? get_query_port($server_xml, $port) : $get_ports['1'];
-				}
-				elseif ($server_xml->protocol == "teamspeak3")
-				{
-					$query_port = $port + 24;
-				}
-				set_firewall($remote, $firewall_settings, 'deny', $port, $ip);
-				if(isset($query_port) and $query_port != "" and $query_port != $port)
-					set_firewall($remote, $firewall_settings, 'deny', $query_port, $ip);
-			}
 			$status = "200";
 			$message = "The server has been stopped.";
 		}

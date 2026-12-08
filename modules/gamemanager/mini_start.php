@@ -698,32 +698,6 @@ elseif($server_home['home_id'] == $_POST['home_id'])
 
 	echo "<h3>". get_lang("starting_server_settings") .":</h3>";
 
-	$firewall_settings = $db->getFirewallSettings($server_home['remote_server_id']);
-	if ($firewall_settings['status'] == "enable")
-	{
-		$ip_ports = $db->getHomeIpPorts($server_home['home_id']);
-		foreach ((array)$ip_ports as $ip_port)
-		{
-			if ($server_xml->protocol == "gameq")
-			{
-				$query_port = get_query_port($server_xml, $ip_port['port']);
-			}
-			elseif ($server_xml->protocol == "lgsl")
-			{
-				require('protocol/lgsl/lgsl_protocol.php');
-				$get_ports = lgsl_port_conversion((string)$server_xml->lgsl_query_name, $ip_port['port'], "", "");
-				// The query port the game XML sets (the one on the start command) wins over the LGSL default.
-				$query_port = xml_query_port_offset($server_xml) !== null ? get_query_port($server_xml, $ip_port['port']) : $get_ports['1'];
-			}
-			elseif ($server_xml->protocol == "teamspeak3")
-			{
-				$query_port = "10011";
-			}
-			set_firewall($remote, $firewall_settings, 'allow', $ip_port['port'], $ip_port['ip']);
-			if(isset($query_port) and $query_port != "" and $query_port != $ip_port['port'])
-				set_firewall($remote, $firewall_settings, 'allow', $query_port, $ip_port['ip']);
-		}
-	}
 
 	echo "<table class='list_table'>";
 	if (isset($server_xml->lgsl_query_name) || isset($server_xml->gameq_query_name))

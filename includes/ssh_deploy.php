@@ -137,10 +137,10 @@ function ssh_deploy_remote_steps($step, array $values = array())
 			if (empty($values['panel_url']) || !preg_match('#^https://[A-Za-z0-9.-]+(:\d+)?(/[A-Za-z0-9._~/-]*)?$#', $values['panel_url'])) {
 				throw new InvalidArgumentException('panel_url must be a plain https URL.');
 			}
-			// The real installer (gse-agent-linux-install.sh) takes --panel, --key-file, --password-file and
-			// --zip. The agent key and the agent user's password are read from files the job uploaded, so
-			// neither is in this command line (a command line is visible in `ps`). --zip is the release ZIP
-			// the panel already checked against its .sha256 file.
+			// The real installer (gse-agent-linux-install.sh) takes --panel, --key-file and --zip. The agent
+			// key is read from a file the job uploaded, so it is not in this command line (a command line is
+			// visible in `ps`). --zip is the release ZIP the panel already checked against its .sha256 file.
+			// The agent user gets no password and no sudo: its only root command is the gse-root helper.
 			$dir = ssh_deploy_work_dir();
 			// privilege: root = run directly, nopasswd = sudo -n, password = sudo -S (login password on stdin).
 			// --reinstall lets the installer take over a machine that already has an agent or the agent user.
@@ -153,7 +153,7 @@ function ssh_deploy_remote_steps($step, array $values = array())
 			}
 			return array_merge($prefix, array('bash', $dir . '/gse-agent-linux-install.sh',
 				'--panel', $values['panel_url'], '--key-file', $dir . '/agent.key',
-				'--password-file', $dir . '/agent.pass', '--zip', $dir . '/agent.zip', '--reinstall'));
+				'--zip', $dir . '/agent.zip', '--reinstall'));
 		case 'cleanup':
 			return array('rm', '-rf', ssh_deploy_work_dir());
 	}

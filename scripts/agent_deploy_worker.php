@@ -54,13 +54,13 @@ function deploy_worker_run($db, $job_id)
 		return false;
 	}
 	$auth = deploy_read_credential($job_id);
-	if (!$auth || empty($auth['agent_password'])) {
+	if (!$auth) {
 		deploy_job_log($db, $job_id, 'FAILED: the credential file is gone. Start the install again.', array());
 		deploy_job_set($db, $job_id, array('state' => 'failed', 'locked_until' => 0));
 		deploy_delete_workdir($job_id);
 		return false;
 	}
-	$secrets = array_values(array_filter(array($auth['password'] ?? '', $auth['private_key'] ?? '', $auth['agent_password'])));
+	$secrets = array_values(array_filter(array($auth['password'] ?? '', $auth['private_key'] ?? '')));
 	$workdir = deploy_workdir($job_id);
 	$auth['user'] = $job['ssh_user'];
 	try {
@@ -74,7 +74,7 @@ function deploy_worker_run($db, $job_id)
 	}
 	return deploy_run_job(array(
 		'db' => $db, 'job' => $job, 'conn' => $conn, 'secrets' => $secrets, 'workdir' => $workdir,
-		'agent_password' => $auth['agent_password'], 'ssh_password' => (string)($auth['password'] ?? ''),
+		'ssh_password' => (string)($auth['password'] ?? ''),
 		'fetch' => 'deploy_worker_fetch', 'release' => 'deploy_worker_release',
 		'rpc' => 'deploy_worker_rpc', 'sleep' => 'sleep', 'now' => 'time',
 	));

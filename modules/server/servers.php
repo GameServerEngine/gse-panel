@@ -175,7 +175,6 @@ function exec_module() {
 		}
 		$data = "<tr class='expand-child'><td></td><td colspan='8'><div class='agent-details'>"
 			. implode('', $detail_parts)
-			. "<a href='?m=server&amp;p=firewall&amp;rhost_id=".(int)$server_row['remote_server_id']."'>[". get_lang("firewall_settings") ."]</a>"
 			. "</div></td></tr>";
 		echo $data;
 	}

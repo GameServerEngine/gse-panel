@@ -1110,9 +1110,9 @@ class RemoteLibrary
 	/// \return 0 When server offline / could not be connected.
 	/// \return -1 When error occurred
 	/// Usually a -1 happens because of a connection timeout during the copy.  This is expected
-	public function clone_home($source_home, $dest_home, $owner)
+	public function clone_home($source_home, $dest_home)
 	{
-		$params_array = $this->encrypt_params($source_home, $dest_home, $owner);
+		$params_array = $this->encrypt_params($source_home, $dest_home);
 		$this->add_enc_chk($params_array);
 		$request = xmlrpc_encode_request("clone_home", $params_array);
 		$status = $this->sendRequest($request);
@@ -1233,30 +1233,6 @@ class RemoteLibrary
 		$request = xmlrpc_encode_request("force_stop_server", $params_array);
 		$response = $this->sendRequest($request);
 		return $this->normalize_lifecycle_result($response, 'stop');
-	}
-
-	public function sudo_exec($command)
-	{
-		$args = $this->encryptParam($command);
-		$this->add_enc_chk($args);
-		$request = xmlrpc_encode_request("sudo_exec", $args);
-
-		$status = $this->sendRequest($request);
-
-		@list($retval,$data_tmp) = @explode(";",$status);
-
-		$data = NULL;
-
-		if ( $retval > 0 )
-		{
-			$lines = explode('\n',$data_tmp);
-			foreach ((array)$lines as $line)
-			{
-				$data .= base64_decode($line)."\n";
-			}
-			return $data;
-		}
-		return 0;
 	}
 
 	/// Starts a restic job on the agent. Returns 'started' on success, or the agent's
