@@ -144,7 +144,7 @@ if (function_exists('lang')) {
 // The numbered sql/migrations first, the same step the in-panel updater runs (run_migrations), so a
 // git or rsync deploy leaves the database where a release update would.
 require_once('modules/update/migration_runner.php');
-$migrations = migrations_run_pending($db, $base_dir . '/sql/migrations', function ($line) { echo $line . "\n"; });
+$migrations = migrations_run_pending($db, $base_dir . '/sql/migrations', function ($line) { if (strpos($line, 'already applied') === false) { echo $line . "\n"; } });
 if (!$migrations['success']) {
     fwrite(STDERR, "Migration failed at {$migrations['failed_migration']}: {$migrations['error']}\n");
     exit(1);
