@@ -51,6 +51,7 @@ $install_queries[0] = array(
         `timeout` int(11) NOT NULL,
         `use_nat` int(11) NOT NULL DEFAULT 0,
         `ftp_ip` varchar(255) NOT NULL DEFAULT '',
+        `firewall_settings` LONGTEXT NULL,
         `display_public_ip` varchar(255) NOT NULL DEFAULT '',
         PRIMARY KEY  (`remote_server_id`),
         UNIQUE KEY `agent_ip` (`agent_ip`,`agent_port`)
@@ -261,6 +262,6 @@ $install_queries[5] = array(
 // db_version 6 - the per-agent firewall commands are removed (the agent no longer runs root commands; host
 // firewalls open the game port ranges once).
 $install_queries[6] = array(
-    "ALTER TABLE `".DB_PREFIX."remote_servers` DROP COLUMN IF EXISTS `firewall_settings`;"
+    "ALTER TABLE `".DB_PREFIX."remote_servers` DROP COLUMN `firewall_settings`;"
 );
 ?>
