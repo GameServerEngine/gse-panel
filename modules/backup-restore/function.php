@@ -378,6 +378,12 @@ function restic_job_reconcile($job, $cfg = NULL)
         && restic_parse_backup_snapshot_id($status['output']) !== NULL;
     if (!$partial && ($status['state'] !== 'done' || (int)$status['exit'] !== 0)) {
         $tail = trim(substr((string)$status['output'], -200));
+        if ($status['state'] === 'done' && (int)$status['exit'] === 10) {
+            // restic exit 10: the repository has no config (an interrupted first set-up). Check and
+            // create it again before the next backup instead of failing the same way every time.
+            global $db;
+            $db->query('UPDATE `DB_PREFIXrestic_homes` SET `repo_inited` = 0 WHERE `home_id` = ' . (int)$job['home_id']);
+        }
         restic_job_finish($job['job_row_id'], 'failed', (int)$status['exit'], '', 'Exit ' . $status['exit'] . ($tail !== '' ? ': ' . $tail : ''));
         return 'failed';
     }
