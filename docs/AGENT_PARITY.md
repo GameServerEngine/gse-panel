@@ -16,8 +16,7 @@ the differences, run it with `--update-baseline` and commit the new numbers. It 
 
 ## Where they stand (2026-11-29)
 
-- RPC methods: 74 in both. Only Linux: `container_game_command`, `container_game_logs`, `container_game_remove`, `container_game_start`,
-  `container_game_status`, `container_game_stop`, `lock_additional_files`, `renice_process`. Only Windows: `agent_release_update`
+- RPC methods: 68 in both. Only Linux: `lock_additional_files`, `renice_process`. Only Windows: `agent_release_update`
   (the panel never calls it).
 - `agent_core.pl` functions: 98 identical, 74 different, 96 only in Linux, 72 only in Windows (after the dead code was removed, 2026-11-29: 268 and 244 functions).
 - `GameManager.pm` is identical. The OS-specific part is already split out: `GameManagerLinux.pm` and `GameManagerWin.pm`.
@@ -67,7 +66,7 @@ always answered success; it now answers 1 when the port is still in use, as Linu
    field the same. Needs a contract test that runs both against fixtures.
 3. **Backups** (`restic_job_*`): two designs (`restic_job_status` is 153 lines on Linux and 19 on Windows).
 4. **Updates** (`agent_self_update`, `component_update`, `agent_restart`, `agent_release_update`): differ.
-5. **Linux-only methods**: the six `container_game_*`, `renice_process`, `lock_additional_files`. The Windows agent should offer the same
+5. **Linux-only methods**: `renice_process`, `lock_additional_files`. The Windows agent should offer the same
    methods (working, or the standard "not supported on this host" reply) so the panel can call them on any agent.
 6. **Linux-only resource statistics database**: removed 2026-11-29 (owner's decision). Proof it was unused: its tables (`machines`,
    `machine_samples`, `process_samples`) were read only by `php_aggregator.php`, a page with no login that nothing linked to; the charts

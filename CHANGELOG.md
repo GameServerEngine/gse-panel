@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased (2026-12-08, agents without root)
+- Removed: container mode; every game server now runs the same way, natively as `gameserver`.
 - Security: the agent account (`gameserver`) no longer has sudo; its only root command is the agent's `gse-root` helper. The panel no longer sends root commands: the `sudo_exec` RPC call, the per-agent Firewall Settings page (unused on every server; host firewalls open the game port ranges once) and its database column (server module db_version 6) are removed. Reseller FTP removal goes through the agent's FTP call, and cloning a server no longer reads the agent's /etc/passwd.
 - Change: the automatic agent install (Remote Agents) no longer makes a password for the agent user and refuses agent releases whose installer still gives that user full sudo.
 

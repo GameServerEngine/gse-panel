@@ -98,3 +98,5 @@ Agent-state review fixes (2026-12-05, working): dashboard widget state from agen
 Selected feature (2026-12-06, Claude, branch `working`): [AI Assist Brain/Effort layout](features/assistant-local-investigator.md). Brain and Effort sit side by side, Effort offers Medium and High, yellow warning on Smartest and High. No db change, no version bump.
 
 Selected feature (2026-12-06, Claude, branch `working`): [GameDig query tool](features/gamedig-query-tool.md). Bundled GameDig, PHP provider, CLI and type table; monitors not switched yet. No db change, no version bump.
+
+Selected feature (2026-12-08, Codex, branch `working`): [native agent execution](features/native-agent-execution.md). Container execution backend removal in progress; no commit or deployment. Next action: finish validation and handoff.
