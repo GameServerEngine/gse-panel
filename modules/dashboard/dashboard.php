@@ -51,7 +51,7 @@ function dash_notifications_card($db)
 	{
 		$body = "<ul style='margin:0;padding-left:0;list-style:none;'>";
 		foreach ($unread['rows'] as $notification)
-			$body .= "<li style='margin:0 0 6px;'>" . $icon . " <a href='home.php?m=notifications&amp;p=inbox&amp;read_notification=" . (int)$notification['notification_id'] . "'>" . htmlspecialchars($notification['subject']) . "</a></li>";
+			$body .= "<li style='margin:0 0 6px;'>" . $icon . " <a href='home.php?m=notifications&amp;p=my_notifications&amp;read=" . (int)$notification['notification_id'] . "'>" . htmlspecialchars($notification['subject']) . "</a></li>";
 		$body .= "</ul>";
 		if ($unread['count'] > $limit)
 			$body .= "<p style='margin:0;'><small>and " . ($unread['count'] - $limit) . " more</small></p>";

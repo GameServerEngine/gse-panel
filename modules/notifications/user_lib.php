@@ -68,6 +68,59 @@ function notifications_handle_list_post($user_id)
 	}
 }
 
+// What the bell at the top of every page shows: the unread count and the newest notifications.
+function notifications_bell_data(array $all)
+{
+	usort($all, 'notifications_newest_first');
+	$unread = 0;
+	$items = array();
+	foreach ($all as $row) {
+		$is_unread = (string)$row['status'] === '0';
+		if ($is_unread) {
+			$unread++;
+		}
+		if (count($items) < 8) {
+			$items[] = array('id' => (int)$row['notification_id'], 'subject' => notifications_clean_subject($row['subject']),
+				'time' => (string)$row['timestamp'], 'level' => (string)($row['level'] ?? 'blue'), 'unread' => $is_unread);
+		}
+	}
+	return array('unread' => $unread, 'total' => count($all), 'items' => $items);
+}
+
+// One notification, opened from the list, the bell or the dashboard. Opening it marks it read.
+function notifications_print_one(array $all, $id)
+{
+	$found = null;
+	foreach ($all as $row) {
+		if ((int)$row['notification_id'] === (int)$id) {
+			$found = $row;
+			break;
+		}
+	}
+	$back = '<p><a href="' . notifications_page_url() . '">&laquo; ' . get_lang('notifications_all') . '</a></p>';
+	if ($found === null) {
+		echo '<h2>Notifications</h2><p>' . get_lang('notifications_not_found') . '</p>' . $back;
+		return;
+	}
+	if ((string)$found['status'] === '0') {
+		set_notification_readed((int)$found['notification_id']);
+	}
+	echo $back;
+	echo '<h2>' . htmlspecialchars(notifications_clean_subject($found['subject'])) . '</h2>';
+	echo '<p>' . notifications_level_badge((string)($found['level'] ?? 'blue')) . ' &middot; <small>' . htmlspecialchars((string)$found['timestamp']) . '</small></p>';
+	echo '<div id="notification_message">' . $found['message'] . '</div>';
+	echo '<form method="post" action="' . notifications_page_url() . '">'
+		. '<input type="hidden" name="list_csrf" value="' . htmlspecialchars($_SESSION['ntfy_user_csrf']) . '">'
+		. '<button type="submit" name="list_action" value="delete:' . (int)$found['notification_id'] . '" onclick="return confirm(\'' . get_lang('notifications_delete_one_confirm') . '\');">' . get_lang('delete') . '</button></form>';
+	echo $back;
+}
+
+function notifications_level_badge($level)
+{
+	$colors = array('blue' => '#2980b9', 'yellow' => '#d4a017', 'red' => '#c0392b');
+	return '<span style="color:' . ($colors[$level] ?? $colors['blue']) . '"><small>' . htmlspecialchars(ucfirst($level)) . '</small></span>';
+}
+
 function notifications_print_rows(array $rows, $with_actions)
 {
 	$buttons = ($with_actions ? '<button type="submit" name="list_action" value="read">' . get_lang('notifications_mark_marked') . '</button> ' : '')
@@ -81,16 +134,14 @@ function notifications_print_rows(array $rows, $with_actions)
 		$id = (int)$row['notification_id'];
 		$preview = trim(html_entity_decode(strip_tags((string)$row['message']), ENT_QUOTES, 'UTF-8'));
 		$preview = function_exists('mb_substr') ? mb_substr($preview, 0, 140) : substr($preview, 0, 140);
-		$level = (string)($row['level'] ?? 'blue');
-		$colors = array('blue' => '#2980b9', 'yellow' => '#d4a017', 'red' => '#c0392b');
-		$badge = '<span style="color:' . ($colors[$level] ?? $colors['blue']) . '"><small>' . htmlspecialchars(ucfirst($level)) . '</small></span>';
+		$badge = notifications_level_badge((string)($row['level'] ?? 'blue'));
 		$subject = htmlspecialchars(notifications_clean_subject($row['subject']));
 		if ($with_actions) {
 			$subject = '<b>' . $subject . '</b>';
 		}
 		echo '<tr><td><input type="checkbox" name="ids[]" value="' . $id . '"></td>'
 			. '<td>' . htmlspecialchars((string)$row['timestamp']) . '</td><td>' . $badge . '</td>'
-			. '<td><a href="?m=notifications&amp;p=inbox&amp;read_notification=' . $id . '">' . $subject . '</a>'
+			. '<td><a href="' . notifications_page_url('&amp;read=' . $id) . '">' . $subject . '</a>'
 			. ($preview !== '' ? '<br><small>' . htmlspecialchars($preview) . '</small>' : '') . '</td>'
 			. '<td>' . ($with_actions ? '<button type="submit" name="list_action" value="read:' . $id . '">' . get_lang('mark_as_read') . '</button> ' : '')
 			. '<button type="submit" name="list_action" value="delete:' . $id . '">' . get_lang('delete') . '</button></td></tr>';

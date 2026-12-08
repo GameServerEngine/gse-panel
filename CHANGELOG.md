@@ -7,6 +7,7 @@
 - Fix: restore puts the files back in place (it only unpacked them into a folder before) and stops the server first.
 - Change: 5 customer backups per server (was 3); game-change and baseline backups do not count.
 - New: scripts/install-panel.sh installs the panel's scheduled jobs in /etc/cron.d/gse-panel.
+- Change: one Notifications page. The bell at the top right is now a plain icon in the page's style with an unread count; clicking it lists the newest notifications. A notification opens on the Notifications page and its back link returns there. Removed: the second notifications list (p=inbox) and the "You have N pending notifications" box. The bell's count works again (it read a full HTML page instead of JSON).
 - Change: customer backups are stored on the 1.8 TB backup disk (`/backup/restic-gse`, was `/srv/restic-dev` on the system disk). That disk also holds the Proxmox VM backups, so backups only start with 150 GB left free (was 20 GB).
 - New: Billing > Payment gateways has an Automatic billing switch (billing db_version 33, off by default). The daily billing job (cron/cron-shop.php, now installed in /etc/cron.d/gse-panel) changes nothing while it is off.
 - Removed: the old admin-only game type change, DatabaseMySQL::updateHomeCfgId, the pending-backup settings, the agents' staging restore, backup-restore "Old Stuff" (old rsync backup code).

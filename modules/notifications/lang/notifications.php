@@ -22,7 +22,6 @@
  *
  */
 
-define('LANG_your_notifications', "Your Notifications");
 define('LANG_status', "Status");
 define('LANG_subject', "Subject");
 define('LANG_users_not_red_notification', "Not Seen by");

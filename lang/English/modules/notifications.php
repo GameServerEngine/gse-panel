@@ -36,7 +36,6 @@ define('LANG_notifications_get_the_app', "Get the ntfy app");
  *
  */
 
-define('LANG_your_notifications', "Your Notifications");
 define('LANG_status', "Status");
 define('LANG_subject', "Subject");
 define('LANG_users_not_red_notification', "Not Seen by");
@@ -65,5 +64,8 @@ define('LANG_notifications_page_expired', "The page expired. Reload it and try a
 define('LANG_notifications_mark_marked', "Mark read");
 define('LANG_notifications_delete_marked', "Delete marked");
 define('LANG_notifications_delete_confirm', "Delete the marked notifications?");
+define('LANG_notifications_delete_one_confirm', "Delete this notification?");
+define('LANG_notifications_all', "All notifications");
+define('LANG_notifications_not_found', "This notification was deleted or is not yours.");
 define('LANG_notifications_check_all', "Check all");
 define('LANG_notifications_level', "Level");

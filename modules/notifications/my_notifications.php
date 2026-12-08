@@ -24,11 +24,20 @@ function exec_module()
 	if (empty($_SESSION['ntfy_user_csrf'])) {
 		$_SESSION['ntfy_user_csrf'] = bin2hex(random_bytes(16));
 	}
+	if (isset($_GET['bell'])) {
+		// The bell at the top of every page (js/modules/notifications_bell.js), asked with type=cleared&data_type=json.
+		echo json_encode(notifications_bell_data(get_notifications()));
+		return;
+	}
 	notifications_handle_list_post($user_id);
 	if (isset($_GET['mark_all_read'])) {
 		$db->query("UPDATE `DB_PREFIXnotification_recipients` SET `status` = '1' WHERE `user_id` = '" . $user_id . "' AND `status` = '0'");
 	}
 	$all = get_notifications();
+	if (isset($_GET['read']) && ctype_digit((string)$_GET['read'])) {
+		notifications_print_one($all, (int)$_GET['read']);
+		return 1;
+	}
 	usort($all, 'notifications_newest_first');
 	$unread = array();
 	foreach ($all as $row) {
