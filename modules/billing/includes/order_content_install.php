@@ -90,7 +90,7 @@ function order_content_history_flags($db, int $homeId): array
         . " MAX(result_code = " . ORDER_CONTENT_NOT_APPLICABLE . ") AS not_applicable"
         . " FROM `" . DB_PREFIX . "server_content_install_history` WHERE home_id = " . $homeId . " GROUP BY addon_id");
     $out = array();
-    foreach ((array)$rows as $row) {
+    foreach (is_array($rows) ? $rows : array() as $row) {
         $out[(int)$row['addon_id']] = array('tries' => (int)$row['tries'],
             'code' => !empty($row['gave_up']) ? ORDER_CONTENT_GAVE_UP : (!empty($row['not_applicable']) ? ORDER_CONTENT_NOT_APPLICABLE : 0));
     }
@@ -139,7 +139,7 @@ function order_content_open_install($db, int $homeId, array $pendingIds): ?array
 {
     $rows = $db->resultQuery("SELECT id, addon_id, UNIX_TIMESTAMP(started_at) AS started_ts, UNIX_TIMESTAMP() AS now_ts FROM `" . DB_PREFIX . "server_content_install_history` WHERE home_id = " . $homeId
         . " AND install_state = 'started' AND install_method = 'rsync' ORDER BY id DESC");
-    foreach ((array)$rows as $row) {
+    foreach (is_array($rows) ? $rows : array() as $row) {
         if (in_array((int)$row['addon_id'], $pendingIds, true)) {
             return array('id' => (int)$row['id'], 'addon_id' => (int)$row['addon_id'],
                 'started_ts' => (int)$row['started_ts'], 'age' => max(0, (int)$row['now_ts'] - (int)$row['started_ts']));
@@ -313,7 +313,7 @@ function order_content_install_pending($db): int
     scm_ensure_phase2_schema($db);
     $rows = $db->resultQuery("SELECT DISTINCT home_id FROM `" . DB_PREFIX . "billing_invoice_content` WHERE home_id > 0 ORDER BY home_id");
     $count = 0;
-    foreach ((array)$rows as $row) {
+    foreach (is_array($rows) ? $rows : array() as $row) {
         order_content_install_home($db, (int)$row['home_id']);
         $count++;
     }

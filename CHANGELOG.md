@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.49.1 (2026-12-09)
+- Fix: `cron/cron-content.php` stopped with a fatal error on a live panel when an ordered item needed the game's query port (the LGSL helper was not loaded outside the web pages). It is now loaded where it is used.
+- Fix: PHP warnings in the content installer when a query returned no rows (`(array)false` made a bogus row); empty results are now handled as empty lists.
+
 ## 2.49.0 (2026-12-09)
 - Fix: ordering a game with Server Content (a mission, BEC) left the content uninstalled. Cause: ordering only recorded the content; nothing ever installed it. Fix: new `cron/cron-content.php` installs the ordered content one step at a time once the game install has finished, requirements first, 3 tries then logged and given up.
 - Fix: Arma 3 config files were declared but never created. Cause: the XML never created them and the editor ignored per-OS sections. Fix: `arma3.xml` post_install creates them (never overwriting edits); Edit Configuration Files lists declared files that are not on the server yet with a Create link.

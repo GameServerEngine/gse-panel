@@ -1283,6 +1283,7 @@ function scm_resolve_post_script($db, array &$home_info, $server_xml, array $add
 		require_once("modules/gamemanager/home_handling_functions.php");
 		$home_info['query_port'] = get_query_port($server_xml, $home_info['port']);
 	} elseif (isset($server_xml->lgsl_query_name)) {
+		require_once("protocol/lgsl/lgsl_protocol.php");
 		$get_q_and_s = lgsl_port_conversion((string)$server_xml->lgsl_query_name, $home_info['port'], "", "");
 		// The query port the game XML sets (the one on the start command) wins over the LGSL default.
 		$home_info['query_port'] = xml_query_port_offset($server_xml) !== null ? get_query_port($server_xml, $home_info['port']) : $get_q_and_s['1'];

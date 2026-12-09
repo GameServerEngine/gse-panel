@@ -52,7 +52,7 @@ function order_content_resolve(array $offered, $ticked): array
     }
     $want = array();
     $queue = array();
-    foreach ((array)$ticked as $id) {
+    foreach (is_array($ticked) ? $ticked : array() as $id) {
         $id = (int)$id;
         if ($id > 0 && isset($byId[$id])) {
             $queue[] = $id;
@@ -144,7 +144,7 @@ function order_content_pending_for_home($db, string $prefix, int $homeId): array
         . " AND install_state = 'installed'"
         . " UNION SELECT addon_id FROM `{$prefix}server_content_install_history` WHERE home_id = " . $homeId . " AND result_code = 3");
     $ids = array();
-    foreach ((array)$manifest as $row) {
+    foreach (is_array($manifest) ? $manifest : array() as $row) {
         $ids[] = (int)$row['addon_id'];
     }
     return order_content_pending($ordered, $ids);
