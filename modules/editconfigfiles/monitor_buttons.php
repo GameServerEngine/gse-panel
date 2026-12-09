@@ -22,7 +22,9 @@
  *
  */
 
-if(!empty($server_xml->configuration_files)) {
+// The game XML (for this server's operating system) is the only thing that decides whether the button shows.
+require_once('modules/editconfigfiles/functions.php');
+if($server_xml && !empty(getFilesInXML($server_xml->configuration_files))) {
 	$module_buttons = array(
 		"<a href=\"?m=editconfigfiles&home_id=".(int)$server_home['home_id']."\" class=\"monitorbutton\">
 			<img src='" . check_theme_image("images/editconfig.png") . "' title='". get_lang("edit_configuration_files") ."'>

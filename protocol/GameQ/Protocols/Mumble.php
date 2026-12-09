@@ -1,4 +1,5 @@
 <?php
+
 /**
  * This file is part of GameQ.
  *
@@ -18,9 +19,10 @@
 
 namespace GameQ\Protocols;
 
+use GameQ\Exception\ProtocolException;
 use GameQ\Protocol;
 use GameQ\Result;
-use GameQ\Exception\Protocol as Exception;
+use JsonException;
 
 /**
  * Mumble Protocol class
@@ -32,65 +34,48 @@ use GameQ\Exception\Protocol as Exception;
  */
 class Mumble extends Protocol
 {
-
     /**
      * Array of packets we want to look up.
      * Each key should correspond to a defined method in this or a parent class
-     *
-     * @type array
      */
-    protected $packets = [
+    protected array $packets = [
         self::PACKET_ALL => "\x6A\x73\x6F\x6E", // JSON packet
     ];
 
     /**
      * The transport mode for this protocol is TCP
-     *
-     * @type string
      */
-    protected $transport = self::TRANSPORT_TCP;
+    protected string $transport = self::TRANSPORT_TCP;
 
     /**
      * The query protocol used to make the call
-     *
-     * @type string
      */
-    protected $protocol = 'mumble';
+    protected string $protocol = 'mumble';
 
     /**
      * String name of this protocol class
-     *
-     * @type string
      */
-    protected $name = 'mumble';
+    protected string $name = 'mumble';
 
     /**
      * Longer string name of this protocol class
-     *
-     * @type string
      */
-    protected $name_long = "Mumble Server";
+    protected string $name_long = "Mumble Server";
 
     /**
      * The client join link
-     *
-     * @type string
      */
-    protected $join_link = "mumble://%s:%d/";
+    protected ?string $join_link = "mumble://%s:%d/";
 
     /**
      * 27800 = 64738 - 36938
-     *
-     * @type int
      */
-    protected $port_diff = -36938;
+    protected int $port_diff = -36938;
 
     /**
      * Normalize settings for this protocol
-     *
-     * @type array
      */
-    protected $normalize = [
+    protected array $normalize = [
         // General
         'general' => [
             'dedicated'  => 'dedicated',
@@ -115,15 +100,21 @@ class Mumble extends Protocol
     /**
      * Process the response
      *
-     * @return array
-     * @throws \GameQ\Exception\Protocol
+     * @return array<string, mixed>
+     *
+     * @throws ProtocolException|JsonException
      */
-    public function processResponse()
+    public function processResponse(): array
     {
+        $data = json_decode(
+            implode('', $this->packets_response),
+            true,
+            512,
+            JSON_THROW_ON_ERROR,
+        );
 
-        // Try to json_decode, make it into an array
-        if (($data = json_decode(implode('', $this->packets_response), true)) === null) {
-            throw new Exception(__METHOD__ . " Unable to decode JSON data.");
+        if (!is_array($data)) {
+            throw new ProtocolException('Failed to decode JSON response to array');
         }
 
         // Set the result to a new result instance
@@ -133,23 +124,32 @@ class Mumble extends Protocol
         $result->add('dedicated', 1);
 
         // Let's iterate over the response items, there are a lot
-        foreach ((array)$data as $key => $value) {
-            // Ignore root for now, that is where all of the channel/player info is housed
-            if (in_array($key, ['root'])) {
+        foreach ($data as $key => $value) {
+            // The root entry is parsed recursively below into channels and players
+            if ($key === 'root') {
                 continue;
             }
 
             // Add them as is
-            $result->add($key, $value);
+            if (is_string($key)) {
+                $result->add($key, $value);
+            }
         }
 
         // Offload the channel and user parsing
-        $this->processChannelsAndUsers($data['root'], $result);
+        $root = $this->normalizeStringKeyedArray($data['root'] ?? null);
+
+        if ($root === []) {
+            throw new ProtocolException("Mumble response does not contain a valid 'root' channel.");
+        }
+
+        $this->processChannelsAndUsers($root, $result);
 
         unset($data);
 
         // Manually set the number of players
-        $result->add('numplayers', count($result->get('players')));
+        $players = $result->get('players');
+        $result->add('numplayers', is_array($players) ? count($players) : 0);
 
         return $result->fetch();
     }
@@ -159,18 +159,16 @@ class Mumble extends Protocol
      */
 
     /**
-     * Handles processing the the channels and user info
+     * Handles processing the channels and user info
      *
-     * @param array         $data
-     * @param \GameQ\Result $result
+     * @param array<string, mixed> $data
      */
-    protected function processChannelsAndUsers(array $data, Result &$result)
+    protected function processChannelsAndUsers(array $data, Result $result): void
     {
-
-        // Let's add all of the channel information
-        foreach ((array)$data as $key => $value) {
+        // Let's add all the channel information
+        foreach ($data as $key => $value) {
             // We will handle these later
-            if (in_array($key, ['channels', 'users'])) {
+            if (in_array($key, ['channels', 'users'], true)) {
                 // skip
                 continue;
             }
@@ -179,16 +177,37 @@ class Mumble extends Protocol
             $result->addTeam($key, $value);
         }
 
-        // Itereate over the users in this channel
-        foreach ((array)$data['users'] as $user) {
-            foreach ((array)$user as $key => $value) {
-                $result->addPlayer($key, $value);
+        // Iterate over the users in this channel
+        $users = $data['users'] ?? [];
+
+        if (!is_array($users)) {
+            $users = [];
+        }
+
+        foreach ($users as $user) {
+            if (!is_array($user)) {
+                continue;
+            }
+
+            foreach ($user as $key => $value) {
+                if (is_string($key)) {
+                    $result->addPlayer($key, $value);
+                }
             }
         }
 
         // Offload more channels to parse
-        foreach ((array)$data['channels'] as $channel) {
-            $this->processChannelsAndUsers($channel, $result);
+        $channels = $data['channels'] ?? [];
+
+        if (!is_array($channels)) {
+            return;
+        }
+
+        foreach ($channels as $channel) {
+            if (is_array($channel)) {
+                $normalizedChannel = array_filter($channel, is_string(...), ARRAY_FILTER_USE_KEY);
+                $this->processChannelsAndUsers($normalizedChannel, $result);
+            }
         }
     }
 }

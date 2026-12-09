@@ -58,3 +58,16 @@ if (!function_exists('reserved_port_values')) {
 		return $values;
 	}
 }
+
+/**
+ * Game queries (LGSL, GameQ, TeamSpeak 3 ServerQuery) only add hostname, map and players.
+ * They are off unless the panel setting "game_query_enabled" is 1, and they never decide
+ * whether a server is running: that comes from the agent only.
+ */
+if (!function_exists('game_query_enabled')) {
+	function game_query_enabled()
+	{
+		global $settings;
+		return isset($settings['game_query_enabled']) && (string)$settings['game_query_enabled'] === '1';
+	}
+}

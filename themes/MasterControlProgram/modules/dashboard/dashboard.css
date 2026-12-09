@@ -122,6 +122,9 @@ h0 {
 	display: inline-block;
 	width: 100%;
 }
+.dragbox h4 {
+	cursor: pointer;
+}
 [id^="refreshed-"] .dragbox-content {
 	text-align: center;
 }

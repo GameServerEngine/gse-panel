@@ -1,0 +1,22 @@
+{
+  "game_key": "urban_terror_4",
+  "inventory": {
+    "game_key": "urban_terror_4",
+    "source_files": [
+      "urban_terror_4.xml"
+    ],
+    "variants": [
+      {
+        "game_key": "urban_terror_4",
+        "platforms": [
+          "linux",
+          "windows"
+        ],
+        "source_file": "urban_terror_4.xml"
+      }
+    ]
+  },
+  "sources": [],
+  "status": "ready_for_research",
+  "updated_at": "2026-12-05T21:36:12+00:00"
+}

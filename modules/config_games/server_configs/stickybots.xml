@@ -46,6 +46,7 @@ done
 ]]></post_install>
     </linux>
   </os>
+  <max_user_amount>8</max_user_amount>
   <mods>
     <mod key="default">
       <name>Default</name>

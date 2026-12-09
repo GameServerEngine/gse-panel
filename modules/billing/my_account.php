@@ -1,3 +1,4 @@
+<?php require_once __DIR__ . '/includes/storefront_host.php'; billing_require_storefront_host(); ?>
 <?php
 require_once __DIR__ . '/includes/brand.php';
 // Start session to check login status
@@ -86,16 +87,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['change_password'])) {
     } elseif (strlen($new_password) < 6) {
         $error_message = 'New password must be at least 6 characters long.';
     } else {
-        // Verify current password (using MD5 as per panel legacy)
-        $current_hash = md5($current_password);
-        $verify_query = "SELECT user_id FROM {$table_prefix}users WHERE user_id = $user_id AND users_passwd = '$current_hash' LIMIT 1";
-        $verify_result = mysqli_query($db, $verify_query);
+        require_once(__DIR__ . '/../../includes/password.php');
+        $verify_result = mysqli_query($db, "SELECT users_passwd FROM {$table_prefix}users WHERE user_id = " . (int)$user_id . " LIMIT 1");
+        $stored_row = $verify_result ? mysqli_fetch_assoc($verify_result) : null;
 
-        if ($verify_result && mysqli_num_rows($verify_result) === 1) {
-            // Update password
-            $new_hash = md5($new_password);
-            $update_query = "UPDATE {$table_prefix}users SET users_passwd = '$new_hash' WHERE user_id = $user_id LIMIT 1";
-            if (mysqli_query($db, $update_query)) {
+        if ($stored_row && panel_password_verify($current_password, (string)$stored_row['users_passwd'])) {
+            $new_hash = panel_password_hash($new_password);
+            $stmt = $db->prepare("UPDATE {$table_prefix}users SET users_passwd = ? WHERE user_id = ? LIMIT 1");
+            $stmt->bind_param('si', $new_hash, $user_id);
+            if ($stmt->execute()) {
+                // This session stays signed in with the new password.
+                $_SESSION['users_passwd'] = $new_hash;
                 $success_message = 'Password changed successfully!';
             } else {
                 $error_message = 'Failed to update password. Please try again.';

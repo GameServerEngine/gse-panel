@@ -255,13 +255,6 @@ function exec_module()
 						}
 					}
 					else echo get_lang("configuration_file_could_not_be_written");
-					$firewall_settings = $db->getFirewallSettings($remote_server_id);
-					if ($firewall_settings['status'] == "enable")
-					{
-						if($fastdl_info !== -1)
-							set_firewall($remote, $firewall_settings, 'deny', $fastdl_info['port'], $fastdl_info['ip']);
-						set_firewall($remote, $firewall_settings, 'allow', $fastdl_port, $fastdl_ip);
-					}
 					$fd_status = $remote->fastdl_status();
 				}
 				elseif(isset( $_POST['stop_fastdl'] ))

@@ -40,3 +40,12 @@ Review paths: docs/GAME_CONFIGURATION_MANAGEMENT.md and docs/audits/game-catalog
 
 ### 2026-11-30T13:25:09Z — Codex — final review checkpoint
 Homepage game banners now bypass billing subpath prefixes through the shared image URL helper. The existing editor validator also rejects DTDs before saving and disables XML network loading. A direct editor validation test passes. Final targeted counts: 71 synchronization/import checks, 28 image checks, four provisioning OS checks and four Python audit tests; 25 suites pass, zero failures. All 40 changed PHP files lint clean. Working checkout and allocation decision/policy files remain unchanged. No new app changes planned; next action is the focused branch commit after staging review.
+
+### 2026-12-04 10:26 UTC — ChatGPT/Leroy — catalog artwork on working
+Added 20 canonical JPEGs (four user-approved generated banners transferred with matching SHA-256, 15 Steam promotional headers, and one original BrainBread developer screenshot with title overlay). All source URLs and hashes recorded in images/game_image_sources.json; third-party redistribution permission is unverified. Existing XML basename resolver maps all 20; no XML or database edits required for automatic matching. GameImagesTest: 32 checks pass. Audit: all 20 new mappings valid, 53 of 73 active configuration images valid, 20 still missing, zero invalid images. Production display not tested. Next: push working to GitHub; no production deployment.
+
+### 2026-12-04 — ChatGPT/Leroy — second catalog artwork batch
+Added ten canonical JPEGs: two existing DayZ mod assets, four Steam publisher headers and four original stylized procedural illustrations for legacy Half-Life mods. Provenance and hashes recorded in images/game_image_sources.json; third-party redistribution permission remains unverified. Existing resolver maps all ten without XML edits. Audit: 63/73 valid, 10 missing, zero invalid; GameImagesTest: 32 checks passed. No production deployment.
+
+### 2026-12-04 — ChatGPT/Leroy — final catalog artwork batch
+Added ten matching Steam publisher headers, 460 x 215 JPEG, with source URLs and hashes in images/game_image_sources.json. Strict audit: 73/73 valid, zero missing, zero invalid. GameImagesTest: 32 checks passed. Existing resolver maps the XML basenames without configuration changes. Redistribution permissions remain unverified; no production deployment.

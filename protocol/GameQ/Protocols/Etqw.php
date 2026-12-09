@@ -1,4 +1,5 @@
 <?php
+
 /**
  * This file is part of GameQ.
  *
@@ -19,7 +20,7 @@
 namespace GameQ\Protocols;
 
 use GameQ\Buffer;
-use GameQ\Exception\Protocol as Exception;
+use GameQ\Exception\ProtocolException;
 use GameQ\Protocol;
 use GameQ\Result;
 
@@ -30,14 +31,11 @@ use GameQ\Result;
  */
 class Etqw extends Protocol
 {
-
     /**
      * Array of packets we want to look up.
      * Each key should correspond to a defined method in this or a parent class
-     *
-     * @type array
      */
-    protected $packets = [
+    protected array $packets = [
         self::PACKET_STATUS => "\xFF\xFFgetInfoEx\x00\x00\x00\x00",
         //self::PACKET_STATUS => "\xFF\xFFgetInfo\x00\x00\x00\x00\x00",
     ];
@@ -45,39 +43,30 @@ class Etqw extends Protocol
     /**
      * Use the response flag to figure out what method to run
      *
-     * @type array
      */
-    protected $responses = [
+    protected array $responses = [
         "\xFF\xFFinfoExResponse" => "processStatus",
     ];
 
     /**
      * The query protocol used to make the call
-     *
-     * @type string
      */
-    protected $protocol = 'etqw';
+    protected string $protocol = 'etqw';
 
     /**
      * String name of this protocol class
-     *
-     * @type string
      */
-    protected $name = 'etqw';
+    protected string $name = 'etqw';
 
     /**
      * Longer string name of this protocol class
-     *
-     * @type string
      */
-    protected $name_long = "Enemy Territory Quake Wars";
+    protected string $name_long = "Enemy Territory Quake Wars";
 
     /**
      * Normalize settings for this protocol
-     *
-     * @type array
      */
-    protected $normalize = [
+    protected array $normalize = [
         // General
         'general' => [
             // target       => source
@@ -95,15 +84,19 @@ class Etqw extends Protocol
             'score' => 'score',
             'time'  => 'time',
         ],
+        'team'    => [
+            'name' => 'name',
+        ],
     ];
 
     /**
      * Process the response
      *
-     * @return array
-     * @throws \GameQ\Exception\Protocol
+     * @return array<string, mixed>
+     *
+     * @throws ProtocolException
      */
-    public function processResponse()
+    public function processResponse(): array
     {
         // In case it comes back as multiple packets (it shouldn't)
         $buffer = new Buffer(implode('', $this->packets_response));
@@ -113,13 +106,11 @@ class Etqw extends Protocol
 
         // Figure out which packet response this is
         if (!array_key_exists($response_type, $this->responses)) {
-            throw new Exception(__METHOD__ . " response type '{$response_type}' is not valid");
+            throw new ProtocolException(__METHOD__ . " response type '$response_type' is not valid");
         }
 
         // Offload the call
-        $results = call_user_func_array([$this, $this->responses[$response_type]], [$buffer]);
-
-        return $results;
+        return $this->processResponseMethod($this->responses[$response_type], $buffer);
     }
 
     /*
@@ -129,11 +120,11 @@ class Etqw extends Protocol
     /**
      * Handle processing the status response
      *
-     * @param Buffer $buffer
+     * @return array<string, mixed>
      *
-     * @return array
+     * @throws ProtocolException
      */
-    protected function processStatus(Buffer $buffer)
+    protected function processStatus(Buffer $buffer): array
     {
         // Set the result to a new result instance
         $result = new Result();
@@ -148,12 +139,15 @@ class Etqw extends Protocol
         while ($buffer->getLength()) {
             $var = str_replace('si_', '', $buffer->readString());
             $val = $buffer->readString();
-            if (empty($var) && empty($val)) {
+
+            if ($var === '' && $val === '') {
                 break;
             }
+
             // Add the server prop
             $result->add($var, $val);
         }
+
         // Now let's do the basic player info
         $this->parsePlayers($buffer, $result);
 
@@ -165,7 +159,7 @@ class Etqw extends Protocol
         $result->add('servertype', $buffer->readInt8());
 
         // 0: regular server
-        if ($result->get('servertype') == 0) {
+        if ($result->get('servertype') === 0) {
             $result->add('interested_clients', $buffer->readInt8());
         } else {
             // 1: tv server
@@ -176,8 +170,6 @@ class Etqw extends Protocol
         // Now let's parse the extended player info
         $this->parsePlayersExtra($buffer, $result);
 
-        unset($buffer);
-
         return $result->fetch();
     }
 
@@ -186,14 +178,18 @@ class Etqw extends Protocol
      *
      * @param Buffer $buffer
      * @param Result $result
+     *
+     * @return void
+     *
+     * @throws ProtocolException
      */
-    protected function parsePlayers(Buffer &$buffer, Result &$result)
+    protected function parsePlayers(Buffer $buffer, Result $result): void
     {
-        // By default there are 0 players
+        // By default, there are 0 players
         $players = 0;
 
         // Iterate over the players until we run out
-        while (($id = $buffer->readInt8()) != 32) {
+        while (($id = $buffer->readInt8()) !== 32) {
             $result->addPlayer('id', $id);
             $result->addPlayer('ping', $buffer->readInt16());
             $result->addPlayer('name', $buffer->readString());
@@ -215,20 +211,35 @@ class Etqw extends Protocol
      *
      * @param Buffer $buffer
      * @param Result $result
+     *
+     * @return void
+     *
+     * @throws ProtocolException
      */
-    protected function parsePlayersExtra(Buffer &$buffer, Result &$result)
+    protected function parsePlayersExtra(Buffer $buffer, Result $result): void
     {
+        $teams = [];
+
         // Iterate over the extra player info
-        while (($id = $buffer->readInt8()) != 32) {
+        while (($id = $buffer->readInt8()) !== 32) {
             $result->addPlayer('total_xp', $buffer->readFloat32());
-            $result->addPlayer('teamname', $buffer->readString());
+            $teamName = $buffer->readString();
+            $result->addPlayer('teamname', $teamName);
             $result->addPlayer('total_kills', $buffer->readInt32());
             $result->addPlayer('total_deaths', $buffer->readInt32());
+
+            if ($teamName !== '') {
+                $teams[$teamName] = true;
+            }
         }
 
-        // @todo: Add team stuff
+        foreach (array_keys($teams) as $teamName) {
+            $result->addTeam('name', $teamName);
+        }
+
+        $result->add('num_teams', count($teams));
 
         // Free some memory
-        unset($id);
+        unset($id, $teamName, $teams);
     }
 }

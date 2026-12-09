@@ -257,7 +257,7 @@ function policy_refund_headline(array $refund): string
 {
     $preset = (string)$refund['preset'];
     if (strpos($preset, 'guarantee_') === 0) {
-        return policy_refund_presets()[$preset]['days'] . '-day money-back guarantee';
+        return policy_refund_presets()[$preset]['days'] . '-day money back';
     }
     if ($preset === 'prorated') {
         return 'Cancel any time';
@@ -275,7 +275,7 @@ function policy_refund_claim(array $refund): string
     $fullDays = (int)$refund['full_days'];
     if (strpos($preset, 'guarantee_') === 0) {
         $days = policy_refund_presets()[$preset]['days'];
-        return 'Cancel within ' . $days . ' days of your first payment and get that payment back.';
+        return 'No strings attached. Cancel within ' . $days . ' days of your first payment and get that payment back.';
     }
     if ($preset === 'prorated') {
         return 'Cancel in the first ' . $fullDays . ' days for a full refund, and later for a refund of the unused time.';

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * This file is part of GameQ.
  *
@@ -22,35 +23,26 @@ namespace GameQ\Protocols;
  * Class Dayz
  *
  * @package GameQ\Protocols
+ *
  * @author  Austin Bischoff <austin@codebeard.com>
  */
 class Dayz extends Source
 {
-
     /**
      * String name of this protocol class
-     *
-     * @type string
      */
-    protected $name = 'dayz';
+    protected string $name = 'dayz';
 
     /**
      * Longer string name of this protocol class
-     *
-     * @type string
      */
-    protected $name_long = "DayZ Standalone";
+    protected string $name_long = "DayZ Standalone";
 
     /**
      * Overload the math used to guess at the Query Port
-     *
-     * @param int $clientPort
-     *
-     * @return int
      */
-    public function findQueryPort($clientPort)
+    public function findQueryPort(int $clientPort): int
     {
-
         /*
          * Port layout:
          * 2302 - 27016
@@ -61,6 +53,6 @@ class Dayz extends Source
          * ...
          */
 
-        return 27016 + (($clientPort - 2302) / 100);
+        return 27016 + (int) (($clientPort - 2302) / 100);
     }
 }

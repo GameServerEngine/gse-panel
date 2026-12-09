@@ -25,10 +25,45 @@ $(document).ready(function() {
 	$('td.actions').click(function(e){
 		e.stopPropagation();
 	});
+
+	// Clicking the role dropdown must not open or close the subuser rows.
+	$('td:has(select.roleSelect)').click(function(e){
+		e.stopPropagation();
+	});
+
+	$('select.roleSelect').change(saveUserRole);
 	
 	// Trigger click on all subuser sections twice due to new search functionality which I do not like.
 	$(".subusersShowHide").trigger("click").trigger("click");
 });
+
+// Saves the chosen role in the background. On failure the old value goes back and the reason is shown.
+function saveUserRole(){
+	var select = $(this);
+	var note = select.next('span.roleSaved');
+	var oldRole = select.attr('data-saved-role');
+	var newRole = select.val();
+	select.prop('disabled', true);
+	note.text('...');
+	$.post('home.php?m=user_admin&p=set_role&type=cleared', {user_id: select.attr('data-user-id'), role: newRole}, null, 'json')
+		.done(function(data){
+			if(data && data.ok){
+				select.attr('data-saved-role', newRole);
+				note.text('✓ saved');
+			}else{
+				select.val(oldRole);
+				note.text('✗ ' + ((data && data.message) ? data.message : 'failed'));
+			}
+		})
+		.fail(function(){
+			select.val(oldRole);
+			note.text('✗ failed');
+		})
+		.always(function(){
+			select.prop('disabled', false);
+			setTimeout(function(){ note.text(''); }, 4000);
+		});
+}
 
 function moveSubuserRowsAndShow(td, tr, uid){
 	var subuserRowsOwnedByUid = $("tr[ownedby='" + uid + "']");

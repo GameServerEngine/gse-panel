@@ -159,7 +159,8 @@ if (!function_exists('admin_register_server_in_billing')) {
             'home_id'                  => intval($home_id),
             'status'                   => 'Active',
             'order_date'               => $now,
-            'end_date'                 => null, // demo: no expiration until set on the configure page
+            // end_date is left out on purpose: the column defaults to NULL (no expiration until one is set).
+            // Passing null here wrote '' and MySQL refused the whole insert.
             'payment_txid'             => 'admin-created',
             'paid_ts'                  => $now,
             'coupon_id'                => 0,
@@ -167,6 +168,8 @@ if (!function_exists('admin_register_server_in_billing')) {
 
         $order_id = $db->resultInsertId('billing_orders', $order_fields);
         if ($order_id === FALSE) {
+            // Do not leave the free invoice behind without its order.
+            $db->query("DELETE FROM DB_PREFIXbilling_invoices WHERE invoice_id = " . intval($invoice_id));
             return FALSE;
         }
 

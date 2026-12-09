@@ -44,6 +44,8 @@ done
       <environment_variables>
 export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:{GAME_HOME_DIR}:{GAME_HOME_DIR}/linux64
       </environment_variables>
+    
+      <console_log>WS/Saved/Logs/WS.log</console_log>
     </linux>
   </os>
   <max_user_amount>50</max_user_amount>

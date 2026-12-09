@@ -53,6 +53,9 @@ $generalLabels = array(
     'tagline' => 'Tagline',
     'support_email' => 'Support email',
     'sales_email' => 'Sales email',
+    'discord_invite' => 'Discord invite link (default https://discord.gg/vStZSvcM)',
+    'discord_guild_id' => 'Discord server id (turns on the chat box on the Support page, with the channel id)',
+    'discord_channel_id' => 'Discord channel id',
     'public_contact' => 'Public contact information',
     'website_url' => 'Website address',
     'copyright' => 'Copyright text',
@@ -268,23 +271,10 @@ $colorLabels = array(
     </label>
   <?php endforeach; ?>
 
-  <h4>Colours and theme</h4>
-  <p class="muted">Pick an approved theme, then change any colour. "Apply theme colours" puts the theme's colours back.</p>
-  <label style="display:block;margin-bottom:8px;">Theme
-    <select name="theme[preset]">
-      <?php foreach ($presets as $presetKey => $preset): ?>
-        <option value="<?php echo h($presetKey); ?>" <?php echo $settings['theme']['preset'] === $presetKey ? 'selected' : ''; ?>><?php echo h($preset['label']); ?></option>
-      <?php endforeach; ?>
-    </select>
-  </label>
-  <?php foreach ($colorLabels as $key => $label): ?>
-    <label style="display:inline-block;margin:0 16px 8px 0;"><?php echo h($label); ?>
-      <input type="color" name="theme[colors][<?php echo h($key); ?>]" value="<?php echo h($settings['theme']['colors'][$key]); ?>">
-    </label>
-  <?php endforeach; ?>
+  <h4>Colours, logo and theme</h4>
+  <p class="muted">These now live in one place for the panel and the order pages: <a href="home.php?m=settings&amp;p=themes">Settings &gt; Themes</a>. Pick the default theme there and set its colours, logo size, distance from the left edge, site name and custom CSS.</p>
   <div style="margin:10px 0 18px;">
     <button type="submit" name="do" value="save_general">Save draft</button>
-    <button type="submit" name="do" value="apply_theme">Apply theme colours and save</button>
   </div>
 </form>
 

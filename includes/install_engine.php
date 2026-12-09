@@ -917,6 +917,11 @@ function install_default_settings()
         'welcome_title_message' => '<h0>' . (function_exists('get_lang') ? get_lang('default_welcome_title_message') : 'Welcome') . '</h0>',
         'page_auto_refresh' => '1',
         'port_block_size' => '100',
+        // Safe from the first minute: the panel sign-in bans an address after 5 wrong passwords for 30 minutes.
+        // Storefront order limits and rate limits are on by default in code (billing includes/abuse_protection.php);
+        // email confirmation for new store accounts turns on with the first successful test email (Settings).
+        'login_attempts_before_banned' => '5',
+        'login_ban_time' => '1800',
     );
 }
 

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * This file is part of GameQ.
  *
@@ -22,22 +23,18 @@ namespace GameQ\Protocols;
  * Class Ffe - Fortress Forever
  *
  * @package GameQ\Protocols
+ *
  * @author  Austin Bischoff <austin@codebeard.com>
  */
 class Ffe extends Source
 {
-
     /**
      * String name of this protocol class
-     *
-     * @type string
      */
-    protected $name = 'ffe';
+    protected string $name = 'ffe';
 
     /**
      * Longer string name of this protocol class
-     *
-     * @type string
      */
-    protected $name_long = "Fortress Forever";
+    protected string $name_long = "Fortress Forever";
 }

@@ -542,7 +542,7 @@ function billing_run_provision_body()
 						$db,
 						$home_info,
 						intval($mod_id),
-						array('settings' => $settings)
+						array('settings' => $settings, 'install_mode' => 'install')
 					);
 					billing_provision_trace('gamemanager_trigger_update_install returned for newly provisioned home.', array(
 						'home_id_after_creation_or_lookup' => intval($home_id),
@@ -579,12 +579,13 @@ function billing_run_provision_body()
 				// SEND EMAIL to new server only
 				if(!$order_failed && $order['end_date'] == 0){
 					$settings = $db->getSettings();
-					 $subject = "New Gameserver installed at " . $settings['panel_name'];
+					 $subject = "New Gameserver created at " . $settings['panel_name'];
 					  $email = $db->resultQuery("   SELECT DISTINCT users_email
 										   FROM {$table_prefix}users, {$table_prefix}billing_orders
 										   WHERE {$table_prefix}users.user_id = $user_id")[0]["users_email"];
 
-					  $message =  "Your server, " . $home_name ." ID #". $home_id . " at " . $settings['panel_name'] . "  has just been created.<br>
+					  $message =  "Your server, " . $home_name ." ID #". $home_id . " at " . $settings['panel_name'] . "  has just been created.<br>" .
+					               ($install_result === 'completed' ? '' : "Its game files are still being installed. You can start the server when the installation has finished; follow it in Game Monitor.<br>") . "
 					               Thank You for your continued support.<br>
                                    If you have any questions or requests, visit our website  or contact us directly in our Discord Server.
 								  You can login to the Game Panel and click on Game Monitor to see your server.  <br><br>
@@ -700,7 +701,7 @@ function billing_run_provision_body()
 						$db,
 						(array)$home_info,
 						intval($selected_mod_id),
-						array('settings' => $settings)
+						array('settings' => $settings, 'install_mode' => 'install')
 					);
 					billing_provision_trace('gamemanager_trigger_update_install returned for existing home retry.', array(
 						'home_id_after_creation_or_lookup' => intval($home_id),
@@ -817,6 +818,12 @@ function billing_run_provision_body()
 				billing_provision_trace('Loaded server_homes row after billing linkage updates.', array(
 					'server_homes_row_after' => $home_row_after,
 				));
+			}
+
+			// Server content ticked on the order page now belongs to this server (listed on its Server Content page).
+			if ($home_id > 0 && $provision_invoice_id > 0) {
+				require_once(__DIR__ . '/order_content.php');
+				order_content_link_home($db, $db_prefix, intval($provision_invoice_id), intval($home_id));
 			}
 
 			$provisionContext = array(

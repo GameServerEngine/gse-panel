@@ -90,7 +90,8 @@ function install_module($db, $module, $install_if_optional = TRUE)
         {
 			foreach ((array)$querys as $query)
 			{
-				if ( $db->query($query) )
+				// PHP callables (migration steps written in PHP) run with $db, as in the update path below.
+				if ( is_callable($query) ? $query($db) : $db->query($query) )
 					continue;
 
 				print_failure("".get_lang("query_failed")." (".$query.") ".get_lang("query_failed_2")." ERROR: ".$db->getError()."");

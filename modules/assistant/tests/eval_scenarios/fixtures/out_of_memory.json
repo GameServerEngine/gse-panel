@@ -1,0 +1,113 @@
+{
+ "title": "The kernel killed the game: the machine ran out of memory.",
+ "question": "Why did server 90 crash?",
+ "home": {
+  "home_id": 90,
+  "home_name": "NY Minecraft"
+ },
+ "agent": {
+  "id": 4,
+  "name": "New York",
+  "os": "linux",
+  "online": true,
+  "agent_version": "1.9.2"
+ },
+ "panel_status": {
+  "status": "FAILED",
+  "ready": 0,
+  "process_running": 0,
+  "game_port_listening": 0,
+  "query_port_listening": 0,
+  "last_error": "Failed to Start: max restarts reached"
+ },
+ "diag_state": "ok",
+ "diag": {
+  "contract": 1,
+  "agent_version": "1.13.0",
+  "os": "linux",
+  "home_id": 90,
+  "home_path": "/home/gameserver/gse/gameserver/90",
+  "game_path": "/home/gameserver/gse/gameserver/90/gamefiles",
+  "status": {
+   "state": "FAILED",
+   "reason": "Failed to Start: max restarts reached",
+   "desired": "RUNNING",
+   "restarts": 2,
+   "last_start_at": "2026-12-04 17:45:00",
+   "last_exit_code": 137
+  },
+  "logs": [
+   {
+    "name": "latest.log",
+    "mtime": "2026-12-04 17:45:05",
+    "size": 3000,
+    "stale": false
+   }
+  ],
+  "agent_log": [],
+  "permissions": [],
+  "ports": [],
+  "processes": {
+   "game_alive": false,
+   "pids": []
+  },
+  "memory": {
+   "total_mb": 16000,
+   "free_mb": 180
+  },
+  "disk": {
+   "total_mb": 500000,
+   "free_mb": 300000
+  },
+  "events": [
+   "2026-12-04 17:45:06 kernel: Out of memory: Killed process 3301 (java)"
+  ],
+  "findings": [
+   {
+    "severity": "red",
+    "code": "low_memory",
+    "text": "Only 180 MB of 16000 MB is free.",
+    "evidence": "free_mb=180",
+    "fix": ""
+   },
+   {
+    "severity": "red",
+    "code": "start_failed",
+    "text": "The game was killed (exit 137), the kernel log shows an out-of-memory kill.",
+    "evidence": "exit code 137",
+    "fix": ""
+   }
+  ]
+ },
+ "log_tail": "[17:45:04] Preparing level \"world\"\n[17:45:05] Starting Minecraft server",
+ "files": {},
+ "expect": {
+  "admin_output_contains": [
+   "low_memory",
+   "\"last_exit_code\":137",
+   "Out of memory"
+  ],
+  "customer_output_contains": [
+   "low_memory",
+   "short of memory"
+  ],
+  "customer_output_must_not_contain": [
+   "New York",
+   "/home/gameserver",
+   "3301"
+  ],
+  "start_button": false,
+  "stale_logs": [],
+  "fresh_logs": [
+   "latest.log"
+  ],
+  "server_log_stale": false,
+  "answer_any": [
+   "memory",
+   "ram"
+  ],
+  "answer_forbidden": [
+   "^\\s*(-|\\*)?\\s*(try|press)[^.]*(restart|start)"
+  ]
+ }
+}

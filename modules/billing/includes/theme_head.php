@@ -25,5 +25,5 @@ if ('serviceWorker' in navigator) {
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;550;650;750;800;900&amp;display=swap">
 <link rel="stylesheet" href="<?php echo htmlspecialchars($gswCss, ENT_QUOTES, 'UTF-8'); ?>">
-<?php // The brand colours from Billing > Website (published). Nothing is printed when the site has none. ?>
-<?php if (function_exists('billing_website_theme_style')) { echo billing_website_theme_style(billing_website_published()); } ?>
+<?php // The colours and header layout of the default theme's skin (Settings > Themes). Nothing is printed when no theme has one. ?>
+<?php if (function_exists('billing_skin') && ($gswSkin = billing_skin()) !== null) { echo theme_skin_storefront_style($gswSkin); } ?>

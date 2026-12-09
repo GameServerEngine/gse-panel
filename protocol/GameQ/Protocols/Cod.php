@@ -1,4 +1,5 @@
 <?php
+
 /**
  * This file is part of GameQ.
  *
@@ -28,16 +29,32 @@ namespace GameQ\Protocols;
 class Cod extends Quake3
 {
     /**
-     * String name of this protocol class
-     *
-     * @type string
+     * Normalize settings shared by Call of Duty protocols
      */
-    protected $name = 'cod';
+    protected array $normalize = [
+        'general' => [
+            'gametype'   => 'g_gametype',
+            'hostname'   => 'sv_hostname',
+            'mapname'    => 'mapname',
+            'maxplayers' => 'sv_maxclients',
+            'mod'        => '_Mod',
+            'numplayers' => 'clients',
+            'password'   => ['g_needpass', 'pswrd'],
+        ],
+        'player'  => [
+            'name'  => 'name',
+            'ping'  => 'ping',
+            'score' => 'frags',
+        ],
+    ];
+
+    /**
+     * String name of this protocol class
+     */
+    protected string $name = 'cod';
 
     /**
      * Longer string name of this protocol class
-     *
-     * @type string
      */
-    protected $name_long = "Call of Duty";
+    protected string $name_long = "Call of Duty";
 }

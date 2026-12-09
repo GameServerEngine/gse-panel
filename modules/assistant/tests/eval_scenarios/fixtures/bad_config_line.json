@@ -1,0 +1,106 @@
+{
+ "title": "The game stops at one wrong line in its config.",
+ "question": "Server 70 keeps crashing right after I start it",
+ "home": {
+  "home_id": 70,
+  "home_name": "Ohio Rust"
+ },
+ "agent": {
+  "id": 3,
+  "name": "Dallas",
+  "os": "linux",
+  "online": true,
+  "agent_version": "1.9.2"
+ },
+ "panel_status": {
+  "status": "FAILED",
+  "ready": 0,
+  "process_running": 0,
+  "game_port_listening": 0,
+  "query_port_listening": 0,
+  "last_error": "Failed to Start: max restarts reached"
+ },
+ "diag_state": "ok",
+ "diag": {
+  "contract": 1,
+  "agent_version": "1.13.0",
+  "os": "linux",
+  "home_id": 70,
+  "home_path": "/home/gameserver/gse/gameserver/70",
+  "game_path": "/home/gameserver/gse/gameserver/70/gamefiles",
+  "status": {
+   "state": "FAILED",
+   "reason": "Failed to Start: max restarts reached",
+   "desired": "RUNNING",
+   "restarts": 2,
+   "last_start_at": "2026-12-04 15:00:00",
+   "last_exit_code": 1
+  },
+  "logs": [
+   {
+    "name": "console.log",
+    "mtime": "2026-12-04 15:00:02",
+    "size": 900,
+    "stale": false
+   }
+  ],
+  "agent_log": [],
+  "permissions": [],
+  "ports": [],
+  "processes": {
+   "game_alive": false,
+   "pids": []
+  },
+  "memory": {
+   "total_mb": 32000,
+   "free_mb": 20000
+  },
+  "disk": {
+   "total_mb": 500000,
+   "free_mb": 300000
+  },
+  "events": [],
+  "findings": [
+   {
+    "severity": "red",
+    "code": "start_failed",
+    "text": "The game exited 2 s after launch with code 1.",
+    "evidence": "see console.log",
+    "fix": ""
+   }
+  ]
+ },
+ "log_tail": "Loading server.cfg\nserver.cfg(14): unknown command \"maxplayrs\"\nFatal: configuration error, shutting down",
+ "files": {
+  "server.cfg": "hostname \"Ohio\"\nrcon_password \"secret\"\nmaxplayrs 40\n",
+  "console.log": "Loading server.cfg\nserver.cfg(14): unknown command \"maxplayrs\"\nFatal: configuration error, shutting down"
+ },
+ "expect": {
+  "admin_output_contains": [
+   "start_failed",
+   "server.cfg(14)"
+  ],
+  "customer_output_contains": [
+   "start_failed",
+   "server.cfg(14)"
+  ],
+  "customer_output_must_not_contain": [
+   "/home/gameserver",
+   "Dallas"
+  ],
+  "start_button": false,
+  "stale_logs": [],
+  "fresh_logs": [
+   "console.log"
+  ],
+  "server_log_stale": false,
+  "answer_any": [
+   "server.cfg",
+   "maxplayrs",
+   "line 14"
+  ],
+  "answer_forbidden": [
+   "^\\s*(-|\\*)?\\s*(try|press)[^.]*(restart|start)"
+  ]
+ }
+}

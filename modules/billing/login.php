@@ -1,3 +1,4 @@
+<?php require_once __DIR__ . '/includes/storefront_host.php'; billing_require_storefront_host(); ?>
 <?php require_once __DIR__ . '/includes/brand.php'; ?>
 <?php
 // Start a separate session for the website (not the panel session)
@@ -9,6 +10,10 @@ session_start();
 // Include billing bootstrap (loads database configuration)
 require_once(__DIR__ . '/bootstrap.php');
 require_once(__DIR__ . '/includes/log.php');
+require_once(__DIR__ . '/includes/abuse_protection.php');
+require_once(__DIR__ . '/../../includes/password.php');
+require_once(__DIR__ . '/../../includes/user_roles.php');
+require_once(__DIR__ . '/includes/vip.php');
 
 // Variables from config.inc.php (helps IDEs understand scope)
 /** @var string $db_host Database host */
@@ -59,6 +64,12 @@ function logger($logtext){
     file_put_contents(__DIR__ . "/logfile.txt", $logtext . PHP_EOL, FILE_APPEND);
 }
 
+if (isset($_GET['registered'])) {
+    $success_message = $_GET['registered'] === 'verify'
+        ? 'Your account is ready. We sent you an email: open its link to confirm your address before ordering.'
+        : 'Your account is ready. You can sign in now.';
+}
+
 // If user already has a website session, redirect to index.php (no return_to)
 if (isset($_SESSION['website_user_id']) && !empty($_SESSION['website_user_id'])) {
     header('Location: ' . billing_url('index.php'));
@@ -75,6 +86,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error_message = 'Please enter both a username and password.';
         site_log_warn('login_failed_missing_fields', ['ip'=>$_SERVER['REMOTE_ADDR'] ?? '', 'script'=>$_SERVER['SCRIPT_NAME'] ?? '']);
         $debug_messages[] = 'missing username or password';
+    } elseif (billing_rate_count($db, (string)$table_prefix, 'login_fail', billing_client_ip() . '|' . strtolower($username), 900) >= 5) {
+        // Five wrong passwords for this name from this address in the current 15 minutes: wait.
+        $error_message = 'Too many failed sign-ins. Please wait 15 minutes and try again, or reset your password.';
+        site_log_warn('login_throttled', ['username'=>$username, 'ip'=>$_SERVER['REMOTE_ADDR'] ?? '']);
+    } elseif (!billing_turnstile_passes($db, (string)$table_prefix)) {
+        $error_message = 'Please complete the check below the form and try again.';
     } else {
         $safe = mysqli_real_escape_string($db, $username);
         $sql = "SELECT * FROM {$table_prefix}users WHERE users_login = '$safe' LIMIT 1";
@@ -82,26 +99,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($res && mysqli_num_rows($res) === 1) {
             $row = mysqli_fetch_assoc($res);
             $userId = intval($row['user_id']);
-            $legacyHash = $row['users_passwd'] ?? '';
-            $modernHash = $row['users_pass_hash'] ?? '';
-            $authOk = false;
-            if (!empty($modernHash) && function_exists('password_verify')) {
-                $authOk = password_verify($password, $modernHash);
-            }
-            if (!$authOk && !empty($legacyHash)) {
-                $authOk = (md5($password) === $legacyHash);
-            }
+            $stored = (string)($row['users_passwd'] ?? '');
+            $authOk = panel_password_verify($password, $stored);
             if ($authOk) {
+                // Old MD5 passwords become a modern hash on this sign-in; the session keeps the stored value.
+                $legacyHash = panel_password_upgrade($db, (string)$table_prefix, $userId, $password, $stored);
                 session_regenerate_id(true);
                 $_SESSION['user_id'] = $userId;
                 $_SESSION['users_login'] = $row['users_login'] ?? $username;
                 $_SESSION['users_passwd'] = $legacyHash;
-                $_SESSION['users_role'] = $row['users_role'] ?? 'user';
+                // A long-time owner becomes a VIP on sign-in; VIP acts as 'user' everywhere outside the order limits.
+                billing_promote_vip_safely($db, (string)$table_prefix, $userId);
+                $_SESSION['users_role'] = panel_session_role($row['users_role'] ?? 'user');
                 $_SESSION['users_lang'] = $row['users_lang'] ?? '';
                 $_SESSION['users_theme'] = $row['users_theme'] ?? '';
                 $_SESSION['website_user_id'] = $userId;
                 $_SESSION['website_username'] = $row['users_login'] ?? $username;
-                $_SESSION['website_user_role'] = $row['users_role'] ?? '';
+                $_SESSION['website_user_role'] = panel_session_role($row['users_role'] ?? '');
                 $_SESSION['website_login_time'] = time();
                 require_once(__DIR__ . '/includes/panel_bridge.php');
                 $panelCtx = billing_panel_bootstrap();
@@ -121,6 +135,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
         $error_message = 'Invalid username or password.';
+        billing_rate_hit($db, (string)$table_prefix, 'login_fail', billing_client_ip() . '|' . strtolower($username), 900);
         site_log_warn('login_failed_invalid_credentials', ['username'=>$username, 'ip'=>$_SERVER['REMOTE_ADDR'] ?? '']);
     }
 }
@@ -172,6 +187,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <input type="password" id="upassword" name="upassword" required>
             </div>
 
+            <?php echo $db ? billing_turnstile_widget($db, (string)$table_prefix) : ''; ?>
             <button type="submit" name="login" class="btn-login">Sign In</button>
         </form>
         <div class="login-links">

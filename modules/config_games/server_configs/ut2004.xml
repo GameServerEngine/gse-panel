@@ -3,15 +3,14 @@
   <game_key>ut2004</game_key>
   <protocol>lgsl</protocol>
   <lgsl_query_name>ut2004</lgsl_query_name>
+  <installer>rsync</installer>
   <game_name>Unreal Tournament 2004</game_name>
   <os>
-    <windows>
-      <exe>UCC.exe</exe>
-      <exe_location>System</exe_location>
-    </windows>
     <linux>
       <exe>ucc-bin</exe>
+      <rsync_source>rsync://files.vpn.isaserver.net/repository/games/ut2004/linux/</rsync_source>
       <exe_location>System</exe_location>
+      <console_log>ut2004.log</console_log>
     </linux>
   </os>
   <cli_template>server %MAP%%GAME_TYPE%%PLAYERS%%MUTATOR% %IP% %PORT% -log=../ut2004.log -nohomedir</cli_template>

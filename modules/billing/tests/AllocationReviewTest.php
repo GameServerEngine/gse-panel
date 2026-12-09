@@ -45,7 +45,7 @@ class mysqli
             base_price_daily REAL, base_price_monthly REAL, base_price_year REAL, extra_price_per_slot_daily REAL,
             extra_price_per_slot_monthly REAL, extra_price_per_slot_year REAL, updated_at TEXT, UNIQUE (home_cfg_id, remote_server_id))");
         $this->db->exec("CREATE TABLE catalog_tier (offer_id INTEGER, tier_key TEXT, slot_count INTEGER, price_daily REAL, price_monthly REAL, price_year REAL, UNIQUE (offer_id, tier_key))");
-        $this->db->exec("CREATE TABLE placement_requirements (home_cfg_id INTEGER PRIMARY KEY, mode TEXT DEFAULT 'default', ram_base_mb REAL, ram_slot_mb REAL,
+        $this->db->exec("CREATE TABLE placement_requirements (home_cfg_id INTEGER PRIMARY KEY, mode TEXT DEFAULT 'default', ram_base_mb REAL, ram_slot_mb REAL, ram_max_mb REAL,
             cpu_base REAL, cpu_slot REAL, disk_gb REAL, staging_gb REAL, updated_at INTEGER DEFAULT 0)");
         $this->db->exec("CREATE TABLE placement_limits (remote_server_id INTEGER PRIMARY KEY, ram_pct INTEGER, disk_pct INTEGER, updated_at INTEGER DEFAULT 0)");
         $this->db->exec("CREATE TABLE billing_config (config_id INTEGER, game_key TEXT, headroom_cpu_pct INTEGER, headroom_ram_pct INTEGER, headroom_disk_pct INTEGER)");
@@ -133,8 +133,8 @@ $now = time();
 $db = new mysqli();
 $db->db->exec("INSERT INTO billing_locations VALUES (1, NULL, 'region', 'Central', 1), (2, 1, 'city', 'Dallas', 1)");
 $db->db->exec("INSERT INTO remote_servers (remote_server_id, remote_server_name, server_os, install_enabled, location_id) VALUES (3, 'game3', 'linux', 1, 2), (4, 'game4', 'linux', 1, 2), (5, 'winbox', 'windows', 1, 2), (6, 'mystery', '', 1, 2)");
-// rust.xml runs on Windows and Linux, acc.xml on Windows only.
-$db->db->exec("INSERT INTO config_homes VALUES (10, 'rust', 'Rust', 'rust.xml'), (11, 'acc', 'Assetto Corsa Competizione', 'acc.xml')");
+// garrysmod.xml runs on Windows and Linux, arma2oa.xml on Windows only.
+$db->db->exec("INSERT INTO config_homes VALUES (10, 'rust', 'Rust', 'garrysmod.xml'), (11, 'acc', 'Assetto Corsa Competizione', 'arma2oa.xml')");
 // game3: 16 GB RAM, 14 GB used, so Rust (about 6 GB) does not fit. game4: empty, fits. winbox: empty.
 $sample = function (int $agent, float $ramUsedGb, float $cpu = 12.0) use ($db, $now, $GB) {
     $db->db->exec("DELETE FROM status_sample WHERE remote_server_id = $agent");
@@ -167,7 +167,7 @@ ar_assert(allocation_review_rows($db, '', $now)[0]['seen_ram'] === '2.1 GB', 'me
 
 /* ---------- accept one row: save RAM, disk and servers ---------- */
 $error = allocation_review_accept($db, '', array(10 => array('ram_gb' => 7.0, 'disk_gb' => 12.5, 'servers' => array(3, 4))), 1);
-ar_assert($error === '', 'the row is saved');
+ar_assert($error === "", "the row is saved" . ($error === "" ? "" : ": " . $error));
 $saved = $db->query("SELECT * FROM placement_requirements WHERE home_cfg_id = 10")->fetch_assoc();
 ar_assert($saved['mode'] === 'manual' && (float)$saved['disk_gb'] === 12.5, 'whatever was in the boxes is saved as the game requirement');
 $demand = placement_effective_demand('rust', 10, $saved);
@@ -224,7 +224,7 @@ $error = allocation_review_accept($db, '', array(
 ar_assert($error === '' && allocation_review_rows($db, '', $now) === array(), 'Accept selected saves every ticked row and clears them all');
 
 /* ---------- a sold game with no saved numbers is listed as a guess ---------- */
-$db->db->exec("INSERT INTO config_homes VALUES (12, 'some_game_nobody_knows', 'Mystery Game', 'rust.xml'), (13, 'another_unknown', 'Unsold Game', 'rust.xml')");
+$db->db->exec("INSERT INTO config_homes VALUES (12, 'some_game_nobody_knows', 'Mystery Game', 'garrysmod.xml'), (13, 'another_unknown', 'Unsold Game', 'garrysmod.xml')");
 // An old saved fallback row (home_cfg_id 0) must be ignored completely.
 $db->db->exec("INSERT INTO placement_requirements (home_cfg_id, mode, ram_base_mb, ram_slot_mb, disk_gb) VALUES (0, 'manual', 60000, 500, 900)");
 $offer(12, 4); // sold on the empty game4: it fits, so there is no restriction
@@ -272,4 +272,7 @@ alloc_render_allowances($db, '', 'token', catalog_admin_agents($db, ''));
 $html = ob_get_clean();
 ar_assert(strpos($html, 'name="agent3_ram"') !== false && strpos($html, 'name="agent3_disk"') !== false && stripos($html, 'cpu') === false, 'the allowances form has RAM and disk per agent and nothing for CPU');
 
+ar_assert(allocation_parse_ram_max('', 1536.0) === null, 'a blank Max RAM inherits the dataset cap');
+ar_assert(allocation_parse_ram_max('2048', 1536.0) === 2048.0, 'a Max RAM at least the base RAM is accepted');
+ar_assert(allocation_parse_ram_max('1000', 1536.0) === false && allocation_parse_ram_max('-5', 1536.0) === false && allocation_parse_ram_max('2 GB', 1536.0) === false, 'a Max RAM below the base RAM, negative or not a number is refused');
 echo "All allocation review tests passed\n";

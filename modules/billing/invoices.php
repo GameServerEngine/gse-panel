@@ -1,3 +1,4 @@
+<?php require_once __DIR__ . '/includes/storefront_host.php'; billing_require_storefront_host(); ?>
 <?php
 // Invoice history for the signed-in user, read from billing_invoices.
 if (session_status() === PHP_SESSION_NONE) {

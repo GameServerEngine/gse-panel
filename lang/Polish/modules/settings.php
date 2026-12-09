@@ -72,9 +72,6 @@ define('LANG_old_dashboard_behavior', "Old Dashboard behavior");
 define('LANG_old_dashboard_behavior_info', "The old Dashboard was running slower, but shows more server informations (e.g. current players and maps).");
 define('LANG_rsync_available', "Available Rsync servers");
 define('LANG_rsync_available_info', "Wybierz listę serwerów rsync, które zostaną wyświetlone w instalacji.");
-define('LANG_all_available_servers', "Wszystkie dostępne serwery ( rsync_sites.list + rsync_sites_local.list )");
-define('LANG_only_remote_servers', "Tylko serwery hosta ( rsync_sites.list )");
-define('LANG_only_local_servers', "Tylko lokalnie serwery ( rsync_sites_local.list )");
 define('LANG_header_code', "Kod nagłówka");
 define('LANG_header_code_info', "Tutaj możesz wpisać własny kod nagłówka (jak HTML itd...) bez konieczności edycji szablonu stylu.");
 define('LANG_support_widget_title', "Tytuł widgetu pomocy technicznej");
@@ -93,8 +90,6 @@ define('LANG_login_attempts_before_banned', "Ilość nieprawidłowych logowań")
 define('LANG_login_attempts_before_banned_info', "Liczba nieudanych prób zalogowania się zanim użytkownik zostanie zbanowany.");
 define('LANG_custom_github_update_username', "Nazwa użytkownika GitHub");
 define('LANG_custom_github_update_username_info', "Enter your GitHub username ONLY to use your own forked repositories to update GSP. This should only be changed by developers who wish to use their own repos for development rather than checking in possibly buggy code into the main branch.");
-define('LANG_remote_query', "Remote query");
-define('LANG_remote_query_info', "Use the remote server (agent) to make queries to the game servers (Only GameQ and LGSL).");
 define('LANG_check_expiry_by', "Sprawdź wygaśnięcie używając");
 define('LANG_check_expiry_by_info', "If set to once_logged_in, the user's game server assignments will be automatically deleted if past the expiration date. If set to cron_job, you will need to create a cron task using the cron module to check for the expiration date at a configured interval.");
 define('LANG_once_logged_in', "Przez Zalogowanie");

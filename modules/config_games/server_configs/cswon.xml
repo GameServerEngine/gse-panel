@@ -4,11 +4,13 @@
   <game_key>cswon</game_key>
   <protocol>lgsl</protocol>
   <lgsl_query_name>halflifewon</lgsl_query_name>
+  <installer>rsync</installer>
   <game_name>Counter-Strike: WON2</game_name>
   <os>
     <linux arch="x64">
       <exe>hlds_run</exe>
-      <cli_template>-game cstrike -binary ./hlds_i686 -noipx -insecure +ip %IP% -port %PORT% +clientport %CLIENTPORT% +map %MAP% +servercfgfile server.cfg -maxplayers %PLAYERS%</cli_template>
+      <console_log>cstrike/qconsole.log</console_log>
+      <cli_template>-game cstrike -binary ./hlds_i686 -noipx -insecure +ip %IP% -port %PORT% +clientport %CLIENTPORT% +map %MAP% +servercfgfile server.cfg -maxplayers %PLAYERS% -condebug</cli_template>
       <cli_params>
         <cli_param id="IP" cli_string=""/>
         <cli_param id="PORT" cli_string=""/>
@@ -19,14 +21,14 @@
         <port type="add" id="CLIENTPORT" cli_string="">10</port>
       </reserve_ports>
       <maps_location>cstrike/maps/</maps_location>
-      <post_install><![CDATA[
-unpack() {
-  if unzip -tq "$1" > /dev/null 2>&1; then unzip -oq "$1"; else tar -xf "$1"; fi
-  rm -f "$1"
-}
-curl -fL --retry 3 -o gse-download "https://linuxgsm.download/CounterStrikeWON2/cswon-3111e-cs15-linux-i386-linuxgsm-20261104.tar.xz"
-unpack gse-download
-]]></post_install>
+      <rsync_source>rsync://files.vpn.isaserver.net/repository/games/cswon/linux/</rsync_source>
+      <rsync_protect>
+cstrike/server.cfg
+cstrike/mapcycle.txt
+cstrike/motd.txt
+cstrike/listip.cfg
+cstrike/banned.cfg
+      </rsync_protect>
       <environment_variables>
 export GLIBC_TUNABLES=glibc.cpu.hwcaps=-Fast_Unaligned_Load,-SSSE3
       </environment_variables>

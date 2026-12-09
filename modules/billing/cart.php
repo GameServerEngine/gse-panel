@@ -1,3 +1,4 @@
+<?php require_once __DIR__ . '/includes/storefront_host.php'; billing_require_storefront_host(); ?>
 <?php require_once __DIR__ . '/includes/brand.php'; ?>
 <?php
 /**
@@ -65,6 +66,11 @@ $discount_amount_cents = 0;
 $coupon_discount_percent = 0;
 $applied_coupon = null;
 $error_message = '';
+if (!empty($_SESSION['billing_cart_notice'])) {
+    // Set by add_to_cart.php / checkout when an order limit refused the request.
+    $error_message = (string)$_SESSION['billing_cart_notice'];
+    unset($_SESSION['billing_cart_notice']);
+}
 $success_message = '';
 $service_index = [];
 
@@ -107,6 +113,7 @@ function billing_cart_coupon_error_message(string $reason): string
         'usage_limit' => 'This coupon has reached its maximum usage limit.',
         'invalid_discount' => 'This coupon is misconfigured.',
         'game_filter' => 'This coupon is not valid for the items in your cart.',
+        'already_used' => 'You have already used this coupon.',
     ];
     return $messages[$reason] ?? 'This coupon cannot be applied.';
 }
@@ -129,7 +136,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['apply_coupon'])) {
 
         if ($coupon_result && mysqli_num_rows($coupon_result) === 1) {
             $coupon = mysqli_fetch_assoc($coupon_result);
-            $validation = billing_coupon_validate_for_invoices($coupon, $invoices, $service_index);
+            $validation = billing_coupon_validate_for_invoices($coupon, $invoices, $service_index, $db, (string)$table_prefix, $user_id);
             if (empty($validation['valid'])) {
                 $error_message = billing_cart_coupon_error_message((string)($validation['reason'] ?? 'invalid'));
                 billing_coupon_clear_session();
@@ -166,7 +173,7 @@ if ($db && empty($applied_coupon) && isset($_SESSION['cart_coupon_code'])) {
 
     if ($coupon_result && mysqli_num_rows($coupon_result) === 1) {
         $coupon = mysqli_fetch_assoc($coupon_result);
-        $validation = billing_coupon_validate_for_invoices($coupon, $invoices, $service_index);
+        $validation = billing_coupon_validate_for_invoices($coupon, $invoices, $service_index, $db, (string)$table_prefix, $user_id);
         if (!empty($validation['valid'])) {
             $applied_coupon = $coupon;
             $coupon_discount_percent = floatval($applied_coupon['discount_percent']);

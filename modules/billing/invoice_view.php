@@ -1,3 +1,4 @@
+<?php require_once __DIR__ . '/includes/storefront_host.php'; billing_require_storefront_host(); ?>
 <?php
 // One invoice, built from its billing_invoices row. Only the owner can view it.
 if (session_status() === PHP_SESSION_NONE) {

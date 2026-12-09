@@ -1,3 +1,4 @@
+<?php require_once __DIR__ . '/includes/storefront_host.php'; billing_require_storefront_host(); ?>
 <?php require_once __DIR__ . '/includes/brand.php'; ?>
 <?php require_once __DIR__ . '/includes/content.php'; ?>
 <?php require_once(__DIR__ . '/billing_bootstrap.php'); require_once(__DIR__ . '/includes/session_bridge.php'); ?>
@@ -21,7 +22,7 @@
   <section class="panel">
     <h2>Future Opportunities</h2>
     <p><?php echo billing_brand_e('company'); ?> welcomes resumes for future software engineering, DevOps, AI engineering, infrastructure, web development, hosting operations, and game technology positions.</p>
-    <p>Email a resume or professional introduction to <a href="mailto:<?php echo billing_brand_e('email'); ?>"><?php echo billing_brand_e('email'); ?></a>.</p>
+    <p>Send a resume or professional introduction through the <a href="<?php echo htmlspecialchars(billing_url('support.php') . '#contact', ENT_QUOTES, 'UTF-8'); ?>">Support page</a>.</p>
   </section>
 
   <section class="panel mt-20">

@@ -31,6 +31,9 @@ function assistant_admin_settings_form($cfg, $csrf)
 	echo '<input type="hidden" name="assistant_csrf" value="' . assistant_h($csrf) . '">';
 	echo '<table class="center" style="max-width:900px">';
 	foreach (assistant_setting_defs() as $key => $def) {
+		if (!empty($def['legacy'])) {
+			continue; // replaced by the Brain / Effort mapping; still read, no longer edited
+		}
 		list($type, $default, $label, $help) = $def;
 		$value = $cfg[$key];
 		echo '<tr><td style="vertical-align:top;padding:4px 10px 4px 0"><label for="' . assistant_h($key) . '"><b>' . assistant_h($label) . '</b></label></td><td style="padding:4px 0">';
@@ -50,6 +53,42 @@ function assistant_admin_settings_form($cfg, $csrf)
 		echo '<div style="font-size:90%;opacity:.8">' . assistant_h($help) . '</div></td></tr>';
 	}
 	echo '</table><p><button type="submit" name="assistant_action" value="save_settings">Save settings</button></p></form>';
+}
+
+// Is the local model server answering, and how many questions of the last 7 days needed no paid model.
+function assistant_admin_local($db, $cfg)
+{
+	require_once(__DIR__ . '/assistant_triage.php');
+	list($local, $all) = assistant_local_share($db, 7);
+	echo '<h3>Local triage</h3>';
+	if ($cfg['assistant_local_enabled'] !== '1') {
+		echo '<p>Switched off: every question goes to the cloud model.</p>';
+	} else {
+		$up = assistant_triage_reachable($cfg);
+		echo '<p>Local model server ' . assistant_h($cfg['assistant_local_url']) . ': <b class="' . ($up ? 'success' : 'failure') . '">' . ($up ? 'reachable: yes' : 'reachable: no') . '</b>'
+			. ($up ? '' : ' (questions go to the cloud model until it is back)') . '.</p>';
+	}
+	$modes = array('on' => 'on: answers locally when it can, escalates with an evidence package', 'shadow' => 'shadow: works out the local answer and logs it, the cloud model still answers', 'off' => 'off: the old flow');
+	require_once(__DIR__ . '/assistant_local.php');
+	echo '<p>Local investigator: <b>' . assistant_h($modes[assistant_local_mode($cfg)]) . '</b> (setting above; knowledge answers need a documentation match of at least ' . assistant_h($cfg['assistant_kb_answer_score']) . ').</p>';
+	echo '<p>Last 7 days: ' . (int)$local . ' of ' . (int)$all . ' questions answered without a paid model'
+		. ($all > 0 ? ' (' . round($local / $all * 100) . '%)' : '') . '.</p>';
+}
+
+// Local AI status for the knowledge search, and the button that rebuilds the index.
+function assistant_admin_kb($db, $cfg, $csrf)
+{
+	require_once(__DIR__ . '/assistant_retrieval.php');
+	assistant_kb_db($db);
+	$status = assistant_kb_status($cfg, $db);
+	echo '<h3>Local AI and knowledge search</h3>';
+	echo '<p>Local AI ' . assistant_h($cfg['assistant_local_url']) . ': <b class="' . ($status['reachable'] ? 'success' : 'failure') . '">'
+		. ($status['reachable'] ? 'reachable' : 'not reachable') . '</b>. Installed models: '
+		. assistant_h($status['models'] ? implode(', ', $status['models']) : 'none known') . '.</p>';
+	echo '<p>Knowledge index: ' . (int)$status['chunks'] . ' chunks, last index run ' . assistant_h($status['last_index'] === '' ? 'never' : $status['last_index']) . '.</p>';
+	echo '<form method="post" action="?m=assistant&amp;p=assistant_admin"><input type="hidden" name="assistant_csrf" value="' . assistant_h($csrf) . '">'
+		. '<button type="submit" name="assistant_action" value="rebuild_kb">Rebuild knowledge index</button></form>';
+	echo '<p style="font-size:90%;opacity:.8">To install the local AI, run <code>sudo bash tools/install_local_ai.sh</code> on the panel host (add <code>--with-3b</code> for the bigger triage model).</p>';
 }
 
 function assistant_admin_usage($db, $cfg)
@@ -112,6 +151,27 @@ function assistant_admin_key_form($db, $cfg, $csrf)
 	echo '</form><p style="font-size:90%;opacity:.8">The key is never shown again after saving. It is stored in the panel database, so a key file is safer if you can use one.</p>';
 }
 
+function assistant_admin_knowledge($db, $csrf)
+{
+	require_once(dirname(__DIR__, 2) . '/includes/game_knowledge.php');
+	$source = gk_source_url($db->getSetting('game_knowledge_source'));
+	$last = gk_last_sync();
+	echo '<h3>Game knowledge</h3>';
+	echo '<p>' . count(gk_index()) . ' games documented. ';
+	if ($last) {
+		echo 'Last update ' . assistant_h($last['time']) . ': ' . assistant_h($last['message']) . ($last['ok'] ? '' : ' (with problems)') . '.';
+		foreach ($last['errors'] as $error) {
+			echo '<br>' . assistant_h($error);
+		}
+	} else {
+		echo 'Never updated here; the copy shipped with this panel is in use.';
+	}
+	echo '</p><form method="post" action="?m=assistant&amp;p=assistant_admin">';
+	echo '<input type="hidden" name="assistant_csrf" value="' . assistant_h($csrf) . '">';
+	echo '<input type="text" name="game_knowledge_source" value="' . assistant_h($source) . '" size="60" maxlength="300"> ';
+	echo '<button type="submit" name="assistant_action" value="sync_knowledge">Update game knowledge</button></form>';
+}
+
 function assistant_admin_patches($db, $csrf)
 {
 	echo '<h3>Patches the assistant saved</h3>';
@@ -141,16 +201,16 @@ function assistant_admin_patches($db, $csrf)
 function assistant_admin_activity($db)
 {
 	echo '<h3>Recent activity</h3>';
-	$rows = $db->resultQuery('SELECT l.created AS created, l.question AS question, l.tools AS tools, l.input_tokens + l.output_tokens AS t, u.users_login AS name FROM ' . assistant_table('log')
+	$rows = $db->resultQuery('SELECT l.created AS created, l.question AS question, l.tools AS tools, l.input_tokens + l.output_tokens AS t, l.model AS model, l.effort AS effort, l.tier AS tier, l.effort_level AS effort_level, l.provider AS provider, l.provider_note AS provider_note, u.users_login AS name FROM ' . assistant_table('log')
 		. ' l LEFT JOIN ' . assistant_tn('users') . ' u ON u.user_id = l.user_id ORDER BY l.id DESC LIMIT 25');
-	echo '<table class="center"><tr><th>When</th><th>Who</th><th>Question or button</th><th>Tools</th><th>Tokens</th></tr>';
+	echo '<table class="center"><tr><th>When</th><th>Who</th><th>Question or button</th><th>Tools</th><th>Model</th><th>Tokens</th></tr>';
 	foreach (is_array($rows) ? $rows : array() as $row) {
 		// Button presses are stored with a 1970 time; they show as "button".
 		$when = strpos((string)$row['created'], '1970-') === 0 ? 'button' : assistant_central($row['created']);
-		echo '<tr><td>' . assistant_h($when) . '</td><td>' . assistant_h($row['name']) . '</td><td>' . assistant_h(mb_substr((string)$row['question'], 0, 120)) . '</td><td>' . assistant_h($row['tools']) . '</td><td>' . (int)$row['t'] . '</td></tr>';
+		echo '<tr><td>' . assistant_h($when) . '</td><td>' . assistant_h($row['name']) . '</td><td>' . assistant_h(mb_substr((string)$row['question'], 0, 120)) . '</td><td>' . assistant_h($row['tools']) . '</td><td>' . assistant_h(trim($row['tier'] . '/' . $row['effort_level'] . ' ' . $row['provider'] . ' ' . $row['model'] . ' ' . $row['effort'])) . ($row['provider_note'] !== '' ? ' <small>(' . assistant_h($row['provider_note']) . ')</small>' : '') . '</td><td>' . (int)$row['t'] . '</td></tr>';
 	}
 	if (!$rows) {
-		echo '<tr><td colspan="5">Nothing yet.</td></tr>';
+		echo '<tr><td colspan="6">Nothing yet.</td></tr>';
 	}
 	echo '</table>';
 }
@@ -164,6 +224,7 @@ function exec_module()
 	require_once(__DIR__ . '/assistant_usage.php');
 	require_once(__DIR__ . '/assistant_settings.php');
 	require_once(__DIR__ . '/assistant_manage.php');
+	require_once(__DIR__ . '/assistant_models_ui.php');
 
 	if (!$db->isAdmin((int)$_SESSION['user_id'])) {
 		echo '<p>Administrators only.</p>';
@@ -197,6 +258,22 @@ function exec_module()
 			$db->setSettings(array('assistant_api_key' => ''));
 			assistant_audit($db, (int)$_SESSION['user_id'], 'API key removed', 'settings', 'key removed by an administrator');
 			echo '<p class="success">Saved API key removed.</p>';
+		} elseif ($_POST['assistant_action'] === 'sync_knowledge') {
+			require_once(dirname(__DIR__, 2) . '/includes/game_knowledge.php');
+			$source = isset($_POST['game_knowledge_source']) ? gk_source_url($_POST['game_knowledge_source']) : '';
+			$db->setSettings(array('game_knowledge_source' => $source));
+			$sync = gk_sync($source);
+			assistant_audit($db, (int)$_SESSION['user_id'], 'Game knowledge update', 'settings', $sync['message']);
+			echo '<p class="' . ($sync['ok'] ? 'success' : 'failure') . '">Game knowledge: ' . assistant_h($sync['message']) . '.</p>';
+		} elseif ($_POST['assistant_action'] === 'rebuild_kb') {
+			require_once(__DIR__ . '/assistant_retrieval.php');
+			assistant_kb_db($db);
+			@set_time_limit(600); // embedding every chunk can take minutes on a CPU
+			$kb = assistant_kb_index(assistant_config($db->getSettings()), null, true);
+			assistant_audit($db, (int)$_SESSION['user_id'], 'Knowledge index rebuilt', 'settings', $kb['ok'] ? $kb['added'] . ' chunks embedded' : $kb['error']);
+			echo '<p class="' . ($kb['ok'] ? 'success' : 'failure') . '">' . assistant_h($kb['ok'] ? 'Knowledge index rebuilt: ' . $kb['added'] . ' chunks embedded, ' . $kb['removed'] . ' removed.' : 'Knowledge index failed: ' . $kb['error']) . '</p>';
+		} elseif (strpos((string)$_POST['assistant_action'], 'model_') === 0) {
+			echo assistant_models_handle($db, (string)$_POST['assistant_action'], $_POST, (int)$_SESSION['user_id']);
 		} elseif ($_POST['assistant_action'] === 'patch_status' && isset($_POST['patch_id'], $_POST['patch_status']) && in_array($_POST['patch_status'], array('applied', 'discarded'), true)) {
 			$db->query('UPDATE ' . assistant_table('proposals') . " SET status = '" . $db->real_escape_string($_POST['patch_status']) . "', decided = NOW() WHERE kind = 'patch' AND status = 'pending' AND id = " . (int)$_POST['patch_id']);
 			echo '<p class="success">Patch #' . (int)$_POST['patch_id'] . ' marked ' . assistant_h($_POST['patch_status']) . '.</p>';
@@ -222,7 +299,11 @@ function exec_module()
 		echo '<p>It is switched off. Tick "AI Assist switched on" below and save.</p>';
 	}
 	assistant_admin_usage($db, $cfg);
+	assistant_admin_local($db, $cfg);
+	assistant_admin_kb($db, $cfg, $csrf);
+	assistant_admin_local_ai($cfg, $csrf);
 	assistant_admin_key_form($db, $cfg, $csrf);
+	assistant_admin_knowledge($db, $csrf);
 	assistant_admin_patches($db, $csrf);
 	assistant_admin_settings_form($cfg, $csrf);
 	assistant_admin_activity($db);

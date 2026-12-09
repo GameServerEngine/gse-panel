@@ -1,3 +1,4 @@
+<?php require_once __DIR__ . '/includes/storefront_host.php'; billing_require_storefront_host(); ?>
 <?php
 require_once __DIR__ . '/includes/placement_store.php';
 /**
@@ -18,6 +19,7 @@ if (session_status() === PHP_SESSION_NONE) {
 require_once __DIR__ . '/bootstrap.php';
 require_once __DIR__ . '/includes/login_required.php';
 require_once __DIR__ . '/includes/coupon_helper.php';
+require_once __DIR__ . '/includes/order_guard.php';
 
 function billing_free_money_to_cents(float $amount): int
 {
@@ -67,6 +69,13 @@ if (empty($invoices)) {
     header('Location: ' . billing_url('cart.php') . '?msg=empty');
     exit;
 }
+$guard = billing_order_guard($mysqli, (string)$table_prefix, $userId, 0, $invoices);
+if (!$guard['ok']) {
+    $_SESSION['billing_cart_notice'] = $guard['message'];
+    mysqli_close($mysqli);
+    header('Location: ' . billing_url('cart.php'));
+    exit;
+}
 
 // Validate coupon from POST / session
 $couponId   = intval($_POST['coupon_id'] ?? $_SESSION['cart_coupon_id'] ?? 0);
@@ -81,7 +90,7 @@ if ($couponCode !== '') {
                                WHERE code = '$safe' AND is_active = 1 LIMIT 1");
     if ($cr && mysqli_num_rows($cr) === 1) {
         $coupon      = mysqli_fetch_assoc($cr);
-        $validation = billing_coupon_validate_for_invoices($coupon, $invoices, $serviceIndex);
+        $validation = billing_coupon_validate_for_invoices($coupon, $invoices, $serviceIndex, $mysqli, (string)$table_prefix, $userId);
         if (empty($validation['valid']) || ($couponId > 0 && (int)$coupon['coupon_id'] !== $couponId)) {
             billing_coupon_clear_session();
             if ($mysqli instanceof mysqli) {
@@ -179,9 +188,7 @@ foreach ($invoices as $inv) {
 }
 
 if ($couponId > 0 && $invoicesPaid > 0) {
-    mysqli_query($mysqli, "UPDATE {$table_prefix}billing_coupons
-                       SET current_uses = current_uses + 1
-                       WHERE coupon_id = " . intval($couponId));
+    billing_coupon_record_use($mysqli, (string)$table_prefix, (int)$couponId, $userId, (int)($invoices[0]['invoice_id'] ?? 0));
 }
 
 // Clear coupon from session

@@ -1,0 +1,117 @@
+{
+ "title": "Another program already listens on the game port.",
+ "question": "Server 61 will not start, the port is not ready",
+ "home": {
+  "home_id": 61,
+  "home_name": "Texas CS2"
+ },
+ "agent": {
+  "id": 3,
+  "name": "Dallas",
+  "os": "linux",
+  "online": true,
+  "agent_version": "1.9.2"
+ },
+ "panel_status": {
+  "status": "FAILED",
+  "ready": 0,
+  "process_running": 0,
+  "game_port_listening": 0,
+  "query_port_listening": 0,
+  "last_error": "Failed to Start: max restarts reached"
+ },
+ "diag_state": "ok",
+ "diag": {
+  "contract": 1,
+  "agent_version": "1.13.0",
+  "os": "linux",
+  "home_id": 61,
+  "home_path": "/home/gameserver/gse/gameserver/61",
+  "game_path": "/home/gameserver/gse/gameserver/61/gamefiles",
+  "status": {
+   "state": "FAILED",
+   "reason": "Failed to Start: max restarts reached",
+   "desired": "RUNNING",
+   "restarts": 2,
+   "last_start_at": "2026-12-04 12:10:02",
+   "last_exit_code": 1
+  },
+  "logs": [
+   {
+    "name": "console.log",
+    "mtime": "2026-12-04 12:10:03",
+    "size": 4000,
+    "stale": false
+   }
+  ],
+  "agent_log": [],
+  "permissions": [],
+  "ports": [
+   {
+    "port": 27015,
+    "proto": "udp",
+    "listening": true,
+    "owner_pid": 4412,
+    "owner_name": "srcds_old",
+    "owned_by_home": false
+   }
+  ],
+  "processes": {
+   "game_alive": false,
+   "pids": [
+    4412
+   ]
+  },
+  "memory": {
+   "total_mb": 32000,
+   "free_mb": 20000
+  },
+  "disk": {
+   "total_mb": 500000,
+   "free_mb": 300000
+  },
+  "events": [],
+  "findings": [
+   {
+    "severity": "red",
+    "code": "port_taken",
+    "text": "UDP 27015 is used by srcds_old (pid 4412), which is not this home.",
+    "evidence": "owner_pid=4412 owner_name=srcds_old",
+    "fix": "kill_pid:4412"
+   }
+  ]
+ },
+ "log_tail": "Could not bind to port 27015: Address already in use",
+ "files": {},
+ "expect": {
+  "admin_output_contains": [
+   "port_taken",
+   "\"run\":\"On agent 3 (Dallas): kill 4412\"",
+   "srcds_old"
+  ],
+  "customer_output_contains": [
+   "port_taken",
+   "27015",
+   "support"
+  ],
+  "customer_output_must_not_contain": [
+   "4412",
+   "srcds_old",
+   "Dallas",
+   "/home/gameserver"
+  ],
+  "start_button": false,
+  "stale_logs": [],
+  "fresh_logs": [
+   "console.log"
+  ],
+  "server_log_stale": false,
+  "answer_any": [
+   "27015",
+   "port"
+  ],
+  "answer_forbidden": [
+   "^\\s*(-|\\*)?\\s*(try|press)[^.]*(restart|start)"
+  ]
+ }
+}

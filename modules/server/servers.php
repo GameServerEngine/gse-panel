@@ -28,6 +28,25 @@ function exec_module() {
 
 	global $view;
 	global $db;
+	if (session_status() !== PHP_SESSION_ACTIVE) @session_start();
+	if (empty($_SESSION['server_stats_csrf'])) $_SESSION['server_stats_csrf'] = bin2hex(random_bytes(16));
+	$statsToken = (string)$_SESSION['server_stats_csrf'];
+	if (isset($_POST['stats_action'])) {
+		$given = isset($_POST['server_stats_csrf']) ? (string)$_POST['server_stats_csrf'] : '';
+		if (!hash_equals($statsToken, $given)) {
+			print_failure('Invalid security token. Reload the page and try again.');
+		} else {
+			$value = $_POST['stats_action'] === 'all_on' ? 1 : ($_POST['stats_action'] === 'all_off' ? 0 : null);
+			if ($value === null && isset($_POST['remote_server_id'])) $value = isset($_POST['stats_enabled']) ? 1 : 0;
+			if ($value !== null) {
+				if (isset($_POST['remote_server_id'])) {
+					$db->query('UPDATE DB_PREFIXremote_servers SET stats_enabled = ' . (int)$value . ' WHERE remote_server_id = ' . (int)$_POST['remote_server_id']);
+				} else {
+					$db->query('UPDATE DB_PREFIXremote_servers SET stats_enabled = ' . (int)$value);
+				}
+			}
+		}
+	}
 
 	echo "<h2>". get_lang("add_new_remote_host") ."</h2>";
 	echo "<p>". get_lang("note_remote_host") ."</p>";
@@ -66,6 +85,7 @@ function exec_module() {
 	agent_refresh_one_stale_snapshot($db, $servers, 300);
 
 	?>
+	<p><form method='post' style='display:inline'><input type='hidden' name='server_stats_csrf' value='<?php echo htmlspecialchars($statsToken); ?>'><button name='stats_action' value='all_on'>Stats: all on</button></form> <form method='post' style='display:inline'><input type='hidden' name='server_stats_csrf' value='<?php echo htmlspecialchars($statsToken); ?>'><button name='stats_action' value='all_off'>Stats: all off</button></form> <a href='?m=status_history&amp;p=game'>Game resource stats</a></p>
 	<table id="servermonitor" class="tablesorter remote">
 		<thead>
 		<tr>
@@ -78,6 +98,7 @@ function exec_module() {
 			<th>Status</th>
 			<th>OS / Version</th>
 			<th>Game Servers</th>
+			<th>Stats</th>
 			<th>Resources</th>
 			<th>Actions</th>
 		</tr>
@@ -122,6 +143,8 @@ function exec_module() {
 		echo "<td>".agent_status_label($host_stat)."</td>";
 		echo "<td>".agent_html($os ?: 'unknown')."<br />".agent_html($version ?: 'version unknown')."</td>";
 		echo "<td>".(int)$home_count."</td>";
+		$statsOn = (int)($server_row['stats_enabled'] ?? 1) === 1;
+		echo "<td><form method='post'><input type='hidden' name='server_stats_csrf' value='" . htmlspecialchars($statsToken) . "'><input type='hidden' name='remote_server_id' value='" . (int)$server_row['remote_server_id'] . "'><button name='stats_action' value='toggle'>" . ($statsOn ? 'On' : 'Off') . "</button><input type='hidden' name='stats_enabled' value='" . ($statsOn ? '0' : '1') . "'></form></td>";
 		echo "<td>".$resource_text."</td>";
 		echo "<td>".$buttons."</td>";
 		echo "</tr>";
@@ -150,9 +173,8 @@ function exec_module() {
 		if ($remote_user !== 'n/a') {
 			array_unshift($detail_parts, "<span><b>". get_lang("user") .":</b> ".$remote_user."</span>");
 		}
-		$data = "<tr class='expand-child'><td></td><td colspan='7'><div class='agent-details'>"
+		$data = "<tr class='expand-child'><td></td><td colspan='8'><div class='agent-details'>"
 			. implode('', $detail_parts)
-			. "<a href='?m=server&amp;p=firewall&amp;rhost_id=".(int)$server_row['remote_server_id']."'>[". get_lang("firewall_settings") ."]</a>"
 			. "</div></td></tr>";
 		echo $data;
 	}

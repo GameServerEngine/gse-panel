@@ -70,6 +70,7 @@ function exec_module() {
 	}
 
 	echo "<h2>".($my_user_id !== $user_id ? get_lang_f('editing_profile', htmlentities($userInfo['users_login'] ?? '', ENT_QUOTES, 'UTF-8')) : get_lang('your_profile'))."</h2>";
+	if ($my_user_id === $user_id) echo "<p><a href=\"?m=notifications&amp;p=notification_settings\">Notification settings (phone and browser alerts)</a> | <a href=\"?m=notifications&amp;p=my_notifications\">My notifications</a></p>";
 	echo "<div align='center'>";
 	require_once("includes/form_table_class.php");
 
@@ -78,13 +79,6 @@ function exec_module() {
 	{
 		print_failure(get_lang('password_mismatch'));
 	}
-	# If we are editing our own profile we need to enter our current password as well
-	# elseif (isset($_POST['edit_user']) &&
-	#	   ($my_user_id === $user_id) &&
-	#	   !$db->is_valid_login($my_user_id,$_REQUEST['current_password']))
-	#{
-	#	print_failure(get_lang('current_password_mismatch'));
-	#}
 	else if (isset($_POST['edit_user']))
 	{
 		$user_id = sanitizeInputStr($_POST['user_id']);
@@ -139,7 +133,16 @@ function exec_module() {
 			else
 				$expire_timestamp = mktime( $hours, $mins, 0, $months, $days, $years);
 
-			$fields['users_role'] = sanitizeInputStr($_POST['newrole']);
+			// A subuser's role is not on the form, so no newrole is posted for it.
+			if (isset($_POST['newrole']))
+			{
+				$role_error = panel_save_user_role($db, $my_user_id, $user_id, sanitizeInputStr($_POST['newrole']));
+				if ($role_error !== '')
+				{
+					print_failure($role_error);
+					return;
+				}
+			}
 			$fields['users_comment'] = sanitizeInputStr($_POST['comment']);
 			$fields['user_expires'] = $expire_timestamp;
 			$fields['users_login'] = $login;
@@ -149,13 +152,6 @@ function exec_module() {
 				$fields['user_receives_emails'] = sanitizeInputStr($_POST['user_receives_emails']);
 			}
 		}
-
-   //when someone changes the profile to admin
-        if (isset($userInfo['users_role']) && isset($_POST['newrole']) && $userInfo['users_role'] != $_POST['newrole']) {
-            $client_ip = getClientIPAddress();
-            $msg = "User Role Changed :warning: \nIP: ".$client_ip." \nUser: ".$login." \nUser Role: ".$userInfo['users_role']." \nNew Role: ".$_POST['newrole'];
-            discordmsg(array('content' => $msg), $settings['discord_webhook_admin'] ?? '');
-        }
 
 		if ( empty($theme) )
 			$fields['users_theme'] = NULL;
@@ -172,7 +168,7 @@ function exec_module() {
 		}
 
 		if ( isset($_POST['new_password']) && !empty($_POST['new_password']) )
-			$fields['users_passwd'] = md5($_POST['new_password']);
+			$fields['users_passwd'] = panel_password_hash((string)$_POST['new_password']);
 
 		if ( !$db->editUser($fields,$user_id) )
 		{
@@ -250,7 +246,7 @@ function exec_module() {
 
 	if ( $isAdmin && $userInfo['users_role'] != "subuser" ) {
 		$ft->add_custom_field('user_role',
-			create_drop_box_from_array(array('user', 'admin','banned'),"newrole", $userInfo['users_role']));
+			create_drop_box_from_array(array('user', 'vip', 'admin','banned'),"newrole", $userInfo['users_role']));
 		$ft->add_field('text','comment',$userInfo['users_comment'], 48);
 	?>
 		<tr>

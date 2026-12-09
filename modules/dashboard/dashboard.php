@@ -28,12 +28,13 @@ require_once('includes/lib_remote.php');
 
 function dash_card($title, $body, $href, $link_label = 'Open', $title_suffix_html = '')
 {
-	$out = "<div class='bloc rounded' style='flex:1 1 280px;min-width:260px;'>"
+	$id = 'dash-card-' . trim(preg_replace('/[^a-z0-9]+/', '-', strtolower($title)), '-');
+	$out = "<div class='dragbox bloc rounded' id='" . $id . "' style='flex:1 1 280px;min-width:260px;'>"
 		. "<h4>" . htmlspecialchars($title) . $title_suffix_html . "</h4>"
-		. "<div style='padding:10px;'>" . $body . "</div>";
+		. "<div class='dragbox-content'><div style='padding:10px;'>" . $body . "</div>";
 	if ($href !== '')
 		$out .= "<div style='padding:0 10px 10px;'><a href='" . htmlspecialchars($href) . "'>" . htmlspecialchars($link_label) . "</a></div>";
-	return $out . "</div>";
+	return $out . "</div></div>";
 }
 
 // The Notifications card: only what has not been read yet, each with an important icon, and a link to all of
@@ -51,7 +52,7 @@ function dash_notifications_card($db)
 	{
 		$body = "<ul style='margin:0;padding-left:0;list-style:none;'>";
 		foreach ($unread['rows'] as $notification)
-			$body .= "<li style='margin:0 0 6px;'>" . $icon . " <a href='home.php?m=notifications&amp;p=inbox&amp;read_notification=" . (int)$notification['notification_id'] . "'>" . htmlspecialchars($notification['subject']) . "</a></li>";
+			$body .= "<li style='margin:0 0 6px;'>" . $icon . " <a href='home.php?m=notifications&amp;p=my_notifications&amp;read=" . (int)$notification['notification_id'] . "'>" . htmlspecialchars($notification['subject']) . "</a></li>";
 		$body .= "</ul>";
 		if ($unread['count'] > $limit)
 			$body .= "<p style='margin:0;'><small>and " . ($unread['count'] - $limit) . " more</small></p>";
@@ -78,7 +79,7 @@ function dash_assistant_card($db, $settings, $is_admin)
 	return dash_card(assistant_ask_label($settings), ob_get_clean(), '');
 }
 
-// Not on the dashboard for now (hidden on request). Set the setting dashboard_show_news to 1 to bring it back.
+// The Latest News card: the newest story is shown in full, the next ones as headlines.
 function dash_news_card()
 {
 	$file = __DIR__ . '/../news/data/listings.xml';
@@ -93,6 +94,7 @@ function dash_news_card()
 				'id' => $index,
 				'time' => (int)$item->time,
 				'title' => htmlspecialchars(strip_tags(html_entity_decode((string)$item->title))),
+				'description' => (string)$item->description,
 			);
 			$index++;
 		}
@@ -101,19 +103,28 @@ function dash_news_card()
 	if (empty($items))
 		return dash_card('Latest News', '<p>No news yet.</p>', '');
 
-	// Items from the last 7 days are marked NEW; the newest items are listed first.
+	// Items from the last 7 days are marked NEW; the newest item is first.
 	$recent_since = time() - 7 * 86400;
 	$body = '';
-	foreach (array_slice($items, 0, 4) as $item)
+	foreach (array_slice($items, 0, 4) as $n => $item)
 	{
 		$when = new DateTime('@' . $item['time']);
 		$when->setTimezone(new DateTimeZone('America/Chicago'));
 		$badge = $item['time'] >= $recent_since
 			? " <span style='background:#f90;color:#000;border-radius:3px;padding:0 5px;font-size:11px;'>NEW</span>"
 			: '';
-		$body .= "<p style='margin:0 0 8px;'><a href='home.php?m=news&amp;p=news&amp;page=details&amp;id=" . $item['id'] . "'>" . $item['title'] . "</a>" . $badge . "<br><small>" . $when->format('M j, Y') . "</small></p>";
+		$link = "<a href='home.php?m=news&amp;p=news&amp;page=details&amp;id=" . $item['id'] . "'>" . $item['title'] . "</a>";
+		if ($n === 0)
+		{
+			require_once(__DIR__ . '/../news/include/library/HTMLPurifier.auto.php');
+			$purifier = new HTMLPurifier();
+			$body .= "<p style='margin:0 0 4px;'><strong>" . $link . "</strong>" . $badge . "<br><small>" . $when->format('M j, Y') . "</small></p>"
+				. "<div class='dash-news-body' style='margin:0 0 12px;max-height:480px;overflow-y:auto;'>" . $purifier->purify($item['description']) . "</div>";
+		}
+		else
+			$body .= "<p style='margin:0 0 8px;'>" . $link . $badge . "<br><small>" . $when->format('M j, Y') . "</small></p>";
 	}
-	return dash_card('Latest News', $body, 'home.php?m=news&p=news');
+	return dash_card('Latest News', $body, 'home.php?m=news&p=news', 'All news');
 }
 
 function dash_account_card($db)
@@ -183,10 +194,8 @@ function exec_module()
 	$dashCards = array();
 	if (isset($settings['dashboard_show_account']) && $settings['dashboard_show_account'] == '1')
 		$dashCards[] = dash_account_card($db);
-	$dashCards[] = dash_notifications_card($db);
+	$dashCards[] = dash_news_card();
 	$dashCards[] = dash_assistant_card($db, $settings, $isAdmin);
-	if (isset($settings['dashboard_show_news']) && $settings['dashboard_show_news'] == '1')
-		$dashCards[] = dash_news_card();
 	echo "<div class='dash-cards' style='display:flex;flex-wrap:wrap;gap:16px;align-items:stretch;'>" . implode('', $dashCards) . "</div>";
 
 	// Server status: stored history only, no agent is called here. Visible to all users.

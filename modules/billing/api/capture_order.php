@@ -348,9 +348,7 @@ if ($invoicesProcessed === 0) {
 }
 
 if ($couponId > 0 && $invoicesPaid > 0) {
-    $mysqli->query("UPDATE `{$prefix}billing_coupons`
-                    SET current_uses = current_uses + 1
-                    WHERE coupon_id = " . intval($couponId));
+    billing_coupon_record_use($mysqli, (string)$prefix, (int)$couponId, $userId, (int)($invoices[0]['invoice_id'] ?? 0));
 }
 
 // Auto-provision new servers (orders without a home_id)

@@ -23,6 +23,7 @@
  */
 
 require_once("modules/config_games/server_config_parser.php");
+require_once("includes/game_installation.php");
 
 function exec_module()
 {
@@ -69,13 +70,11 @@ function exec_module()
 			$home_info = $db->getGameHome($home_id);
 		}
 
-		$precmd = $home_info['mods'][$mod_id]['precmd'] == "" ?
-			( $home_info['mods'][$mod_id]['def_precmd'] == "" ? $server_xml->pre_install :
-			  $home_info['mods'][$mod_id]['def_precmd'] ) : $home_info['mods'][$mod_id]['precmd'];
-
-		$postcmd = $home_info['mods'][$mod_id]['postcmd'] == "" ?
-			(  $home_info['mods'][$mod_id]['def_postcmd'] == "" ? $server_xml->post_install :
-				$home_info['mods'][$mod_id]['def_precmd'] ) : $home_info['mods'][$mod_id]['postcmd'];
+		// The same order the installer uses: saved for this home, saved default, then the game XML.
+		// (The post-install display used def_precmd here; that was the bug.)
+		$hooks = resolve_installation_hooks($server_xml, $home_info['mods'][$mod_id]);
+		$precmd = $hooks['pre_install'];
+		$postcmd = $hooks['post_install'];
 		?>
 	  <h2><?php
 		print_lang('preinstall_cmds');

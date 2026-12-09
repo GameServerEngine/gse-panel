@@ -2,8 +2,11 @@
 /*
  * Backup/Restore - restic helpers (no database or remote access in this file).
  *
- * Snapshot kinds are restic tags: 'baseline' (install-time, never pruned) and
- * 'customer' (user-made, at most RESTIC_CUSTOMER_LIMIT kept per game home).
+ * Snapshot kinds are restic tags: 'baseline' (made after install, never pruned),
+ * 'customer' (user-made, at most RESTIC_CUSTOMER_LIMIT kept per game home) and
+ * 'switch' (the old game, made before a game switch; kept until the customer switches
+ * back or the server is deleted). Restic stores each piece of data once per repo, so
+ * every backup after the baseline only uploads what changed.
  * Comments and display dates live in the panel database, not in restic.
  *
  * Deletes: the REST account of each game home may delete its own snapshots
@@ -11,7 +14,7 @@
  * There is no separate admin credential for pruning.
  */
 
-const RESTIC_CUSTOMER_LIMIT = 3;
+const RESTIC_CUSTOMER_LIMIT = 5;
 
 // Upload cap in KiB/s for every backup run. 2048 KiB/s is about 2 MB/s (16 Mbit/s).
 // The KCWIN agent accepts this flag only before 'backup' and only from 256 to 8192.
@@ -62,33 +65,66 @@ function restic_snapshot_id_valid($id)
     return is_string($id) && preg_match('/^[0-9a-f]{8,64}$/', $id) === 1;
 }
 
-// Windows path of one game server's folder on the agent host. Restic only ever touches this folder.
-// Returns FALSE for an id that is not a plain positive integer.
-function restic_game_home_path($home_id)
+// Game server folders on the agent hosts. Restic only ever touches one game's own folder.
+const RESTIC_HOME_ROOT_WINDOWS = 'C:\\GSE\\Agent\\home\\gameserver';
+const RESTIC_HOME_ROOT_LINUX = '/home/gameserver';
+
+// 'windows' or 'linux' for a game home row (server_os from remote_servers), or FALSE when unknown.
+function restic_home_os($cfg)
+{
+    if (!is_array($cfg) || !isset($cfg['server_os']))
+        return FALSE;
+    $os = strtolower((string)$cfg['server_os']);
+    if ($os === 'windows')
+        return 'windows';
+    if ($os === 'linux')
+        return 'linux';
+    // Older rows: tell by the folder the panel recorded for this game.
+    $path = isset($cfg['home_path']) ? (string)$cfg['home_path'] : '';
+    if (strpos($path, RESTIC_HOME_ROOT_WINDOWS . '\\') === 0)
+        return 'windows';
+    if (strpos($path, RESTIC_HOME_ROOT_LINUX . '/') === 0)
+        return 'linux';
+    return FALSE;
+}
+
+// Path of one game server's folder on its agent host, or FALSE for a bad id or OS.
+function restic_game_home_path($home_id, $os)
 {
     if (!preg_match('/^[1-9][0-9]{0,9}$/', (string)$home_id))
         return FALSE;
-    return 'C:\\GSE\\Agent\\home\\gameserver\\' . $home_id;
+    if ($os === 'windows')
+        return RESTIC_HOME_ROOT_WINDOWS . '\\' . $home_id;
+    if ($os === 'linux')
+        return RESTIC_HOME_ROOT_LINUX . '/' . $home_id;
+    return FALSE;
+}
+
+function restic_path_sep($os)
+{
+    return $os === 'windows' ? '\\' : '/';
+}
+
+// Snapshot kinds: baseline (made after install, never pruned), customer (made by the
+// customer, newest RESTIC_CUSTOMER_LIMIT kept) and switch (the old game, made before a game switch).
+function restic_kind_valid($kind)
+{
+    return $kind === 'baseline' || $kind === 'customer' || $kind === 'switch';
 }
 
 // argv for `restic backup` of one game home directory. Passed to the agent as escaped arguments.
 // The path must be exactly this game's own folder (restic_game_home_path), nothing else.
-function restic_build_backup_argv($home_path, $home_id, $kind, $upload_kbps = RESTIC_UPLOAD_KBPS)
+function restic_build_backup_argv($home_path, $home_id, $kind, $os, $upload_kbps = RESTIC_UPLOAD_KBPS)
 {
-    if ($kind !== 'baseline' && $kind !== 'customer')
+    if (!restic_kind_valid($kind))
         return FALSE;
-    if ($home_path !== restic_game_home_path($home_id))
+    $own = restic_game_home_path($home_id, $os);
+    if ($own === FALSE || $home_path !== $own)
         return FALSE;
-    // Restore staging lives inside the game folder; keep it out of backups.
+    // The agents require this exclude in every backup (an old restore staging folder name).
     return array('restic', '--limit-upload', (string)(int)$upload_kbps, 'backup', $home_path,
-        '--exclude', $home_path . '\\restic-restore',
+        '--exclude', $home_path . restic_path_sep($os) . 'restic-restore',
         '--tag', $kind, '--tag', 'home-' . (int)$home_id, '--json');
-}
-
-// True when the game server runs Windows. The Windows restic paths only apply to those servers.
-function restic_home_is_windows($cfg)
-{
-    return is_array($cfg) && isset($cfg['server_os']) && $cfg['server_os'] === 'windows';
 }
 
 // argv that creates the repo only when it does not exist yet (checked with `cat config`).
@@ -102,18 +138,26 @@ function restic_build_probe_argv()
     return array('restic', 'cat', 'config');
 }
 
-// argv for `restic restore` into a staging folder inside the game's own folder.
-// Restic recreates the stored absolute path under the target (C:\GSE\... becomes
-// <staging>\C\GSE\...), so this never writes outside the game folder and never to C:\ or /.
-// Moving files back into place is a separate, reviewed step.
-function restic_build_restore_argv($snapshot_id, $home_id)
+// How restic names the game folder inside a snapshot: the Linux path as is, and a Windows
+// path as /<drive>/<folders> (C:\GSE\x becomes /C/GSE/x).
+function restic_snapshot_path($home_path, $os)
+{
+    if ($os !== 'windows')
+        return $home_path;
+    return '/' . str_replace('\\', '/', preg_replace('/^([A-Za-z]):/', '$1', $home_path));
+}
+
+// argv for an in-place restore: the game folder becomes exactly what the snapshot holds
+// (changed files are put back, files added since are removed). The game server must be stopped.
+function restic_build_restore_argv($snapshot_id, $home_id, $os)
 {
     if (!restic_snapshot_id_valid($snapshot_id))
         return FALSE;
-    $home = restic_game_home_path($home_id);
+    $home = restic_game_home_path($home_id, $os);
     if ($home === FALSE)
         return FALSE;
-    return array('restic', 'restore', $snapshot_id, '--target', $home . '\\restic-restore');
+    return array('restic', 'restore', $snapshot_id . ':' . restic_snapshot_path($home, $os),
+        '--target', $home, '--delete');
 }
 
 // argv for `restic forget --prune` with explicit snapshot ids.

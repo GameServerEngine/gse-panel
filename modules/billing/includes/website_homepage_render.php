@@ -87,7 +87,7 @@ if (!function_exists('billing_homepage_image_url')) {
         if ($chosen !== '') {
             return billing_url('website_media.php?f=' . rawurlencode(billing_media_variant($chosen, $variant)));
         }
-        return billing_url('website_media.php?d=' . rawurlencode($slot));
+        return billing_url('website_media.php?d=' . rawurlencode($slot) . (in_array($slot, array('hero_background', 'hero_mobile'), true) ? '&v=zombie1' : ''));
     }
 }
 
@@ -250,15 +250,17 @@ if (!function_exists('billing_homepage_cards_html')) {
     function billing_homepage_cards_html(array $section, string $anim): string
     {
         $html = billing_homepage_section_open($section, $anim);
-        $html .= '  <div class="gsw-section">' . billing_homepage_heading($section) . '<div class="gsw-grid mt-20">' . "\n";
+        $html .= '  <div class="gsw-section">' . billing_homepage_heading($section) . '<div class="gsw-card-row">' . "\n";
         foreach ($section['items'] as $item) {
             if (!$item['enabled']) {
                 continue;
             }
-            $html .= '    <article class="gsw-feature-card"><h3>' . billing_homepage_text($item['title']) . '</h3><p>'
+            $icon = ($item['icon'] ?? '') !== '' ?billing_icon_html($item['icon']) : '';
+            $html .= '    <article class="gsw-feature-card">' . $icon . '<h3>' . billing_homepage_text($item['title']) . '</h3><p>'
                 . billing_homepage_text($item['text']) . '</p></article>' . "\n";
         }
-        return $html . '  </div></div>' . "\n</section>\n";
+        $html .= '  </div>' . billing_homepage_buttons($section['button_label'], $section['button_url'], $section['button2_label'], $section['button2_url']);
+        return $html . '</div>' . "\n</section>\n";
     }
 }
 
@@ -309,7 +311,9 @@ if (!function_exists('billing_homepage_games_html')) {
         foreach ($cards as $card) {
             $html .= billing_homepage_featured_card_html($card);
         }
-        return $html . "  </div>\n</section>\n";
+        $html .= "  </div>\n";
+        $html .= '  <div class="gsw-games-more">' . billing_homepage_buttons('Browse All Game Servers', 'serverlist.php') . "</div>\n";
+        return $html . "</section>\n";
     }
 }
 
@@ -376,7 +380,7 @@ if (!function_exists('billing_homepage_features_html')) {
         $html .= '  <div class="gsw-feature-grid">' . "\n";
         foreach ($cards as $card) {
             $html .= '    <article class="gsw-feature-card">';
-            $html .= '<span class="gsw-feature-icon gsw-icon-' . billing_homepage_e($card['icon']) . '" aria-hidden="true"></span>';
+            $html .= billing_icon_html($card['icon']);
             $html .= '<h3>' . billing_homepage_e($card['title']) . '</h3>';
             $html .= '<p>' . billing_homepage_e($card['text']) . '</p>';
             if ($card['doc_url'] !== '') {

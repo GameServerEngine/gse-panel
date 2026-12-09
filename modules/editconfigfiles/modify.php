@@ -93,6 +93,8 @@ function exec_module()
     }
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        // The folder of a declared file may not exist yet (for example profile/ before the first start).
+        $remote->exec('mkdir -p ' . escapeshellarg(dirname($remote_file)));
         $file_info = $remote->remote_writefile($remote_file, strip_real_escape_string($_POST['file_content']));
 
         if ($file_info === 1) {
@@ -107,17 +109,24 @@ function exec_module()
             return;
         }
     } else {
-        $newFile = ($remote->rfile_exists($remote_file) == 0 ? true : false);
-        $file_info = $remote->remote_readfile($remote_file, $data);
+        // A declared file that is not on the server yet (the game install did not create it) opens empty; saving creates it.
+        // It is not read from the agent, because the agent's read would create an empty file just by looking at it.
+        $newFile = ($remote->rfile_exists($remote_file) != 1);
+        $data = '';
+        if (!$newFile) {
+            $file_info = $remote->remote_readfile($remote_file, $data);
+            if ($file_info !== 1) {
+                print_failure(get_lang('failed_read'));
+                $view->refresh("?m=editconfigfiles&home_id=". (int)$server_home['home_id']);
 
-        if ($file_info !== 1) {
-            print_failure(get_lang('failed_read'));
-            $view->refresh("?m=editconfigfiles");
-
-            return;
+                return;
+            }
         }
 
         echo '<h2>'.get_lang('editing_file').'</h2><p><b>'.($newFile ? get_lang('new_file').':' : '') .' '. htmlentities($file).'</b></p>';
+        if ($newFile) {
+            echo '<p>'.get_lang('config_file_not_created').'</p>';
+        }
         echo '<form action="?m=editconfigfiles&p=modify&home_id='.$server_home['home_id'].'" method="POST">';
         echo '<input type="hidden" name="file" value="'.rawurlencode($_GET['file']).'">';
         echo '<input type="hidden" name="action" value="save">';

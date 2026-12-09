@@ -14,10 +14,9 @@ require_once __DIR__ . '/game_usage_lib.php';
 function sh_default_settings()
 {
 	return array(
-		'enabled' => 1,
 		'interval_seconds' => 30,
-		'raw_hours' => 6,
-		'hourly_days' => 7,
+		'raw_hours' => 25,
+		'hourly_days' => 14,
 		'daily_days' => 365,
 	);
 }
@@ -39,7 +38,6 @@ function sh_settings_from_rows(array $settings)
 		return isset($settings[$name]) ? $settings[$name] : null;
 	};
 	return array(
-		'enabled' => sh_clamp_int($get('enabled'), 0, 1, $d['enabled']),
 		'interval_seconds' => sh_clamp_int($get('interval_seconds'), 10, 3600, $d['interval_seconds']),
 		'raw_hours' => sh_clamp_int($get('raw_hours'), 1, 48, $d['raw_hours']),
 		'hourly_days' => sh_clamp_int($get('hourly_days'), 1, 90, $d['hourly_days']),
@@ -92,8 +90,7 @@ function sh_rate_bytes_s($prev_total, $cur_total, $seconds)
  * Reads the agent's status_sample reply.
  * Returns the fields as an array, or null when the reply is not a good sample.
  * Top processes come back as top_cpu and top_ram lists of array(pid, name, value).
- * Game servers (home.<id>) and other containers (container.<n>) come back as homes and containers
- * lists, read by game_usage_lib.php.
+ * Game servers (home.<id>) come back as the homes list, read by game_usage_lib.php.
  */
 function sh_parse_agent_reply($reply)
 {
@@ -104,7 +101,7 @@ function sh_parse_agent_reply($reply)
 	if ($semi === false || substr($reply, 0, $semi) !== '1') {
 		return null;
 	}
-	$fields = array('top_cpu' => array(), 'top_ram' => array(), 'homes' => array(), 'containers' => array());
+	$fields = array('top_cpu' => array(), 'top_ram' => array(), 'homes' => array());
 	$lines = preg_split('/\r?\n/', substr($reply, $semi + 1));
 	foreach ($lines as $line) {
 		$eq = strpos($line, '=');
@@ -132,10 +129,21 @@ function sh_parse_agent_reply($reply)
 			}
 			continue;
 		}
-		if (preg_match('/^container\.\d+$/', $key)) {
-			$container = gu_parse_container($value);
-			if ($container !== null) {
-				$fields['containers'][] = $container;
+		if ($key === 'baseline') {
+			$baseline = json_decode($value, true);
+			if (is_array($baseline) && isset($baseline['measured_at']) && is_numeric($baseline['measured_at'])) {
+				// Printable text only, cut to the column size; a strange CPU name never drops the measurements.
+				$model = isset($baseline['cpu_model']) ? trim(substr(preg_replace('/[^\x20-\x7E]/', '', (string)$baseline['cpu_model']), 0, 128)) : '';
+				$error = isset($baseline['error']) ? substr(preg_replace('/[^\x20-\x7E]/', '', (string)$baseline['error']), 0, 255) : null;
+				$fields['baseline'] = array(
+					'measured_at' => (int)$baseline['measured_at'], 'cpu_model' => substr($model, 0, 128),
+					'cores' => isset($baseline['cores']) && is_numeric($baseline['cores']) ? (int)$baseline['cores'] : null,
+					'cpu_score' => isset($baseline['cpu_score']) && is_numeric($baseline['cpu_score']) ? (int)$baseline['cpu_score'] : null,
+					'disk_write_mb_s' => isset($baseline['disk_write_mb_s']) && is_numeric($baseline['disk_write_mb_s']) ? (float)$baseline['disk_write_mb_s'] : null,
+					'fsync_ms_avg' => isset($baseline['fsync_ms_avg']) && is_numeric($baseline['fsync_ms_avg']) ? (float)$baseline['fsync_ms_avg'] : null,
+					'fsync_ms_p95' => isset($baseline['fsync_ms_p95']) && is_numeric($baseline['fsync_ms_p95']) ? (float)$baseline['fsync_ms_p95'] : null,
+					'error' => $error,
+				);
 			}
 			continue;
 		}

@@ -12,7 +12,7 @@
       <maps_location>mod/maps/</maps_location>
       <map_list>mod/maplist.txt</map_list>
       <console_log>csgo/console.log</console_log>
-      <max_user_amount>32</max_user_amount>
+      <max_user_amount>64</max_user_amount>
       <server_params>
         <param key="+sv_setsteamaccount" type="text">
           <caption>Steam Account Login Token</caption>
@@ -95,11 +95,16 @@
     </windows>
     <linux>
       <exe>srcds_run</exe>
+      <console_log>csgo/console.log</console_log>
       <reserve_ports>
         <port type="add" id="CLIENTPORT" cli_string="+clientport" options="s">10</port>
         <port type="add" id="TVPORT" cli_string="+tv_port" options="s">5</port>
       </reserve_ports>
-      <cli_template>%GAME_TYPE% -console -usercon %MAP% %MAPGROUP% %IP% %PORT% %PLAYERS% -pidfile game_startup.pid -strictportbind -norestart %CLIENTPORT% %TVPORT%</cli_template>
+      <cli_template>%GAME_TYPE% -console -usercon %MAP% %MAPGROUP% %IP% %PORT% %PLAYERS% -pidfile game_startup.pid -strictportbind -norestart %CLIENTPORT% %TVPORT% -condebug</cli_template>
+      <post_install><![CDATA[
+# CS:GO ships an old bin/libgcc_s.so.1 that breaks against the system libstdc++ (GCC_7.0.0 not found); use the system copy
+rm -f bin/libgcc_s.so.1
+]]></post_install>
       <maps_location>csgo/maps/</maps_location>
       <map_list>csgo/maplist.txt</map_list>
       <max_user_amount>64</max_user_amount>

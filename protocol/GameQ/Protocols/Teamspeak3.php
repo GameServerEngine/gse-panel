@@ -1,4 +1,5 @@
 <?php
+
 /**
  * This file is part of GameQ.
  *
@@ -18,11 +19,10 @@
 
 namespace GameQ\Protocols;
 
-use GameQ\Protocol;
 use GameQ\Buffer;
+use GameQ\Exception\ProtocolException;
+use GameQ\Protocol;
 use GameQ\Result;
-use GameQ\Server;
-use GameQ\Exception\Protocol as Exception;
 
 /**
  * Teamspeak 3 Protocol Class
@@ -36,14 +36,13 @@ use GameQ\Exception\Protocol as Exception;
  */
 class Teamspeak3 extends Protocol
 {
+    use TeamspeakQueryPortTrait;
 
     /**
      * Array of packets we want to look up.
      * Each key should correspond to a defined method in this or a parent class
-     *
-     * @type array
      */
-    protected $packets = [
+    protected array $packets = [
         self::PACKET_DETAILS  => "use port=%d\x0Aserverinfo\x0A",
         self::PACKET_PLAYERS  => "use port=%d\x0Aclientlist\x0A",
         self::PACKET_CHANNELS => "use port=%d\x0Achannellist -topic\x0A",
@@ -51,45 +50,33 @@ class Teamspeak3 extends Protocol
 
     /**
      * The transport mode for this protocol is TCP
-     *
-     * @type string
-     */
-    protected $transport = self::TRANSPORT_TCP;
+      */
+    protected string $transport = self::TRANSPORT_TCP;
 
     /**
      * The query protocol used to make the call
-     *
-     * @type string
      */
-    protected $protocol = 'teamspeak3';
+    protected string $protocol = 'teamspeak3';
 
     /**
      * String name of this protocol class
-     *
-     * @type string
      */
-    protected $name = 'teamspeak3';
+    protected string $name = 'teamspeak3';
 
     /**
      * Longer string name of this protocol class
-     *
-     * @type string
      */
-    protected $name_long = "Teamspeak 3";
+    protected string $name_long = "Teamspeak 3";
 
     /**
      * The client join link
-     *
-     * @type string
      */
-    protected $join_link = "ts3server://%s?port=%d";
+    protected ?string $join_link = "ts3server://%s?port=%d";
 
     /**
      * Normalize settings for this protocol
-     *
-     * @type array
      */
-    protected $normalize = [
+    protected array $normalize = [
         // General
         'general' => [
             'dedicated'  => 'dedicated',
@@ -112,44 +99,20 @@ class Teamspeak3 extends Protocol
     ];
 
     /**
-     * Before we send off the queries we need to update the packets
-     *
-     * @param \GameQ\Server $server
-     *
-     * @throws \GameQ\Exception\Protocol
-     */
-    public function beforeSend(Server $server)
-    {
-
-        // Check to make sure we have a query_port because it is required
-        if (!isset($this->options[Server::SERVER_OPTIONS_QUERY_PORT])
-            || empty($this->options[Server::SERVER_OPTIONS_QUERY_PORT])
-        ) {
-            throw new Exception(__METHOD__ . " Missing required setting '" . Server::SERVER_OPTIONS_QUERY_PORT . "'.");
-        }
-
-        // Let's loop the packets and set the proper pieces
-        foreach ($this->packets as $packet_type => $packet) {
-            // Update with the client port for the server
-            $this->packets[$packet_type] = sprintf($packet, $server->portClient());
-        }
-    }
-
-    /**
      * Process the response
      *
-     * @return array
-     * @throws \GameQ\Exception\Protocol
+     * @return array<string, mixed>
+     *
+     * @throws ProtocolException
      */
-    public function processResponse()
+    public function processResponse(): array
     {
-
         // Make a new buffer out of all of the packets
         $buffer = new Buffer(implode('', $this->packets_response));
 
         // Check the header TS3
         if (($header = trim($buffer->readString("\n"))) !== 'TS3') {
-            throw new Exception(__METHOD__ . " Expected header '{$header}' does not match expected 'TS3'.");
+            throw new ProtocolException(__METHOD__ . " Expected header '$header' does not match expected 'TS3'.");
         }
 
         // Convert all the escaped characters
@@ -162,17 +125,14 @@ class Teamspeak3 extends Protocol
                 '\\',
                 '/',
             ],
-            $buffer->getBuffer()
+            $buffer->getBuffer(),
         );
 
         // Explode the sections and filter to remove empty, junk ones
-        $sections = array_filter(explode("\n", $raw), function ($value) {
-
-            $value = trim($value);
-
-            // Not empty string or a message response for "error id=\d"
-            return !empty($value) && substr($value, 0, 5) !== 'error';
-        });
+        $sections = array_filter(
+            explode("\n", $raw),
+            static fn(string $value): bool => trim($value) !== '' && !str_starts_with($value, 'error'),
+        );
 
         // Trim up the values to remove extra whitespace
         $sections = array_map('trim', $sections);
@@ -181,24 +141,24 @@ class Teamspeak3 extends Protocol
         $result = new Result();
 
         // Iterate over the sections and offload the parsing
-        foreach ((array)$sections as $section) {
+        foreach ($sections as $section) {
             // Grab a snip of the data so we can figure out what it is
             $check = substr(trim($section), 0, 4);
 
             // Use the first part of the response to figure out where we need to go
-            if ($check == 'virt') {
+            if ($check === 'virt') {
                 // Server info
                 $this->processDetails($section, $result);
-            } elseif ($check == 'cid=') {
+            } elseif ($check === 'cid=') {
                 // Channels
                 $this->processChannels($section, $result);
-            } elseif ($check == 'clid') {
+            } elseif ($check === 'clid') {
                 // Clients (players)
                 $this->processPlayers($section, $result);
             }
         }
 
-        unset($buffer, $sections, $section, $check);
+        unset($buffer, $sections, $check);
 
         return $result->fetch();
     }
@@ -212,13 +172,12 @@ class Teamspeak3 extends Protocol
      *
      * Takes data in "key1=value1 key2=value2 ..." and processes it into a usable format
      *
-     * @param $data
+     * @param string $data
      *
-     * @return array
+     * @return array<string, string>
      */
-    protected function processProperties($data)
+    protected function processProperties(string $data): array
     {
-
         // Will hold the properties we are sending back
         $properties = [];
 
@@ -226,20 +185,20 @@ class Teamspeak3 extends Protocol
         $items = explode(' ', $data);
 
         // Iterate over the items
-        foreach ((array)$items as $item) {
+        foreach ($items as $item) {
             // Explode and make sure we always have 2 items in the array
-            list($key, $value) = array_pad(explode('=', $item, 2), 2, '');
+            [$key, $value] = array_pad(explode('=', $item, 2), 2, '');
 
             // Convert spaces and other character changes
-            $properties[$key] = mb_convert_encoding(str_replace(
+            $properties[$key] = $this->convertToUtf8(str_replace(
                 [
                     '\\s', // Translate spaces
                 ],
                 [
                     ' ',
                 ],
-                $value
-            ), 'UTF-8', 'ISO-8859-1');
+                $value,
+            ));
         }
 
         return $properties;
@@ -248,12 +207,13 @@ class Teamspeak3 extends Protocol
     /**
      * Handles processing the details data into a usable format
      *
-     * @param string        $data
-     * @param \GameQ\Result $result
+     * @param string $data
+     * @param Result $result
+     *
+     * @return void
      */
-    protected function processDetails($data, Result &$result)
+    protected function processDetails(string $data, Result $result): void
     {
-
         // Offload the parsing for these values
         $properties = $this->processProperties($data);
 
@@ -261,68 +221,69 @@ class Teamspeak3 extends Protocol
         $result->add('dedicated', 1);
 
         // Iterate over the properties
-        foreach ((array)$properties as $key => $value) {
+        foreach ($properties as $key => $value) {
             $result->add($key, $value);
         }
 
         // We need to manually figure out the number of players
-        $result->add(
-            'numplayers',
-            ($properties['virtualserver_clientsonline'] - $properties['virtualserver_queryclientsonline'])
-        );
+        $clientsOnline = $properties['virtualserver_clientsonline'] ?? '0';
+        $queryClientsOnline = $properties['virtualserver_queryclientsonline'] ?? '0';
+        $result->add('numplayers', (int) $clientsOnline - (int) $queryClientsOnline);
 
-        unset($data, $properties, $key, $value);
+        unset($properties, $key, $value);
     }
 
     /**
      * Process the channel listing
      *
-     * @param string        $data
-     * @param \GameQ\Result $result
+     * @param string $data
+     * @param Result $result
+     *
+     * @return void
      */
-    protected function processChannels($data, Result &$result)
+    protected function processChannels(string $data, Result $result): void
     {
-
         // We need to split the data at the pipe
         $channels = explode('|', $data);
 
         // Iterate over the channels
-        foreach ((array)$channels as $channel) {
+        foreach ($channels as $channel) {
             // Offload the parsing for these values
             $properties = $this->processProperties($channel);
 
             // Iterate over the properties
-            foreach ((array)$properties as $key => $value) {
+            foreach ($properties as $key => $value) {
                 $result->addTeam($key, $value);
             }
         }
 
-        unset($data, $channel, $channels, $properties, $key, $value);
+        unset($channels, $properties, $key);
     }
 
     /**
      * Process the user listing
      *
-     * @param string        $data
-     * @param \GameQ\Result $result
+     * @param string $data
+     * @param Result $result
+     *
+     * @return void
      */
-    protected function processPlayers($data, Result &$result)
+    protected function processPlayers(string $data, Result $result): void
     {
-
         // We need to split the data at the pipe
         $players = explode('|', $data);
 
         // Iterate over the channels
-        foreach ((array)$players as $player) {
+        foreach ($players as $player) {
             // Offload the parsing for these values
             $properties = $this->processProperties($player);
 
             // Iterate over the properties
-            foreach ((array)$properties as $key => $value) {
+            foreach ($properties as $key => $value) {
                 $result->addPlayer($key, $value);
             }
         }
 
-        unset($data, $player, $players, $properties, $key, $value);
+        unset($players, $properties, $key);
     }
 }

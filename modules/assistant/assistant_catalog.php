@@ -9,6 +9,7 @@
 // group: core (always), files, edits, db, resets (each has an admin switch), admin (administrators only), agent (needs agent folders)
 function assistant_catalog()
 {
+	require_once(dirname(__DIR__, 2) . '/includes/game_knowledge.php');
 	$filter = array('type' => 'string', 'enum' => array('errors', 'security', 'logins', 'recent'), 'description' => 'errors = problems and crashes, security = failed logins, bans, kicks, rcon or injection attempts, logins = players joining and leaving, recent = the last lines.');
 	$path = array('type' => 'string', 'description' => 'Path inside the server folder, like cfg/server.cfg. Empty means the top folder.');
 	$read_opts = array(
@@ -26,8 +27,19 @@ function assistant_catalog()
 	return array(
 		array('name' => 'server_status', 'group' => 'core', 'per_server' => true, 'scopes' => array('server', 'admin'),
 			'description' => 'Read-only. Ask the agent whether the server process is running and its ports are open.', 'props' => array(), 'required' => array()),
+		array('name' => 'diagnose_server', 'group' => 'core', 'per_server' => true, 'scopes' => array('server', 'admin', 'user'),
+			'description' => 'Read-only. ONE call that checks a server that is not running, will not start or has a port that is not ready. Returns panel status, whether the host agent is online, the agent\'s own state file (state, reason, restarts, last start time, last exit code), findings (what is wrong, with a fix hint), permission and port problems, log_freshness (every log with a stale flag: a log written before the last start attempt says nothing about it), memory and disk, and the last log lines. If it says deep diagnosis is not available, say so and do not guess. Use it first for those questions.', 'props' => array(), 'required' => array()),
+		array('name' => 'game_facts', 'group' => 'core', 'per_server' => false, 'scopes' => array('server', 'admin', 'user'),
+			'description' => 'Read-only. Our documented facts about a game (public, the same for everyone): ports, parameters, config_files, logs, scripting, players, admin, known_problems, resources or sources. Every item says how well it is verified (tested, two_sources, one_source, unverified) and which sources it comes from. Leave game_key out to use this server\'s game. If it says there is nothing, the answer is "not in our documentation".',
+			'props' => array('game_key' => array('type' => 'string', 'description' => 'Game key, like dayz. Empty means the open server\'s game.'),
+				'section' => array('type' => 'string', 'enum' => gk_sections(), 'description' => 'Which part of the facts.')), 'required' => array('section')),
+		array('name' => 'kb_search', 'group' => 'core', 'per_server' => false, 'scopes' => array('server', 'admin', 'user'),
+			'description' => 'Read-only. Searches our own documentation (game facts, product facts, how-to pages) by meaning and returns the best matching notes with a score and a reference. Use it for how-to and "how does it work" questions. If it returns nothing, say it is not in our documentation.',
+			'props' => array('query' => array('type' => 'string', 'description' => 'What to look for, in plain words.')), 'required' => array('query')),
+		array('name' => 'all_servers_status', 'group' => 'core', 'per_server' => false, 'scopes' => array('admin', 'user'),
+			'description' => 'Read-only. One row per server you may use: id, name, game, state (running, stopped or unknown) and whether its agent is online. Use it instead of calling server_status once per server.', 'props' => array(), 'required' => array()),
 		array('name' => 'server_log', 'group' => 'core', 'per_server' => true, 'scopes' => array('server', 'admin'),
-			'description' => 'Read-only. Recent lines of the game server log, filtered.', 'props' => array('filter' => $filter), 'required' => array('filter')),
+			'description' => 'Read-only. Recent lines of the game server log, filtered. The result says when the log was last written; lines marked [STALE] come from a log older than the last start attempt and must not be used as the cause.', 'props' => array('filter' => $filter), 'required' => array('filter')),
 		array('name' => 'database_info', 'group' => 'core', 'per_server' => true, 'scopes' => array('server', 'admin'),
 			'description' => 'Read-only. The server\'s MySQL databases: name, user, host, size, and whether the panel can log in with the stored password.', 'props' => array(), 'required' => array()),
 		array('name' => 'ftp_info', 'group' => 'core', 'per_server' => true, 'scopes' => array('server', 'admin'),
@@ -94,10 +106,10 @@ function assistant_catalog()
 			'description' => 'Read-only. Find text in the panel\'s code or logs (up to 40 matching lines).',
 			'props' => array('query' => array('type' => 'string'), 'path' => array('type' => 'string', 'description' => 'Folder to search in, default the whole panel.')), 'required' => array('query')),
 		array('name' => 'agent_list', 'group' => 'agent', 'per_server' => false, 'scopes' => array('admin'),
-			'description' => 'Read-only. List a folder on an agent machine, in the folders the admin allowed.',
+			'description' => 'Read-only. List a folder on an agent machine. Linux: /home/gameserver/... Windows: C:/GSE/Agent/home/<account>/<server id> (the folder one level above gamefiles holds the agent\'s status and start files).',
 			'props' => array('server_id' => array('type' => 'integer', 'description' => 'The agent id from agents_health.'), 'path' => array('type' => 'string')), 'required' => array('server_id', 'path')),
 		array('name' => 'agent_read', 'group' => 'agent', 'per_server' => false, 'scopes' => array('admin'),
-			'description' => 'Read-only. Read lines of a text file on an agent machine, in the folders the admin allowed.',
+			'description' => 'Read-only. Read lines of a text file on an agent machine (Linux or Windows path, as for agent_list).',
 			'props' => array_merge(array('server_id' => array('type' => 'integer'), 'path' => array('type' => 'string')), $read_opts), 'required' => array('server_id', 'path')),
 		array('name' => 'propose_patch', 'group' => 'admin', 'per_server' => false, 'scopes' => array('admin'),
 			'description' => 'Save a patch for a panel file (path relative to the panel folder; a new module is several patches, one per new file) or an agent file. It is NOT applied. The admin downloads it and applies it through git. Use small exact edits.',
@@ -123,6 +135,16 @@ function assistant_group_allowed($group, $cfg)
 function assistant_tool_in_scope($tool, $scope_type)
 {
 	return in_array($scope_type, $tool['scopes'], true) || ($scope_type === 'user' && in_array('server', $tool['scopes'], true));
+}
+
+function assistant_tool_is_per_server($name)
+{
+	foreach (assistant_catalog() as $tool) {
+		if ($tool['name'] === $name) {
+			return $tool['per_server'];
+		}
+	}
+	return false;
 }
 
 function assistant_allowed_tools($scope_type, $cfg = null)

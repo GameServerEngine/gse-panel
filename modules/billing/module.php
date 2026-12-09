@@ -25,7 +25,7 @@
 // Module general information
 $module_title = "billing";
 $module_version = "3.9";
-$db_version = 26;
+$db_version = 34;
 $module_required = TRUE;
 // Module description
 $module_description = "Billing storefront / provisioning integration.";
@@ -478,6 +478,10 @@ $install_queries[7] = array(
 // Adds only verified drift needed by centralized billing lifecycle paths.
 // -----------------------------------------------------------------------
 $install_queries[8] = array(
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXserver_homes', 'billing_status', "VARCHAR(16) NOT NULL DEFAULT 'Active'"); },
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXserver_homes', 'next_invoice_date', 'DATETIME NULL DEFAULT NULL'); },
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXserver_homes', 'billing_enabled', 'TINYINT(1) NOT NULL DEFAULT 0'); },
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXserver_homes', 'last_invoice_id', 'INT(11) NOT NULL DEFAULT 0'); },
     function($db) {
         $r = $db->resultQuery("SELECT COUNT(*) AS cnt FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'DB_PREFIXbilling_orders' AND COLUMN_NAME = 'paypal_data'");
         if ($r && isset($r[0]['cnt']) && (int)$r[0]['cnt'] > 0) return true;
@@ -562,6 +566,70 @@ $install_queries[10] = array(
     function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXbilling_config', 'paypal_client_id', 'VARCHAR(255) NULL'); },
     function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXbilling_config', 'paypal_client_secret_enc', 'TEXT NULL'); },
     function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXbilling_config', 'paypal_webhook_id', 'VARCHAR(255) NULL'); }
+);
+
+// db_version 27 - each remote server can be shown or hidden as its own storefront location.
+$install_queries[27] = array(
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXremote_servers', 'storefront_enabled', 'TINYINT(1) NOT NULL DEFAULT 1'); }
+);
+
+// db_version 31 - status history is enabled per agent, with daily hardware baselines.
+$install_queries[31] = array(
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXremote_servers', 'stats_enabled', 'TINYINT(1) NOT NULL DEFAULT 1'); },
+    "CREATE TABLE IF NOT EXISTS `DB_PREFIXserver_baseline` (
+        `remote_server_id` INT NOT NULL, `measured_at` INT UNSIGNED NOT NULL, `cpu_model` VARCHAR(128) NOT NULL,
+        `cores` SMALLINT UNSIGNED NULL, `cpu_score` INT UNSIGNED NULL, `disk_write_mb_s` DECIMAL(9,1) NULL,
+        `fsync_ms_avg` DECIMAL(9,2) NULL, `fsync_ms_p95` DECIMAL(9,2) NULL, `error` VARCHAR(255) NULL,
+        PRIMARY KEY (`remote_server_id`,`measured_at`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
+);
+
+// db_version 32 — storefront abuse protection and account verification fields.
+$install_queries[32] = array(
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXusers', 'users_email_verified', 'TINYINT(1) NOT NULL DEFAULT 1'); },
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXusers', 'users_email_verify_token', 'CHAR(64) NULL'); },
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXusers', 'users_email_verify_expires', 'DATETIME NULL'); },
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXusers', 'billing_server_limit', 'INT NULL'); },
+    "CREATE TABLE IF NOT EXISTS `DB_PREFIXbilling_coupon_redemptions` (`coupon_id` INT NOT NULL, `user_id` INT NOT NULL, `invoice_id` INT NOT NULL, `redeemed_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (`coupon_id`,`user_id`), KEY `idx_coupon_redemptions_user` (`user_id`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+    "CREATE TABLE IF NOT EXISTS `DB_PREFIXbilling_rate_limit` (`bucket` VARCHAR(40) NOT NULL, `key_hash` CHAR(64) NOT NULL, `window_start` DATETIME NOT NULL, `count` INT NOT NULL DEFAULT 0, PRIMARY KEY (`bucket`,`key_hash`,`window_start`), KEY `idx_rate_limit_window` (`window_start`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
+);
+
+// db_version 33 - Billing > Payment gateways has an "Automatic billing" switch (billing_config.automation_enabled).
+// Off by default: cron/cron-shop.php then makes no invoices, charges, suspensions or deletions. Idempotent.
+$install_queries[33] = array(
+    function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXbilling_config', 'automation_enabled', 'TINYINT(1) NOT NULL DEFAULT 0'); },
+);
+
+// db_version 34 - server ownership limits and the VIP role. Same as sql/migrations/0039. Idempotent.
+// users.users_role already fits 'vip'. Drops the old "established days" setting and the old default of 3 servers.
+$install_queries[34] = array(
+    "DELETE FROM `DB_PREFIXsettings` WHERE `setting` = 'billing_limit_established_days'",
+    "DELETE FROM `DB_PREFIXsettings` WHERE `setting` = 'billing_limit_servers_new' AND `value` = '3'",
+);
+
+// db_version 29 - server content ticked on the order page, kept with the invoice (and linked to the server once it exists).
+// Same as sql/migrations/0033. Idempotent.
+$install_queries[29] = array(
+    "CREATE TABLE IF NOT EXISTS `DB_PREFIXbilling_invoice_content` (
+        `invoice_id` INT(11) NOT NULL,
+        `addon_id` INT(11) NOT NULL,
+        `name` VARCHAR(80) NOT NULL,
+        `home_id` INT(11) NOT NULL DEFAULT 0,
+        `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (`invoice_id`, `addon_id`),
+        KEY `idx_bic_home` (`home_id`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
+);
+
+// db_version 28 - optional per-game RAM ceiling.
+$install_queries[28] = array(
+    // placement_requirements is created by sql/migrations/0021, which a fresh schema build runs after the module
+    // steps; migration 0032 adds the column there. Where the table already exists (an upgrade) add it here.
+    function($db) {
+        $t = $db->resultQuery("SELECT COUNT(*) AS cnt FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'DB_PREFIXplacement_requirements'");
+        if (!$t || (int)$t[0]['cnt'] === 0) return true;
+        return billing_add_column_if_missing($db, 'DB_PREFIXplacement_requirements', 'ram_max_mb', 'INT NULL');
+    }
 );
 
 // db_version 11 - game catalog on billing_services: one row per game, pricing modes on the game,
@@ -1077,6 +1145,16 @@ $install_queries[26] = array(
         }
         return true;
     }
+);
+
+// db_version 30 — one bounded global record drives homepage featured-game recency.
+$install_queries[30] = array(
+    "CREATE TABLE IF NOT EXISTS `".DB_PREFIX."billing_featured_recency` (
+        `recency_id` TINYINT UNSIGNED NOT NULL,
+        `game_key` VARCHAR(64) NOT NULL,
+        `viewed_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        PRIMARY KEY (`recency_id`)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
 );
 
 ?>

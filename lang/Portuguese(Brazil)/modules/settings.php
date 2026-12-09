@@ -72,9 +72,6 @@ define('LANG_old_dashboard_behavior', "Comportamento antigo do Dashboard");
 define('LANG_old_dashboard_behavior_info', "O painel antigo estava sendo executado mais lentamente, mas mostra mais informações do servidor (por exemplo, jogadores atuais e mapas).");
 define('LANG_rsync_available', "Servidores Rsync Disponíveis");
 define('LANG_rsync_available_info', "Selecione a lista de servidores que será exibida na instalação rsync.");
-define('LANG_all_available_servers', "Todos os servidores disponíveis ( rsync_sites.list + rsync_sites_local.list )");
-define('LANG_only_remote_servers', "Somente servidores remotos ( rsync_sites.list )");
-define('LANG_only_local_servers', "Apenas servidores locais ( rsync_sites_local.list )");
 define('LANG_header_code', "Código de cabeçalho");
 define('LANG_header_code_info', "Aqui você pode escrever seu próprio código de cabeçalho (como código HTML, código embutido etc.) sem editar o layout do tema.");
 define('LANG_support_widget_title', "Título do widget de suporte");
@@ -93,8 +90,6 @@ define('LANG_login_attempts_before_banned', "Número de tentativas de login falh
 define('LANG_login_attempts_before_banned_info', "Se um usuário tentar iniciar sessão com credenciais inválidas mais do que essas determinadas vezes, o usuário será banido temporariamente pelo painel.");
 define('LANG_custom_github_update_username', "Nome de usuário da atualização do GitHub");
 define('LANG_custom_github_update_username_info', "Digite seu nome de usuário GitHub SOMENTE para usar seus próprios repositórios bifurcados para atualizar o painel. Isso só deve ser alterado por desenvolvedores que desejam usar seus próprios repositórios para desenvolvimento em vez de verificar possivelmente o código de algum possivel BUG no código principal.");
-define('LANG_remote_query', "Consulta remota");
-define('LANG_remote_query_info', "Use o servidor remoto (agente) para fazer consultas aos servidores do jogo (Only GameQ and LGSL).");
 define('LANG_check_expiry_by', "Verifique a expiração usando");
 define('LANG_check_expiry_by_info', "Se configurado para once_logged_in, as atribuições do servidor do jogo do usuário serão excluídas automaticamente após a data de validade. Se configurado para cron_job, você precisará criar uma tarefa cron usando o módulo cron para verificar a data de validade em um intervalo configurado.");
 define('LANG_once_logged_in', "Uma vez conectado");

@@ -2,6 +2,7 @@
 // Customer commitments and host choice (spec sections 15 and 16; acceptance tests 27, 28, 30, 31 and 39).
 // Plain logic, no database. Run:  php modules/billing/tests/AllocationCommitmentsTest.php
 
+function placement_ram_mode(): string { return 'per_slot'; }
 require_once __DIR__ . '/../includes/placement_estimate.php';
 require_once __DIR__ . '/../includes/storefront_locations.php';
 

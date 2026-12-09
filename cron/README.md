@@ -14,8 +14,10 @@ these files cannot be triggered from a web page.
 
 | Script | Job | Suggested cron line | Status |
 |---|---|---|---|
-| `cron-shop.php` | Billing lifecycle: renewal invoices, auto-renew charges, suspension at the due date, deletion. Timings come from Billing > Settings. Add `--dry-run` to see what it would do without changing anything. | `0 3 * * *` | Scheduled (required for billing) |
-| `cron-purge.php` | Removes customer restic backup repos of deleted game servers after 7 days. | `30 3 * * *` | Scheduled when restic backups are enabled |
+| `cron-shop.php` | Billing lifecycle: renewal invoices, auto-renew charges, suspension at the due date, deletion. Timings come from Billing > Settings. Add `--dry-run` to see what it would do without changing anything. Does nothing while Billing > Payment gateways > Automatic billing is off (the default). | `0 3 * * *` with `flock -n /tmp/gse-cron-shop.lock` | Installed by `scripts/install-panel.sh` in `/etc/cron.d/gse-panel` |
+| `cron-backups.php` | Records finished backup and restore jobs, moves game changes (Change game type) forward, and makes the first backup of each installed game server. | `* * * * *` with `flock -n /tmp/gse-cron-backups.lock` | Installed by `scripts/install-panel.sh` in `/etc/cron.d/gse-panel` |
+| `cron-content.php` | Installs the Server Content a customer ordered with a game (add-ons, missions, Server Bots) once the game install has finished: one step per server per run, requirements first, a failed item is tried 3 times then logged and given up. | `* * * * *` with `flock -n /tmp/gse-cron-content.lock` | Installed by `scripts/install-panel.sh` in `/etc/cron.d/gse-panel` |
+| `cron-purge.php` | Removes customer restic backup repos of deleted game servers after 7 days. | `30 3 * * *` | Installed by `scripts/install-panel.sh` in `/etc/cron.d/gse-panel` |
 | `cron-reseller.php` | Removes expired reseller game homes. | `0 4 * * *` | Work in progress, not scheduled. |
 
 Replace `/var/www/html/GSE/Panel` with your panel path. Add the lines with `crontab -e`

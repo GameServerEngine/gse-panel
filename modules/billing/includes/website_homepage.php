@@ -11,6 +11,8 @@
  * example 'home.hero.title'), so a site profile still sets the hero text.
  */
 
+require_once __DIR__ . '/icons.php';
+
 require_once __DIR__ . '/website_media.php';
 
 if (!function_exists('billing_homepage_types')) {
@@ -82,10 +84,10 @@ if (!function_exists('billing_homepage_blank_section')) {
 }
 
 if (!function_exists('billing_homepage_item')) {
-    /** One card, gallery picture or screenshot. $image is an image slot id. */
-    function billing_homepage_item(string $title, string $text, string $image = ''): array
+    /** One card, gallery picture or screenshot. $image is an image slot id and $icon an icon name (icons.php). */
+    function billing_homepage_item(string $title, string $text, string $image = '', string $icon = ''): array
     {
-        return array('title' => $title, 'text' => $text, 'image' => $image, 'enabled' => true);
+        return array('title' => $title, 'text' => $text, 'image' => $image, 'icon' => $icon, 'enabled' => true);
     }
 }
 
@@ -97,6 +99,7 @@ if (!function_exists('billing_homepage_default_sections')) {
     function billing_homepage_default_sections(): array
     {
         $sections = array();
+        $capabilities = function_exists('billing_product_capabilities') ? billing_product_capabilities() : array('ai_assist' => false);
 
         $games = billing_homepage_blank_section('games', 'games');
         $sections[] = $games;
@@ -105,29 +108,38 @@ if (!function_exists('billing_homepage_default_sections')) {
         $benefits['items'] = array(
             // Written from the refund policy chosen in Billing > Settings, so it can never say more than the policy does.
             billing_homepage_item('{refund_headline_caps}', '{refund_claim}'),
-            billing_homepage_item('REAL HELP. SMARTER TOOLS.', 'Get help configuring your server, plus AI assistance directly in your control panel.'),
-            billing_homepage_item('AFFORDABLE. NEVER OVERCROWDED.', 'Monitored servers, responsible resource allocation and performance without premium prices.'),
+            billing_homepage_item('REAL HELP. AI ASSISTANT.', 'Open a ticket and a real person answers. Ask the AI assistant about errors and settings.'),
+            billing_homepage_item('AFFORDABLE. NEVER OVERCROWDED.', 'Low monthly prices on monitored servers that restart after a crash, on machines we never overfill.'),
         );
         $sections[] = $benefits;
 
         $management = billing_homepage_blank_section('management', 'cards');
         $management['title'] = 'Everything you need to run your community.';
-        $management['text'] = 'Clear controls for the work that keeps your server moving.';
+        $management['text'] = 'Included with every game server.';
         $management['items'] = array(
-            billing_homepage_item('Easy and Expert Controls', 'Start simple, then open the advanced controls when you need them.'),
-            billing_homepage_item('Mods and Custom Content', 'Install supported maps, mods and content for your game.'),
-            billing_homepage_item('Files and FTP', 'Manage configuration, scripts and files in the panel or over FTP.'),
-            billing_homepage_item('Backups and Automation', 'Protect your world and schedule routine server tasks.'),
+            billing_homepage_item('One-Click Mod Installs', 'Pick a mod, map or plugin and install it in one click.', '', 'puzzle'),
+            billing_homepage_item('Steam Workshop', 'Subscribe to Workshop items and the server downloads and updates them, for supported games.', '', 'package'),
         );
+        if (!empty($capabilities['ai_assist'])) {
+            $management['items'][] = billing_homepage_item('AI Assistant', 'Ask about errors and settings in plain words. You approve every change.', '', 'sparkles');
+        }
+        $management['items'][] = billing_homepage_item('Easy and Expert Modes', 'Simple settings to start. Every option when you want it.', '', 'sliders');
+        $management['items'][] = billing_homepage_item('Files and FTP', 'Edit configs in your browser or use any FTP client.', '', 'folder');
+        $management['items'][] = billing_homepage_item('Backups and Scheduled Tasks', 'Back up and restore your world, and schedule restarts and messages.', '', 'calendar-clock');
+        $management['button_label'] = 'See All Features';
+        $management['button_url'] = 'features.php';
         $sections[] = $management;
+
+        // The two full-screen picture sections said one sentence each, so they are off by default.
+        // They stay in the list so an administrator can turn them back on in Billing > Website > Homepage.
 
         $ai = billing_homepage_blank_section('ai_assist', 'story');
         $ai['title'] = 'Your game server. Your AI assistant.';
         $ai['text'] = 'Investigate errors, understand configurations and get help creating scripts and server settings. You review every proposed change before it is applied.';
         $ai['image'] = 'section_ai_assist';
         $ai['animation'] = 'zoom';
-        // The AI section is only shown when the AI Assist capability is on for this site.
-        $capabilities = function_exists('billing_product_capabilities') ? billing_product_capabilities() : array('ai_assist' => false);
+        $ai['enabled'] = false;
+        // The AI section is only listed when the AI Assist capability is on for this site.
         if (!empty($capabilities['ai_assist'])) {
             $sections[] = $ai;
         }
@@ -138,6 +150,7 @@ if (!function_exists('billing_homepage_default_sections')) {
         $community['image'] = 'section_community';
         $community['align'] = 'left';
         $community['animation'] = 'zoom';
+        $community['enabled'] = false;
         $sections[] = $community;
 
         $sections[] = billing_homepage_blank_section('locations', 'locations');
@@ -152,6 +165,131 @@ if (!function_exists('billing_homepage_default_sections')) {
         $sections[] = $closing;
 
         return $sections;
+    }
+}
+
+if (!function_exists('billing_homepage_upgrade_old_defaults')) {
+    /**
+     * A saved homepage whose management cards are still exactly the ones shipped up to 2.43.0 was never
+     * edited there. It gets the current defaults for the parts that changed: the management cards, the
+     * AI benefit line, and the two picture sections turned off. Anything the administrator wrote is kept.
+     * $homepage is the raw saved array, before billing_homepage_clean().
+     */
+    function billing_homepage_upgrade_old_defaults(array $homepage): array
+    {
+        $oldCards = array('Easy and Expert Controls', 'Mods and Custom Content', 'Files and FTP', 'Backups and Automation');
+        $oldPictureTitles = array('ai_assist' => 'Your game server. Your AI assistant.', 'community' => 'Better together.');
+        $sections = is_array($homepage['sections'] ?? null) ? $homepage['sections'] : array();
+        $managementIndex = null;
+        foreach ($sections as $index => $section) {
+            if (is_array($section) && ($section['id'] ?? '') === 'management') {
+                $managementIndex = $index;
+            }
+        }
+        if ($managementIndex === null || billing_homepage_item_titles($sections[$managementIndex]) !== $oldCards) {
+            return $homepage;
+        }
+        $defaults = array();
+        foreach (billing_homepage_default_sections() as $section) {
+            $defaults[$section['id']] = $section;
+        }
+        foreach ($sections as $index => $section) {
+            $id = is_array($section) ? (string)($section['id'] ?? '') : '';
+            if ($id === 'management') {
+                $sections[$index] = $defaults['management'];
+            } elseif (isset($oldPictureTitles[$id]) && ($section['title'] ?? '') === $oldPictureTitles[$id]) {
+                $sections[$index]['enabled'] = false;
+            } elseif ($id === 'benefits' && isset($defaults['benefits'])) {
+                $sections[$index]['items'] = billing_homepage_replace_item($section['items'] ?? array(), 'REAL HELP. SMARTER TOOLS.', $defaults['benefits']['items'][1]);
+            }
+        }
+        $homepage['sections'] = $sections;
+        return $homepage;
+    }
+}
+
+if (!function_exists('billing_homepage_upgrade_pitch_copy')) {
+    /**
+     * Homepage cards saved with the exact text shipped up to 2.48.0 were never edited, so they get the
+     * shorter sales text and the icons of 2.48.1. A card the administrator changed (title or text) is kept.
+     * $homepage is the raw saved array, before billing_homepage_clean().
+     */
+    function billing_homepage_upgrade_pitch_copy(array $homepage): array
+    {
+        $oldBenefits = array(
+            'REAL HELP. AI ASSISTANT.' => 'Real people for support, plus an AI assistant in your control panel for errors and settings.',
+            'AFFORDABLE. NEVER OVERCROWDED.' => 'Monitored servers, responsible resource allocation and performance without premium prices.',
+        );
+        $oldManagement = array(
+            'One-Click Mod Installs' => 'Pick a supported mod, map or plugin and install it with one click. No manual uploads.',
+            'Steam Workshop' => 'Subscribe to Workshop content and the server downloads and updates it, for games that support it.',
+            'Easy and Expert Modes' => 'Simple settings to start, and the full configuration when you want it.',
+            'Files and FTP' => 'Edit configuration files in the browser, or connect with any FTP client.',
+            'Backups and Scheduled Tasks' => 'Back up and restore your world, and schedule restarts and messages.',
+        );
+        $defaults = array();
+        foreach (billing_homepage_default_sections() as $section) {
+            $defaults[$section['id']] = $section;
+        }
+        $sections = is_array($homepage['sections'] ?? null) ? $homepage['sections'] : array();
+        foreach ($sections as $index => $section) {
+            $id = is_array($section) ? (string)($section['id'] ?? '') : '';
+            if ($id === 'benefits' && isset($defaults['benefits'])) {
+                $sections[$index]['items'] = billing_homepage_replace_unedited($section['items'] ?? array(), $oldBenefits, $defaults['benefits']['items']);
+            } elseif ($id === 'management' && isset($defaults['management'])) {
+                $oldManagement['AI Assistant'] = 'Ask about errors, logs and settings in plain language. You approve every change it suggests.';
+                $sections[$index]['items'] = billing_homepage_replace_unedited($section['items'] ?? array(), $oldManagement, $defaults['management']['items']);
+            }
+        }
+        $homepage['sections'] = $sections;
+        return $homepage;
+    }
+}
+
+if (!function_exists('billing_homepage_replace_unedited')) {
+    /** Each saved item whose title and text are an old shipped pair ($old, title => text) becomes the new item with the same title. */
+    function billing_homepage_replace_unedited($items, array $old, array $newItems): array
+    {
+        $items = is_array($items) ? $items : array();
+        foreach ($items as $index => $item) {
+            $title = is_array($item) ? (string)($item['title'] ?? '') : '';
+            if (!isset($old[$title]) || ($item['text'] ?? '') !== $old[$title]) {
+                continue;
+            }
+            foreach ($newItems as $new) {
+                if ($new['title'] === $title) {
+                    $new['enabled'] = !empty($item['enabled']);
+                    $items[$index] = $new;
+                }
+            }
+        }
+        return $items;
+    }
+}
+
+if (!function_exists('billing_homepage_item_titles')) {
+    /** The card titles of one saved section, in order. */
+    function billing_homepage_item_titles(array $section): array
+    {
+        $titles = array();
+        foreach (($section['items'] ?? array()) as $item) {
+            $titles[] = is_array($item) ? (string)($item['title'] ?? '') : '';
+        }
+        return $titles;
+    }
+}
+
+if (!function_exists('billing_homepage_replace_item')) {
+    /** The items with the one titled $title swapped for $new. Other items are left as they are. */
+    function billing_homepage_replace_item($items, string $title, array $new): array
+    {
+        $items = is_array($items) ? $items : array();
+        foreach ($items as $index => $item) {
+            if (is_array($item) && ($item['title'] ?? '') === $title) {
+                $items[$index] = $new;
+            }
+        }
+        return $items;
     }
 }
 
@@ -300,6 +438,7 @@ if (!function_exists('billing_homepage_clean_items')) {
                 'title' => billing_website_clean_text((string)($row['title'] ?? ''), 120),
                 'text' => billing_website_clean_text((string)($row['text'] ?? ''), 400),
                 'image' => billing_homepage_clean_slot($row['image'] ?? ''),
+                'icon' => ($row['icon'] ?? '') === '' ? '' : billing_icon_name((string)$row['icon']),
                 'enabled' => !empty($row['enabled']),
             );
             if ($item['title'] !== '' || $item['text'] !== '' || $item['image'] !== '') {

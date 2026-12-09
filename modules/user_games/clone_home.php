@@ -49,7 +49,6 @@ function exec_module()
 	if(isset($_REQUEST['clone_home']))
 	{
 		$server_name = $_POST['new_home_name'];
-		$user_group = $_POST['user_group'];
 		$web_user = $db->getUserById($server_row['user_id_main']);
 		$web_user = $web_user["users_login"];
 
@@ -128,7 +127,7 @@ function exec_module()
 		# do the remote copy call here
 		echo "<p>".get_lang_f('copying_home_remotely',$server_row['home_path'],$server_path)."</p>";
 		$db->logger(get_lang_f('copying_home_remotely',$server_row['home_path'],$server_path));
-		$clone_rc = $remote->clone_home($server_row['home_path'],$server_path,$user_group);
+		$clone_rc = $remote->clone_home($server_row['home_path'],$server_path);
 
 		if($clone_rc == -1)
 		{
@@ -175,15 +174,10 @@ function exec_module()
 	// Form to edit game path.
 	$avail_mods = $db->getHomeMods($home_id);
 
-	$read_status = $remote->remote_readfile('/etc/passwd', $passwd_array);
-	if ( $read_status === -1 )
+	if ( $remote->status_chk() !== 1 )
 	{
 		print_failure(get_lang('agent_offline'));
 		return;
-	}
-	else if ( $read_status == 1 )
-	{
-		$passwd_array = preg_split("/\n/",$passwd_array);
 	}
 
 	require_once("includes/form_table_class.php");
@@ -198,7 +192,6 @@ function exec_module()
 	$ft->add_field('string','new_home_name',htmlentities($server_row['home_name']));
 	echo "<tr><td class='right'>".get_lang('clone_mods').":</td>
 		<td class='left'><input type='checkbox' name='clone_mods' value='y' /></td></tr>";
-	echo "<input name='user_group' type='hidden' value='".get_user_uid_gid_from_passwd($passwd_array,$server_row['user'])."' /></tr>";
 	echo "</table>";
 	$ft->add_button('submit','clone_home',get_lang('clone_home'));
 	echo "<p class='info'>".get_lang('the_name_of_the_server_to_help_users_to_identify_it')."</p>";

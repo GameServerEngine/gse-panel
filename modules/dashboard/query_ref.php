@@ -65,24 +65,40 @@ function exec_module()
 	$stats_maxplayers = 0;
 	$ip = $server_home['ip'];
 	$port = $server_home['port'];
-	// Check if the screen running the server is running.
-	if ($server_xml->protocol == "gameq")
+	// The state comes from the agent only. The game query only adds players and map, and is
+	// asked only when the agent says the server is running and game queries are turned on.
+	require_once('includes/game_query_port.php');
+	require_once('includes/lib_remote.php');
+	$status = "";
+	$agent_kind = 'unknown';
+	$home_row = $db->getGameHome($server_home['home_id']);
+	if ($home_row)
+	{
+		$rserver = $db->getRemoteServerById($home_row['remote_server_id']);
+		$remote = new RemoteLibrary($rserver['agent_ip'], $rserver['agent_port'], $rserver['encryption_key'], $rserver['timeout']);
+		$agent_status = get_agent_server_status_cached($remote, $server_xml, $server_home['home_id'], $ip, $port, '', 5);
+		$agent_kind = agent_state_kind($agent_status);
+	}
+	$query_on = ($agent_kind === 'online' && game_query_enabled());
+	if ($query_on && $server_xml->protocol == "gameq")
 	{
 		function print_player_list_gameq($player_list,$players,$playersmax){return FALSE;}
 		require('protocol/GameQ/GameQMonitor.php');
 	}
-	else if ($server_xml->protocol == "lgsl")
+	else if ($query_on && $server_xml->protocol == "lgsl")
 	{
 		require('protocol/lgsl/functions.php');
 		require('protocol/lgsl/LGSLMonitor.php');
 	}
-	else if ($server_xml->protocol == "teamspeak3")
+	else if ($query_on && $server_xml->protocol == "teamspeak3")
 	{
 		require('protocol/TeamSpeak3/TS3Monitor.php');
 	}
-	else
+	// The monitor files set $status to "online" only when the query answered. Otherwise a
+	// running or starting server gets the plain name and address row, a stopped one nothing.
+	if ($status !== "online")
 	{
-		$status = "half";
+		$status = ($agent_kind === 'online' || $agent_kind === 'starting') ? "half" : "offline";
 	}
 
 	if($status == "online")

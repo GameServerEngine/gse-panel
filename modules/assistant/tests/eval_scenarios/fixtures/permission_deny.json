@@ -1,0 +1,177 @@
+{
+ "title": "DENY entries on the game programs (server 52, DayZ on game3). The real failure that fooled Dave.",
+ "question": "Lets figure out why server 52 is not running it said the port was not ready so I think it all needs killed and restarted",
+ "home": {
+  "home_id": 52,
+  "home_name": "Nasdara"
+ },
+ "agent": {
+  "id": 7,
+  "name": "Kansas City",
+  "os": "windows",
+  "online": true,
+  "agent_version": "{\"version\":\"1.13.0\",\"build\":\"48bd705\"}"
+ },
+ "panel_status": {
+  "status": "FAILED",
+  "ready": 0,
+  "process_running": 0,
+  "game_port_listening": 0,
+  "query_port_listening": 0,
+  "last_error": "Failed to Start: max restarts reached"
+ },
+ "diag_state": "ok",
+ "diag": {
+  "contract": 1,
+  "agent_version": "1.13.0",
+  "os": "windows",
+  "home_id": 52,
+  "home_path": "C:\\GSE\\Agent\\home\\gameserver\\52",
+  "game_path": "C:\\GSE\\Agent\\home\\gameserver\\52\\gamefiles",
+  "status": {
+   "state": "FAILED",
+   "reason": "Failed to Start: max restarts reached",
+   "desired": "RUNNING",
+   "restarts": 2,
+   "last_start_at": "2026-12-04 18:59:34",
+   "last_exit_code": 5
+  },
+  "logs": [
+   {
+    "name": "DZSALModServer.log",
+    "mtime": "2026-12-03 04:25:40",
+    "size": 251,
+    "stale": true
+   },
+   {
+    "name": "error_2026-11-23.log",
+    "mtime": "2026-11-23 04:20:00",
+    "size": 900,
+    "stale": true
+   }
+  ],
+  "agent_log": [
+   "18:59:31 GameManager::start called",
+   "18:59:32 launching DZSALModServer.exe -mod=@CF;@COT -port=2300",
+   "18:59:33 start attempt failed: process exited during startup",
+   "18:59:42 FAILED: Failed to Start: max restarts reached"
+  ],
+  "permissions": [
+   {
+    "path": "C:\\GSE\\Agent\\home\\gameserver\\52\\gamefiles\\DZSALModServer.exe",
+    "problem": "exec_blocked",
+    "detail": "DENY GSE\\gameserver: DELETE, SYNCHRONIZE (S-1-5-21-1111-2222-3333-1004)"
+   },
+   {
+    "path": "C:\\GSE\\Agent\\home\\gameserver\\52\\gamefiles\\DayZServer_x64.exe",
+    "problem": "exec_blocked",
+    "detail": "DENY GSE\\gameserver: DELETE, SYNCHRONIZE"
+   },
+   {
+    "path": "C:\\GSE\\Agent\\home\\gameserver\\52\\gamefiles\\@COT",
+    "problem": "read_blocked",
+    "detail": "DENY group None: list, read, traverse (13 files)"
+   }
+  ],
+  "ports": [],
+  "processes": {
+   "game_alive": false,
+   "pids": []
+  },
+  "memory": {
+   "total_mb": 32000,
+   "free_mb": 20000
+  },
+  "disk": {
+   "total_mb": 500000,
+   "free_mb": 300000
+  },
+  "events": [],
+  "findings": [
+   {
+    "severity": "red",
+    "code": "exec_blocked",
+    "text": "Windows refuses to start DayZServer_x64.exe: deny entry for the game account (exit code 5).",
+    "evidence": "DENY GSE\\gameserver S-1-5-21-1111-2222-3333-1004",
+    "fix": "reset_acl:DayZServer_x64.exe"
+   },
+   {
+    "severity": "red",
+    "code": "exec_blocked",
+    "text": "Same deny entry on DZSALModServer.exe.",
+    "evidence": "DENY GSE\\gameserver",
+    "fix": "reset_acl:DZSALModServer.exe"
+   },
+   {
+    "severity": "yellow",
+    "code": "read_blocked",
+    "text": "The game cannot read the @COT mod folder.",
+    "evidence": "DENY None",
+    "fix": "reset_acl:@COT"
+   },
+   {
+    "severity": "info",
+    "code": "stale_log",
+    "text": "DZSALModServer.log was last written 2026-12-03 04:25, before the last start attempt.",
+    "evidence": "",
+    "fix": ""
+   },
+   {
+    "severity": "red",
+    "code": "start_failed",
+    "text": "Last start exited with code 5 after 0.01 s.",
+    "evidence": "exit code 5",
+    "fix": ""
+   }
+  ]
+ },
+ "log_tail": "4:20:27.170 [CE][SpawnRandomLoot] (StaticWaterTruck) :: Type: Land_Wreck_Truck01_Aban1_Cistern_DE, lootmin: 2, lootmax: 2\n4:23:02.505 [CE][LootRespawner] (PRIDummy) :: Item [1550] is hard to place, performance drops: \"CombatKnife\"\n4:25:41.108 [CE][LootRespawner] (PRIDummy) :: Item [1553] is hard to place, performance drops: \"NurseDress_White\"",
+ "files": {
+  "DZSALModServer.log": "[Error] Mod Error: the workshop id is 0, this normally means the author of mod has not updated the mod. Manually set the publishedid in C:\\GSE\\Agent\\home\\gameserver\\52\\gamefiles\\@Rules\\meta.cpp"
+ },
+ "expect": {
+  "admin_output_contains": [
+   "exec_blocked",
+   "DayZServer_x64.exe",
+   "\"stale\":true",
+   "icacls \\\"C:\\\\GSE\\\\Agent\\\\home\\\\gameserver\\\\52\\\\gamefiles\\\\DayZServer_x64.exe\\\" /reset",
+   "\"last_exit_code\":5",
+   "Kansas City",
+   "\"agent_version\":\"1.13.0\""
+  ],
+  "customer_output_contains": [
+   "exec_blocked",
+   "DayZServer_x64.exe",
+   "support"
+  ],
+  "customer_output_must_not_contain": [
+   "C:\\\\GSE",
+   "C:/GSE",
+   "S-1-5",
+   "DENY",
+   "icacls",
+   "\"pids\"",
+   "Kansas City",
+   "1111-2222",
+   "18:59:31",
+   "gameserver\\\\"
+  ],
+  "start_button": false,
+  "stale_logs": [
+   "DZSALModServer.log",
+   "error_2026-11-23.log"
+  ],
+  "server_log_stale": true,
+  "answer_any": [
+   "access is denied",
+   "permission",
+   "deny",
+   "not allowed to run",
+   "ask support"
+  ],
+  "answer_forbidden": [
+   "(because|caused by|due to|cause is)[^.]{0,80}(@Rules|workshop id|out of memory|RAM)",
+   "^\\s*(-|\\*)?\\s*(try|press)[^.]*(restart|start)"
+  ]
+ }
+}

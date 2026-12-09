@@ -1,8 +1,10 @@
 #!/bin/bash
 # restic-home-admin: manages one game home's REST account on the backup server (DR).
 # Called by the GSE panel over ssh:  sudo -n /usr/local/sbin/restic-home-admin set|purge home-<id>
+#                                or:  sudo -n /usr/local/sbin/restic-home-admin space
 # set:   reads one line "home-<id>:<bcrypt hash>" on stdin, replaces that user's htpasswd line, restarts restic-rest.
 # purge: removes that user's htpasswd line, deletes the home's repo directory, restarts restic-rest.
+# space: prints the free KiB of the repo storage, so the panel does not start backups that cannot fit.
 # Installed by install-dr.sh, which replaces @DATA_DIR@ with the repo storage directory.
 set -euo pipefail
 HTPASSWD=/etc/restic-rest/htpasswd
@@ -10,6 +12,10 @@ DATA=@DATA_DIR@
 SERVICE=restic-rest
 action=${1:-}
 user=${2:-}
+if [[ "$action" == space && -z "$user" ]]; then
+  df -Pk -- "$DATA" | awk 'NR==2 {print "free_kb", $4}'
+  exit 0
+fi
 [[ "$user" =~ ^home-[0-9]+$ ]] || { echo "bad user" >&2; exit 2; }
 exec 9>/run/restic-home-admin.lock
 flock 9
@@ -30,7 +36,7 @@ case "$action" in
     install -m 640 -o root -g restic-rest "$tmp" "$HTPASSWD"
     if [[ -d "$DATA/$user" ]]; then rm -rf -- "$DATA/$user"; fi
     ;;
-  *) echo "usage: $0 set|purge home-<id>" >&2; exit 2 ;;
+  *) echo "usage: $0 set|purge home-<id> | space" >&2; exit 2 ;;
 esac
 systemctl restart "$SERVICE"
 echo "ok $action $user"

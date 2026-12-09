@@ -86,7 +86,8 @@ function exec_module() {
 				// Still no errors?
 				if($errorCount == 0){
 					$user_id = $user_info['user_id'];
-					$ch_pass_uid = $user_info['users_passwd'];
+					// The link carries a one-time token, never the stored password hash.
+					$ch_pass_uid = panel_password_reset_token($db, (int)$user_id, (string)$user_info['users_passwd']);
 					$subject = get_lang('confirm_change_subject');
 					$s = ( isset($_SERVER['HTTPS']) and  get_true_boolean($_SERVER['HTTPS']) ) ? "s" : "";
 					$recover_link = '<a href="http'.$s.'://'.$_SERVER['SERVER_NAME'].$_SERVER['REQUEST_URI']."&user_id=".$user_id.'&ch_pass_uid='.$ch_pass_uid.
@@ -167,11 +168,7 @@ function exec_module() {
 			return;
 		}
 		$email_address = $user_info['users_email'];
-		$random_password = makeRandomPassword();
-		$db_password = md5($random_password);
-		$old_pass_md5_hash = $user_info['users_passwd'];
-
-		if ( $old_pass_md5_hash != $ch_pass_uid )
+		if ( !hash_equals(panel_password_reset_token($db, (int)$user_info['user_id'], (string)$user_info['users_passwd']), (string)$ch_pass_uid) )
 		{
 			print_failure("Failed to update password for user.");
 			echo "<p><a href='" . $moduleLink . "'>&lt;&lt; ".get_lang('back')."</a></p>";
@@ -179,7 +176,7 @@ function exec_module() {
 		}
 
 		$random_password = makeRandomPassword();
-		$db_password = md5($random_password);
+		$db_password = panel_password_hash($random_password);
 
 		if ( $db->updateUsersPassword($user_id,$db_password) === FALSE )
 		{

@@ -5,8 +5,9 @@ require_once __DIR__ . '/catalog_os.php';
 
 function placement_offer(mysqli $db, string $prefix, int $id): ?array
 {
+    $storefront = storefront_remote_server_has_column($db, $prefix, 'storefront_enabled') ? 'rs.storefront_enabled' : '1';
     return $db->query("SELECT co.*, ch.game_key, ch.home_cfg_file, rs.location_id, rs.server_os, rs.enabled AS host_enabled,
-            rs.install_enabled, c.enabled AS city_enabled, c.parent_id, r.enabled AS region_enabled
+            rs.install_enabled, {$storefront} AS storefront_enabled, c.enabled AS city_enabled, c.parent_id, r.enabled AS region_enabled
         FROM `{$prefix}catalog_offer` co
         JOIN `{$prefix}config_homes` ch USING (home_cfg_id)
         JOIN `{$prefix}remote_servers` rs USING (remote_server_id)
@@ -43,7 +44,7 @@ function placement_decision(mysqli $db, string $prefix, int $id, int $slots, int
 {
     try {
         $o = placement_offer($db, $prefix, $id);
-        if (!$o || !$o['enabled'] || !$o['host_enabled'] || !$o['install_enabled'] ||
+        if (!$o || !$o['enabled'] || !$o['host_enabled'] || !$o['install_enabled'] || !$o['storefront_enabled'] ||
             ($o['location_id'] !== null && !$o['city_enabled']) || ($o['parent_id'] !== null && !$o['region_enabled']))
             return placement_refused('disabled', 'offer, machine or location disabled');
         $osReason = catalog_offer_os_reason($o);

@@ -347,8 +347,6 @@ function removeOldGameConfigs(){ // Wrote this function in-case we rename config
 		'modules/config_games/server_configs/7_days_to_die_linux64.xml',
 		'modules/config_games/server_configs/TrackManiaForever.xml',
 		'modules/config_games/server_configs/trackmania_nations.xml',
-		'modules/config_games/server_configs/ventrilo.xml',
-		'modules/config_games/server_configs/ventrilo_win.xml',
 		'modules/config_games/server_configs/vice_city_multiplayer.xml',
 		'modules/config_games/server_configs/vice_city_multiplayer_win.xml',
 		'modules/config_games/server_configs/san_andreas_multiplayer.xml',
@@ -441,6 +439,29 @@ function runPostUpdateOperations(){
     } catch (Throwable $e) {
         error_log('Post-update game catalog check could not complete: ' . $e->getMessage());
     }
+
+	// Refresh the game knowledge (facts for AI Assist). A failed download keeps the copy we have.
+	try {
+		require_once __DIR__ . '/game_knowledge.php';
+		$sync = gk_sync($db->getSetting('game_knowledge_source'));
+		if (!$sync['ok']) error_log('Game knowledge sync: ' . $sync['message']);
+	} catch (Throwable $e) {
+		error_log('Game knowledge sync could not complete: ' . $e->getMessage());
+	}
+
+	// Index the knowledge for AI Assist's search. Skipped when local AI is off or not answering; never stops the update.
+	try {
+		require_once __DIR__ . '/../modules/assistant/assistant_settings.php';
+		require_once __DIR__ . '/../modules/assistant/assistant_retrieval.php';
+		assistant_kb_db($db);
+		$kb_cfg = assistant_config($db->getSettings());
+		if (assistant_kb_enabled($kb_cfg) && assistant_triage_reachable($kb_cfg)) {
+			$kb = assistant_kb_index($kb_cfg);
+			if (!$kb['ok']) error_log('Knowledge index: ' . $kb['error']);
+		}
+	} catch (Throwable $e) {
+		error_log('Knowledge index could not complete: ' . $e->getMessage());
+	}
 
 	// The API key is only stored for a logged in web user. The CLI has no session.
 	$session = isset($_SESSION) ? (array)$_SESSION : array();

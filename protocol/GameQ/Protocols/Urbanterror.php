@@ -1,4 +1,5 @@
 <?php
+
 /**
  * This file is part of GameQ.
  *
@@ -22,28 +23,23 @@ namespace GameQ\Protocols;
  * Urban Terror Class
  *
  * @package GameQ\Protocols
+ *
  * @author  Austin Bischoff <austin@codebeard.com>
  */
 class Urbanterror extends Quake3
 {
     /**
      * String name of this protocol class
-     *
-     * @type string
      */
-    protected $name = 'urbanterror';
+    protected string $name = 'urbanterror';
 
     /**
      * Longer string name of this protocol class
-     *
-     * @type string
      */
-    protected $name_long = "Urban Terror";
+    protected string $name_long = "Urban Terror";
 
     /**
      * The client join link
-     *
-     * @type string
      */
-    protected $join_link = "urt://%s:%d/";
+    protected ?string $join_link = "urt://%s:%d/";
 }

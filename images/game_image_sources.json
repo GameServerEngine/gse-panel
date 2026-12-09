@@ -17,6 +17,11 @@
     "source": "Existing repository images/games/IMG_3745.jpg",
     "source_revision": "4528c7e51668c9fb857893f198e573f4b2acead9"
   },
+  "action_source.jpg": {
+    "reuse": "Publisher promotional artwork; redistribution permission not independently verified.",
+    "sha256": "ba065bbe55336a423785ff08be970e8e936b28bbce73381ef16f7bf3d7e4be2d",
+    "source": "https://cdn.cloudflare.steamstatic.com/steam/apps/977050/header.jpg"
+  },
   "age_of_chivalry.jpg": {
     "reuse": "Legacy shipped artwork; original source and third-party reuse permission not recorded. Needs provenance review before claiming a license.",
     "sha256": "8285638d464c1a8ab0aba716fdf2c1d84b98950d127b1605101660d7113fe7c1",
@@ -52,6 +57,16 @@
     "sha256": "c7d161b8a4bdc64d11da277472f1f81c8041bc28272facb6478af905dfb0ec9e",
     "source": "Existing repository images/games/arma2_operation_arrowhead.jpg",
     "source_revision": "4528c7e51668c9fb857893f198e573f4b2acead9"
+  },
+  "arma2oa_mod_dayzmod.jpg": {
+    "reuse": "Existing shipped artwork; third-party reuse permission unverified.",
+    "sha256": "0ee47c73d4a2f03465d548756c1f03b01a4241bc94855995321a8565b5449939",
+    "source": "Existing repository images/games/dayz_mod.jpg"
+  },
+  "arma2oa_mod_epochmod.jpg": {
+    "reuse": "Existing shipped artwork; third-party reuse permission unverified.",
+    "sha256": "08d66eed89545b97cbb9bda18433c29d814d77a174bdf6089a65b686b00da812",
+    "source": "Existing repository images/games/dayz_epochmod.jpg"
   },
   "arma_3.jpg": {
     "reuse": "Legacy shipped artwork; original source and third-party reuse permission not recorded. Needs provenance review before claiming a license.",
@@ -89,6 +104,21 @@
     "source": "Existing repository images/games/b3logo.jpg",
     "source_revision": "4528c7e51668c9fb857893f198e573f4b2acead9"
   },
+  "ballisticoverkill.jpg": {
+    "reuse": "Generated illustration, not official publisher artwork.",
+    "sha256": "9430325169edaf2172464eb4aaa8c922bd2c4e7a2daafb61150eef0a10289c3f",
+    "source": "Original AI-generated artwork approved by user in conversation; resized to catalog JPEG."
+  },
+  "barotrauma.jpg": {
+    "reuse": "Generated illustration, not official publisher artwork.",
+    "sha256": "77e2b7f4a56cdf7526567623c9fedca6ccf58c9c105d28faf9d9272045197d03",
+    "source": "Original AI-generated artwork approved by user in conversation; resized to catalog JPEG."
+  },
+  "basedefense.jpg": {
+    "reuse": "Generated illustration, not official publisher artwork.",
+    "sha256": "c2eebcb5292288af17a8fbe67f4d0318e80bacbcea12d41ab30a405f187faad5",
+    "source": "Original AI-generated artwork approved by user in conversation; resized to catalog JPEG."
+  },
   "battlefield_bad_company_2.jpg": {
     "reuse": "Legacy shipped artwork; original source and third-party reuse permission not recorded. Needs provenance review before claiming a license.",
     "sha256": "4c8d801bfc890d133773a7914cc3bd0d53f798154e9c6fd591a7ab9ddfdc4e58",
@@ -114,12 +144,22 @@
     "source": "Existing repository images/games/bj.gif",
     "source_revision": "4528c7e51668c9fb857893f198e573f4b2acead9"
   },
+  "blackmesa_dm.jpg": {
+    "reuse": "Generated illustration, not official publisher artwork.",
+    "sha256": "1c62510153182f21e142f073d19fac1c2c84cbfe4f15e35e2ae06d20b7f81c7a",
+    "source": "Original AI-generated artwork approved by user in conversation; resized to catalog JPEG."
+  },
   "bloodfrontier.png": {
     "identity_review": "Visually reviewed existing named game/service icon, 256x256. Spearhead demo shares Spearhead artwork where applicable.",
     "reuse": "Existing shipped repository artwork; original third-party reuse grant is not recorded. No new external download.",
     "sha256": "e89ca3707edf1923b284731ad5cfdf083e0d4a7b54453a1b2b0d475bb3ebbfea",
     "source": "themes/Evolution/images/modules/billing/bloodfrontier.png",
     "source_revision": "4528c7e51668c9fb857893f198e573f4b2acead9"
+  },
+  "brainbread.jpg": {
+    "reuse": "Third-party game screenshot; redistribution permission not independently verified.",
+    "sha256": "5a474df3314d82187ce524b69e7f7301772f3891969f99b8eeb975336787e3e6",
+    "source": "https://www.ironoak.ch/BB/jpgbig/heaven_gate4.jpg (developer screenshot, cropped with title overlay)"
   },
   "brainbread2.jpeg": {
     "identity_review": "Visually reviewed 460x215 game-specific header. Added canonical JPEG basename for automatic matching; existing 120x45 .jpg and all administrator filenames/bytes retained.",
@@ -200,6 +240,11 @@
     "source": "Existing repository images/games/cod_black_ops.jpg",
     "source_revision": "4528c7e51668c9fb857893f198e573f4b2acead9"
   },
+  "codenamecure.jpg": {
+    "reuse": "Publisher promotional artwork; redistribution permission not independently verified.",
+    "sha256": "148244731f0fee4770ec1aec7870773ac35727dab8e4b8e5848c12ab2e1179ed",
+    "source": "https://cdn.cloudflare.steamstatic.com/steam/apps/355180/header.jpg"
+  },
   "colonysurvival.jpg": {
     "reuse": "Legacy shipped artwork; original source and third-party reuse permission not recorded. Needs provenance review before claiming a license.",
     "sha256": "e7845a57f4b0500de5a71f797efbd8010149c5caecf0947f2543308c03028b52",
@@ -218,11 +263,21 @@
     "source": "Existing repository images/games/counter_strike_condition_zero.jpg",
     "source_revision": "4528c7e51668c9fb857893f198e573f4b2acead9"
   },
+  "craftopia.jpg": {
+    "reuse": "Publisher promotional artwork; redistribution permission not independently verified.",
+    "sha256": "c4e932f52dde36e7bf47bf225e68b37a651d4aa3b01634701ff71189360cbd38",
+    "source": "https://cdn.cloudflare.steamstatic.com/steam/apps/1307550/header.jpg"
+  },
   "cs.jpg": {
     "reuse": "Legacy shipped artwork; original source and third-party reuse permission not recorded. Needs provenance review before claiming a license.",
     "sha256": "73a4d895318cf5a98629b9c6415fdcb0c99c2bc9b50beabd7ced6f5513d31dc4",
     "source": "Existing repository images/games/cs.jpg",
     "source_revision": "4528c7e51668c9fb857893f198e573f4b2acead9"
+  },
+  "cs2.jpg": {
+    "reuse": "Publisher promotional artwork; redistribution permission not independently verified.",
+    "sha256": "3d60645c8fdddc4bfe8a9e55dc1b4650311b2e8220f221908c8ef1cd94f067fa",
+    "source": "https://cdn.cloudflare.steamstatic.com/steam/apps/730/header.jpg"
   },
   "cs2d.jpg": {
     "reuse": "Legacy shipped artwork; original source and third-party reuse permission not recorded. Needs provenance review before claiming a license.",
@@ -278,6 +333,11 @@
     "sha256": "46cff2426964916642acca0f0d64190a62ad53a8c85856676242a49667f0eccf",
     "source": "Existing repository images/games/day_z.jpg",
     "source_revision": "4528c7e51668c9fb857893f198e573f4b2acead9"
+  },
+  "dayofdragons.jpg": {
+    "reuse": "Publisher promotional artwork; redistribution permission not independently verified.",
+    "sha256": "5eabef21cb757126044253cd0a9ad0184a99e2dc2727a305868a9f441a453a98",
+    "source": "https://cdn.cloudflare.steamstatic.com/steam/apps/1088090/header.jpg"
   },
   "dayz_epochmod.jpg": {
     "reuse": "Legacy shipped artwork; original source and third-party reuse permission not recorded. Needs provenance review before claiming a license.",
@@ -352,6 +412,11 @@
     "sha256": "d7ab17849bb32a4cc506e8960d167cb5fbcffdd5eebcf860eb61934667672cec",
     "source": "Existing repository images/games/eco.jpg",
     "source_revision": "4528c7e51668c9fb857893f198e573f4b2acead9"
+  },
+  "empires.jpg": {
+    "reuse": "Publisher promotional artwork; redistribution permission not independently verified.",
+    "sha256": "e5624eaa6973cb91ec2f66046df9e444070ff4501ebb7a429640c59cba2b8372",
+    "source": "https://cdn.cloudflare.steamstatic.com/steam/apps/17740/header.jpg"
   },
   "empyrion.jpg": {
     "reuse": "Legacy shipped artwork; original source and third-party reuse permission not recorded. Needs provenance review before claiming a license.",
@@ -477,6 +542,31 @@
     "source": "Existing repository images/games/hl2dm.jpg",
     "source_revision": "4528c7e51668c9fb857893f198e573f4b2acead9"
   },
+  "hldm_mod_actionhalflife.jpg": {
+    "reuse": "Original custom illustration; not official game artwork.",
+    "sha256": "b615f4ff9be2127d0914293e3003c3576b7943db7451efd64a68dfec5c72d4d8",
+    "source": "Original procedural game-themed illustration created for GSE"
+  },
+  "hldm_mod_naturalselection.jpg": {
+    "reuse": "Original custom illustration; not official game artwork.",
+    "sha256": "54a9f19f9c188c0045ff55afa88c4441ad017a098122b8844ba3b12bad752a06",
+    "source": "Original procedural game-themed illustration created for GSE"
+  },
+  "hldm_mod_thespecialists.jpg": {
+    "reuse": "Original custom illustration; not official game artwork.",
+    "sha256": "5969a296c00decafd567f226abd8e9bfbc20fdcd1b859a765fc7697472b6697f",
+    "source": "Original procedural game-themed illustration created for GSE"
+  },
+  "hldm_mod_vampireslayer.jpg": {
+    "reuse": "Original custom illustration; not official game artwork.",
+    "sha256": "d2ea123e0719a565a7754efd908520b9d282ecf3a650078e5cefee53e463c689",
+    "source": "Original procedural game-themed illustration created for GSE"
+  },
+  "hldm_source.jpg": {
+    "reuse": "Publisher promotional artwork; redistribution permission not independently verified.",
+    "sha256": "20b628ff2c41a77c579d90572765934e143d4e9889c6384448dd23bf7b97c6a4",
+    "source": "https://cdn.cloudflare.steamstatic.com/steam/apps/360/header.jpg"
+  },
   "hltv.png": {
     "identity_review": "Visually reviewed existing named game/service icon, 256x256. Spearhead demo shares Spearhead artwork where applicable.",
     "reuse": "Existing shipped repository artwork; original third-party reuse grant is not recorded. No new external download.",
@@ -489,6 +579,11 @@
     "sha256": "a5daf5174352c9805d28cc3b58c7fbfa1e33247ee5126667df558c90d11e994a",
     "source": "Existing repository images/games/homefront.jpg",
     "source_revision": "4528c7e51668c9fb857893f198e573f4b2acead9"
+  },
+  "humanitz.jpg": {
+    "reuse": "Publisher promotional artwork; redistribution permission not independently verified.",
+    "sha256": "ced86a5bd3ce0eb85b4e4fc5625edaa0a36047774ff67062cbcd0346ee28c56e",
+    "source": "https://cdn.cloudflare.steamstatic.com/steam/apps/1766060/header.jpg"
   },
   "hurt_world.jpg": {
     "reuse": "Legacy shipped artwork; original source and third-party reuse permission not recorded. Needs provenance review before claiming a license.",
@@ -508,6 +603,11 @@
     "sha256": "30fa1d6a1c554e660a9c9f850425169d350b7c846e14f1df543c0c947d0c8c17",
     "source": "Existing repository images/games/hurtworld.jpg",
     "source_revision": "4528c7e51668c9fb857893f198e573f4b2acead9"
+  },
+  "hypercharge.jpg": {
+    "reuse": "Publisher promotional artwork; redistribution permission not independently verified.",
+    "sha256": "169c333df9867bcc0f472eb5bf2c5118f9d85e1290f1fe641e01192ed812e6ef",
+    "source": "https://cdn.cloudflare.steamstatic.com/steam/apps/523660/header.jpg"
   },
   "il_2_sturmovik.jpg": {
     "reuse": "Legacy shipped artwork; original source and third-party reuse permission not recorded. Needs provenance review before claiming a license.",
@@ -539,6 +639,11 @@
     "source": "Existing repository images/games/insurgency_sandstorm.jpg",
     "source_revision": "4528c7e51668c9fb857893f198e573f4b2acead9"
   },
+  "iosoccer.jpg": {
+    "reuse": "Publisher promotional artwork; redistribution permission not independently verified.",
+    "sha256": "0bca0920f1483768f0491878866486d4d4abe55a9e1221aeafc6c9b7f5e890a5",
+    "source": "https://cdn.cloudflare.steamstatic.com/steam/apps/673560/header.jpg"
+  },
   "iv_multiplayer.jpg": {
     "reuse": "Legacy shipped artwork; original source and third-party reuse permission not recorded. Needs provenance review before claiming a license.",
     "sha256": "65a3cdc8aba61faa0761ae809150c7aacac50423a1207a6ff7b76569b712a2a4",
@@ -562,6 +667,11 @@
     "sha256": "9eb6d63e0f51bed30d69b4add4e43d6a7944c41b775431ed36a8946601aa0bae",
     "source": "Existing repository images/games/just_cause_2_multiplayer.jpg",
     "source_revision": "4528c7e51668c9fb857893f198e573f4b2acead9"
+  },
+  "justcause3mp.jpg": {
+    "reuse": "Publisher promotional artwork; redistribution permission not independently verified.",
+    "sha256": "b3406eeb3edd893d18ccdaa87635b79505e478c249a79e8ea6bbb72949e9bd4c",
+    "source": "https://cdn.cloudflare.steamstatic.com/steam/apps/619910/header.jpg"
   },
   "kf.jpg": {
     "reuse": "Legacy shipped artwork; original source and third-party reuse permission not recorded. Needs provenance review before claiming a license.",
@@ -622,6 +732,11 @@
     "sha256": "fe7e8152afefcbfb2901a90d1e18285125494cefac3341fdffe46c669f432096",
     "source": "Existing repository images/games/mafia_2_online.jpg",
     "source_revision": "4528c7e51668c9fb857893f198e573f4b2acead9"
+  },
+  "mcvietnam.jpg": {
+    "reuse": "Publisher promotional artwork; redistribution permission not independently verified.",
+    "sha256": "5ba0ae2a4937cd6e2d978f7f4b82b7d75300251354e95820e8042fb1e5b13d09",
+    "source": "https://cdn.cloudflare.steamstatic.com/steam/apps/1012110/header.jpg"
   },
   "minecraft.jpg": {
     "identity_review": "Existing Minecraft Java artwork also intentionally shared by PaperMC and Spigot Java server implementations. Bedrock and proxy configurations are not assigned this image.",
@@ -706,6 +821,11 @@
     "source": "Existing repository images/games/natural_selection_2.jpg",
     "source_revision": "4528c7e51668c9fb857893f198e573f4b2acead9"
   },
+  "necesse.jpg": {
+    "reuse": "Publisher promotional artwork; redistribution permission not independently verified.",
+    "sha256": "5b6941ba6b5c4a68231d216f99de71158b4c280f0e8bc4cf1314b60eed9a9dbf",
+    "source": "https://cdn.cloudflare.steamstatic.com/steam/apps/1169040/header.jpg"
+  },
   "nexuiz.jpg": {
     "reuse": "Legacy shipped artwork; original source and third-party reuse permission not recorded. Needs provenance review before claiming a license.",
     "sha256": "35b6ddfdccc46a7cca54e122383a1ffc64be90f356de252e56829efd9ebfa177",
@@ -717,6 +837,11 @@
     "sha256": "566de477e058c9d799c5a787fb18178f405a155ab5fc85ebad5c72c7bdf1cb8e",
     "source": "Existing repository images/games/nomoreroominhell.jpg",
     "source_revision": "4528c7e51668c9fb857893f198e573f4b2acead9"
+  },
+  "ns2combat.jpg": {
+    "reuse": "Publisher promotional artwork; redistribution permission not independently verified.",
+    "sha256": "1798ebc82675044cc144a54a2e34a0c141da659a13f2c8fe8c567876f50c1bf9",
+    "source": "https://cdn.cloudflare.steamstatic.com/steam/apps/310110/header.jpg"
   },
   "nuclear_dawn.jpg": {
     "reuse": "Legacy shipped artwork; original source and third-party reuse permission not recorded. Needs provenance review before claiming a license.",
@@ -742,6 +867,11 @@
     "source": "Existing repository images/games/openttd.jpg",
     "source_revision": "4528c7e51668c9fb857893f198e573f4b2acead9"
   },
+  "palworld.jpg": {
+    "reuse": "Publisher promotional artwork; redistribution permission not independently verified.",
+    "sha256": "1bd944fe48ed43180a1a2bb395020a721b0ce99574eb71e5c99f3a1821063353",
+    "source": "https://cdn.cloudflare.steamstatic.com/steam/apps/1623730/header.jpg"
+  },
   "pirates_vikings_and_knights_ii.jpg": {
     "reuse": "Legacy shipped artwork; original source and third-party reuse permission not recorded. Needs provenance review before claiming a license.",
     "sha256": "298304fca6798ea49aa4a9016c651bcc912a3d8fd6550a571ebe595d407c34bf",
@@ -753,6 +883,16 @@
     "sha256": "2b502084a7da1eb319e1bdb53ea0da9a8a2ee2a5e3d07a8dca5b0681c7378dfe",
     "source": "Existing repository images/games/pixark.jpg",
     "source_revision": "4528c7e51668c9fb857893f198e573f4b2acead9"
+  },
+  "projectcars.jpg": {
+    "reuse": "Publisher promotional artwork; redistribution permission not independently verified.",
+    "sha256": "ed901f599dfd2ad4918fee3b214bbaf0baee702bda2c5e2dee339c35abcc0bf5",
+    "source": "https://cdn.cloudflare.steamstatic.com/steam/apps/234630/header.jpg"
+  },
+  "projectzomboid.jpg": {
+    "reuse": "Publisher promotional artwork; redistribution permission not independently verified.",
+    "sha256": "97389b62f2b248da5caba27c353d5c79d29766b706a51db826d861cc029be08a",
+    "source": "https://cdn.cloudflare.steamstatic.com/steam/apps/108600/header.jpg"
   },
   "quake_3.jpg": {
     "reuse": "Legacy shipped artwork; original source and third-party reuse permission not recorded. Needs provenance review before claiming a license.",
@@ -766,6 +906,11 @@
     "source": "Existing repository images/games/quake_4.jpg",
     "source_revision": "4528c7e51668c9fb857893f198e573f4b2acead9"
   },
+  "quakelive.jpg": {
+    "reuse": "Publisher promotional artwork; redistribution permission not independently verified.",
+    "sha256": "2308d17722319479c0d6b446d75875409c9bfd38557b624a385ae13b6bfcceeb",
+    "source": "https://cdn.cloudflare.steamstatic.com/steam/apps/282440/header.jpg"
+  },
   "quarter.gif": {
     "reuse": "Legacy shipped artwork; original source and third-party reuse permission not recorded. Needs provenance review before claiming a license.",
     "sha256": "35ad2caadd6091792d7af0ccf35a70afecd5350924f9475aa299bda621d62124",
@@ -777,6 +922,11 @@
     "sha256": "a995a78cf48eefc1e8a7a650cd1dea28eb41c4cc09fc1bc9f0066afc199073da",
     "source": "Existing repository images/games/red_orchestra_2.jpg",
     "source_revision": "4528c7e51668c9fb857893f198e573f4b2acead9"
+  },
+  "redorchestra.jpg": {
+    "reuse": "Publisher promotional artwork; redistribution permission not independently verified.",
+    "sha256": "7fadbbf9ff378ed708fb590c83aadfed28f0ca0efbf1db7251726e5af9b88636",
+    "source": "https://cdn.cloudflare.steamstatic.com/steam/apps/1200/header.jpg"
   },
   "reign_of_kings.jpg": {
     "reuse": "Legacy shipped artwork; original source and third-party reuse permission not recorded. Needs provenance review before claiming a license.",
@@ -802,6 +952,11 @@
     "source": "Existing repository images/games/rs2vietnam.jpg",
     "source_revision": "4528c7e51668c9fb857893f198e573f4b2acead9"
   },
+  "rs_dragonwilds.jpg": {
+    "reuse": "Publisher promotional artwork; redistribution permission not independently verified.",
+    "sha256": "019762d9c2dd0e53192d7fa4a4e5554095faab7820407c06af1c113883421b28",
+    "source": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1374490/3e27915a647dbf05e17f2ff98d33c9a0765da539/header.jpg?t=1794565381"
+  },
   "rust_header.jpg": {
     "reuse": "Legacy shipped artwork; original source and third-party reuse permission not recorded. Needs provenance review before claiming a license.",
     "sha256": "c45913edf6374943e378adc72b4ec18a89b56bc8b15f7885c35559e390df8727",
@@ -819,6 +974,11 @@
     "sha256": "26ffa9eb44bf3f8114453f86576282152b952b1d33df5f67119b1da2e4dcd780",
     "source": "Existing repository images/games/sandstorm.jpg",
     "source_revision": "4528c7e51668c9fb857893f198e573f4b2acead9"
+  },
+  "satisfactory.jpg": {
+    "reuse": "Publisher promotional artwork; redistribution permission not independently verified.",
+    "sha256": "985486dc8d67506f48c97406bcba656cfc1a421642572e9810b1963af1d3e04e",
+    "source": "https://cdn.cloudflare.steamstatic.com/steam/apps/526870/header.jpg"
   },
   "scp.jpg": {
     "reuse": "Legacy shipped artwork; original source and third-party reuse permission not recorded. Needs provenance review before claiming a license.",
@@ -869,6 +1029,11 @@
     "source": "Existing repository images/games/soldat.jpg",
     "source_revision": "4528c7e51668c9fb857893f198e573f4b2acead9"
   },
+  "soulmask.jpg": {
+    "reuse": "Publisher promotional artwork; redistribution permission not independently verified.",
+    "sha256": "bbac86fa4fe43909418c81a9b04c9eb3722ac6951a9ae5f66e6c77ca053beab4",
+    "source": "https://cdn.cloudflare.steamstatic.com/steam/apps/2646460/header.jpg"
+  },
   "source.jpg": {
     "reuse": "Legacy shipped artwork; original source and third-party reuse permission not recorded. Needs provenance review before claiming a license.",
     "sha256": "0f7cb2ca44bee0e190da1744070e66895807ea6670cbd38709b2a7fc6c76a21a",
@@ -893,6 +1058,11 @@
     "source": "Existing repository images/games/squad.jpg",
     "source_revision": "4528c7e51668c9fb857893f198e573f4b2acead9"
   },
+  "squad44.jpg": {
+    "reuse": "Publisher promotional artwork; redistribution permission not independently verified.",
+    "sha256": "7d95321aeb0d48ade4b01eee6c7ca98b1db2deee6a0ebc48336d091a666eef76",
+    "source": "https://cdn.cloudflare.steamstatic.com/steam/apps/736220/header.jpg"
+  },
   "starbound.jpg": {
     "reuse": "Legacy shipped artwork; original source and third-party reuse permission not recorded. Needs provenance review before claiming a license.",
     "sha256": "10d4c8c679d37f1d89ef71c7ab4ac07b1b947c0645853121f246a3e97d30134a",
@@ -904,6 +1074,21 @@
     "sha256": "450d787734375cb94a8513ac3582fdf6eedc62d634de01fabd4534d26f32452b",
     "source": "Existing repository images/games/stationeers.jpg",
     "source_revision": "4528c7e51668c9fb857893f198e573f4b2acead9"
+  },
+  "stickybots.jpg": {
+    "reuse": "Publisher promotional artwork; redistribution permission not independently verified.",
+    "sha256": "92b7fc85d885e3c6ee396afb8b616167c64f36dd73e1cfc8850ffa615ba3f43d",
+    "source": "https://cdn.cloudflare.steamstatic.com/steam/apps/889400/header.jpg"
+  },
+  "survivethenights.jpg": {
+    "reuse": "Publisher promotional artwork; redistribution permission not independently verified.",
+    "sha256": "c45d364fb1546d4fdbb174dcab147b27ea6d0da0647645c20be62c28006c8889",
+    "source": "https://cdn.cloudflare.steamstatic.com/steam/apps/541300/header.jpg"
+  },
+  "svencoop.jpg": {
+    "reuse": "Publisher promotional artwork; redistribution permission not independently verified.",
+    "sha256": "b86ed878739e04ad6c06cea25e0a9cdd4b3397476ea6223089cc45bb092fe4b8",
+    "source": "https://cdn.cloudflare.steamstatic.com/steam/apps/225840/header.jpg"
   },
   "synergy.jpg": {
     "reuse": "Legacy shipped artwork; original source and third-party reuse permission not recorded. Needs provenance review before claiming a license.",
@@ -960,6 +1145,16 @@
     "sha256": "899e69deb5e4bad097b5587bd36e8fe782876e0678f66a670e3e7007bb5c1a55",
     "source": "Existing repository images/games/the_forest.jpg",
     "source_revision": "4528c7e51668c9fb857893f198e573f4b2acead9"
+  },
+  "thefront.jpg": {
+    "reuse": "Publisher promotional artwork; redistribution permission not independently verified.",
+    "sha256": "593ce2df65415978357ebda0335b387637a195c5884c08afb5d1cd7abcf949c0",
+    "source": "https://cdn.cloudflare.steamstatic.com/steam/apps/2285150/header.jpg"
+  },
+  "towerunite.jpg": {
+    "reuse": "Publisher promotional artwork; redistribution permission not independently verified.",
+    "sha256": "3150761e5c4cde2964c70ad21af9b134ebe64e57210921aacac8348650c995e3",
+    "source": "https://cdn.cloudflare.steamstatic.com/steam/apps/394690/header.jpg"
   },
   "trackmania_nations.jpg": {
     "reuse": "Legacy shipped artwork; original source and third-party reuse permission not recorded. Needs provenance review before claiming a license.",
@@ -1035,18 +1230,16 @@
     "source": "Existing repository images/games/valheim.png",
     "source_revision": "4528c7e51668c9fb857893f198e573f4b2acead9"
   },
-  "ventrilo.png": {
-    "identity_review": "Visually reviewed existing named game/service icon, 256x256. Spearhead demo shares Spearhead artwork where applicable.",
-    "reuse": "Existing shipped repository artwork; original third-party reuse grant is not recorded. No new external download.",
-    "sha256": "2a9758484be6a996fb27fc7ddd6980f91fa9994ec8cece53d58d87eeba9ae761",
-    "source": "themes/Evolution/images/modules/billing/ventrilo.png",
-    "source_revision": "4528c7e51668c9fb857893f198e573f4b2acead9"
-  },
   "vice_city_multiplayer.jpg": {
     "reuse": "Legacy shipped artwork; original source and third-party reuse permission not recorded. Needs provenance review before claiming a license.",
     "sha256": "4efb4ca9dd0d25df0676affdc679cb5d2e21532b1db9230f7f13c5437e74687c",
     "source": "Existing repository images/games/vice_city_multiplayer.jpg",
     "source_revision": "4528c7e51668c9fb857893f198e573f4b2acead9"
+  },
+  "warfork.jpg": {
+    "reuse": "Publisher promotional artwork; redistribution permission not independently verified.",
+    "sha256": "e57e26c635723a02c911c981d336c4e38b521ec90314dc7b02ccba4d365d847e",
+    "source": "https://cdn.cloudflare.steamstatic.com/steam/apps/671610/header.jpg"
   },
   "warsow.png": {
     "reuse": "Legacy shipped artwork; original source and third-party reuse permission not recorded. Needs provenance review before claiming a license.",

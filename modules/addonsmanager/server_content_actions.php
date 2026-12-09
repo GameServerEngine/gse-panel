@@ -122,71 +122,33 @@ function server_content_build_manifest($home_id, $content_type, $action, $items 
 	return $manifest_path;
 }
 
-function server_content_resolve_script_path(array $home_info, $script_key, array $options = array())
-{
-	$script_path = '';
-	if (isset($options['script_path'])) {
-		$script_path = trim((string)$options['script_path']);
-	}
-	$server_xml = read_server_config(SERVER_CONFIG_LOCATION . "/" . $home_info['home_cfg_file'], os_for_install_row($home_info));
-	if ($server_xml === false) {
-		return array(false, false);
-	}
-	if ($script_path === '' && $script_key !== '' && isset($server_xml->$script_key)) {
-		$script_path = trim((string)$server_xml->$script_key);
-	}
-	return array($server_xml, $script_path);
-}
-
-function server_content_execute_manifest($home_id, $manifest_path, $script_key, $options = array())
-{
-	$home_info = server_content_get_home_info($home_id);
-	if ($home_info === false) {
-		return server_content_result('failed', 'Invalid server home.', array('home_id' => (int)$home_id));
-	}
-	list($server_xml, $script_path) = server_content_resolve_script_path($home_info, $script_key, $options);
-	if ($server_xml === false) {
-		return server_content_result('failed', 'Unable to load server XML configuration.', array('home_id' => (int)$home_id));
-	}
-	$remote = server_content_create_remote($home_info);
-	if ($remote->status_chk() !== 1) {
-		return server_content_result('failed', 'Agent is offline.', array('remote_server_id' => (int)$home_info['remote_server_id']));
-	}
-	$script_path = trim((string)$script_path);
-	if ($script_path === '' || !preg_match('/^[^\r\n\0]+$/', $script_path)) {
-		return server_content_result('failed', 'Configured server content script path is invalid.', array('script_key' => (string)$script_key));
-	}
-	if ((int)$remote->rfile_exists($script_path) !== 1) {
-		return server_content_result('failed', 'Server content script was not found on agent host.', array('script_path' => $script_path));
-	}
-	$command = "bash " . escapeshellarg($script_path) . " " . escapeshellarg((string)$manifest_path) . " ; echo __SERVER_CONTENT_EXIT:$?";
-	$output = $remote->exec($command);
-	if (!is_string($output) || $output === '') {
-		return server_content_result('failed', 'Server content script did not return output.', array('script_path' => $script_path));
-	}
-	if (!preg_match('/__SERVER_CONTENT_EXIT:(\d+)/', $output, $matches)) {
-		return server_content_result('failed', 'Server content script exit marker was not found.', array('output' => trim($output)));
-	}
-	$exit_code = (int)$matches[1];
-	if ($exit_code !== 0) {
-		return server_content_result('failed', 'Server content script failed.', array(
-			'exit_code' => $exit_code,
-			'output' => trim($output),
-			'script_path' => $script_path,
-		));
-	}
-	return server_content_result('success', 'Server content script executed successfully.', array(
-		'exit_code' => $exit_code,
-		'output' => trim($output),
-		'script_path' => $script_path,
-		'manifest_path' => (string)$manifest_path,
-	));
-}
-
 function server_content_check_updates($home_id, $options = array())
 {
 	$options['check_only'] = true;
 	return server_content_install_updates($home_id, $options);
+}
+
+/**
+ * Starts the Install again for one installed add-on: the same agent call the Install page makes
+ * (start_rsync_install_v2), so the files are copied over the game again.
+ * Returns an empty string when the install was started, otherwise the reason it was not.
+ */
+function server_content_reinstall_addon($remote, array $home_info, array $row)
+{
+	if ($row['install_method'] !== 'rsync') {
+		return 'only Files Server Content (rsync) can be updated here';
+	}
+	if (trim((string)$row['post_script']) !== '') {
+		return 'it has a post script, update it from the Server Content page';
+	}
+	$os = scm_is_windows_home($home_info) ? 'windows' : 'linux';
+	$message = '';
+	$parsed = scm_rsync_content_parse_source($row['url'], $os, $message);
+	if ($parsed === null || $parsed['area'] === 'tools') {
+		return ($parsed === null) ? $message : 'tools cannot be installed on the server yet';
+	}
+	$outcome = $remote->start_rsync_install_v2($home_info['home_id'], $home_info['home_path'], $parsed['key'], $parsed['source'], '', '', '', '', '', '', 'update');
+	return ($outcome === 'accepted') ? '' : 'the agent did not start it (' . $outcome . ')';
 }
 
 function server_content_install_updates($home_id, $options = array())
@@ -198,50 +160,47 @@ function server_content_install_updates($home_id, $options = array())
 	}
 	scm_ensure_phase2_schema($db);
 
-	$update_action = !empty($options['check_only']) ? 'check_updates' : 'update';
+	$check_only = !empty($options['check_only']);
+	$update_action = $check_only ? 'check_updates' : 'update';
 	$manifest_rows = server_content_collect_manifest_addon_rows($db, (int)$home_info['home_id']);
 	if (empty($manifest_rows)) {
-		$result = server_content_result('no_updates', 'No installed server content records were found for this home.', array(
-			'home_id' => (int)$home_info['home_id'],
-		));
 		server_content_record_installed_content_state($home_info, array(
 			'home_id' => (int)$home_info['home_id'],
 			'last_action' => 'no_updates',
 			'last_updated_at' => date('Y-m-d H:i:s'),
 		));
-		return $result;
+		return server_content_result('no_updates', 'No installed server content records were found for this home.', array(
+			'home_id' => (int)$home_info['home_id'],
+		));
+	}
+	if ($check_only) {
+		return server_content_result('success', 'Server content update check completed.', array('manifest_rows' => count($manifest_rows)));
 	}
 
-	$manifest_items = array(
-		'manifest_addons' => $manifest_rows,
-	);
-	$manifest_path = server_content_build_manifest($home_info['home_id'], 'server_content', $update_action, $manifest_items, $options);
-	if ($manifest_path === false) {
-		return server_content_result('failed', 'Failed to build server content manifest.');
+	$remote = server_content_create_remote($home_info);
+	if ($remote->status_chk() !== 1) {
+		return server_content_result('failed', 'Agent is offline.', array('remote_server_id' => (int)$home_info['remote_server_id']));
 	}
-
-	$execute = server_content_execute_manifest($home_info['home_id'], $manifest_path, 'server_content', $options);
-	if (empty($execute['success'])) {
-		return $execute;
+	$started = array();
+	$skipped = array();
+	foreach ($manifest_rows as $row) {
+		$reason = server_content_reinstall_addon($remote, $home_info, $row);
+		if ($reason === '') {
+			$started[] = (string)$row['name'];
+		} else {
+			$skipped[(string)$row['name']] = $reason;
+		}
 	}
-
 	server_content_record_installed_content_state($home_info, array(
 		'home_id' => (int)$home_info['home_id'],
 		'last_action' => $update_action,
-		'last_result' => 'success',
-		'last_manifest' => $manifest_path,
+		'last_result' => empty($started) ? 'nothing_started' : 'started',
 		'last_updated_at' => date('Y-m-d H:i:s'),
 	));
-
-	if (!empty($options['check_only'])) {
-		return server_content_result('success', 'Server content update check completed.', array(
-			'manifest_path' => $manifest_path,
-		));
+	if (empty($started)) {
+		return server_content_result('failed', 'No server content update was started.', array('skipped' => $skipped));
 	}
-	return server_content_result('success', 'Server content updates were installed.', array(
-		'manifest_path' => $manifest_path,
-		'manifest_rows' => count($manifest_rows),
-	));
+	return server_content_result('success', 'Server content updates were started.', array('started' => $started, 'skipped' => $skipped));
 }
 
 function server_content_home_is_running(array $home_info)

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * This file is part of GameQ.
  *
@@ -22,30 +23,24 @@ namespace GameQ\Protocols;
  * Class ARK: Survival Evolved
  *
  * @package GameQ\Protocols
+ *
  * @author  Austin Bischoff <austin@codebeard.com>
  */
 class Arkse extends Source
 {
-
     /**
      * String name of this protocol class
-     *
-     * @type string
      */
-    protected $name = 'arkse';
+    protected string $name = 'arkse';
 
     /**
      * Longer string name of this protocol class
-     *
-     * @type string
      */
-    protected $name_long = "ARK: Survival Evolved";
+    protected string $name_long = "ARK: Survival Evolved";
 
     /**
      * query_port = client_port + 19238
      * 27015 = 7777 + 19238
-     *
-     * @type int
      */
-    protected $port_diff = 19238;
+    protected int $port_diff = 19238;
 }

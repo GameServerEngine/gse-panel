@@ -1,4 +1,5 @@
 <?php
+
 /**
  * This file is part of GameQ.
  *
@@ -19,6 +20,7 @@
 namespace GameQ\Protocols;
 
 use GameQ\Buffer;
+use GameQ\Exception\ProtocolException;
 use GameQ\Result;
 
 /**
@@ -31,33 +33,27 @@ use GameQ\Result;
  */
 class Ship extends Source
 {
-
     /**
      * String name of this protocol class
-     *
-     * @type string
      */
-    protected $name = 'ship';
+    protected string $name = 'ship';
 
     /**
      * Longer string name of this protocol class
-     *
-     * @type string
      */
-    protected $name_long = "The Ship";
+    protected string $name_long = "The Ship";
 
     /**
      * Specific player parse for The Ship
      *
      * Player response has unknown data after the last real player
      *
-     * @param \GameQ\Buffer $buffer
+     * @return array<string, mixed>
      *
-     * @return array
+     * @throws ProtocolException
      */
-    protected function processPlayers(Buffer $buffer)
+    protected function processPlayers(Buffer $buffer): array
     {
-
         // Set the result to a new result instance
         $result = new Result();
 
@@ -68,7 +64,7 @@ class Ship extends Source
         $result->add('num_players', $num_players);
 
         // No players, no work
-        if ($num_players == 0) {
+        if ($num_players === 0) {
             return $result->fetch();
         }
 
@@ -87,8 +83,6 @@ class Ship extends Source
                 $result->addPlayer('money', $buffer->readInt32Signed());
             }
         }
-
-        unset($buffer);
 
         return $result->fetch();
     }

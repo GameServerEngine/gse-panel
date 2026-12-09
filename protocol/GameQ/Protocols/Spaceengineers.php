@@ -1,4 +1,5 @@
 <?php
+
 /**
  * This file is part of GameQ.
  *
@@ -22,21 +23,18 @@ namespace GameQ\Protocols;
  * Space Engineers Protocol Class
  *
  * @package GameQ\Protocols
+ *
  * @author  Austin Bischoff <austin@codebeard.com>
  */
 class Spaceengineers extends Source
 {
     /**
      * String name of this protocol class
-     *
-     * @type string
      */
-    protected $name = 'spaceengineers';
+    protected string $name = 'spaceengineers';
 
     /**
      * Longer string name of this protocol class
-     *
-     * @type string
      */
-    protected $name_long = "Space Engineers";
+    protected string $name_long = "Space Engineers";
 }

@@ -133,8 +133,8 @@ The following games now have comprehensive hosting documentation:
 - Arma Reforger, Homefront
 
 ### Voice/Communication
-- TeamSpeak 2, TeamSpeak 3, Mumble, Ventrilo
-- SinusBot, Shoutcast, Shoutcast Bot
+- TeamSpeak 2, TeamSpeak 3, Mumble
+- SinusBot
 
 ### Classic/Retro
 - Unreal Tournament 99, UT2004, UT3

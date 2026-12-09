@@ -18,7 +18,7 @@ function cli_usage()
     echo "Usage:\n";
     echo "  php tools/{$script} [--base /path/to/panel] [--dry-run]\n";
     echo "\n";
-    echo "Runs module db_version migrations and existing post-update cleanup after Panel files are updated.\n";
+    echo "Runs the pending sql/migrations, module db_version migrations and existing post-update cleanup after Panel files are updated.\n";
 }
 
 function cli_arg_value(array $argv, $name, $default = null)
@@ -69,6 +69,7 @@ $required = array(
     'includes/html_functions.php',
     'includes/lang.php',
     'modules/modulemanager/module_handling.php',
+    'modules/update/migration_runner.php',
 );
 
 foreach ($required as $relative) {
@@ -138,6 +139,18 @@ if (!empty($settings['time_zone'])) {
 }
 if (function_exists('lang')) {
     lang();
+}
+
+// The numbered sql/migrations first, the same step the in-panel updater runs (run_migrations), so a
+// git or rsync deploy leaves the database where a release update would.
+require_once('modules/update/migration_runner.php');
+$migrations = migrations_run_pending($db, $base_dir . '/sql/migrations', function ($line) { if (strpos($line, 'already applied') === false) { echo $line . "\n"; } });
+if (!$migrations['success']) {
+    fwrite(STDERR, "Migration failed at {$migrations['failed_migration']}: {$migrations['error']}\n");
+    exit(1);
+}
+foreach ($migrations['applied'] as $id) {
+    echo "Applied migration {$id}\n";
 }
 
 ob_start();

@@ -126,8 +126,8 @@ function allocation_all_requirement_rows(mysqli $db, string $prefix): array
 /** RAM per player slot in MB that a game uses now (its saved number or the default). */
 function allocation_ram_slot_mb(string $gameKey, ?array $requirementRow): float
 {
-    $none = placement_effective_demand($gameKey, 0, $requirementRow)['ram_bytes'];
-    $one = placement_effective_demand($gameKey, 1, $requirementRow)['ram_bytes'];
+    $none = placement_effective_demand($gameKey, 0, $requirementRow, 'per_slot')['ram_bytes'];
+    $one = placement_effective_demand($gameKey, 1, $requirementRow, 'per_slot')['ram_bytes'];
     return ($one - $none) / 1048576;
 }
 
@@ -151,12 +151,12 @@ function allocation_save_requirement(mysqli $db, string $prefix, int $homeCfgId,
 {
     catalog_admin_run(
         $db,
-        "INSERT INTO `{$prefix}placement_requirements` (home_cfg_id, mode, ram_base_mb, ram_slot_mb, disk_gb, updated_at)
-         VALUES (?, 'manual', ?, ?, ?, ?)
+        "INSERT INTO `{$prefix}placement_requirements` (home_cfg_id, mode, ram_base_mb, ram_slot_mb, ram_max_mb, disk_gb, updated_at)
+         VALUES (?, 'manual', ?, ?, ?, ?, ?)
          ON DUPLICATE KEY UPDATE mode = 'manual', ram_base_mb = VALUES(ram_base_mb), ram_slot_mb = VALUES(ram_slot_mb),
-            disk_gb = VALUES(disk_gb), updated_at = VALUES(updated_at)",
-        'idddi',
-        array($homeCfgId, $numbers[0], $numbers[1], $numbers[2], time())
+            ram_max_mb = VALUES(ram_max_mb), disk_gb = VALUES(disk_gb), updated_at = VALUES(updated_at)",
+        'iddddi',
+        array($homeCfgId, $numbers[0], $numbers[1], $numbers[3] ?? null, $numbers[2], time())
     );
 }
 
@@ -171,7 +171,7 @@ function allocation_save_requirement(mysqli $db, string $prefix, int $homeCfgId,
 function allocation_decide_pair(?array $sample, array $held, string $gameKey, int $homeCfgId, int $agentId, int $slots,
     array $requirementRows, array $limitRows, array $global, int $now): array
 {
-    $demand = placement_effective_demand($gameKey, $slots, $requirementRows[$homeCfgId] ?? null);
+    $demand = placement_effective_demand($gameKey, $slots, $requirementRows[$homeCfgId] ?? null, 'per_slot');
     $limits = placement_resolve_limits($global, $limitRows[$agentId] ?? null);
     return placement_allocation_decide($sample, $demand, $held, $limits, $now);
 }

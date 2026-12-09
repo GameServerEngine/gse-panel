@@ -1,3 +1,4 @@
+<?php require_once __DIR__ . '/includes/storefront_host.php'; billing_require_storefront_host(); ?>
 <?php require_once __DIR__ . '/includes/brand.php'; ?>
 <?php
 // Start a separate session for the website
@@ -75,25 +76,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['reset_password']) && 
     } elseif (strlen($new_password) < 8) {
         $error = 'Password must be at least 8 characters long.';
     } else {
-        // Hash the password (MD5 for panel compatibility, with modern hash shadow if column exists)
-        $md5_password = md5($new_password);
-
-        // Check if shadow column exists
-        $has_shadow = false;
-        $res_cols = mysqli_query($db, "SHOW COLUMNS FROM {$table_prefix}users LIKE 'users_pass_hash'");
-        if ($res_cols && mysqli_num_rows($res_cols) > 0) {
-            $has_shadow = true;
-        }
-
-        // Update password
-        if ($has_shadow) {
-            $modern_hash = password_hash($new_password, PASSWORD_DEFAULT);
-            $stmt = $db->prepare("UPDATE {$table_prefix}users SET users_passwd = ?, users_pass_hash = ? WHERE user_id = ?");
-            $stmt->bind_param('ssi', $md5_password, $modern_hash, $user_id);
-        } else {
-            $stmt = $db->prepare("UPDATE {$table_prefix}users SET users_passwd = ? WHERE user_id = ?");
-            $stmt->bind_param('si', $md5_password, $user_id);
-        }
+        require_once(__DIR__ . '/../../includes/password.php');
+        $new_hash = panel_password_hash($new_password);
+        $stmt = $db->prepare("UPDATE {$table_prefix}users SET users_passwd = ? WHERE user_id = ?");
+        $stmt->bind_param('si', $new_hash, $user_id);
 
         if ($stmt->execute()) {
             // Mark token as used

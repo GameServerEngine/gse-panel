@@ -20,6 +20,23 @@ th.subuserColumn{
 td.actions{
 	cursor: default;
 }
+
+/* The three action links share one size: same width, same height, in every row. */
+td.actions a{
+	display: block;
+	box-sizing: border-box;
+	width: 130px;
+	margin: 2px auto;
+	text-align: center;
+	white-space: nowrap;
+}
+
+select.roleSelect{
+	width: auto;
+}
+span.roleSaved{
+	margin-left: 6px;
+}
 </style>
 <?php
 /*
@@ -44,6 +61,21 @@ td.actions{
  * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
  *
  */
+
+/** The User role cell: a dropdown that saves on change, or plain text for a subuser (its role is not editable). */
+function user_role_cell($row) {
+	require_once('includes/user_roles.php'); // home.php does not load it; index.php does
+	$role = (string)$row['users_role'];
+	if ($role === 'subuser') {
+		return htmlentities($role, ENT_QUOTES, 'UTF-8');
+	}
+	$html = "<select class='roleSelect' data-user-id='" . (int)$row['user_id'] . "' data-saved-role='" . htmlentities($role, ENT_QUOTES, 'UTF-8') . "'>";
+	foreach (panel_assignable_roles() as $option) {
+		$selected = ($option === $role) ? " selected='selected'" : "";
+		$html .= "<option value='$option'$selected>$option</option>";
+	}
+	return $html . "</select><span class='roleSaved'></span>";
+}
 
 function exec_module() {
     global $db, $view, $loggedInUserInfo;
@@ -116,10 +148,10 @@ function exec_module() {
 		}
         print ">";
         print "<td class='actions'><a href='?m=user_games&amp;p=assign&amp;user_id=$row[user_id]'>[".
-            get_lang('assign_homes')."]</a><br />
-            <a href='?m=user_admin&amp;p=del&amp;user_id=$row[user_id]'>[".get_lang('delete')."]</a><br />
+            get_lang('assign_homes')."]</a>
+            <a href='?m=user_admin&amp;p=del&amp;user_id=$row[user_id]'>[".get_lang('delete')."]</a>
             <a href='?m=user_admin&amp;p=edit_user&amp;user_id=$row[user_id]'>[".get_lang('edit_profile')."]</a></td>
-            <td>".htmlentities($row['users_login'] ?? '', ENT_QUOTES, 'UTF-8')."</td><td>".htmlentities($row['users_role'] ?? '', ENT_QUOTES, 'UTF-8')."</td>
+            <td>".htmlentities($row['users_login'] ?? '', ENT_QUOTES, 'UTF-8')."</td><td>".user_role_cell($row)."</td>
             <td>".htmlentities($row['users_email'] ?? '', ENT_QUOTES, 'UTF-8')."</td>
             <td>$user_expires</td>";
         if(!empty($ownedBy)){

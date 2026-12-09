@@ -1,13 +1,10 @@
--- Refund and performance policies (storefront). Same changes as billing module db_version 24.
+-- Refund and performance policies (storefront). The billing_config / billing_invoices / billing_orders columns
+-- (refund_policy, refund_auto, performance_policy, performance_target_pct, policy_snapshot) are created by billing
+-- install version 24; the ALTERs that were here duplicated them and made a fresh schema build fail (same as 0025).
+-- Production already recorded 0029 as applied, so nothing re-runs there. Same changes as billing module db_version 24.
 -- Presets are chosen in Billing > Settings. Defaults keep today's behaviour: prorated refund (full refund in the
 -- first refund_full_days days), admin approval, no performance promise.
-ALTER TABLE DB_PREFIXbilling_config ADD COLUMN refund_policy VARCHAR(20) NOT NULL DEFAULT 'prorated';
-ALTER TABLE DB_PREFIXbilling_config ADD COLUMN refund_auto TINYINT NOT NULL DEFAULT 0;
-ALTER TABLE DB_PREFIXbilling_config ADD COLUMN performance_policy VARCHAR(12) NOT NULL DEFAULT 'none';
-ALTER TABLE DB_PREFIXbilling_config ADD COLUMN performance_target_pct DECIMAL(5,2) NOT NULL DEFAULT 99.00;
 -- The policy the customer agreed to, as JSON: copied from the invoice (written when the order is added to the cart) to the order.
-ALTER TABLE DB_PREFIXbilling_invoices ADD COLUMN policy_snapshot TEXT NULL;
-ALTER TABLE DB_PREFIXbilling_orders ADD COLUMN policy_snapshot TEXT NULL;
 -- One refund per paid invoice (UNIQUE invoice_id): a double click, a retry or a cron rerun can never refund twice.
 CREATE TABLE IF NOT EXISTS DB_PREFIXbilling_refunds (
   refund_id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,

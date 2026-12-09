@@ -167,11 +167,9 @@ This list contains multiplayer games that support dedicated server hosting, orde
 111. TeamSpeak 2 - Voice communication
 112. TeamSpeak 3 - Voice communication  
 113. Mumble - Low-latency voice chat
-114. Ventrilo - Voice communication
 
 ## Streaming & Broadcasting
 
-115. Shoutcast - Internet radio streaming
 116. SinusBot - TeamSpeak music bot
 
 ## Specialized Game Servers

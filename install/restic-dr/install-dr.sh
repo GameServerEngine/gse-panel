@@ -141,6 +141,7 @@ if [[ $DRY_RUN != 1 ]]; then
 fi
 install_file "$work/restic-rest.service" /etc/systemd/system/restic-rest.service 644
 install_file "$work/restic-home-admin" /usr/local/sbin/restic-home-admin 750
+install_file "$HERE/restic-home-admin-ssh" /usr/local/sbin/restic-home-admin-ssh 755
 install_file "$work/restic-panel.sudoers" /etc/sudoers.d/restic-panel 440
 
 # ---- 6. start the service and check it answers
@@ -165,6 +166,7 @@ Done. Enter these in Backup/Restore Admin on the panel:
   Target user           : $PANEL_SSH_USER
   Target host           : the address the panel uses for SSH to this box
   Target path           : $RESTIC_DATA_DIR
-Then add the panel's SSH public key to ~$PANEL_SSH_USER/.ssh/authorized_keys.
+Then add the panel's SSH public key to ~$PANEL_SSH_USER/.ssh/authorized_keys, limited to the helper:
+  command="/usr/local/sbin/restic-home-admin-ssh",no-port-forwarding,no-X11-forwarding,no-agent-forwarding,no-pty <panel key>
 Keep $HTPASSWD and $RESTIC_DATA_DIR backed up off this box.
 EOF

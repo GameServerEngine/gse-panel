@@ -26,6 +26,13 @@ function exec_module()
 {
 	global $db, $view, $loggedInUserInfo;
 
+	// Every server has one billing order. Servers made any other way get their open-ended admin order here.
+	if ( $db->isAdmin( $_SESSION['user_id'] ) )
+	{
+		require_once("modules/user_games/server_order_sync.php");
+		gse_ensure_orders_for_all_homes($db);
+	}
+
 	$page_GameHomes = (isset($_GET['page']) && (int)$_GET['page'] > 0) ? (int)$_GET['page'] : 1;
 	$limit_GameHomes = (isset($_GET['limit']) && (int)$_GET['limit'] > 0) ? (int)$_GET['limit'] : 10;
 

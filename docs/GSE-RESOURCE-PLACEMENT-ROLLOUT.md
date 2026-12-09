@@ -34,7 +34,7 @@ These strict gates apply to a machine with an approved calibration **and** a gam
 | Profile | not approved, older than 30 days, build differs from the installed build, fewer than 30 active or 1 idle sample, slots above the tested maximum, method differs from the calibration, a saturated source sample |
 | CPU (two gates) | the busiest thread (`cpu_s`) exceeds the host's single-thread floor, or total demand (`cpu_t`) exceeds the aggregate floor, each with headroom |
 | Steal | Linux steal fraction unknown or above the calibration limit |
-| RAM | bytes needed (peak working set) do not fit in available memory with headroom |
+| RAM | bytes needed (peak memory taken: private bytes on Windows, RssAnon + RssShmem + VmSwap on Linux) do not fit in available memory with headroom |
 | Disk | install bytes (or the measured floor) + staging + growth, with no shared-file credit, do not fit in the free space of the target filesystem |
 | Storage | read/write bytes per second or IOPS exceed the measured sustainable headroom, or latency exceeds the game's budget |
 | Reservations | other held reservations on the host are charged first |

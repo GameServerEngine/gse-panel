@@ -1,3 +1,4 @@
+<?php require_once __DIR__ . '/includes/storefront_host.php'; billing_require_storefront_host(); ?>
 <?php require_once __DIR__ . '/includes/brand.php'; ?>
 <?php
 /**
@@ -14,6 +15,7 @@ if (session_status() === PHP_SESSION_NONE) {
 // Include bootstrap for portable billing URLs and degraded config handling.
 require_once(__DIR__ . '/bootstrap.php');
 require_once __DIR__ . '/includes/catalog_games.php';
+require_once __DIR__ . '/includes/game_knowledge_renderer.php';
 
 // Set the docs directory
 $docsDir = __DIR__ . '/docs';
@@ -24,6 +26,9 @@ $action = $_GET['action'] ?? 'list';
 $doc = $_GET['doc'] ?? '';
 $game = $_GET['game'] ?? '';
 $docsPagePath = billing_url('docs.php');
+$requestedGameKey = ($action === 'game' || $action === 'view') ? billing_game_key($game !== '' ? $game : $doc) : null;
+$requestedGame = $requestedGameKey !== null ? billing_game_render_json($requestedGameKey) : null;
+if ($requestedGame !== null && !$requestedGame['eligible']) header('X-Robots-Tag: noindex, nofollow');
 
 /**
  * Load the parsed game reference data (reference/games.json), keyed by game_key.
@@ -211,6 +216,8 @@ uksort($grouped, function($a, $b) use ($categoryOrder) {
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
+    <?php if ($requestedGame !== null && !$requestedGame['eligible']): ?><meta name="robots" content="noindex, nofollow">
+    <?php endif; ?>
     <title><?php echo htmlspecialchars('Documentation - ' . billing_brand('name'), ENT_QUOTES, 'UTF-8'); ?></title>
     <link rel="icon" type="image/png" sizes="32x32" href="<?php echo htmlspecialchars(billing_url('images/brand/favicon-32x32.png'), ENT_QUOTES, 'UTF-8'); ?>">
     <link rel="stylesheet" href="<?php echo htmlspecialchars(billing_url('css/header.css'), ENT_QUOTES, 'UTF-8'); ?>">
@@ -267,6 +274,10 @@ uksort($grouped, function($a, $b) use ($categoryOrder) {
                 ?>
             </div>
 
+        <?php elseif ($requestedGame !== null): ?>
+            <a href="<?php echo htmlspecialchars($docsPagePath, ENT_QUOTES, 'UTF-8'); ?>" class="back-button">← Back to Documentation List</a>
+            <div class="doc-view-container"><?php echo $requestedGame['html']; ?></div>
+
         <?php elseif ($action === 'game' && !empty($game)): ?>
             <!-- View specific game's reference data -->
             <a href="<?php echo htmlspecialchars($docsPagePath, ENT_QUOTES, 'UTF-8'); ?>" class="back-button">← Back to Documentation List</a>
@@ -297,6 +308,11 @@ uksort($grouped, function($a, $b) use ($categoryOrder) {
 
                         $row('Source file', $p['source_file'] ?? '');
                         $row('Installer', $p['installer'] ?? '');
+                        // Method and whether an order can install it alone. The file server address is never shown.
+                        foreach ((array)($p['installation'] ?? []) as $installOs => $install) {
+                            $row('Installation (' . $installOs . ')', ($install['method'] ?? 'unknown')
+                                . (!empty($install['auto_provisionable']) ? ', automatic' : ', not automatic: ' . ($install['reason'] ?? '')));
+                        }
                         $row('Server executable', $p['server_exec_name'] ?? '');
                         $row('Executable location', $p['exe_location'] ?? '');
                         $row('CLI template', $p['cli_template'] ?? '');

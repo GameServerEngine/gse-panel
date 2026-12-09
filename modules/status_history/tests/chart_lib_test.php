@@ -4,7 +4,7 @@ require_once dirname(__DIR__) . '/includes/chart_lib.php';
 function ct_assert($ok, $m) { if (!$ok) { fwrite(STDERR, "FAIL: $m\n"); exit(1); } echo "PASS: $m\n"; }
 
 /* ---------- ranges and limits ---------- */
-ct_assert(array_keys(ch_ranges()) === array('6h', '24h', '7d', '30d') && ch_clean_range('7d') === '7d' && ch_clean_range("7d'; DROP") === '24h' && ch_clean_range('') === '24h', 'ranges are fixed, anything else means 24 hours');
+ct_assert(array_keys(ch_ranges()) === array('30m', '1h', '6h', '24h', '5d', '10d', '30d', '3mo', '6mo') && ch_ranges()['24h']['source'] === 'sample' && ch_ranges()['5d']['source'] === 'hour' && ch_ranges()['30d']['source'] === 'day' && ch_clean_range('nope') === '24h' && ch_clean_range('') === '24h', 'ranges map to the requested source and unknown values fall back to 24 hours');
 ct_assert(ch_limits(null) === array('ram' => 70, 'disk' => 85) && ch_limits(array('headroom_cpu_pct' => '60', 'headroom_ram_pct' => '60', 'headroom_disk_pct' => '101')) === array('ram' => 60, 'disk' => 85), 'RAM and disk limits come from the Game Catalog allowances, bad values fall back to the defaults, and CPU has no limit');
 
 /* ---------- rows to points ---------- */

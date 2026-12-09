@@ -25,7 +25,7 @@
 // Module general information
 $module_title = "Remote Agents";
 $module_version = "1.2";
-$db_version = 5;
+$db_version = 6;
 $module_required = TRUE;
 $module_menus = array(
 array( 'subpage' => '', 'name'=>'Remote Agents', 'group'=>'admin' )
@@ -257,5 +257,11 @@ $install_queries[4] = array(
 // db_version 5 - the module is called Remote Agents everywhere. Existing installs still carry the old title.
 $install_queries[5] = array(
     "UPDATE `".DB_PREFIX."modules` SET `title` = 'Remote Agents' WHERE `folder` = 'server';"
+);
+
+// db_version 6 - the per-agent firewall commands are removed (the agent no longer runs root commands; host
+// firewalls open the game port ranges once).
+$install_queries[6] = array(
+    "ALTER TABLE `".DB_PREFIX."remote_servers` DROP COLUMN `firewall_settings`;"
 );
 ?>

@@ -91,17 +91,21 @@ if (!function_exists('catalog_load_offers_for_game')) {
     function catalog_load_offers_for_game(mysqli $db, string $prefix, int $homeCfgId): array
     {
         $homeCfgId = (int)$homeCfgId;
-        $sql = "SELECT co.*, rs.remote_server_name, rs.server_os, rs.location_id AS city_location_id, ch.home_cfg_file
+        $storefront = storefront_remote_server_has_column($db, $prefix, 'storefront_enabled') ? 'rs.storefront_enabled' : '1';
+        $sql = "SELECT co.*, rs.remote_server_name, rs.server_os, rs.location_id AS city_location_id, {$storefront} AS storefront_enabled,
+                       c.name AS city_name, c.enabled AS city_enabled, r.name AS region_name, r.enabled AS region_enabled, ch.home_cfg_file
                 FROM `{$prefix}catalog_offer` co
                 INNER JOIN `{$prefix}remote_servers` rs ON rs.remote_server_id = co.remote_server_id
                 INNER JOIN `{$prefix}config_homes` ch ON ch.home_cfg_id = co.home_cfg_id
+                LEFT JOIN `{$prefix}billing_locations` c ON c.location_id = rs.location_id AND c.kind = 'city'
+                LEFT JOIN `{$prefix}billing_locations` r ON r.location_id = c.parent_id AND r.kind = 'region'
                 WHERE co.enabled = 1 AND NOT (co.slot_min_qty = 0 AND co.slot_max_qty = 0) AND co.home_cfg_id = {$homeCfgId}
                 ORDER BY rs.remote_server_name";
         $res = $db->query($sql);
         $rows = [];
         while ($res && ($row = $res->fetch_assoc())) {
             if (catalog_offer_os_reason($row) === '') {
-                $rows[] = $row;
+                $rows[] = catalog_offer_apply_game_cap($row);
             }
         }
         return $rows;
@@ -119,7 +123,7 @@ if (!function_exists('catalog_load_game_content')) {
         $rows = [];
         try {
             $res = $db->query(
-                "SELECT addon_id, name, addon_type, description FROM `{$prefix}addons`
+                "SELECT * FROM `{$prefix}addons`
                  WHERE home_cfg_id = '" . (int)$homeCfgId . "' ORDER BY name, addon_id"
             );
             $seen = [];
@@ -135,8 +139,19 @@ if (!function_exists('catalog_load_game_content')) {
                     'name' => (string)$row['name'],
                     'type_label' => $type !== '' ? ucfirst(strtolower($type)) : 'Content',
                     'description' => trim(strip_tags((string)($row['description'] ?? ''))),
+                    'requires' => array_values(array_filter(explode('|', (string)($row['requires_addons'] ?? '')), 'strlen')),
+                    'os_support' => strtolower(trim((string)($row['bot_os_support'] ?? 'any'))),
                 ];
             }
+            // keep only requirements that are offered for this game
+            $offered = [];
+            foreach ($rows as $r) { $offered[strtolower($r['name'])] = $r['name']; }
+            foreach ($rows as &$r) {
+                $r['requires'] = array_values(array_filter(array_map(function ($n) use ($offered) {
+                    return $offered[strtolower($n)] ?? '';
+                }, $r['requires']), 'strlen'));
+            }
+            unset($r);
         } catch (Throwable $e) {
             return [];
         }
@@ -154,7 +169,7 @@ if (!function_exists('catalog_load_offer_by_id')) {
             LEFT JOIN `{$prefix}config_homes` ch ON ch.home_cfg_id = co.home_cfg_id
             WHERE co.offer_id = {$offerId} AND co.enabled = 1 AND NOT (co.slot_min_qty = 0 AND co.slot_max_qty = 0) LIMIT 1");
         $row = $res ? $res->fetch_assoc() : null;
-        return $row ?: null;
+        return $row ? catalog_offer_apply_game_cap($row) : null;
     }
 }
 

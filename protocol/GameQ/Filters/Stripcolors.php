@@ -1,4 +1,5 @@
 <?php
+
 /**
  * This file is part of GameQ.
  *
@@ -29,55 +30,46 @@ use GameQ\Server;
  */
 class Stripcolors extends Base
 {
-
     /**
      * Apply this filter
      *
-     * @SuppressWarnings(PHPMD.CyclomaticComplexity)
+     * @param array<string, mixed> $result
      *
-     * @param array         $result
-     * @param \GameQ\Server $server
-     *
-     * @return array
+     * @return array<string, mixed>
      */
-    public function apply(array $result, Server $server)
+    public function apply(array $result, Server $server): array
     {
-
         // No result passed so just return
-        if (empty($result)) {
+        if ($result === []) {
             return $result;
         }
 
         //$data = [];
         //$data['raw'][ $server->id() ] = $result;
 
+        $protocol = $server->protocolInstance();
+
         // Switch based on the base (not game) protocol
-        switch ($server->protocol()->getProtocol()) {
+        switch ($protocol->getProtocol()) {
             case 'quake2':
             case 'quake3':
+            case 'gta5m':
             case 'doom3':
                 array_walk_recursive($result, [$this, 'stripQuake']);
+
                 break;
             case 'unreal2':
             case 'ut3':
             case 'gamespy3':  //not sure if gamespy3 supports ut colors but won't hurt
             case 'gamespy2':
                 array_walk_recursive($result, [$this, 'stripUnreal']);
+
                 break;
             case 'source':
                 array_walk_recursive($result, [$this, 'stripSource']);
+
                 break;
         }
-
-        /*$data['filtered'][ $server->id() ] = $result;
-        file_put_contents(
-            sprintf(
-                '%s/../../../tests/Filters/Providers/Stripcolors\%s_1.json',
-                __DIR__,
-                $server->protocol()->getProtocol()
-            ),
-            json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PARTIAL_OUTPUT_ON_ERROR)
-        );*/
 
         // Return the stripped result
         return $result;
@@ -85,31 +77,31 @@ class Stripcolors extends Base
 
     /**
      * Strip color codes from quake based games
-     *
-     * @param string $string
      */
-    protected function stripQuake(&$string)
+    protected function stripQuake(mixed &$string): void
     {
-        $string = preg_replace('#(\^.)#', '', $string);
-    }
-
-    /**
-     * Strip color codes from Unreal based games
-     *
-     * @param string $string
-     */
-    protected function stripUnreal(&$string)
-    {
-        $string = preg_replace('/\x1b.../', '', $string);
+        if (is_string($string)) {
+            $string = preg_replace('#(\^.)#', '', $string);
+        }
     }
 
     /**
      * Strip color codes from Source based games
-     *
-     * @param string $string
      */
-    protected function stripSource(&$string)
+    protected function stripSource(mixed &$string): void
     {
-        $string = strip_tags($string);
+        if (is_string($string)) {
+            $string = strip_tags($string);
+        }
+    }
+
+    /**
+     * Strip color codes from Unreal based games
+     */
+    protected function stripUnreal(mixed &$string): void
+    {
+        if (is_string($string)) {
+            $string = preg_replace('/\x1b.../', '', $string);
+        }
     }
 }

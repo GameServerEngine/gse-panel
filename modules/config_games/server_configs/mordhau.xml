@@ -9,6 +9,12 @@
     <linux arch="x64">
       <exe>MordhauServer-Linux-Shipping</exe>
       <exe_location>Mordhau/Binaries/Linux</exe_location>
+    
+      <console_log>Mordhau/Saved/Logs/Mordhau.log</console_log>
+      <configuration_files>
+        <file description="Main Config File">Mordhau/Saved/Config/LinuxServer/Game.ini</file>
+        <!-- <file description="Log File">Mordhau/Saved/Logs/Mordhau.log</file> -->
+      </configuration_files>
     </linux>
   </os>
   <cli_template>%MAP% -log %IP% %PORT% %BEACON_PORT% %QUERY_PORT%</cli_template>
@@ -141,8 +147,4 @@ AdminPassword=
 BannedPlayers=()" &gt; Mordhau/Saved/Config/LinuxServer/Game.ini
 		fi
 	</post_install>
-  <configuration_files>
-    <file description="Main Config File">Mordhau/Saved/Config/LinuxServer/Game.ini</file>
-    <!-- <file description="Log File">Mordhau/Saved/Logs/Mordhau.log</file> -->
-  </configuration_files>
 </game_config>

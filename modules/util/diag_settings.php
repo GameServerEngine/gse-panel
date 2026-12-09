@@ -29,13 +29,14 @@ function util_settings_save($db)
 // Optional AI log analysis settings. An empty key box keeps the stored key; the key is never printed back.
 function util_settings_ai_values($old)
 {
+	require_once(dirname(__FILE__) . '/../../includes/secret_store.php');
 	$provider = isset($_POST['log_ai_provider']) ? $_POST['log_ai_provider'] : '';
 	$key = isset($_POST['log_ai_key']) ? trim($_POST['log_ai_key']) : '';
 	return array(
 		'log_ai_provider' => in_array($provider, array('openai', 'anthropic'), true) ? $provider : '',
 		'log_ai_endpoint' => isset($_POST['log_ai_endpoint']) ? trim($_POST['log_ai_endpoint']) : '',
 		'log_ai_model' => isset($_POST['log_ai_model']) ? trim($_POST['log_ai_model']) : '',
-		'log_ai_key' => $key !== '' ? $key : (isset($old['log_ai_key']) ? $old['log_ai_key'] : ''),
+		'log_ai_key' => secret_store_encrypt($key !== '' ? $key : (isset($old['log_ai_key']) ? $old['log_ai_key'] : '')),
 	);
 }
 

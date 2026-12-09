@@ -1,4 +1,5 @@
 <?php
+
 /**
  * This file is part of GameQ.
  *
@@ -18,8 +19,9 @@
 
 namespace GameQ\Protocols;
 
-use GameQ\Protocol;
 use GameQ\Buffer;
+use GameQ\Exception\ProtocolException;
+use GameQ\Protocol;
 use GameQ\Result;
 
 /**
@@ -30,51 +32,38 @@ use GameQ\Result;
  */
 class Ase extends Protocol
 {
-
     /**
      * Array of packets we want to look up.
      * Each key should correspond to a defined method in this or a parent class
-     *
-     * @type array
      */
-    protected $packets = [
+    protected array $packets = [
         self::PACKET_ALL => "s",
     ];
 
     /**
      * The query protocol used to make the call
-     *
-     * @type string
      */
-    protected $protocol = 'ase';
+    protected string $protocol = 'ase';
 
     /**
      * String name of this protocol class
-     *
-     * @type string
      */
-    protected $name = 'ase';
+    protected string $name = 'ase';
 
     /**
      * Longer string name of this protocol class
-     *
-     * @type string
      */
-    protected $name_long = "All-Seeing Eye";
+    protected string $name_long = "All-Seeing Eye";
 
     /**
      * The client join link
-     *
-     * @type string
      */
-    protected $join_link = null;
+    protected ?string $join_link = null;
 
     /**
      * Normalize settings for this protocol
-     *
-     * @type array
      */
-    protected $normalize = [
+    protected array $normalize = [
         // General
         'general' => [
             // target       => source
@@ -100,17 +89,27 @@ class Ase extends Protocol
     /**
      * Process the response
      *
-     * @return array
-     * @throws \GameQ\Exception\Protocol
+     * @return array<string, mixed>
+     *
+     * @throws ProtocolException
      */
-    public function processResponse()
+    public function processResponse(): array
     {
-
         // Create a new buffer
         $buffer = new Buffer(implode('', $this->packets_response));
 
-        // Burn the header
-        $buffer->skip(4);
+        // Check for valid response
+        if ($buffer->getLength() < 4) {
+            throw new ProtocolException(sprintf('%s The response from the server was empty.', __METHOD__));
+        }
+
+        // Read the header
+        $header = $buffer->read(4);
+
+        // Verify header
+        if ($header !== 'EYE1') {
+            throw new ProtocolException(sprintf('%s The response header "%s" does not match expected "EYE1"', __METHOD__, $header));
+        }
 
         // Create a new result
         $result = new Result();
@@ -145,25 +144,28 @@ class Ase extends Protocol
     /**
      * Handles processing the extra key/value pairs for server settings
      *
-     * @param \GameQ\Buffer $buffer
-     * @param \GameQ\Result $result
+     * @param Buffer $buffer
+     * @param Result $result
+     *
+     * @return void
+     *
+     * @throws ProtocolException
      */
-    protected function processKeyValuePairs(Buffer &$buffer, Result &$result)
+    protected function processKeyValuePairs(Buffer $buffer, Result $result): void
     {
-
         // Key / value pairs
         while ($buffer->getLength()) {
             $key = $buffer->readPascalString(1, true);
 
             // If we have an empty key, we've reached the end
-            if (empty($key)) {
+            if ($key === '') {
                 break;
             }
 
             // Otherwise, add the pair
             $result->add(
                 $key,
-                $buffer->readPascalString(1, true)
+                $buffer->readPascalString(1, true),
             );
         }
 
@@ -173,34 +175,42 @@ class Ase extends Protocol
     /**
      * Handles processing the player and team data into a usable format
      *
-     * @param \GameQ\Buffer $buffer
-     * @param \GameQ\Result $result
+     * @param Buffer $buffer
+     * @param Result $result
+     *
+     * @return void
+     *
+     * @throws ProtocolException
      */
-    protected function processPlayersAndTeams(Buffer &$buffer, Result &$result)
+    protected function processPlayersAndTeams(Buffer $buffer, Result $result): void
     {
-
         // Players and team info
         while ($buffer->getLength()) {
             // Get the flags
             $flags = $buffer->readInt8();
 
             // Get data according to the flags
-            if ($flags & 1) {
+            if (($flags & 1) !== 0) {
                 $result->addPlayer('name', $buffer->readPascalString(1, true));
             }
-            if ($flags & 2) {
+
+            if (($flags & 2) !== 0) {
                 $result->addPlayer('team', $buffer->readPascalString(1, true));
             }
-            if ($flags & 4) {
+
+            if (($flags & 4) !== 0) {
                 $result->addPlayer('skin', $buffer->readPascalString(1, true));
             }
-            if ($flags & 8) {
+
+            if (($flags & 8) !== 0) {
                 $result->addPlayer('score', $buffer->readPascalString(1, true));
             }
-            if ($flags & 16) {
+
+            if (($flags & 16) !== 0) {
                 $result->addPlayer('ping', $buffer->readPascalString(1, true));
             }
-            if ($flags & 32) {
+
+            if (($flags & 32) !== 0) {
                 $result->addPlayer('time', $buffer->readPascalString(1, true));
             }
         }

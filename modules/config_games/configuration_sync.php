@@ -131,11 +131,12 @@ function configuration_database_states($connection, string $prefix): array
 }
 
 /** Pure comparison: equal counts and changed timestamps can never establish equivalence. */
-function configuration_compare(array $files, array $manifest, array $database): array
+function configuration_compare(array $files, array $manifest, array $database, array $shelvedNames = array()): array
 {
     $counts = array('new' => 0, 'modified' => 0, 'removed' => 0, 'invalid' => 0, 'missing_database' => 0, 'unverified' => 0, 'failed' => 0);
     $issues = array();
     $retired = array();
+    $shelved = array();
     foreach ($files as $name => $file) {
         $saved = $manifest[$name] ?? null;
         $current = $database[$name] ?? array();
@@ -194,12 +195,16 @@ function configuration_compare(array $files, array $manifest, array $database): 
             }
             continue;
         }
+        if (in_array($name, $shelvedNames, true)) {
+            $shelved[] = $name; // NAME.xml renamed to NAME.xml.inactive on purpose: not scanned, not sold, rows kept.
+            continue;
+        }
         $counts['removed']++;
         $issues[] = array('xml_file' => $name, 'game_name' => $database[$name][0]['game_name'] ?? $name, 'status' => 'removed', 'error' => 'Review dependencies before retirement or removal');
     }
     return array('xml_count' => count($files), 'imported_files' => count($database),
         'imported_variants' => array_sum(array_map('count', $database)), 'counts' => $counts,
-        'issues' => $issues, 'retired' => $retired, 'synchronized' => !$issues);
+        'issues' => $issues, 'retired' => $retired, 'shelved' => $shelved, 'synchronized' => !$issues);
 }
 
 /** Check the XML's required representation independently of the stored success snapshot. */
@@ -295,8 +300,12 @@ function configuration_recheck($connection, string $prefix, bool $force = false,
         if (!$force && time() - (int)$cached['checked_at'] < 300) {
             return json_decode($cached['report_json'], true);
         }
-        $files = configuration_scan($directory ?? __DIR__ . '/server_configs');
-        $report = configuration_compare($files, configuration_manifest($connection, $prefix), configuration_database_states($connection, $prefix));
+        $scanDir = $directory ?? __DIR__ . '/server_configs';
+        $files = configuration_scan($scanDir);
+        $shelvedNames = array();
+        foreach (glob($scanDir . '/*.xml.inactive') ?: array() as $shelvedFile) $shelvedNames[] = substr(basename($shelvedFile), 0, -strlen('.inactive'));
+        $report = configuration_compare($files, configuration_manifest($connection, $prefix), configuration_database_states($connection, $prefix), $shelvedNames);
+        $report['inactive_count'] = count($shelvedNames);
         require_once __DIR__ . '/../notifications/configuration_notice.php';
         configuration_update_notice($connection, $prefix, $report);
         configuration_query($connection, "UPDATE `{$prefix}configuration_check` SET checked_at = ?, report_json = ? WHERE check_id = 1", array(time(), json_encode($report)));

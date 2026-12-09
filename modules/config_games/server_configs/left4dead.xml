@@ -8,13 +8,17 @@
   <os>
     <linux arch="x86">
       <exe>srcds_run</exe>
+      <console_log>left4dead/console.log</console_log>
       <reserve_ports>
         <port type="add" id="CLIENTPORT" cli_string="+clientport" options="s">10</port>
       </reserve_ports>
-      <cli_template>%GAME_TYPE% %PID_FILE% %MAP% %IP% %PORT% %PLAYERS% -strictportbind -norestart %CLIENTPORT%</cli_template>
+      <cli_template>%GAME_TYPE% %PID_FILE% %MAP% %IP% %PORT% %PLAYERS% -strictportbind -norestart %CLIENTPORT% -condebug</cli_template>
+      <configuration_files>
+        <file description="The main config file">left4dead/cfg/server.cfg</file>
+      </configuration_files>
     </linux>
   </os>
-  <cli_template>%GAME_TYPE% %PID_FILE% %MAP% %IP% %PORT% %PLAYERS%</cli_template>
+  <cli_template>%GAME_TYPE% %PID_FILE% %MAP% %IP% %PORT% %PLAYERS% -condebug</cli_template>
   <cli_params>
     <cli_param id="PID_FILE" cli_string="-pidfile" options="s"/>
     <cli_param id="MAP" cli_string="+map" options="s"/>
@@ -24,7 +28,7 @@
     <cli_param id="GAME_TYPE" cli_string="-game" options="s"/>
   </cli_params>
   <map_list>left4dead/maplist.txt</map_list>
-  <max_user_amount>32</max_user_amount>
+  <max_user_amount>8</max_user_amount>
   <control_protocol>rcon2</control_protocol>
   <mods>
     <mod key="left4dead">
@@ -50,7 +54,4 @@
       <caption>Disable master server communication</caption>
     </param>
   </server_params>
-  <configuration_files>
-    <file description="The main config file">left4dead/cfg/server.cfg</file>
-  </configuration_files>
 </game_config>

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * This file is part of GameQ.
  *
@@ -22,21 +23,18 @@ namespace GameQ\Protocols;
  * Call of Duty 4 Protocol Class
  *
  * @package GameQ\Protocols
+ *
  * @author  Austin Bischoff <austin@codebeard.com>
  */
-class Cod4 extends Quake3
+class Cod4 extends Cod
 {
     /**
      * String name of this protocol class
-     *
-     * @type string
      */
-    protected $name = 'cod4';
+    protected string $name = 'cod4';
 
     /**
      * Longer string name of this protocol class
-     *
-     * @type string
      */
-    protected $name_long = "Call of Duty 4";
+    protected string $name_long = "Call of Duty 4";
 }

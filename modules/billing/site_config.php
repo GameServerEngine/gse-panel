@@ -6,6 +6,8 @@ return [
     'panel_path' => '',
     // Panel host for the Control Panel link and shared pictures (panel/images, panel/themes).
     'panel_base' => 'https://panel.gameserverengine.com',
+    // Host name of the storefront vhost. The public pages answer only on this host (404 elsewhere).
+    'storefront_host' => 'order.gameserverengine.com',
     // Optional explicit path to canonical legacy timestamp file.
     'legacy_timestamp_path' => '',
 ];

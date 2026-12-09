@@ -25,7 +25,7 @@
 // Module general information
 $module_title = "User admin";
 $module_version = "1.0";
-$db_version = 7;
+$db_version = 8;
 $module_required = TRUE;
 $module_menus = array(
     array( 'subpage' => '', 'name'=>'User Admin', 'group'=>'admin' ),
@@ -91,4 +91,24 @@ $install_queries[4] = array("UPDATE ".DB_PREFIX."users SET users_email = DEFAULT
 $install_queries[5] = array("ALTER TABLE `".DB_PREFIX."user_groups` MODIFY group_id int(11) NOT NULL;");
 $install_queries[6] = array("ALTER TABLE `".DB_PREFIX."users` ADD `users_page_limit` int(11) NULL DEFAULT 25;");
 $install_queries[7] = array("ALTER TABLE `".DB_PREFIX."users` ADD `user_receives_emails` tinyint(1) NOT NULL DEFAULT 1;");
+// db_version 8 - no plain MD5 passwords: each old MD5 value is wrapped in a modern hash ("md5wrap:"), and the
+// sign-in replaces it with a plain modern hash. See includes/password.php. Signed-in users sign in once more.
+$install_queries[8] = array(
+    function($db) {
+        require_once dirname(__DIR__, 2) . '/includes/password.php';
+        $rows = $db->resultQuery("SELECT user_id, users_passwd FROM `DB_PREFIXusers`");
+        foreach ((array)$rows as $row) {
+            $old = (string)$row['users_passwd'];
+            if (!panel_password_is_legacy_md5($old)) {
+                continue;
+            }
+            $new = panel_password_wrap_md5($old);
+            if ($db->query("UPDATE `DB_PREFIXusers` SET users_passwd = '" . $db->realEscapeSingle($new) . "' WHERE user_id = "
+                . (int)$row['user_id'] . " AND users_passwd = '" . $db->realEscapeSingle($old) . "'") === false) {
+                return false;
+            }
+        }
+        return true;
+    }
+);
 ?>

@@ -87,6 +87,43 @@ if (!function_exists('billing_config_global_row_id')) {
     }
 }
 
+if (!function_exists('billing_automation_enabled')) {
+    /**
+     * The "Automatic billing" switch. While it is off the daily billing job (cron/cron-shop.php)
+     * changes nothing: no renewal invoices, automatic charges, suspensions or deletions.
+     */
+    function billing_automation_enabled(mysqli $db, string $prefix): bool
+    {
+        try {
+            $res = $db->query("SELECT automation_enabled FROM `{$prefix}billing_config` WHERE game_key IS NULL ORDER BY config_id ASC LIMIT 1");
+            $row = $res ? $res->fetch_assoc() : null;
+            return $row ? (int)$row['automation_enabled'] === 1 : false;
+        } catch (Throwable $e) {
+            return false;
+        }
+    }
+
+    /** Saves the switch. Returns array(ok, message). */
+    function billing_automation_save(mysqli $db, string $prefix, bool $on): array
+    {
+        $id = billing_config_global_row_id($db, $prefix);
+        if ($id <= 0) {
+            return array(false, 'Could not create the billing settings row.');
+        }
+        $flag = $on ? 1 : 0;
+        $stmt = $db->prepare("UPDATE `{$prefix}billing_config` SET automation_enabled = ? WHERE config_id = ?");
+        if (!$stmt) {
+            return array(false, 'The automation_enabled column is missing. Run the billing module update (database version 33).');
+        }
+        $stmt->bind_param('ii', $flag, $id);
+        $stmt->execute();
+        $stmt->close();
+        return array(true, $on
+            ? 'Automatic billing is on. The daily billing job creates renewal invoices, charges auto-renew payments, suspends unpaid servers and deletes them after the grace period.'
+            : 'Automatic billing is off. The daily billing job changes nothing until you turn it on.');
+    }
+}
+
 if (!function_exists('billing_autopay_charge_date')) {
     /** The first day an automatic charge is tried for an invoice due on $dueDate. */
     function billing_autopay_charge_date(string $dueDate, int $autopayDays): string

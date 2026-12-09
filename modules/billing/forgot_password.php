@@ -1,3 +1,4 @@
+<?php require_once __DIR__ . '/includes/storefront_host.php'; billing_require_storefront_host(); ?>
 <?php require_once __DIR__ . '/includes/brand.php'; ?>
 <?php
 // Start a separate session for the website
@@ -6,6 +7,7 @@ session_start();
 
 // Include database configuration
 require_once(__DIR__ . '/bootstrap.php');
+require_once(__DIR__ . '/includes/abuse_protection.php');
 
 // Variables from config.inc.php (helps IDEs understand scope)
 /** @var string $db_host Database host */
@@ -36,6 +38,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['request_reset'])) {
         $error = 'Password reset is temporarily unavailable because the storefront database is not configured in this environment.';
     } elseif (empty($identifier)) {
         $error = 'Please enter your username or email address.';
+    } elseif (!billing_rate_allowed($db, (string)$table_prefix, 'reset_ip', billing_client_ip(), 5, 3600)
+        || !billing_rate_allowed($db, (string)$table_prefix, 'reset_id', strtolower($identifier), 3, 3600)) {
+        $error = 'Too many reset requests. Please wait an hour and try again.';
+    } elseif (!billing_turnstile_passes($db, (string)$table_prefix)) {
+        $error = 'Please complete the check below the form and try again.';
     } else {
         // Sanitize input
         $identifier = mysqli_real_escape_string($db, $identifier);
@@ -81,35 +88,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['request_reset'])) {
             $stmt->execute();
             $stmt->close();
 
-            // Build reset link
-            $reset_link = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? "https" : "http")
-                        . "://{$_SERVER['HTTP_HOST']}"
-                        . dirname($_SERVER['SCRIPT_NAME'])
-                        . "/reset_password.php?token=" . urlencode($token);
-
-            // Send email (for now, just show the link - actual email sending requires mail configuration)
+            // Email the link through the panel's SMTP settings. The link is never shown on the page:
+            // only the owner of the mailbox may reset the password.
+            require_once __DIR__ . '/includes/mailer.php';
+            $reset_link = billing_public_url('reset_password.php') . '?token=' . urlencode($token);
             $email_body = "Hello {$user['users_login']},\n\n"
-                        . "You requested a password reset. Click the link below to reset your password:\n\n"
+                        . "You requested a password reset. Open the link below to choose a new password:\n\n"
                         . "{$reset_link}\n\n"
-                        . "This link will expire in 1 hour.\n\n"
-                        . "If you did not request this reset, please ignore this email.";
-
-            // Attempt to send email
-            $headers = "From: noreply@" . $_SERVER['HTTP_HOST'] . "\r\n"
-                     . "Reply-To: noreply@" . $_SERVER['HTTP_HOST'] . "\r\n"
-                     . "X-Mailer: PHP/" . phpversion();
-
-            $email_sent = @mail($user['users_email'], "Password Reset Request", $email_body, $headers);
-
+                        . "This link expires in 1 hour.\n\n"
+                        . "If you did not request this, ignore this email; your password stays the same.";
+            $email_sent = billing_send_mail((string)$user['users_email'], 'Password reset request', $email_body);
             logger("Password reset requested for user: {$user['users_login']} (email sent: " . ($email_sent ? 'yes' : 'no') . ")");
-
-            if ($email_sent) {
-                $message = "Password reset instructions have been sent to your email address.";
-            } else {
-                // If email fails, show the link directly (development mode)
-                $message = "Password reset link generated. In production, this would be emailed to you.<br><br>"
-                         . "For testing, use this link: <a href='$reset_link'>Reset Password</a>";
-            }
+            $message = "If an account exists with that username or email, password reset instructions have been sent.";
         } else {
             // For security, don't reveal if user exists or not
             $message = "If an account exists with that username or email, password reset instructions have been sent.";
@@ -118,8 +108,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['request_reset'])) {
     }
 }
 
-// Close database connection
-            billing_maybe_close_db($db);
+// The bot check is drawn from settings, so read it before the connection closes.
+$turnstile_html = $db ? billing_turnstile_widget($db, (string)$table_prefix) : '';
+billing_maybe_close_db($db);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -153,6 +144,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['request_reset'])) {
                 <input type="text" id="identifier" name="identifier" required autofocus>
             </div>
 
+            <?php echo $turnstile_html; ?>
             <button type="submit" name="request_reset" class="btn-submit">Request Password Reset</button>
         </form>
 

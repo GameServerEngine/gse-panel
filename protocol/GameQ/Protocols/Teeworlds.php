@@ -1,4 +1,5 @@
 <?php
+
 /**
  * This file is part of GameQ.
  *
@@ -18,10 +19,10 @@
 
 namespace GameQ\Protocols;
 
-use GameQ\Protocol;
 use GameQ\Buffer;
+use GameQ\Exception\ProtocolException;
+use GameQ\Protocol;
 use GameQ\Result;
-use GameQ\Exception\Protocol as Exception;
 
 /**
  * Teeworlds Protocol class
@@ -33,14 +34,11 @@ use GameQ\Exception\Protocol as Exception;
  */
 class Teeworlds extends Protocol
 {
-
     /**
      * Array of packets we want to look up.
      * Each key should correspond to a defined method in this or a parent class
-     *
-     * @type array
      */
-    protected $packets = [
+    protected array $packets = [
         self::PACKET_ALL => "\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\x67\x69\x65\x33\x05",
         // 0.5 Packet (not compatible, maybe some wants to implement "Teeworldsold")
         //self::PACKET_STATUS => "\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFFgief",
@@ -49,46 +47,35 @@ class Teeworlds extends Protocol
     /**
      * Use the response flag to figure out what method to run
      *
-     * @type array
      */
-    protected $responses = [
+    protected array $responses = [
         "\xff\xff\xff\xff\xff\xff\xff\xff\xff\xffinf35" => "processAll",
     ];
 
     /**
      * The query protocol used to make the call
-     *
-     * @type string
      */
-    protected $protocol = 'teeworlds';
+    protected string $protocol = 'teeworlds';
 
     /**
      * String name of this protocol class
-     *
-     * @type string
      */
-    protected $name = 'teeworlds';
+    protected string $name = 'teeworlds';
 
     /**
      * Longer string name of this protocol class
-     *
-     * @type string
      */
-    protected $name_long = "Teeworlds Server";
+    protected string $name_long = "Teeworlds Server";
 
     /**
      * The client join link
-     *
-     * @type string
      */
-    protected $join_link = "steam://connect/%s:%d/";
+    protected ?string $join_link = "steam://connect/%s:%d/";
 
     /**
      * Normalize settings for this protocol
-     *
-     * @type array
      */
-    protected $normalize = [
+    protected array $normalize = [
         // General
         'general' => [
             // target       => source
@@ -107,13 +94,14 @@ class Teeworlds extends Protocol
     /**
      * Process the response
      *
-     * @return array
-     * @throws Exception
+     * @return array<string, mixed>
+     *
+     * @throws ProtocolException
      */
-    public function processResponse()
+    public function processResponse(): array
     {
         // Holds the results
-        $results = [];
+        $resultSets = [];
 
         // Iterate over the packets
         foreach ($this->packets_response as $response) {
@@ -125,29 +113,26 @@ class Teeworlds extends Protocol
 
             // Figure out which packet response this is
             if (!array_key_exists($header, $this->responses)) {
-                throw new Exception(__METHOD__ . " response type '" . bin2hex($header) . "' is not valid");
+                throw new ProtocolException(__METHOD__ . " response type '" . bin2hex($header) . "' is not valid");
             }
 
             // Now we need to call the proper method
-            $results = array_merge(
-                $results,
-                call_user_func_array([$this, $this->responses[$header]], [$buffer])
-            );
+            $resultSets[] = $this->processResponseMethod($this->responses[$header], $buffer);
         }
 
         unset($buffer);
 
-        return $results;
+        return array_merge(...$resultSets);
     }
 
     /**
      * Handle processing all of the data returned
      *
-     * @param Buffer $buffer
+     * @return array<string, mixed>
      *
-     * @return array
+     * @throws ProtocolException
      */
-    protected function processAll(Buffer $buffer)
+    protected function processAll(Buffer $buffer): array
     {
         // Set the result to a new result instance
         $result = new Result();
@@ -173,8 +158,6 @@ class Teeworlds extends Protocol
             $result->addPlayer('score', $buffer->readString());
             $result->addPlayer('team', $buffer->readString());
         }
-
-        unset($buffer);
 
         return $result->fetch();
     }

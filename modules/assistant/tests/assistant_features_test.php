@@ -26,11 +26,10 @@ check('numbers are clamped', (int)$cfg['assistant_max_tool_steps'] === 15 && (in
 check('unknown model falls back', $cfg['assistant_model'] === 'claude-haiku-5-5');
 check('bad key file path falls back', $cfg['assistant_key_file'] === '/etc/gse-panel/assistant.env');
 $cfg = assistant_config(array());
-check('admin scope uses the admin model and effort', assistant_model_for_scope($cfg, 'admin') === array('claude-sonnet-5-5', 'medium'));
-check('server scope uses the customer model and effort', assistant_model_for_scope($cfg, 'server') === array('claude-haiku-5-5', 'medium'));
-$cfg['assistant_admin_model'] = '';
-$cfg['assistant_admin_effort'] = '';
-check('empty admin values fall back to the customer pair', assistant_model_for_scope($cfg, 'admin') === array('claude-haiku-5-5', 'medium'));
+check('default tier: Haiku, medium', assistant_model_for($cfg, 'default') === array('claude-haiku-5-5', 'medium'));
+check('upgrade tier: Sonnet, medium', assistant_model_for($cfg, 'upgrade') === array('claude-sonnet-5-5', 'medium'));
+check('high tier: Sonnet, high', assistant_model_for($cfg, 'high') === array('claude-sonnet-5-5', 'high'));
+check('removed settings are gone', !isset($cfg['assistant_admin_model']) && !isset($cfg['assistant_admin_effort']) && !isset($cfg['assistant_quick_model']) && !isset($cfg['assistant_quick_effort']));
 check('server caps parse', assistant_parse_server_caps('12=400000, 15=0; x=5 99') === array(12 => 400000, 15 => 0));
 $cfg = assistant_config(array('assistant_server_caps' => '7=500', 'assistant_server_monthly_tokens' => '150000'));
 check('per-server override wins, others use the default', assistant_server_cap($cfg, 7) === 500 && assistant_server_cap($cfg, 8) === 150000);
@@ -40,7 +39,7 @@ check('cost estimate', abs(assistant_cost_usd(1000000, 1000000, assistant_config
 // ---- groups switch tools off ---------------------------------------------------------------
 $off = assistant_config(array('assistant_allow_files' => '0', 'assistant_allow_edits' => '0', 'assistant_allow_db' => '0', 'assistant_allow_resets' => '0'));
 $server_tools = assistant_allowed_tools('server', $off);
-check('switches remove file, edit, db and reset tools', $server_tools === array('server_status', 'server_log', 'database_info', 'ftp_info', 'propose_action', 'notify_server'));
+check('switches remove file, edit, db and reset tools', $server_tools === array('server_status', 'diagnose_server', 'game_facts', 'kb_search', 'server_log', 'database_info', 'ftp_info', 'propose_action', 'notify_server'));
 $on = assistant_config(array('assistant_allow_files' => '1', 'assistant_allow_edits' => '1', 'assistant_allow_db' => '1', 'assistant_allow_resets' => '1'));
 check('admin scope has agent tools without folders (admin tools are not gated)', in_array('agent_read', assistant_allowed_tools('admin', $on), true));
 $on = assistant_config(array('assistant_agent_paths' => '/home/gameserver/GSP'));
@@ -53,6 +52,9 @@ $r = assistant_redact("rconPassword = \"abc123\";\nname=Bob\n\"password\": \"xyz
 check('passwords and keys are blanked', strpos($r, 'abc123') === false && strpos($r, 'xyz') === false && strpos($r, 'hunter2') === false && strpos($r, 'ABCDEF') === false && strpos($r, 'q w e') === false);
 $cfgline = assistant_redact("rcon_password \"topsecret\"\nsv_password foo\nhostname My Server\n");
 check('source-style config lines are blanked', strpos($cfgline, 'topsecret') === false && strpos($cfgline, 'foo') === false && strpos($cfgline, 'My Server') !== false);
+$mid = assistant_redact("set rcon_password \"two words\" +map de_dust\nlaunch -password \"a b c\" -port 27015 +rcon_password 'x y' +hostname Fine\nexec cfg; sv_password hunter9 tickrate 64\n");
+check('secrets are blanked anywhere on a line, quoted values with spaces included', strpos($mid, 'two words') === false && strpos($mid, 'a b c') === false && strpos($mid, "x y") === false && strpos($mid, 'hunter9') === false && strpos($mid, 'a b') === false);
+check('redaction keeps the rest of the line', strpos($mid, '+map de_dust') !== false && strpos($mid, '-port 27015') !== false && strpos($mid, '+hostname Fine') !== false && strpos($mid, 'tickrate 64') !== false);
 $perl = assistant_redact("key => 'abc123',\n\"key\": \"k2\"\nport => 12679\n");
 check('perl and json style keys are blanked', strpos($perl, 'abc123') === false && strpos($perl, 'k2') === false && strpos($perl, '12679') !== false);
 check('config backups are refused too', assistant_secret_filename('includes/config.inc.php.bak') && assistant_secret_filename('includes/config.inc.php~'));
@@ -160,7 +162,8 @@ $loop_api = function ($key, $body) {
 		'content' => array(array('type' => 'tool_use', 'id' => 'x', 'name' => 'server_status', 'input' => array()))));
 };
 $result = assistant_ask('k', 'm', '', array(), 'hi', $run, 'server', $loop_api, array('max_steps' => 10, 'max_question_tokens' => 1200));
-check('one question cannot use unlimited tokens', $result['input_tokens'] + $result['output_tokens'] <= 1500 && strpos($result['text'], 'narrower') !== false);
+// The cap is checked after each call, then one last summary call is allowed (500 tokens here).
+check('one question cannot use unlimited tokens', $result['input_tokens'] + $result['output_tokens'] <= 2000 && strpos($result['text'], 'narrower') !== false);
 $result = assistant_ask('k', 'm', '', array(), 'hi', $run, 'server', $loop_api, array('max_steps' => 2));
 check('step limit comes from the settings', count($result['tools']) <= 3);
 // A reply that used all its room on thinking must not come back empty.

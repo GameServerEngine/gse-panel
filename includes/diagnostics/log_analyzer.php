@@ -199,7 +199,8 @@ function log_ai_config($settings)
 	$provider = isset($settings['log_ai_provider']) ? $settings['log_ai_provider'] : '';
 	$endpoint = isset($settings['log_ai_endpoint']) ? trim($settings['log_ai_endpoint']) : '';
 	$model = isset($settings['log_ai_model']) ? trim($settings['log_ai_model']) : '';
-	$key = isset($settings['log_ai_key']) ? trim($settings['log_ai_key']) : '';
+	require_once(dirname(__FILE__) . '/../secret_store.php');
+	$key = isset($settings['log_ai_key']) ? trim(secret_store_decrypt($settings['log_ai_key'])) : '';
 	$parts = parse_url($endpoint);
 	$valid = in_array($provider, array('openai', 'anthropic'), true) && $model !== '' && $key !== ''
 		&& is_array($parts) && ($parts['scheme'] ?? '') === 'https' && !isset($parts['user']) && !empty($parts['host']);

@@ -1,4 +1,5 @@
 <?php
+
 /**
  * This file is part of GameQ.
  *
@@ -22,22 +23,18 @@ namespace GameQ\Protocols;
  * Battlefield Hardline Protocol class
  *
  * @package GameQ\Protocols
+ *
  * @author  Austin Bischoff <austin@codebeard.com>
  */
 class Bfh extends Bf4
 {
-
     /**
      * String name of this protocol class
-     *
-     * @type string
      */
-    protected $name = 'bfh';
+    protected string $name = 'bfh';
 
     /**
      * Longer string name of this protocol class
-     *
-     * @type string
      */
-    protected $name_long = "Battlefield Hardline";
+    protected string $name_long = "Battlefield Hardline";
 }

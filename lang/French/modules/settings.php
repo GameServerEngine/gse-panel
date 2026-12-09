@@ -72,9 +72,6 @@ define('LANG_old_dashboard_behavior', "Ancien comportement du Tableau de Bord");
 define('LANG_old_dashboard_behavior_info', "L&apos;ancien Tableau de Bord était plus lent mais montrait plus d&apos;informations sur le serveur, les joueurs et la carte.");
 define('LANG_rsync_available', "Serveurs Rsync disponibles");
 define('LANG_rsync_available_info', "Choisissez quelle liste de serveurs sera visible à l&apos;installation Rsync.");
-define('LANG_all_available_servers', "Tous serveurs disponibles ( rsync_sites.list + rsync_sites_local.list )");
-define('LANG_only_remote_servers', "Seulement les serveurs distants ( rsync_sites.list )");
-define('LANG_only_local_servers', "Seulement les serveurs locaux ( rsync_sites_local.list )");
 define('LANG_header_code', "Code Header");
 define('LANG_header_code_info', "Ici vous pouvez écrire votre propre code Header (comme du code HTML, du code intégré, etc.) sans éditer la structure du thème.");
 define('LANG_support_widget_title', "Titre du widget Assistance");
@@ -93,8 +90,6 @@ define('LANG_login_attempts_before_banned', "Nombre de tentatives de connexion �
 define('LANG_login_attempts_before_banned_info', "Si un utilisateur essaye de se connecter avec de mauvaises informations plus de fois que défini ici, l&apos;utilisateur sera banni temporairement par le Panneau.");
 define('LANG_custom_github_update_username', "Nom d'utilisateur GitHub");
 define('LANG_custom_github_update_username_info', "Entrer votre nom d&apos;utilisateur GitHub UNIQUEMENT pour utiliser votre propre dépôt pour mettre à jour GSP. Ceci ne doit être changé seulement par les développeurs qui souhaitent utiliser leur propre dépôt de développement plutôt que tester leur code éventuellement bugué dans la branche principale.");
-define('LANG_remote_query', "Interrogation à distance");
-define('LANG_remote_query_info', "Utiliser le serveur distant (Agent) pour interroger les serveurs de jeu (seulement GameQ et LGSL).");
 define('LANG_check_expiry_by', "Vérifier l'expiration en utilisant");
 define('LANG_check_expiry_by_info', "Si mis sur Once Logged In, l&apos;attribution de serveur de jeu de l&apos;utilisateur sera automatiquement supprimée si la date d&apos;expiration est dépassée. Si mis sur CRON Job, vous devrez créer une tâche CRON en utilisant le module CRON pour vérifier la date d&apos;expiration à un intervalle déterminé.");
 define('LANG_once_logged_in', "Once Logged In");

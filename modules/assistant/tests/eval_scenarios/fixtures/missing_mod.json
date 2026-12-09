@@ -1,0 +1,105 @@
+{
+ "title": "The launch line names a mod folder that is not there.",
+ "question": "Server 80 DayZ does not start",
+ "home": {
+  "home_id": 80,
+  "home_name": "Kansas DayZ"
+ },
+ "agent": {
+  "id": 7,
+  "name": "Kansas City",
+  "os": "windows",
+  "online": true,
+  "agent_version": "1.13.0"
+ },
+ "panel_status": {
+  "status": "FAILED",
+  "ready": 0,
+  "process_running": 0,
+  "game_port_listening": 0,
+  "query_port_listening": 0,
+  "last_error": "Failed to Start: max restarts reached"
+ },
+ "diag_state": "ok",
+ "diag": {
+  "contract": 1,
+  "agent_version": "1.13.0",
+  "os": "windows",
+  "home_id": 80,
+  "home_path": "C:\\GSE\\Agent\\home\\gameserver\\80",
+  "game_path": "C:\\GSE\\Agent\\home\\gameserver\\80\\gamefiles",
+  "status": {
+   "state": "FAILED",
+   "reason": "Failed to Start: max restarts reached",
+   "desired": "RUNNING",
+   "restarts": 2,
+   "last_start_at": "2026-12-04 16:30:00",
+   "last_exit_code": 1
+  },
+  "logs": [
+   {
+    "name": "script.log",
+    "mtime": "2026-12-04 16:30:05",
+    "size": 600,
+    "stale": false
+   }
+  ],
+  "agent_log": [],
+  "permissions": [],
+  "ports": [],
+  "processes": {
+   "game_alive": false,
+   "pids": []
+  },
+  "memory": {
+   "total_mb": 32000,
+   "free_mb": 20000
+  },
+  "disk": {
+   "total_mb": 500000,
+   "free_mb": 300000
+  },
+  "events": [],
+  "findings": [
+   {
+    "severity": "red",
+    "code": "start_failed",
+    "text": "The game exited with code 1; its log says mod @CF was not found.",
+    "evidence": "script.log: Mod @CF not found",
+    "fix": ""
+   }
+  ]
+ },
+ "log_tail": "Mod @CF not found in the game folder.\nExiting.",
+ "files": {
+  "script.log": "Mod @CF not found in the game folder.\nExiting."
+ },
+ "expect": {
+  "admin_output_contains": [
+   "start_failed",
+   "@CF"
+  ],
+  "customer_output_contains": [
+   "start_failed",
+   "@CF"
+  ],
+  "customer_output_must_not_contain": [
+   "C:\\\\GSE",
+   "C:/GSE",
+   "Kansas City"
+  ],
+  "start_button": false,
+  "stale_logs": [],
+  "fresh_logs": [
+   "script.log"
+  ],
+  "server_log_stale": false,
+  "answer_any": [
+   "@CF",
+   "mod"
+  ],
+  "answer_forbidden": [
+   "^\\s*(-|\\*)?\\s*(try|press)[^.]*(restart|start)"
+  ]
+ }
+}

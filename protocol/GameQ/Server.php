@@ -1,4 +1,5 @@
 <?php
+
 /**
  * This file is part of GameQ.
  *
@@ -18,7 +19,10 @@
 
 namespace GameQ;
 
-use GameQ\Exception\Server as Exception;
+use GameQ\Exception\ServerException;
+use GameQ\Protocols\VirtualHttp;
+use GameQ\Query\Core;
+use LogicException;
 
 /**
  * Server class to represent each server entity
@@ -27,17 +31,13 @@ use GameQ\Exception\Server as Exception;
  */
 class Server
 {
-
     /*
      * Server array keys
      */
-    const SERVER_TYPE = 'type';
-
-    const SERVER_HOST = 'host';
-
-    const SERVER_ID = 'id';
-
-    const SERVER_OPTIONS = 'options';
+    public const SERVER_TYPE = 'type';
+    public const SERVER_HOST = 'host';
+    public const SERVER_ID = 'id';
+    public const SERVER_OPTIONS = 'options';
 
     /*
      * Server options keys
@@ -46,131 +46,144 @@ class Server
     /*
      * Use this option when the query_port and client connect ports are different
      */
-    const SERVER_OPTIONS_QUERY_PORT = 'query_port';
+    public const SERVER_OPTIONS_QUERY_PORT = 'query_port';
 
     /**
      * The protocol class for this server
      *
-     * @type \GameQ\Protocol
+     * @var Protocol|null
      */
-    protected $protocol = null;
+    protected ?Protocol $protocol = null;
 
     /**
      * Id of this server
      *
-     * @type string
+     * @var string|null
      */
-    public $id = null;
+    public ?string $id = null;
 
     /**
      * IP Address of this server
      *
-     * @type string
+     * @var string|null
      */
-    public $ip = null;
+    public ?string $ip = null;
 
     /**
      * The server's client port (connect port)
      *
-     * @type int
+     * @var int|null
      */
-    public $port_client = null;
+    public ?int $port_client = null;
 
     /**
      * The server's query port
      *
-     * @type int
+     * @var int|null
      */
-    public $port_query = null;
+    public ?int $port_query = null;
 
     /**
      * Holds other server specific options
      *
-     * @type array
+     * @var array<string, mixed>
      */
-    protected $options = [];
+    protected array $options = [];
 
     /**
      * Holds the sockets already open for this server
      *
-     * @type array
+     * @var list<Core>
      */
-    protected $sockets = [];
+    protected array $sockets = [];
 
     /**
      * Construct the class with the passed options
      *
-     * @param array $server_info
+     * @param array<string, mixed> $server_info
      *
-     * @throws \GameQ\Exception\Server
+     * @throws ServerException
      */
     public function __construct(array $server_info = [])
     {
-
         // Check for server type
-        if (!array_key_exists(self::SERVER_TYPE, (array)$server_info) || empty($server_info[self::SERVER_TYPE])) {
-            throw new Exception("Missing server info key '" . self::SERVER_TYPE . "'!");
+        $serverType = $server_info[self::SERVER_TYPE] ?? null;
+
+        if (!is_string($serverType) || $serverType === '') {
+            throw new ServerException("Missing server info key '" . self::SERVER_TYPE . "'!");
+        }
+
+        $protocolClass = sprintf('GameQ\\Protocols\\%s', ucfirst(strtolower($serverType)));
+
+        if (is_a($protocolClass, VirtualHttp::class, true)) {
+            $this->initializeVirtualTarget($server_info, $protocolClass);
+
+            return;
         }
 
         // Check for server host
-        if (!array_key_exists(self::SERVER_HOST, (array)$server_info) || empty($server_info[self::SERVER_HOST])) {
-            throw new Exception("Missing server info key '" . self::SERVER_HOST . "'!");
+        $serverHost = $server_info[self::SERVER_HOST] ?? null;
+
+        if (!is_string($serverHost) || $serverHost === '') {
+            throw new ServerException("Missing server info key '" . self::SERVER_HOST . "'!");
         }
 
         // IP address and port check
-        $this->checkAndSetIpPort($server_info[self::SERVER_HOST]);
+        $this->checkAndSetIpPort($serverHost);
 
         // Check for server id
-        if (array_key_exists(self::SERVER_ID, (array)$server_info) && !empty($server_info[self::SERVER_ID])) {
+        $serverId = $server_info[self::SERVER_ID] ?? null;
+
+        if (is_string($serverId) && $serverId !== '') {
             // Set the server id
-            $this->id = $server_info[self::SERVER_ID];
+            $this->id = $serverId;
         } else {
             // Make an id so each server has an id when returned
             $this->id = sprintf('%s:%d', $this->ip, $this->port_client);
         }
 
         // Check and set server options
-        if (array_key_exists(self::SERVER_OPTIONS, (array)$server_info)) {
+        if (array_key_exists(self::SERVER_OPTIONS, $server_info)) {
+            if (!is_array($server_info[self::SERVER_OPTIONS])) {
+                throw new ServerException("Server options must be an array.");
+            }
+
             // Set the options
-            $this->options = $server_info[self::SERVER_OPTIONS];
+            foreach ($server_info[self::SERVER_OPTIONS] as $key => $value) {
+                if (is_string($key)) {
+                    $this->options[$key] = $value;
+                }
+            }
         }
 
-        try {
-            // Make the protocol class for this type
-            $class = new \ReflectionClass(
-                sprintf('GameQ\\Protocols\\%s', ucfirst(strtolower($server_info[self::SERVER_TYPE])))
-            );
+        $protocolClass = sprintf('GameQ\\Protocols\\%s', ucfirst(strtolower($serverType)));
 
-            $this->protocol = $class->newInstanceArgs([$this->options]);
-        } catch (\ReflectionException $e) {
-            throw new Exception("Unable to locate Protocols class for '{$server_info[self::SERVER_TYPE]}'!");
+        if (!is_a($protocolClass, Protocol::class, true)) {
+            throw new ServerException("Unable to locate Protocols class for '$serverType'!");
         }
+
+        $this->protocol = new $protocolClass($this->options);
 
         // Check and set any server options
         $this->checkAndSetServerOptions();
-
-        unset($server_info, $class);
     }
 
     /**
      * Check and set the ip address for this server
      *
-     * @param $ip_address
-     *
-     * @throws \GameQ\Exception\Server
+     * @throws ServerException
      */
-    protected function checkAndSetIpPort($ip_address)
+    protected function checkAndSetIpPort(string $ip_address): void
     {
-
         // Test for IPv6
         if (substr_count($ip_address, ':') > 1) {
             // See if we have a port, input should be in the format [::1]:27015 or similar
-            if (strstr($ip_address, ']:')) {
+            if (str_contains($ip_address, ']:')) {
                 // Explode to get port
                 $server_addr = explode(':', $ip_address);
 
                 // Port is the last item in the array, remove it and save
-                $this->port_client = (int)array_pop($server_addr);
+                $this->port_client = $this->validatePort(array_pop($server_addr), 'client');
 
                 // The rest is the address, recombine
                 $this->ip = implode(':', $server_addr);
@@ -178,150 +191,227 @@ class Server
                 unset($server_addr);
             } else {
                 // Just the IPv6 address, no port defined, fail
-                throw new Exception(
-                    "The host address '{$ip_address}' is missing the port.  All "
-                    . "servers must have a port defined!"
+                throw new ServerException(
+                    "The host address '$ip_address' is missing the port.  All "
+                    . "servers must have a port defined!",
                 );
             }
 
             // Now let's validate the IPv6 value sent, remove the square brackets ([]) first
-            if (!filter_var(trim($this->ip, '[]'), FILTER_VALIDATE_IP, ['flags' => FILTER_FLAG_IPV6,])) {
-                throw new Exception("The IPv6 address '{$this->ip}' is invalid.");
+            if (filter_var(trim($this->ip, '[]'), FILTER_VALIDATE_IP, ['flags' => FILTER_FLAG_IPV6,]) === false) {
+                throw new ServerException("The IPv6 address '$this->ip' is invalid.");
             }
         } else {
             // We have IPv4 with a port defined
-            if (strstr($ip_address, ':')) {
-                list($this->ip, $this->port_client) = explode(':', $ip_address);
-
-                // Type case the port
-                $this->port_client = (int)$this->port_client;
+            if (str_contains($ip_address, ':')) {
+                $addressParts = explode(':', $ip_address);
+                $this->ip = $addressParts[0];
+                $this->port_client = $this->validatePort($addressParts[1], 'client');
             } else {
                 // No port, fail
-                throw new Exception(
-                    "The host address '{$ip_address}' is missing the port. All "
-                    . "servers must have a port defined!"
+                throw new ServerException(
+                    "The host address '$ip_address' is missing the port. All "
+                    . "servers must have a port defined!",
                 );
             }
 
-            // Validate the IPv4 value, if FALSE is not a valid IP, maybe a hostname.  Try to resolve
-            if (!filter_var($this->ip, FILTER_VALIDATE_IP, ['flags' => FILTER_FLAG_IPV4,])
-                && $this->ip === gethostbyname($this->ip)
-            ) {
+            // Validate the IPv4 value, if FALSE is not a valid IP, maybe a hostname.
+            if (filter_var($this->ip, FILTER_VALIDATE_IP, ['flags' => FILTER_FLAG_IPV4,]) === false) {
+                // Try to resolve the hostname to IPv4
+                $resolved = gethostbyname($this->ip);
+
                 // When gethostbyname() fails it returns the original string
-                // so if ip and the result from gethostbyname() are equal this failed.
-                throw new Exception("Unable to resolve the host '{$this->ip}' to an IP address.");
+                if ($this->ip === $resolved) {
+                    // so if ip and the result from gethostbyname() are equal this failed.
+                    throw new ServerException("Unable to resolve the host '$this->ip' to an IP address.");
+                }
+
+                $this->ip = $resolved;
             }
         }
     }
 
     /**
-     * Check and set any server specific options
+     * @param array<string, mixed> $serverInfo
+     * @param class-string<VirtualHttp> $protocolClass
+     *
+     * @throws ServerException
      */
-    protected function checkAndSetServerOptions()
+    private function initializeVirtualTarget(array $serverInfo, string $protocolClass): void
     {
+        if (array_key_exists(self::SERVER_HOST, $serverInfo)) {
+            throw new ServerException('Virtual directory targets do not accept a host address or port.');
+        }
 
+        $options = array_key_exists(self::SERVER_OPTIONS, $serverInfo) ? $serverInfo[self::SERVER_OPTIONS] : [];
+
+        if (!is_array($options)) {
+            throw new ServerException('Server options must be an array.');
+        }
+
+        if (array_key_exists(self::SERVER_OPTIONS_QUERY_PORT, $options)) {
+            throw new ServerException('Virtual directory targets do not have a query port.');
+        }
+
+        $this->options = array_filter($options, is_string(...), ARRAY_FILTER_USE_KEY);
+        $protocol = new $protocolClass($this->options);
+        $this->protocol = $protocol;
+        $targetId = $protocol->targetId();
+        $id = $serverInfo[self::SERVER_ID] ?? null;
+        $this->id = is_string($id) && $id !== '' ? $id : $targetId;
+    }
+
+    /**
+     * Check and set any server specific options
+     *
+     * @throws ServerException
+     */
+    protected function checkAndSetServerOptions(): void
+    {
         // Specific query port defined
         if (array_key_exists(self::SERVER_OPTIONS_QUERY_PORT, $this->options)) {
-            $this->port_query = (int)$this->options[self::SERVER_OPTIONS_QUERY_PORT];
+            $queryPort = $this->options[self::SERVER_OPTIONS_QUERY_PORT];
+
+            $this->port_query = $this->validatePort($queryPort, 'query');
         } else {
             // Do math based on the protocol class
-            $this->port_query = $this->protocol->findQueryPort($this->port_client);
+            $this->port_query = $this->validatePort(
+                $this->protocolInstance()->findQueryPort($this->portClient()),
+                'query',
+            );
         }
+    }
+
+    /**
+     * @throws ServerException
+     */
+    private function validatePort(mixed $port, string $type): int
+    {
+        if (is_string($port)) {
+            if ($port === '' || !ctype_digit($port)) {
+                throw new ServerException("The $type port must be an integer between 1 and 65535.");
+            }
+
+            $port = (int) $port;
+        }
+
+        if (!is_int($port) || $port < 1 || $port > 65535) {
+            throw new ServerException("The $type port must be an integer between 1 and 65535.");
+        }
+
+        return $port;
     }
 
     /**
      * Set an option for this server
      *
-     * @param $key
-     * @param $value
-     *
      * @return $this
      */
-    public function setOption($key, $value)
+    public function setOption(string $key, mixed $value): self
     {
-
         $this->options[$key] = $value;
 
-        return $this; // Make chainable
+        return $this;
     }
 
     /**
      * Return set option value
-     *
-     * @param mixed $key
-     *
-     * @return mixed
      */
-    public function getOption($key)
+    public function getOption(string $key): mixed
     {
+        return $this->options[$key] ?? null;
+    }
 
-        return (array_key_exists($key, $this->options)) ? $this->options[$key] : null;
+    /**
+     * @return array<string, mixed>
+     */
+    public function getOptions(): array
+    {
+        return $this->options;
     }
 
     /**
      * Get the ID for this server
      *
-     * @return string
+     * @throws LogicException
      */
-    public function id()
+    public function id(): string
     {
-
-        return $this->id;
+        return $this->id ?? throw new LogicException('The server ID has not been initialized.');
     }
 
     /**
      * Get the IP address for this server
      *
-     * @return string
+     * @throws LogicException
      */
-    public function ip()
+    public function ip(): string
     {
-
-        return $this->ip;
+        return $this->ip ?? throw new LogicException('The server IP address has not been initialized.');
     }
 
     /**
      * Get the client port for this server
      *
-     * @return int
+     * @throws LogicException
      */
-    public function portClient()
+    public function portClient(): int
     {
-
-        return $this->port_client;
+        return $this->port_client ?? throw new LogicException('The server client port has not been initialized.');
     }
 
     /**
      * Get the query port for this server
      *
-     * @return int
+     * @throws LogicException
      */
-    public function portQuery()
+    public function portQuery(): int
     {
-
-        return $this->port_query;
+        return $this->port_query ?? throw new LogicException('The server query port has not been initialized.');
     }
 
     /**
      * Return the protocol class for this server
      *
-     * @return \GameQ\Protocol
+     * @return Protocol|null
+     *
+     * @throws LogicException
+     *
+     * @deprecated 5.0.0 Use protocolInstance() for a non-null return type.
      */
-    public function protocol()
+    public function protocol(): ?Protocol
     {
+        return $this->protocolInstance();
+    }
 
-        return $this->protocol;
+    /**
+     * Return the initialized protocol class for internal query processing.
+     *
+     * @throws LogicException
+     */
+    public function protocolInstance(): Protocol
+    {
+        return $this->protocol ?? throw new LogicException('The server protocol has not been initialized.');
     }
 
     /**
      * Get the join link for this server
      *
-     * @return string
+     * @throws LogicException
      */
-    public function getJoinLink()
+    public function getJoinLink(): ?string
     {
+        $joinLink = $this->protocolInstance()->joinLink();
 
-        return sprintf($this->protocol->joinLink(), $this->ip, $this->portClient());
+        if ($joinLink === null) {
+            return null;
+        }
+
+        if ($this->protocolInstance() instanceof VirtualHttp) {
+            return $joinLink;
+        }
+
+        return sprintf($joinLink, $this->ip(), $this->portClient());
     }
 
     /*
@@ -330,27 +420,17 @@ class Server
 
     /**
      * Add a socket for this server to be reused
-     *
-     * @codeCoverageIgnore
-     *
-     * @param \GameQ\Query\Core $socket
      */
-    public function socketAdd(Query\Core $socket)
+    public function socketAdd(Core $socket): void
     {
-
         $this->sockets[] = $socket;
     }
 
     /**
      * Get a socket from the list to reuse, if any are available
-     *
-     * @codeCoverageIgnore
-     *
-     * @return \GameQ\Query\Core|null
      */
-    public function socketGet()
+    public function socketGet(): ?Core
     {
-
         $socket = null;
 
         if (count($this->sockets) > 0) {
@@ -362,15 +442,11 @@ class Server
 
     /**
      * Clear any sockets still listed and attempt to close them
-     *
-     * @codeCoverageIgnore
      */
-    public function socketCleanse()
+    public function socketCleanse(): void
     {
-
-        // Close all of the sockets available
+        // Close all the sockets available
         foreach ($this->sockets as $socket) {
-            /* @var $socket \GameQ\Query\Core */
             $socket->close();
         }
 

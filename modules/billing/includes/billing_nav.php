@@ -33,12 +33,14 @@ if (!function_exists('billing_admin_groups')) {
             )),
             'storefront' => array('label' => 'Storefront', 'tabs' => array(
                 'locations' => array('Locations', 'admin_locations.php'),
+                'collections' => array('Collections', 'admin_collections.php'),
                 'website' => array('Website', 'admin_website.php'),
             )),
             'settings' => array('label' => 'Settings', 'tabs' => array(
                 'config' => array('Payment gateways', 'admin_config.php'),
                 'config_schedule' => array('Billing schedule', 'admin_config.php'),
                 'config_refunds' => array('Refund policies', 'admin_config.php'),
+                'config_protection' => array('Order protection', 'admin_config.php'),
                 'config_diagnostics' => array('Diagnostics', 'admin_config.php'),
             )),
         );

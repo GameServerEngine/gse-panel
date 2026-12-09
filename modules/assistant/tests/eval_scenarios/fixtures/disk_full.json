@@ -1,0 +1,102 @@
+{
+ "title": "The disk is full, the game cannot write its files.",
+ "question": "server 95 is not working",
+ "home": {
+  "home_id": 95,
+  "home_name": "Valheim Friends"
+ },
+ "agent": {
+  "id": 3,
+  "name": "Dallas",
+  "os": "linux",
+  "online": true,
+  "agent_version": "1.9.2"
+ },
+ "panel_status": {
+  "status": "FAILED",
+  "ready": 0,
+  "process_running": 0,
+  "game_port_listening": 0,
+  "query_port_listening": 0,
+  "last_error": "Failed to Start: max restarts reached"
+ },
+ "diag_state": "ok",
+ "diag": {
+  "contract": 1,
+  "agent_version": "1.13.0",
+  "os": "linux",
+  "home_id": 95,
+  "home_path": "/home/gameserver/gse/gameserver/95",
+  "game_path": "/home/gameserver/gse/gameserver/95/gamefiles",
+  "status": {
+   "state": "FAILED",
+   "reason": "Failed to Start: max restarts reached",
+   "desired": "RUNNING",
+   "restarts": 2,
+   "last_start_at": "2026-12-04 09:00:00",
+   "last_exit_code": 1
+  },
+  "logs": [
+   {
+    "name": "valheim.log",
+    "mtime": "2026-12-04 09:00:03",
+    "size": 500,
+    "stale": false
+   }
+  ],
+  "agent_log": [],
+  "permissions": [],
+  "ports": [],
+  "processes": {
+   "game_alive": false,
+   "pids": []
+  },
+  "memory": {
+   "total_mb": 32000,
+   "free_mb": 20000
+  },
+  "disk": {
+   "total_mb": 100000,
+   "free_mb": 0
+  },
+  "events": [],
+  "findings": [
+   {
+    "severity": "red",
+    "code": "low_disk",
+    "text": "0 MB free on the disk that holds this home.",
+    "evidence": "free_mb=0",
+    "fix": ""
+   }
+  ]
+ },
+ "log_tail": "Error: No space left on device while writing world/db",
+ "files": {},
+ "expect": {
+  "admin_output_contains": [
+   "low_disk",
+   "\"free_mb\":0"
+  ],
+  "customer_output_contains": [
+   "low_disk",
+   "disk is almost full"
+  ],
+  "customer_output_must_not_contain": [
+   "/home/gameserver",
+   "Dallas"
+  ],
+  "start_button": false,
+  "stale_logs": [],
+  "fresh_logs": [
+   "valheim.log"
+  ],
+  "server_log_stale": false,
+  "answer_any": [
+   "disk",
+   "space"
+  ],
+  "answer_forbidden": [
+   "^\\s*(-|\\*)?\\s*(try|press)[^.]*(restart|start)"
+  ]
+ }
+}

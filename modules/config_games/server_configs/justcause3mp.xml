@@ -28,8 +28,11 @@ done
       <configuration_files>
         <file description="Server config">config.json</file>
       </configuration_files>
+    
+      <console_log>logs/jcmp.log</console_log>
     </linux>
   </os>
+  <max_user_amount>32</max_user_amount>
   <mods>
     <mod key="default">
       <name>Default</name>

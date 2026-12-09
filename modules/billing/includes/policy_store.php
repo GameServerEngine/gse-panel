@@ -75,7 +75,7 @@ function policy_store_current(bool $forget = false): array
     $settings = policy_defaults();
     $db = function_exists('billing_website_connection') ? billing_website_connection() : null;
     if ($db instanceof mysqli) {
-        $settings = policy_store_settings($db, (string)($GLOBALS['table_prefix'] ?? ''));
+        $settings = policy_store_settings($db, theme_skin_db_config()['table_prefix']);
     }
     $cached = policy_snapshot_build($settings, 0);
     return $cached;

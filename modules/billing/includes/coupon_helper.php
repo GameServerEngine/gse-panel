@@ -143,7 +143,7 @@ if (!function_exists('billing_coupon_applies_to_invoice')) {
 }
 
 if (!function_exists('billing_coupon_validate_for_invoices')) {
-    function billing_coupon_validate_for_invoices(?array $coupon, array $invoices, array $serviceIndex = []): array
+    function billing_coupon_validate_for_invoices(?array $coupon, array $invoices, array $serviceIndex = [], ?mysqli $db = null, string $prefix = '', int $userId = 0): array
     {
         if (!$coupon) {
             return ['valid' => false, 'reason' => 'coupon_not_found'];
@@ -162,6 +162,11 @@ if (!function_exists('billing_coupon_validate_for_invoices')) {
         }
         if (!empty($coupon['max_uses']) && (int)$coupon['current_uses'] >= (int)$coupon['max_uses']) {
             return ['valid' => false, 'reason' => 'usage_limit'];
+        }
+        // A one-time coupon (the default) is used once per account; a permanent one may be used again, e.g. on renewals.
+        $oneTime = strtolower((string)($coupon['usage_type'] ?? 'one_time')) !== 'permanent';
+        if ($oneTime && $db !== null && $userId > 0 && billing_coupon_used_by_account($db, $prefix, (int)($coupon['coupon_id'] ?? 0), $userId)) {
+            return ['valid' => false, 'reason' => 'already_used'];
         }
         $discountPercent = (float)($coupon['discount_percent'] ?? 0);
         if ($discountPercent < 0 || $discountPercent > 100) {
@@ -213,5 +218,50 @@ if (!function_exists('billing_coupon_discount_map')) {
         }
 
         return $discounts;
+    }
+}
+
+if (!function_exists('billing_coupon_used_by_account')) {
+    /** Whether the account already redeemed the coupon. False when the redemptions table is not there yet. */
+    function billing_coupon_used_by_account(mysqli $db, string $prefix, int $couponId, int $userId): bool
+    {
+        $stmt = $db->prepare("SELECT 1 FROM `{$prefix}billing_coupon_redemptions` WHERE coupon_id = ? AND user_id = ? LIMIT 1");
+        if (!$stmt) {
+            return false;
+        }
+        $stmt->bind_param('ii', $couponId, $userId);
+        $stmt->execute();
+        $used = (bool)$stmt->get_result()->fetch_row();
+        $stmt->close();
+        return $used;
+    }
+}
+
+if (!function_exists('billing_coupon_record_use')) {
+    /**
+     * Counts one paid use of a coupon and records the account that used it (one row per account and coupon).
+     * The only place a use is counted. Returns false when the account had already used the coupon: the
+     * payment is taken by then, so the use is still counted.
+     */
+    function billing_coupon_record_use(mysqli $db, string $prefix, int $couponId, int $userId, int $invoiceId): bool
+    {
+        if ($couponId <= 0) {
+            return false;
+        }
+        $first = true;
+        $stmt = $db->prepare("INSERT IGNORE INTO `{$prefix}billing_coupon_redemptions` (coupon_id, user_id, invoice_id) VALUES (?, ?, ?)");
+        if ($stmt) {
+            $stmt->bind_param('iii', $couponId, $userId, $invoiceId);
+            $stmt->execute();
+            $first = $stmt->affected_rows === 1;
+            $stmt->close();
+        }
+        $stmt = $db->prepare("UPDATE `{$prefix}billing_coupons` SET current_uses = current_uses + 1 WHERE coupon_id = ?");
+        if ($stmt) {
+            $stmt->bind_param('i', $couponId);
+            $stmt->execute();
+            $stmt->close();
+        }
+        return $first;
     }
 }

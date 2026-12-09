@@ -1,4 +1,5 @@
 <?php
+
 /**
  * This file is part of GameQ.
  *
@@ -18,6 +19,8 @@
 
 namespace GameQ\Protocols;
 
+use GameQ\Exception\ProtocolException;
+
 /**
  * Unreal Tournament 3 Protocol Class
  *
@@ -29,27 +32,20 @@ namespace GameQ\Protocols;
  */
 class Ut3 extends Gamespy3
 {
-
     /**
      * String name of this protocol class
-     *
-     * @type string
      */
-    protected $name = 'ut3';
+    protected string $name = 'ut3';
 
     /**
      * Longer string name of this protocol class
-     *
-     * @type string
      */
-    protected $name_long = "Unreal Tournament 3";
+    protected string $name_long = "Unreal Tournament 3";
 
     /**
      * Normalize settings for this protocol
-     *
-     * @type array
      */
-    protected $normalize = [
+    protected array $normalize = [
         // General
         'general' => [
             'dedicated'  => 'bIsDedicated',
@@ -61,13 +57,13 @@ class Ut3 extends Gamespy3
     /**
      * Overload the response process so we can make some changes
      *
-     * @return array
+     * @return array<string, mixed>
+     *
+     * @throws ProtocolException
      */
-    public function processResponse()
+    public function processResponse(): array
     {
-
         // Grab the result from the parent
-        /** @type array $result */
         $result = parent::processResponse();
 
         // Move some stuff around
@@ -89,7 +85,7 @@ class Ut3 extends Gamespy3
         $this->renameResult($result, 'p268435717', 'stock_mutators');
 
         // Put custom mutators into an array
-        if (isset($result['custom_mutators'])) {
+        if (isset($result['custom_mutators']) && is_string($result['custom_mutators'])) {
             $result['custom_mutators'] = explode("\x1c", $result['custom_mutators']);
         }
 
@@ -101,15 +97,12 @@ class Ut3 extends Gamespy3
     }
 
     /**
-     * Dirty hack to rename result entries into something more useful
+     * Rename a result entry into something more useful
      *
-     * @param array  $result
-     * @param string $old
-     * @param string $new
+     * @param array<string, mixed> $result
      */
-    protected function renameResult(array &$result, $old, $new)
+    protected function renameResult(array &$result, string $old, string $new): void
     {
-
         // Check to see if the old item is there
         if (isset($result[$old])) {
             $result[$new] = $result[$old];
@@ -118,15 +111,14 @@ class Ut3 extends Gamespy3
     }
 
     /**
-     * Dirty hack to delete result items
+     * Delete result items that are not useful to callers
      *
-     * @param array $result
-     * @param array $array
+     * @param array<string, mixed> $result
+     * @param list<string> $array
      */
-    protected function deleteResult(array &$result, array $array)
+    protected function deleteResult(array &$result, array $array): void
     {
-
-        foreach ((array)$array as $key) {
+        foreach ($array as $key) {
             unset($result[$key]);
         }
     }

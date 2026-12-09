@@ -1,4 +1,5 @@
 <?php
+
 /**
  * This file is part of GameQ.
  *
@@ -18,10 +19,10 @@
 
 namespace GameQ\Protocols;
 
-use GameQ\Protocol;
 use GameQ\Buffer;
+use GameQ\Exception\ProtocolException;
+use GameQ\Protocol;
 use GameQ\Result;
-use GameQ\Exception\Protocol as Exception;
 
 /**
  * StarMade Protocol Class
@@ -34,57 +35,42 @@ use GameQ\Exception\Protocol as Exception;
  */
 class Starmade extends Protocol
 {
-
     /**
      * Array of packets we want to query.
-     *
-     * @type array
      */
-    protected $packets = [
+    protected array $packets = [
         self::PACKET_STATUS => "\x00\x00\x00\x09\x2a\xff\xff\x01\x6f\x00\x00\x00\x00",
     ];
 
     /**
      * The transport mode for this protocol is TCP
-     *
-     * @type string
-     */
-    protected $transport = self::TRANSPORT_TCP;
+      */
+    protected string $transport = self::TRANSPORT_TCP;
 
     /**
      * The query protocol used to make the call
-     *
-     * @type string
      */
-    protected $protocol = 'starmade';
+    protected string $protocol = 'starmade';
 
     /**
      * String name of this protocol class
-     *
-     * @type string
      */
-    protected $name = 'starmade';
+    protected string $name = 'starmade';
 
     /**
      * Longer string name of this protocol class
-     *
-     * @type string
      */
-    protected $name_long = "StarMade";
+    protected string $name_long = "StarMade";
 
     /**
      * The client join link
-     *
-     * @type string
      */
-    protected $join_link = null;
+    protected ?string $join_link = null;
 
     /**
      * Normalize settings for this protocol
-     *
-     * @type array
      */
-    protected $normalize = [
+    protected array $normalize = [
         // General
         'general' => [
             // target       => source
@@ -99,12 +85,12 @@ class Starmade extends Protocol
     /**
      * Process the response for the StarMade server
      *
-     * @return array
-     * @throws \GameQ\Exception\Protocol
+     * @return array<string, mixed>
+     *
+     * @throws ProtocolException
      */
-    public function processResponse()
+    public function processResponse(): array
     {
-
         // Implode the packets, not sure if there is any split logic for multiple packets
         $buffer = new Buffer(implode('', $this->packets_response), Buffer::NUMBER_TYPE_BIGENDIAN);
 
@@ -127,6 +113,10 @@ class Starmade extends Protocol
         $buffer->readInt8Signed();
 
         $parsed = $this->parseServerParameters($buffer);
+
+        if (count($parsed) < 7) {
+            throw new ProtocolException('The StarMade response does not contain all required parameters.');
+        }
 
         // Set the result to a new result instance
         $result = new Result();
@@ -151,21 +141,21 @@ class Starmade extends Protocol
     /**
      * Parse the server response parameters
      *
-     * @SuppressWarnings(PHPMD.CyclomaticComplexity)
+     * @return list<bool|float|int|string|list<int>>
      *
-     * @param \GameQ\Buffer $buffer
-     *
-     * @return array
-     * @throws \GameQ\Exception\Protocol
+     * @throws ProtocolException
      */
-    protected function parseServerParameters(Buffer &$buffer)
+    protected function parseServerParameters(Buffer $buffer): array
     {
-
         // Init the parsed data array
         $parsed = [];
 
         // Read the number of parameters to parse
         $parameterSize = $buffer->readInt32Signed();
+
+        if ($parameterSize < 0) {
+            throw new ProtocolException('StarMade response has an invalid parameter count.');
+        }
 
         // Iterate over the parameter size
         for ($i = 0; $i < $parameterSize; $i++) {
@@ -175,49 +165,73 @@ class Starmade extends Protocol
             switch ($dataType) {
                 // 32-bit int
                 case 1:
-                    $parsed[$i] = $buffer->readInt32Signed();
+                    $parsed[] = $buffer->readInt32Signed();
+
                     break;
 
-                // 64-bit int
+                    // 64-bit int
                 case 2:
-                    $parsed[$i] = $buffer->readInt64();
+                    $parsed[] = $buffer->readInt64();
+
                     break;
 
-                // Float
+                    // Float
                 case 3:
-                    $parsed[$i] = $buffer->readFloat32();
+                    $parsed[] = $buffer->readFloat32();
+
                     break;
 
-                // String
+                    // String
                 case 4:
                     // The first 2 bytes are the string length
                     $strLength = $buffer->readInt16Signed();
 
                     // Read the above length from the buffer
-                    $parsed[$i] = $buffer->read($strLength);
+                    $parsed[] = $buffer->read($strLength);
 
                     unset($strLength);
+
                     break;
 
-                // Boolean
+                    // Boolean
                 case 5:
-                    $parsed[$i] = (bool)$buffer->readInt8Signed();
+                    $parsed[] = (bool) $buffer->readInt8Signed();
+
                     break;
 
-                // 8-bit int
+                    // 8-bit int
                 case 6:
-                    $parsed[$i] = $buffer->readInt8Signed();
+                    $parsed[] = $buffer->readInt8Signed();
+
                     break;
 
-                // 16-bit int
+                    // 16-bit int
                 case 7:
-                    $parsed[$i] = $buffer->readInt16Signed();
+                    $parsed[] = $buffer->readInt16Signed();
+
                     break;
 
-                // Array
+                    // Byte array
                 case 8:
-                    // Not implemented
-                    throw new Exception("StarMade array parsing is not implemented!");
+                    $arrayLength = $buffer->readInt32Signed();
+
+                    if ($arrayLength < 0) {
+                        throw new ProtocolException('StarMade response has an invalid byte-array length.');
+                    }
+
+                    $arrayData = $buffer->read($arrayLength);
+                    $values = [];
+
+                    for ($index = 0; $index < $arrayLength; ++$index) {
+                        $values[] = ord($arrayData[$index]);
+                    }
+
+                    $parsed[] = $values;
+
+                    break;
+
+                default:
+                    throw new ProtocolException("Unknown StarMade parameter type '$dataType'.");
             }
         }
 

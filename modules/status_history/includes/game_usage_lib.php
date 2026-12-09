@@ -1,10 +1,10 @@
 <?php
 /*
- * Game usage: CPU, RAM and disk of every game server, and of Docker containers the panel does not
- * manage, read from the agents' status_sample reply, plus their hourly and daily rollups.
+ * Game usage: CPU, RAM and disk of every game server, read from the agents' status_sample reply,
+ * plus their hourly and daily rollups.
  * Pure helpers: no database access, so the poller and the tests use the same arithmetic.
  *
- * A series is one game server (home_id > 0, label '') or one container (home_id 0, label = name).
+ * A series is one game server (home_id > 0).
  * CPU is kept as cores in use (percent of the machine x cores / 100), so the numbers for one game
  * can be compared between machines with different core counts. It is also kept in GRU (cores in use
  * x the machine's single-core score CPU-S, see agent_cpu_score), which does not depend on how fast the
@@ -58,24 +58,6 @@ function gu_parse_home($home_id, $value)
 		'disk_b' => is_numeric($parts[3]) ? (int)$parts[3] : null,
 		'disk_at' => is_numeric($parts[4]) ? (int)$parts[4] : null,
 		'main_thread_cores' => (isset($parts[5]) && is_numeric($parts[5])) ? (float)$parts[5] : null,
-	);
-}
-
-/**
- * One container.<n> value: name|image|cpu|ram|process. Null when it cannot be read.
- */
-function gu_parse_container($value)
-{
-	$parts = explode('|', (string)$value);
-	if (count($parts) !== 5 || gu_text($parts[0]) === '' || !is_numeric($parts[2]) || !is_numeric($parts[3])) {
-		return null;
-	}
-	return array(
-		'name' => gu_text($parts[0]),
-		'image' => gu_text($parts[1]),
-		'cpu_pct' => (float)$parts[2],
-		'ram_b' => (int)$parts[3],
-		'process' => gu_text($parts[4]),
 	);
 }
 
@@ -141,22 +123,6 @@ function gu_build_rows(array $reply, $remote_server_id, $now, array $game_keys, 
 		$row['main_thread_cores'] = isset($h['main_thread_cores']) ? $h['main_thread_cores'] : null;
 		$row['cpu_gru'] = gu_gru($row['cpu_cores'], $cpu_s);
 		$row['main_thread_gru'] = gu_gru($row['main_thread_cores'], $cpu_s);
-		$rows[] = $row;
-	}
-	foreach ((array)(isset($reply['containers']) ? $reply['containers'] : array()) as $c) {
-		$row = array_fill_keys(gu_sample_columns(), null);
-		$row['remote_server_id'] = (int)$remote_server_id;
-		$row['sampled_at'] = (int)$now;
-		$row['home_id'] = 0;
-		$row['label'] = $c['name'];
-		$row['game_key'] = '';
-		$row['process'] = $c['process'];
-		// A container is only reported while it runs.
-		$row['state'] = 'RUNNING';
-		$row['cpu_pct'] = $c['cpu_pct'];
-		$row['cpu_cores'] = gu_cores($c['cpu_pct'], $cores);
-		$row['ram_b'] = $c['ram_b'];
-		$row['cpu_gru'] = gu_gru($row['cpu_cores'], $cpu_s);
 		$rows[] = $row;
 	}
 	return $rows;

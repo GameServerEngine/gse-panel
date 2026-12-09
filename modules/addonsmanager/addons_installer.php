@@ -109,6 +109,7 @@ require_once("protocol/lgsl/lgsl_protocol.php");
 // Central category map — all valid addon_type values and their labels.
 require_once(dirname(__FILE__) . '/server_content_categories.php');
 require_once(dirname(__FILE__) . '/server_content_helpers.php');
+require_once(dirname(__FILE__) . '/server_content_rsync.php');
 
 function exec_module() {
 
@@ -144,7 +145,7 @@ function exec_module() {
     }
 	scm_ensure_phase2_schema($db);
 
-	$home_cfg_id = $home_info['home_cfg_id'];
+	$home_cfg_id = scm_content_cfg_id($db, (int)$home_info['home_cfg_id']);
 	$server_xml  = read_server_config(SERVER_CONFIG_LOCATION."/".$home_info['home_cfg_file'], os_for_install_row($home_info));
 	$path_error = '';
 	$home_info = with_game_root($home_info, $server_xml, $path_error);
@@ -213,58 +214,17 @@ function exec_module() {
 		#### Each variable is replaced case-insensitively.
 		#### SECURITY: only admin-defined variables are substituted; users
 		#### cannot inject additional commands through these fields.
-		if($addon_info['post_script'] != "")
-		{
-			$addon_info['post_script'] = strip_real_escape_string($addon_info['post_script']);
-			$check_passed = FALSE;
-			$address_at_post = $ip.":".$port;
-			$ip_ports = $db->getHomeIpPorts($home_info['home_id']);
-			if (!is_array($ip_ports)) {
-				$ip_ports = [];
-			}
-			foreach ((array)$ip_ports as $ip_port);
-			{
-				$address_owned = $ip_port['ip'].":".$ip_port['port'];
-				if($address_owned == $address_at_post)
-				{
-					$check_passed = TRUE;
-					$ip = $ip_port['ip'];
-					$port = $ip_port['port'];
-				}
-			}
-			if($check_passed)
-			{
-				$home_info['ip'] = $ip;
-				$home_info['port'] = $port;
-
-				if(	isset($server_xml->gameq_query_name) )
-				{
-					require_once("modules/gamemanager/home_handling_functions.php");
-					$home_info['query_port'] = get_query_port($server_xml, $home_info['port']);
-				}
-				elseif(	isset($server_xml->lgsl_query_name) )
-				{
-					$get_q_and_s = lgsl_port_conversion((string)$server_xml->lgsl_query_name, $home_info['port'], "", "");
-					// The query port the game XML sets (the one on the start command) wins over the LGSL default.
-					$home_info['query_port'] = xml_query_port_offset($server_xml) !== null ? get_query_port($server_xml, $home_info['port']) : $get_q_and_s['1'];
-				}
-
-				$home_info["incremental"] = $db->incrementalNumByHomeId( $home_info['home_id'], $home_info['mods'][$mod_id]['mod_cfg_id'], $home_info['remote_server_id'] );
-
-				$post_script = preg_replace( "/\%home_path\%/i", $home_info['game_root'], $addon_info['post_script']);
-				$post_script = preg_replace( "/\%game_root\%/i", $home_info['game_root'], $post_script);
-				$post_script = preg_replace( "/\%management_home\%/i", $home_info['home_path'], $post_script);
-				$post_script = preg_replace( "/\%home_name\%/i", $home_info['home_name'], $post_script);
-				$post_script = preg_replace( "/\%control_password\%/i", $home_info['control_password'], $post_script);
-				$post_script = preg_replace( "/\%max_players\%/i", $home_info['mods'][$mod_id]['max_players'], $post_script);
-				$post_script = preg_replace( "/\%ip\%/i", $home_info['ip'], $post_script);
-				$post_script = preg_replace( "/\%port\%/i", $home_info['port'], $post_script);
-				$post_script = preg_replace( "/\%query_port\%/i", $home_info['query_port'], $post_script);
-				$post_script = preg_replace( "/\%incremental\%/i", $home_info['incremental'], $post_script);
-			}
-		}
+		$post_script = scm_resolve_post_script($db, $home_info, $server_xml, $addon_info, $mod_id, $ip, $port);
 
 		#### end of replacements
+		if ( $install_method === 'rsync' AND $addon_id != "" AND ( $state == "start" OR $state == "refresh" ) ) {
+			$rsync_links = array(
+				'back'    => "?m=addonsmanager&amp;p=user_addons&amp;home_id=$home_id&amp;mod_id=$mod_id&amp;ip=$ip&amp;port=$port",
+				'refresh' => "?m=addonsmanager&amp;p=addons&amp;state=refresh&amp;home_id=$home_id&amp;mod_id=$mod_id&amp;ip=$ip&amp;port=$port&amp;addon_id=$addon_id",
+			);
+			scm_rsync_content_flow($db, $remote, $home_info, $home_id, $addon_id, $addon_info, $post_script, $state, $user_id, $view, $rsync_links);
+			return;
+		}
 		if ( $state == "start" AND $addon_id != "" ) {
 			// Record install attempt in history before triggering download.
 			$cache_mode = scm_get_cache_mode($db);
@@ -314,86 +274,11 @@ function exec_module() {
 				return;
 			}
 			if ($install_method === 'server_bot') {
-				$server_bot_fields = array(
-					'bot_working_dir' => isset($addon_info['bot_working_dir']) ? (string)$addon_info['bot_working_dir'] : '',
-					'bot_executable' => isset($addon_info['bot_executable']) ? (string)$addon_info['bot_executable'] : '',
-					'bot_arguments' => isset($addon_info['bot_arguments']) ? (string)$addon_info['bot_arguments'] : '',
-					'bot_install_folder' => isset($addon_info['bot_install_folder']) && $addon_info['bot_install_folder'] !== '' ? (string)$addon_info['bot_install_folder'] : (isset($addon_info['path']) ? (string)$addon_info['path'] : ''),
-					'bot_os_support' => isset($addon_info['bot_os_support']) ? (string)$addon_info['bot_os_support'] : 'any',
-				);
 				$bot_message = '';
-				if (!scm_validate_server_bot_content($server_bot_fields, $bot_message)) {
-					scm_record_install_done($db, (int)$history_id, 'failed', 1, $bot_message);
-					print_failure($bot_message);
-					echo "<p><a href=\"?m=addonsmanager&amp;p=user_addons&amp;home_id=$home_id&amp;mod_id=$mod_id&amp;ip=$ip&amp;port=$port\">".get_lang('back')."</a></p>";
-					return;
-				}
-				$server_bot_fields = scm_resolve_server_bot_runtime_fields($server_bot_fields, $home_info, $server_xml, $_REQUEST);
-				$install_path = '';
-				if (!scm_server_bot_run_download_action($remote, $home_info, $addon_info, $server_bot_fields, $install_path, $bot_message)) {
-					scm_record_install_done($db, (int)$history_id, 'failed', 1, $bot_message);
-					print_failure($bot_message);
-					echo "<p><a href=\"?m=addonsmanager&amp;p=user_addons&amp;home_id=$home_id&amp;mod_id=$mod_id&amp;ip=$ip&amp;port=$port\">".get_lang('back')."</a></p>";
-					return;
-				}
-				$enabled_default = isset($addon_info['bot_enable_default']) ? (int)$addon_info['bot_enable_default'] : 1;
-				$prospective_rows = scm_get_manifest_rows($db, $home_id);
-				$prospective_row = array(
-					'id' => 0,
-					'home_id' => (int)$home_id,
-					'addon_id' => (int)$addon_id,
-					'addon_name' => isset($addon_info['name']) ? $addon_info['name'] : 'Server Bot',
-					'addon_type' => 'server_bot',
-					'addon_install_method' => 'server_bot',
-					'install_state' => 'installed',
-					'enabled' => $enabled_default,
-					'bot_working_dir' => $server_bot_fields['bot_working_dir'],
-					'bot_executable' => $server_bot_fields['bot_executable'],
-					'bot_arguments' => $server_bot_fields['bot_arguments'],
-				);
-				$replaced = false;
-				foreach ($prospective_rows as $idx => $manifest_row) {
-					if ((int)$manifest_row['addon_id'] === (int)$addon_id) {
-						$prospective_row['id'] = (int)$manifest_row['id'];
-						$prospective_rows[$idx] = array_merge($manifest_row, $prospective_row);
-						$replaced = true;
-						break;
-					}
-				}
-				if (!$replaced) {
-					$prospective_rows[] = $prospective_row;
-				}
-				$bot_error = '';
-				if (!scm_generate_server_bot_also_run_for_manifest_rows($remote, $home_info, $server_xml, $prospective_rows, $bot_error)) {
-					scm_record_install_done($db, (int)$history_id, 'failed', 1, $bot_error);
-					scm_log_content_install_action(array('addon_id' => (int)$addon_id, 'addon_name' => isset($addon_info['name']) ? $addon_info['name'] : '', 'content_type' => $install_method, 'home_id' => (int)$home_id, 'home_cfg_id' => (int)$home_info['home_cfg_id'], 'action' => 'failed', 'error' => $bot_error));
-					print_failure($bot_error);
-					echo "<p><a href=\"?m=addonsmanager&amp;p=user_addons&amp;home_id=$home_id&amp;mod_id=$mod_id&amp;ip=$ip&amp;port=$port\">".get_lang('back')."</a></p>";
-					return;
-				}
-				$manifest_ok = scm_upsert_manifest($db, $home_id, $addon_id, array(
-					'content_type' => 'server_bot',
-					'install_method' => $install_method,
-					'content_version' => $content_version,
-					'install_state' => 'installed',
-					'source_url' => isset($addon_info['url']) ? $addon_info['url'] : '',
-					'checksum_sha256' => isset($addon_info['checksum_sha256']) ? $addon_info['checksum_sha256'] : '',
-					'installed_by' => $user_id,
-					'enabled' => $enabled_default,
-					'install_path' => $install_path,
-					'bot_working_dir' => $server_bot_fields['bot_working_dir'],
-					'bot_executable' => $server_bot_fields['bot_executable'],
-					'bot_arguments' => $server_bot_fields['bot_arguments'],
-				));
-				if ($manifest_ok) {
-					scm_record_install_done($db, (int)$history_id, 'installed', 0, 'server_bot_generated');
-					scm_log_content_install_action(array('addon_id' => (int)$addon_id, 'addon_name' => isset($addon_info['name']) ? $addon_info['name'] : '', 'content_type' => $install_method, 'home_id' => (int)$home_id, 'home_cfg_id' => (int)$home_info['home_cfg_id'], 'action' => 'succeeded'));
+				if (scm_server_bot_install($db, $remote, $home_info, $server_xml, $addon_id, $addon_info, $user_id, $history_id, $_REQUEST, $bot_message)) {
 					print_success(get_lang('addon_installed_successfully'));
 				} else {
-					scm_regenerate_server_bot_also_run($db, $remote, $home_info, $server_xml, $bot_error);
-					scm_record_install_done($db, (int)$history_id, 'failed', 1, 'manifest_upsert_failed');
-					scm_log_content_install_action(array('addon_id' => (int)$addon_id, 'addon_name' => isset($addon_info['name']) ? $addon_info['name'] : '', 'content_type' => $install_method, 'home_id' => (int)$home_id, 'home_cfg_id' => (int)$home_info['home_cfg_id'], 'action' => 'failed', 'error' => 'manifest_upsert_failed'));
-					print_failure('Failed to record installed Server Content state.');
+					print_failure($bot_message);
 				}
 				echo "<p><a href=\"?m=addonsmanager&amp;p=user_addons&amp;home_id=$home_id&amp;mod_id=$mod_id&amp;ip=$ip&amp;port=$port\">".get_lang('back')."</a></p>";
 				return;

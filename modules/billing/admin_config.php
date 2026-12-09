@@ -84,8 +84,9 @@ if ($stripeDb) {
 }
 require_once(__DIR__ . '/includes/billing_autopay.php');
 require_once(__DIR__ . '/includes/policy_store.php');
+require_once(__DIR__ . '/includes/abuse_protection.php');
 $stripeWebhookUrl = billing_stripe_site_base() . '/stripe/webhook.php';
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['action'] ?? '', array('save_stripe', 'check_stripe', 'register_stripe_webhook', 'save_schedule', 'save_policies'), true)) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['action'] ?? '', array('save_stripe', 'check_stripe', 'register_stripe_webhook', 'save_schedule', 'save_policies', 'save_protection', 'save_user_limit', 'save_automation'), true)) {
     $pfx = (string)($table_prefix ?? '');
     if (!hash_equals($csrf, (string)($_POST['csrf'] ?? ''))) {
         $stripeMsg = array('error', 'Your session expired. Reload the page and try again.');
@@ -104,6 +105,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['action'] ?? '', ar
     } elseif ($_POST['action'] === 'save_policies') {
         list($ok, $text) = policy_store_save($stripeDb, $pfx, $_POST);
         $stripeMsg = array($ok ? 'success' : 'error', $text);
+    } elseif ($_POST['action'] === 'save_protection') {
+        list($ok, $text) = billing_abuse_save($stripeDb, $pfx, $_POST);
+        $stripeMsg = array($ok ? 'success' : 'error', $text);
+    } elseif ($_POST['action'] === 'save_user_limit') {
+        list($ok, $text) = billing_abuse_set_user_limit($stripeDb, $pfx, trim((string)($_POST['limit_login'] ?? '')), (int)($_POST['limit_servers'] ?? 0));
+        $stripeMsg = array($ok ? 'success' : 'error', $text);
+    } elseif ($_POST['action'] === 'save_automation') {
+        list($ok, $text) = billing_automation_save($stripeDb, $pfx, ($_POST['automation_enabled'] ?? '') === '1');
+        $stripeMsg = array($ok ? 'success' : 'error', $text);
     } elseif ($_POST['action'] === 'save_schedule') {
         list($ok, $text) = billing_schedule_save($stripeDb, $pfx, $_POST);
         $stripeMsg = array($ok ? 'success' : 'error', $text);
@@ -114,6 +124,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['action'] ?? '', ar
 }
 $stripeView = $stripeDb ? billing_stripe_config($stripeDb, (string)($table_prefix ?? '')) : array('configured' => false, 'mode' => 'test', 'publishable_key' => '', 'secret_key' => '', 'webhook_secret' => '', 'automatic_tax' => false, 'checkout_ui' => 'hosted', 'problem' => 'Database connection failed.');
 $scheduleView = $stripeDb ? billing_schedule_settings($stripeDb, (string)($table_prefix ?? '')) : array('invoice_days' => 7, 'autopay_days' => 3, 'delete_days' => 7);
+$automationOn = $stripeDb ? billing_automation_enabled($stripeDb, (string)($table_prefix ?? '')) : false;
 $policyView = $stripeDb ? policy_store_settings($stripeDb, (string)($table_prefix ?? '')) : policy_defaults();
 
 // ---------------------------------------------------------------------------
@@ -250,7 +261,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_
 <div class="container-wide panel">
   <?php
   $cfgViews = array('config' => 'Payment gateways', 'config_schedule' => 'Billing schedule',
-                    'config_refunds' => 'Refund policies', 'config_diagnostics' => 'Diagnostics');
+                    'config_refunds' => 'Refund policies', 'config_protection' => 'Order protection',
+                    'config_diagnostics' => 'Diagnostics');
   $cfgView = (string)($_GET['s'] ?? 'config');
   if (!isset($cfgViews[$cfgView])) {
       $cfgView = 'config';
@@ -271,6 +283,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_
   <?php endif; ?>
 
   <?php if ($cfgView === 'config'): ?>
+  <div class="cfg-section" style="margin-bottom:18px;">
+    <form method="post" action="home.php?m=billing&amp;p=billing&amp;s=config">
+      <input type="hidden" name="csrf" value="<?php echo h($csrf); ?>">
+      <input type="hidden" name="action" value="save_automation">
+      <input type="hidden" name="automation_enabled" value="<?php echo $automationOn ? '0' : '1'; ?>">
+      <h2 style="margin-top:0;">Automatic billing: <?php echo $automationOn ? '<span style="color:#3c3;">On</span>' : '<span style="color:#e55;">Off</span>'; ?></h2>
+      <p class="field-help">When on, the daily billing job creates renewal invoices, charges auto-renew payments,
+        suspends servers that are not paid by the due date and deletes them after the grace period
+        (see Billing schedule). When off, it changes nothing. Leave it off until the store is live.</p>
+      <button type="submit"<?php if (!$automationOn) echo ' onclick="return confirm(\'Turn on automatic billing? Unpaid servers will be suspended and later deleted.\');"'; ?>><?php echo $automationOn ? 'Turn automatic billing off' : 'Turn automatic billing on'; ?></button>
+    </form>
+  </div>
   <!-- ===================================================================
        SECTION A: Interactive form
   ==================================================================== -->
@@ -518,6 +542,45 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_
       <button type="submit">Save schedule</button>
     </form>
 
+    <?php endif; ?>
+    <?php if ($cfgView === 'config_protection'):
+      $pfx = (string)($table_prefix ?? '');
+      $ap = function (string $k) use ($stripeDb, $pfx): string { return $stripeDb ? billing_abuse_setting($stripeDb, $pfx, $k) : (billing_abuse_defaults()[$k] ?? ''); };
+      $turnstileOn = $ap('billing_turnstile_site_key') !== '' && $ap('billing_turnstile_secret_key') !== '';
+    ?>
+    <h2>Order limits</h2>
+    <p>Stops one person or bot from filling the machines with servers. Renewals of servers a customer already runs are never limited.</p>
+    <form method="post" style="margin-bottom:26px;">
+      <input type="hidden" name="csrf" value="<?php echo h($csrf); ?>">
+      <input type="hidden" name="action" value="save_protection">
+      <p><label>A new account (no paid game server yet) may own up to <input type="number" name="billing_limit_servers_new" min="1" max="100" value="<?php echo (int)$ap('billing_limit_servers_new'); ?>" style="width:70px;"> servers</label></p>
+      <p><label>Once it has owned a game server for <input type="number" name="billing_limit_established_hours" min="0" max="8760" value="<?php echo (int)$ap('billing_limit_established_hours'); ?>" style="width:70px;"> hours, up to <input type="number" name="billing_limit_servers_established" min="1" max="500" value="<?php echo (int)$ap('billing_limit_servers_established'); ?>" style="width:70px;"> servers</label></p>
+      <p><label>Once it has owned a game server for <input type="number" name="billing_vip_days" min="1" max="3650" value="<?php echo (int)$ap('billing_vip_days'); ?>" style="width:70px;"> days it becomes a VIP with no limit</label><br>
+        <small>Counted from the first paid game server order. Admins and VIPs are never limited. An admin can also set or remove VIP in User admin.</small></p>
+      <p><label>Unpaid new servers allowed in a cart at once <input type="number" name="billing_limit_unpaid" min="1" max="50" value="<?php echo (int)$ap('billing_limit_unpaid'); ?>" style="width:70px;"></label></p>
+      <p><label><input type="checkbox" name="billing_email_verification" value="1" <?php echo $ap('billing_email_verification') === '1' ? 'checked' : ''; ?>> New accounts must confirm their email before ordering</label><br>
+        <small>Turn this on only when outgoing mail works, or new customers will never get their link.</small></p>
+      <h3>Cloudflare Turnstile (bot check)</h3>
+      <p><small>Status: <?php echo $turnstileOn ? 'on (sign-up, sign-in and password reset)' : 'off'; ?>. Create a free widget at dash.cloudflare.com &gt; Turnstile for your storefront domain and paste its keys. The site does not need to be behind Cloudflare.</small></p>
+      <p><label>Site key <input type="text" name="billing_turnstile_site_key" value="<?php echo h($ap('billing_turnstile_site_key')); ?>" style="width:340px;"></label></p>
+      <p><label>Secret key <input type="password" name="billing_turnstile_secret_key" value="" placeholder="<?php echo $ap('billing_turnstile_secret_key') !== '' ? 'saved (leave empty to keep)' : ''; ?>" style="width:340px;" autocomplete="off"></label></p>
+      <p><label><input type="checkbox" name="billing_turnstile_clear" value="1"> Remove both keys (turn Turnstile off)</label></p>
+      <button type="submit">Save order protection</button>
+    </form>
+    <h2>Per-account limit</h2>
+    <p>Give a trusted customer more servers (or fewer). Set 0 to go back to the normal limits.</p>
+    <form method="post" style="margin-bottom:16px;">
+      <input type="hidden" name="csrf" value="<?php echo h($csrf); ?>">
+      <input type="hidden" name="action" value="save_user_limit">
+      <label>Username <input type="text" name="limit_login" required style="width:200px;"></label>
+      <label>Servers <input type="number" name="limit_servers" min="0" max="1000" value="0" style="width:80px;"></label>
+      <button type="submit">Set limit</button>
+    </form>
+    <?php $limits = $stripeDb ? billing_abuse_user_limits($stripeDb, $pfx) : array(); if ($limits): ?>
+    <table class="recent-errors-table"><tr><th>Account</th><th>Server limit</th></tr>
+      <?php foreach ($limits as $row): ?><tr><td><?php echo h((string)$row['users_login']); ?></td><td><?php echo (int)$row['billing_server_limit']; ?></td></tr><?php endforeach; ?>
+    </table>
+    <?php endif; ?>
     <?php endif; ?>
     <?php if ($cfgView === 'config_refunds'): ?>
     <h2>Refund and performance policies</h2>

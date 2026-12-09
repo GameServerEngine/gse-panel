@@ -6,6 +6,7 @@
  */
 
 require_once(__DIR__ . '/assistant_manage.php');
+require_once(__DIR__ . '/assistant_diagnose.php');
 
 function assistant_admin_tool($db, $name, $panel_root)
 {
@@ -154,22 +155,32 @@ function assistant_admin_game_databases($db)
 	return array('databases' => $out);
 }
 
+// Health of the machine in $r (a remote_servers row, or a server row that carries the same columns).
+function assistant_admin_agent_entry($r, $timeout = 4)
+{
+	require_once(dirname(__DIR__, 2) . '/includes/lib_remote.php');
+	$entry = array(
+		'id' => isset($r['remote_server_id']) ? (int)$r['remote_server_id'] : 0,
+		'name' => isset($r['remote_server_name']) ? $r['remote_server_name'] : '',
+		'address' => $r['agent_ip'] . ':' . $r['agent_port'],
+		'os' => isset($r['server_os']) ? $r['server_os'] : '',
+		'enabled' => !isset($r['enabled']) || (int)$r['enabled'] === 1,
+	);
+	$remote = new RemoteLibrary($r['agent_ip'], $r['agent_port'], $r['encryption_key'], $timeout);
+	$start = microtime(true);
+	$entry['online'] = $remote->status_chk() === 1;
+	$entry['response_ms'] = (int)round((microtime(true) - $start) * 1000);
+	if ($entry['online']) {
+		$entry['agent_version'] = assistant_clean_agent_version($remote->agent_version());
+	}
+	return $entry;
+}
+
 function assistant_admin_agents_health($db, $panel_root)
 {
-	require_once($panel_root . '/includes/lib_remote.php');
 	$out = array();
 	foreach ((array)$db->getRemoteServers() as $r) {
-		$entry = array('id' => (int)$r['remote_server_id'], 'name' => $r['remote_server_name'], 'address' => $r['agent_ip'] . ':' . $r['agent_port'], 'os' => $r['server_os'], 'enabled' => (int)$r['enabled'] === 1);
-		$remote = new RemoteLibrary($r['agent_ip'], $r['agent_port'], $r['encryption_key'], 4);
-		$start = microtime(true);
-		$online = $remote->status_chk() === 1;
-		$entry['online'] = $online;
-		$entry['response_ms'] = (int)round((microtime(true) - $start) * 1000);
-		if ($online) {
-			$version = $remote->agent_version();
-			$entry['agent_version'] = is_scalar($version) ? (string)$version : json_encode($version);
-		}
-		$out[] = $entry;
+		$out[] = assistant_admin_agent_entry($r, 4);
 	}
 	return array('agents' => $out);
 }

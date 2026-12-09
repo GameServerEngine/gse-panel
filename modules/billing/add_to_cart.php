@@ -1,3 +1,4 @@
+<?php require_once __DIR__ . '/includes/storefront_host.php'; billing_require_storefront_host(); ?>
 <?php
 require_once __DIR__ . '/includes/placement_store.php';
 // _website/add_to_cart.php
@@ -7,6 +8,8 @@ require_once(__DIR__ . '/includes/login_required.php');
 require_once(__DIR__ . '/includes/log.php');
 require_once(__DIR__ . '/includes/catalog_pricing.php');
 require_once(__DIR__ . '/includes/catalog_storefront.php');
+require_once(__DIR__ . '/includes/order_guard.php');
+require_once(__DIR__ . '/../../includes/user_roles.php');
 
 // Variables from config.inc.php (helps IDEs understand scope)
 /** @var string $db_host Database host */
@@ -121,6 +124,12 @@ if (!$db) {
     file_put_contents($trace, date('c') . " - DB connected host={$db_host} user={$db_user} pass={$masked_pass} db={$db_name}\n", FILE_APPEND);
 }
 
+$orderGuard = billing_order_guard($db, (string)$table_prefix, $user_id, max(1, $qty));
+if (!$orderGuard['ok']) {
+    $_SESSION['billing_cart_notice'] = $orderGuard['message'];
+    billing_fail_add_to_cart($orderGuard['message'], ['reason' => $orderGuard['reason']], billing_url('cart.php'));
+}
+
 // If we deferred resolving username to user_id, do it now with the DB connection
 if (!empty($resolve_username_for_user_id) && $db) {
     $safe_uname = mysqli_real_escape_string($db, $resolve_username_for_user_id);
@@ -137,7 +146,7 @@ if (!empty($resolve_username_for_user_id) && $db) {
             $role_q = mysqli_query($db, "SELECT users_role FROM {$table_prefix}users WHERE user_id = " . intval($user_id) . " LIMIT 1");
             if ($role_q && mysqli_num_rows($role_q) === 1) {
                 $role_row = mysqli_fetch_assoc($role_q);
-                $_SESSION['website_user_role'] = $role_row['users_role'] ?? '';
+                $_SESSION['website_user_role'] = panel_session_role($role_row['users_role'] ?? '');
             }
         }
     } else {
@@ -166,6 +175,7 @@ if (!$offer || (int)$offer['home_cfg_id'] !== $home_cfg_id) {
 // Optional free subdomain: make sure the chosen name is still available before the invoice is created.
 require_once(__DIR__ . '/includes/subdomain_bridge.php');
 require_once(__DIR__ . '/includes/order_options.php');
+require_once(__DIR__ . '/includes/order_content.php');
 require_once(__DIR__ . '/includes/policy_store.php');
 $sd_name = isset($_POST['sd_name']) ? strtolower(trim((string)$_POST['sd_name'])) : '';
 $sd_domain = isset($_POST['sd_domain']) ? strtolower(trim((string)$_POST['sd_domain'])) : '';
@@ -248,6 +258,8 @@ $subtotal = billing_cents_to_money((int)round(billing_money_to_cents($subtotal) 
 // One-time extras (Server Setup and similar) ticked on the order page; prices come from the database.
 $option_rows = order_options_selected($db, $table_prefix, $_POST['options'] ?? array());
 $subtotal = billing_cents_to_money(billing_money_to_cents($subtotal + order_options_total($option_rows)));
+// Server content ticked on the order page (free): checked against what is offered for this game, plus what it requires.
+$content_rows = order_content_resolve(catalog_load_game_content($db, $table_prefix, (int)$home_cfg_id), $_POST['content'] ?? array(), order_content_os((string)($offer['server_os'] ?? '')));
 $amount = $subtotal;
 $period_end = date('Y-m-d H:i:s', strtotime('+' . ($durationInfo['days'] * $qty) . ' days'));
 $catalog_snapshot = json_encode([
@@ -256,6 +268,7 @@ $catalog_snapshot = json_encode([
     'slots' => $resolved_slots,
     'tier_key' => $tier_key !== '' ? $tier_key : null,
     'period' => $period,
+    'content' => array_column($content_rows, 'addon_id'),
 ]);
 
 // Normal flow: process POST immediately. If debug=1 is passed, we'll still log SQL and show results in logs.
@@ -429,6 +442,10 @@ if (!$res || $err_no > 0) {
 
 if (!empty($option_rows) && isset($insert_id) && $insert_id > 0 && $res && $err_no === 0) {
     order_options_save_invoice($db, $table_prefix, (int)$insert_id, $option_rows);
+}
+
+if (!empty($content_rows) && isset($insert_id) && $insert_id > 0 && $res && $err_no === 0) {
+    order_content_save_invoice($db, $table_prefix, (int)$insert_id, $content_rows);
 }
 
 if ($stmt instanceof mysqli_stmt) {

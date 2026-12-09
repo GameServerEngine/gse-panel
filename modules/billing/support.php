@@ -1,15 +1,15 @@
+<?php require_once __DIR__ . '/includes/storefront_host.php'; billing_require_storefront_host(); ?>
 <?php
 require_once __DIR__ . '/includes/brand.php';
 require_once __DIR__ . '/billing_bootstrap.php';
 require_once __DIR__ . '/includes/session_bridge.php';
 require_once __DIR__ . '/includes/action_security.php';
 require_once __DIR__ . '/includes/support_tickets.php';
-require_once __DIR__ . '/includes/status_snapshot.php';
 require_once __DIR__ . '/includes/services_catalog.php';
 require_once __DIR__ . '/includes/content.php';
 
 /*
- * Support page: contact details, account link, live service status, and tickets.
+ * Support page: contact details, Discord, and tickets.
  *
  * Tickets are the control panel's own tickets and ticket_messages rows, so staff answer
  * them in the panel (Support > Tickets). Signed-in customers may link a ticket to one of
@@ -31,7 +31,6 @@ $requestTypes = array();
 $db = null;
 $ticketsReady = false;
 $services = array();
-$snapshot = null;
 $prefix = '';
 
 require_once __DIR__ . '/bootstrap.php';
@@ -44,7 +43,6 @@ try {
         if (billing_service_types_ready($db, $prefix)) {
             $requestTypes = billing_service_types_list($db, $prefix, true);
         }
-        $snapshot = billing_status_load($db, $prefix);
     }
 } catch (Throwable $e) {
     error_log('support page database: ' . $e->getMessage());
@@ -155,6 +153,10 @@ $csrf = $ticketsReady ? billing_action_csrf_token($csrfKey) : '';
 
 $contactEmail = billing_brand('email');
 $discordUrl = billing_brand('discord_url');
+$discordGuild = billing_brand('discord_guild_id');
+$discordChannel = billing_brand('discord_channel_id');
+$contactLines = billing_text_list('contact.address_lines');
+$contactPhone = billing_text('contact.phone');
 
 /** One ticket as a collapsible block: reply box on top, then the posts, newest first. */
 $renderTicket = function (array $ticket, bool $isOpen, bool $expand) use ($postsByTicket, $csrf, $replyErrors, $replyTid) {
@@ -210,27 +212,35 @@ $renderTicket = function (array $ticket, bool $isOpen, bool $expand) use ($posts
   <h1>Support</h1>
   <p><?php echo billing_text_e('support.intro'); ?></p>
 
-  <p class="gsw-support-contact">
+  <p class="gsw-support-contact" id="contact">
     <strong>Contact us:</strong>
     <a href="mailto:<?php echo support_h($contactEmail); ?>"><?php echo support_h($contactEmail); ?></a>
-<?php if ($discordUrl !== ''): ?>
-    · <a href="<?php echo support_h($discordUrl); ?>" rel="noopener">Discord</a>
+<?php if ($contactPhone !== ''): ?>
+    · <a href="tel:<?php echo support_h(preg_replace('/[^0-9+]/', '', $contactPhone)); ?>"><?php echo support_h($contactPhone); ?></a>
+<?php endif; ?>
+<?php if ($contactLines): ?>
+    <br><span class="muted"><?php echo support_h(billing_brand('company') . ', ' . implode(', ', $contactLines)); ?></span>
 <?php endif; ?>
   </p>
 
-  <div class="account-info-grid">
-    <section class="account-section">
-      <h2>Account Info</h2>
-      <p>Sign in to review your account, orders, invoices, and servers.</p>
-      <p><a class="gsw-btn" href="<?php echo support_h(billing_url('my_account.php')); ?>">Open My Account</a></p>
-    </section>
-    <section class="account-section">
-      <h2>Server Status</h2>
-      <div class="gsw-status-frame" id="gsw-status-frame" tabindex="0" role="region" aria-label="Live service status" data-feed="<?php echo support_h(billing_url('status_feed.php')); ?>">
-<?php echo billing_status_render($snapshot); ?>
+<?php if ($discordUrl !== '' || ($discordGuild !== '' && $discordChannel !== '')): ?>
+  <section class="gsw-discord" id="discord">
+    <div class="gsw-discord-head">
+      <div>
+        <h2>Discord</h2>
+        <p>Chat with us and other players. <?php echo ($discordGuild !== '' && $discordChannel !== '') ? 'Chat as a guest, or join our Discord.' : 'Join our community.'; ?></p>
       </div>
-    </section>
-  </div>
+<?php if ($discordUrl !== ''): ?>
+      <a class="gsw-btn" href="<?php echo support_h($discordUrl); ?>" target="_blank" rel="noopener">Join our Discord</a>
+<?php endif; ?>
+    </div>
+<?php if ($discordGuild !== '' && $discordChannel !== ''): ?>
+    <iframe class="gsw-discord-chat" title="Discord chat" loading="lazy" referrerpolicy="no-referrer"
+      src="https://e.widgetbot.io/channels/<?php echo support_h(rawurlencode($discordGuild) . '/' . rawurlencode($discordChannel)); ?>"
+      allow="clipboard-write; fullscreen"></iframe>
+<?php endif; ?>
+  </section>
+<?php endif; ?>
 
 <?php if ($openedTicket || $replied): ?>
   <div class="gsw-alert gsw-alert-success" role="status"><?php echo $openedTicket ? 'Your ticket was opened. Staff will reply here and in the control panel.' : 'Your reply was sent.'; ?></div>
@@ -307,27 +317,6 @@ $renderTicket = function (array $ticket, bool $isOpen, bool $expand) use ($posts
   </section>
 <?php endif; ?>
 </main>
-<script>
-(function () {
-  var frame = document.getElementById('gsw-status-frame');
-  if (!frame || !window.fetch) return;
-  // The page reads a cached snapshot, so refreshing often is cheap. The first fetch runs at once,
-  // which also rebuilds a snapshot that has gone stale.
-  function refresh() {
-    fetch(frame.getAttribute('data-feed'), { credentials: 'same-origin' })
-      .then(function (r) { return r.ok ? r.text() : null; })
-      .then(function (html) {
-        if (!html) return;
-        var top = frame.scrollTop;
-        frame.innerHTML = html;
-        frame.scrollTop = top;
-      })
-      .catch(function () {});
-  }
-  refresh();
-  setInterval(refresh, 30000);
-})();
-</script>
 <?php include(__DIR__ . '/includes/footer.php'); ?>
 </body>
 </html>

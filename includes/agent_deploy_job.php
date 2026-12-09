@@ -116,20 +116,9 @@ function deploy_key_only($key_line)
 	return count($parts) < 2 ? '' : $parts[count($parts) - 2] . ' ' . $parts[count($parts) - 1];
 }
 
-/* The password of the agent user that the installer creates. It ends up in the agent's Config.pm as the sudo password. */
-function deploy_generate_agent_password()
-{
-	$alphabet = 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-	$password = '';
-	for ($i = 0; $i < 24; $i++) {
-		$password .= $alphabet[random_int(0, strlen($alphabet) - 1)];
-	}
-	return $password;
-}
-
 /*
  * $host_key_line is the machine's host key as read by the panel; it is pinned for the whole job.
- * $auth is the SSH login; the agent user's password is made here and kept only in the credential file.
+ * $auth is the SSH login, kept only in the credential file.
  */
 function deploy_job_create($db, array $v, $host_key_line, $user_id, array $auth)
 {
@@ -152,7 +141,6 @@ function deploy_job_create($db, array $v, $host_key_line, $user_id, array $auth)
 	if ($job_id < 1) {
 		throw new RuntimeException('Could not create the job.');
 	}
-	$auth['agent_password'] = deploy_generate_agent_password();
 	deploy_write_credential($job_id, $auth);
 	return (int)$job_id;
 }
@@ -261,7 +249,6 @@ function deploy_step_done($job, $step)
 /*
  * Run the job. $ctx holds what steps need and what tests replace:
  *   db, job (row), conn (object with step(), upload()), secrets (strings to redact), workdir,
- *   agent_password (for the agent user the installer creates),
  *   release (callable os => array tag, url, sha256_url or null: the agent release ZIP),
  *   fetch (callable url, max_bytes, dest_file => true when saved), rpc (callable ip, port, key => status int),
  *   sleep (callable seconds), now (callable).
@@ -525,15 +512,15 @@ function deploy_extract_installer($zip_file, $dest)
 	if ($script === false || strlen($script) > 2000000) {
 		return 'The agent release ZIP does not contain ' . DEPLOY_INSTALLER_NAME . '.';
 	}
-	if (strpos($script, '--key-file') === false || strpos($script, '--password-file') === false) {
-		return 'This agent release is too old for the automatic install: its installer cannot read the key and password from files. Publish a newer agent release.';
+	if (strpos($script, '--key-file') === false || strpos($script, 'install-root-helper.sh') === false) {
+		return 'This agent release is too old for the automatic install: its installer gives the agent user full sudo. Publish a newer agent release.';
 	}
 	file_put_contents($dest, $script);
 	chmod($dest, 0600);
 	return '';
 }
 
-/* Uploads: the installer, the verified ZIP, and the two secret files (0600; removed with the work folder). */
+/* Uploads: the installer, the verified ZIP, and the agent key file (0600; removed with the work folder). */
 function deploy_step_upload(array &$ctx)
 {
 	if (!deploy_load_registration($ctx)) {
@@ -547,16 +534,12 @@ function deploy_step_upload(array &$ctx)
 		return deploy_remote_error('Could not make the work folder', $code, $out, $ctx['secrets']);
 	}
 	$key_file = $ctx['workdir'] . '/agent.key';
-	$pass_file = $ctx['workdir'] . '/agent.pass';
 	file_put_contents($key_file, $ctx['state']['agent_key'] . "\n");
-	file_put_contents($pass_file, $ctx['agent_password'] . "\n");
 	chmod($key_file, 0600);
-	chmod($pass_file, 0600);
 	$uploads = array(
 		array(deploy_local_installer($ctx), DEPLOY_INSTALLER_NAME, '0700', 120),
 		array(deploy_local_zip($ctx), 'agent.zip', '0600', 900),
 		array($key_file, 'agent.key', '0600', 60),
-		array($pass_file, 'agent.pass', '0600', 60),
 	);
 	$error = '';
 	foreach ($uploads as $f) {

@@ -19,7 +19,8 @@ Full guide, with the DNS, Apache and nginx examples explained: https://gameserve
    `paypal_key_file`. Leave `base_path` empty on a host of its own.
 7. In the panel, Administration > Billing: add locations and plans, then set up PayPal (client ID and
    secret, Test connection, webhook to `https://<storefront>/paypal/webhook.php`).
-8. Cron: `0 6 * * * www-data php <panel>/cron/cron-shop.php`. Optional, once a minute:
+8. The daily billing job (`cron/cron-shop.php`) is installed by `scripts/install-panel.sh` in `/etc/cron.d/gse-panel`.
+   It does nothing until Billing > Payment gateways > Automatic billing is turned on. Optional, once a minute:
    `php <panel>/modules/billing/tools/refresh_status_snapshot.php`.
 9. Place a sandbox order from sign-up to a running game server before you open the shop.
 

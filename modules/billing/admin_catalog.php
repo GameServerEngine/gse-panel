@@ -296,6 +296,14 @@ function cat_handle_post(mysqli $db, string $prefix): array
         $result = array('redirect' => cat_url(), 'preview' => null);
     } elseif ($action === 'save_grid') {
         $result = array('redirect' => cat_save_grid($db, $prefix), 'preview' => null);
+    } elseif ($action === 'disable_os_mismatches') {
+        try {
+            $count = catalog_admin_disable_os_mismatches($db, $prefix);
+            cat_set_flash('ok', array("Disabled {$count} offers on servers whose OS the game does not support."));
+        } catch (Throwable $e) {
+            cat_set_flash('err', array('Could not disable mismatched offers: ' . $e->getMessage()));
+        }
+        $result = array('redirect' => cat_url(), 'preview' => null);
     } elseif ($action === 'save_allowances') {
         $result = array('redirect' => cat_save_allowances($db, $prefix), 'preview' => null);
     } elseif ($action === 'save_financial_global' || $action === 'save_financial_game') {
@@ -463,46 +471,34 @@ function cat_render_location_picker(array $columns, ?array $game): void
     }
 }
 
-/** The locations bar: switch a city on or off, and see why a city is unavailable on its own. Collapsed to one line. */
+/** The locations bar: switch each agent on or off, and show its own current status. */
 function cat_render_locations_bar(mysqli $db, string $prefix): void
 {
-    $cities = catalog_admin_cities($db, $prefix);
-    if (!$cities) {
+    $agents = catalog_admin_agents($db, $prefix);
+    if (!$agents) {
         echo '<p class="cat-muted">No locations yet. Add regions and cities on the Locations tab, then give each server a city.</p>';
         return;
     }
-    $agents = catalog_admin_agents($db, $prefix);
     $reasons = storefront_agent_unavailable_reasons($db, $prefix, array_column($agents, 'remote_server_id'));
-    $byCity = array();
-    foreach ($agents as $agent) {
-        $byCity[(int)$agent['location_id']][] = $agent;
-    }
     $rows = array();
     $counts = array('on' => 0, 'off' => 0, 'unavailable' => 0);
-    foreach ($cities as $city) {
-        $id = (int)$city['location_id'];
-        $on = (int)$city['enabled'] === 1;
-        $regionOff = $city['region_enabled'] !== null && (int)$city['region_enabled'] !== 1;
-        $names = array();
-        $issues = array();
-        foreach ($byCity[$id] ?? array() as $agent) {
-            $names[] = $agent['remote_server_name'];
-            if (isset($reasons[(int)$agent['remote_server_id']])) {
-                $issues[] = $agent['remote_server_name'] . ': ' . $reasons[(int)$agent['remote_server_id']];
-            }
-        }
-        if (!$on || $regionOff) {
+    foreach ($agents as $agent) {
+        $id = (int)$agent['remote_server_id'];
+        $on = (int)($agent['storefront_enabled'] ?? 1) === 1;
+        $cityOff = $agent['city_enabled'] !== null && (int)$agent['city_enabled'] !== 1;
+        $regionOff = $agent['region_name'] !== null && isset($agent['region_enabled']) && (int)$agent['region_enabled'] !== 1;
+        if (!$on || $cityOff || $regionOff) {
             $counts['off']++;
-            $status = '<span class="cat-red">' . ($on ? 'Its region is switched off' : 'Switched off') . '</span>';
-        } elseif ($issues) {
+            $status = '<span class="cat-red">' . (!$on ? 'Switched off' : ($cityOff ? 'Its city is switched off' : 'Its region is switched off')) . '</span>';
+        } elseif (isset($reasons[$id])) {
             $counts['unavailable']++;
-            $status = '<span class="cat-red">Unavailable</span> <span class="cat-muted">' . cat_h(implode('; ', $issues)) . '</span>';
+            $status = '<span class="cat-red">Unavailable</span> <span class="cat-muted">' . cat_h($reasons[$id]) . '</span>';
         } else {
             $counts['on']++;
             $status = '<span class="cat-ok">Available</span>';
         }
-        $rows[] = array('id' => $id, 'region' => (string)($city['region_name'] ?? ''), 'name' => (string)$city['name'],
-            'servers' => $names, 'status' => $status, 'on' => $on);
+        $rows[] = array('id' => $id, 'region' => (string)($agent['region_name'] ?? ''), 'name' => (string)$agent['remote_server_name'],
+            'status' => $status, 'on' => $on);
     }
     $attention = $counts['off'] > 0 || $counts['unavailable'] > 0;
     ?>
@@ -512,20 +508,19 @@ function cat_render_locations_bar(mysqli $db, string $prefix): void
         if ($counts['off']) { echo ', <span class="cat-red">' . $counts['off'] . ' switched off</span>'; }
         if ($counts['unavailable']) { echo ', <span class="cat-red">' . $counts['unavailable'] . ' unavailable now</span>'; }
         ?></summary>
-      <p class="cat-muted">Switch a location off to show it as <span class="cat-red">Unavailable</span> on the order page for every game sold there.
+      <p class="cat-muted">Switch an agent off to show that machine as <span class="cat-red">Unavailable</span> on the order page. City and region switches remain available on the Locations tab.
          A location also shows as Unavailable on its own when its servers are out of room, not answering, or have installs turned off.</p>
       <table class="cat-table">
-        <thead><tr><th>Region</th><th>Location</th><th>Servers</th><th>Right now</th><th>On</th></tr></thead>
+        <thead><tr><th>Region</th><th>Agent</th><th>Right now</th><th>On</th></tr></thead>
         <tbody>
         <?php foreach ($rows as $row): ?>
           <tr>
             <td><?php echo cat_h($row['region']); ?></td>
             <td><?php echo cat_h($row['name']); ?></td>
-            <td class="cat-muted"><?php echo $row['servers'] ? cat_h(implode(', ', $row['servers'])) : 'none assigned yet'; ?></td>
             <td><?php echo $row['status']; ?></td>
             <td style="text-align:center">
-              <input type="hidden" name="city_ids[]" value="<?php echo $row['id']; ?>">
-              <input type="checkbox" name="city_enabled[<?php echo $row['id']; ?>]" value="1" data-orig="<?php echo $row['on'] ? '1' : '0'; ?>"<?php echo $row['on'] ? ' checked' : ''; ?>>
+              <input type="hidden" name="agent_ids[]" value="<?php echo $row['id']; ?>">
+              <input type="checkbox" name="agent_enabled[<?php echo $row['id']; ?>]" value="1" data-orig="<?php echo $row['on'] ? '1' : '0'; ?>"<?php echo $row['on'] ? ' checked' : ''; ?>>
             </td>
           </tr>
         <?php endforeach; ?>
@@ -550,7 +545,8 @@ function cat_render_os_mismatches(array $games, array $columns): void
         return;
     }
     echo '<div class="cat-box"><strong class="cat-red">OS mismatch</strong> '
-        . '<span class="cat-muted">These offers are on a server whose OS the game does not support. Untick the location and save to remove each one.</span><ul>';
+        . '<span class="cat-muted">These enabled offers are on a server whose OS the game does not support. Untick a location and save, or disable them all:</span> '
+        . '<button type="submit" name="action" value="disable_os_mismatches" class="cat-button">Remove all mismatched offers</button><ul>';
     foreach ($lines as $line) {
         echo '<li>' . $line . '</li>';
     }
@@ -1100,6 +1096,9 @@ function billing_admin_catalog_render(): void
         return;
     }
     $missing = catalog_admin_missing_tables($db, $prefix);
+    if (!$missing) {
+        try { catalog_admin_clamp_offers_to_caps($db, $prefix); } catch (Throwable $e) { /* the page still works with the stored ranges */ }
+    }
     if (!empty($missing)) {
         echo '<div class="failure">These tables are missing: ' . cat_h(implode(', ', $missing))
             . '. Run the panel update so the database migrations are applied.</div>';

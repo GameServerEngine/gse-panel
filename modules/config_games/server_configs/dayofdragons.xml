@@ -46,8 +46,11 @@ done
       <configuration_files>
         <file description="Server config">Dragons/Saved/Config/LinuxServer/Game.ini</file>
       </configuration_files>
+    
+      <console_log>Dragons/Saved/Logs/Dragons.log</console_log>
     </linux>
   </os>
+  <max_user_amount>100</max_user_amount>
   <mods>
     <mod key="default">
       <name>Default</name>

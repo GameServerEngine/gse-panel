@@ -72,9 +72,6 @@ define('LANG_old_dashboard_behavior', "Prikaz stare verzije Nadzorne Ploče");
 define('LANG_old_dashboard_behavior_info', "Stara nadzorna ploča je dosta sporija, ali prikazuje više informacija o serveru (npr. Trenutni igrači i karte).");
 define('LANG_rsync_available', "Dostupni Rsync poslužitelji");
 define('LANG_rsync_available_info', "Odaberite koji će poslužitelj biti prikazan u rsync instalaciji.");
-define('LANG_all_available_servers', "Svi dostupni poslužitelji ( rsync_sites.list + rsync_sites_local.list )");
-define('LANG_only_remote_servers', "Samo udaljeni poslužitelji ( rsync_sites.list )");
-define('LANG_only_local_servers', "Samo lokalni poslužitelji (rsync_sites_local.list )");
 define('LANG_header_code', "Šifra zaglavlja");
 define('LANG_header_code_info', "Ovdje možete napisati vlastiti kôd zaglavlja (poput HTML koda, Embed Code itd.) Bez uređivanja izgleda tema.");
 define('LANG_support_widget_title', "Naslov widgeta korisničke podrške");
@@ -93,8 +90,6 @@ define('LANG_login_attempts_before_banned', "Broj neuspjelih pokušaja prijave p
 define('LANG_login_attempts_before_banned_info', "Ako se korisnik više puta pokuša prijaviti s nevažećim detaljima za prijavu, Panel će privremeno zabraniti korisnika.");
 define('LANG_custom_github_update_username', "Korisničko Ime za GitHub ažuriranje");
 define('LANG_custom_github_update_username_info', "Unesite GitHub korisničko ime SAMO za korištenje vlastitih repozitoriji za ažuriranje GSP-a. To bi trebalo mijenjati samo razvojni programeri koji žele koristiti vlastiti repozitorij za razvoj, umjesto da provjere eventualno pogrešan kod u glavnu granu.");
-define('LANG_remote_query', "Udaljeni upit");
-define('LANG_remote_query_info', "Upotrijebite udaljeni poslužitelj (agent) za upite na igre (samo GameQ i LGSL).");
 define('LANG_check_expiry_by', "Provjerite istek");
 define('LANG_check_expiry_by_info', "Ako je postavljeno na once_logged_in, igre koje su dodjeljenje korisnicma automatski će se izbrisati nakon isteka datuma. Ako je postavljeno na cron_job, trebat ćete napraviti cron zadatak pomoću cron modula kako biste provjerili datum isteka u konfiguriranom intervalu.");
 define('LANG_once_logged_in', "Kada se prijavi");

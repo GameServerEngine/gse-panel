@@ -28,6 +28,7 @@
 require_once("includes/database.php");
 require_once("includes/port_allocator.php");
 require_once(__DIR__ . "/api_token_helpers.php");
+require_once(__DIR__ . "/password.php");
 
 function real_escape_string_recursive(&$item, $key, $link){
     $item = $this->realEscapeSingle($item);
@@ -234,6 +235,7 @@ class DatabaseMySQL extends Database
 		return mysqli_fetch_assoc($result);
 	}
 
+	/// Stores an already hashed password (panel_password_hash()); never a plain password.
 	public function updateUsersPassword($user_id, $new_password)
 	{
 		if ( !$this->link ) return FALSE;
@@ -418,8 +420,8 @@ class DatabaseMySQL extends Database
 		$query = "INSERT INTO `" . $this->table_prefix . "users` (`users_login`,`users_passwd`,
 			`users_lang`,`user_expires`,`users_role`,`users_email`, `users_parent`)
 			VALUES('" . $this->realEscapeSingle($username) .
-			"', MD5('" . $this->realEscapeSingle($password) .
-			"'),'" . $this->realEscapeSingle($panel_language) .
+			"', '" . $this->realEscapeSingle(panel_password_hash((string)$password)) .
+			"','" . $this->realEscapeSingle($panel_language) .
 			"', 'X', '" . $this->realEscapeSingle($user_role) . "', ";
 
 		if(is_null($user_email)){
@@ -1181,12 +1183,32 @@ class DatabaseMySQL extends Database
 		return true;
 	}
 
-	public function getGameCfgs()
+	/**
+	 * Game configurations offered when choosing a game.
+	 * Total Conversion configs (hldm_mod_*) are left out unless $include_conversions is set.
+	 * Unless $include_inactive is set, a row is also left out when its XML is not in server_configs/
+	 * (moved to inactive/ or backup/, so not for sale) and when it is an OS-suffixed duplicate
+	 * (game_linux64, game_win64) of a row that shares its XML. The rows stay in the database.
+	 */
+	public function getGameCfgs($include_conversions = false, $include_inactive = false)
 	{
-		$query = sprintf('SELECT * FROM `%sconfig_homes`
+		$query = sprintf('SELECT * FROM `%sconfig_homes`' . ($include_conversions ? '' : " WHERE `game_key` NOT LIKE '%%\\\\_mod\\\\_%%'") . '
 			ORDER BY `game_name` ASC',
 			$this->table_prefix);
-		return $this->listQuery($query);
+		$rows = $this->listQuery($query);
+		if ($include_inactive || !is_array($rows)) return $rows;
+		$dir = dirname(__DIR__) . '/modules/config_games/server_configs/';
+		$baseFiles = array();
+		foreach ($rows as $row) {
+			if (!preg_match('/_(win|linux)(32|64)?$/', $row['game_key'])) $baseFiles[$row['home_cfg_file']] = true;
+		}
+		$out = array();
+		foreach ($rows as $row) {
+			if (!is_file($dir . $row['home_cfg_file'])) continue;
+			if (preg_match('/_(win|linux)(32|64)?$/', $row['game_key']) && isset($baseFiles[$row['home_cfg_file']])) continue;
+			$out[] = $row;
+		}
+		return $out ? $out : false;
 	}
 
 	public function getGameCfg($home_cfg_id)
@@ -1234,26 +1256,6 @@ class DatabaseMySQL extends Database
 		return $this->listQuery($query);
 	}
 
-	public function updateHomeCfgId($home_id, $new_home_cfg_id)
-	{
-		$query = sprintf("UPDATE `%sserver_homes`
-						  SET home_cfg_id='%d'
-						  WHERE home_id = '%d';",
-						  $this->table_prefix,
-						  $this->realEscapeSingle($new_home_cfg_id),
-						  $this->realEscapeSingle($home_id) );
-		++$this->queries_;
-		mysqli_query($this->link,$query);
-
-		if( mysqli_errno($this->link) != 0 )
-			return FALSE;
-
-		return true;
-	}
-	/// \brief Used to make plain query to the database.
-	/// \return true if success and false otherwise.
-	/// When false is returned user can check error with getError() function.
-	// Runs a SELECT and returns all rows as arrays (DB_PREFIX placeholder allowed). FALSE on failure.
 	public function queryRows( $query )
 	{
 		if ( !$this->link ) return FALSE;
@@ -3528,25 +3530,6 @@ class DatabaseMySQL extends Database
 	}
 
 
-	public function is_valid_login($user_id,$password)
-	{
-		++$this->queries_;
-		$query = sprintf("SELECT *
-			FROM `%susers`
-			WHERE `user_id` = %d AND
-			`users_passwd` = MD5('%s');",
-				$this->table_prefix,
-				$this->realEscapeSingle($user_id),
-				$this->realEscapeSingle($password));
-
-		$result = mysqli_query($this->link,$query);
-
-		if (mysqli_affected_rows($this->link) == 1)
-			return TRUE;
-
-		return FALSE;
-	}
-
 	public function addAdminExternalLink($name, $url, $user_id) {
 		$name = $this->realEscapeSingle($name);
 		$url = $this->realEscapeSingle($url);
@@ -4044,74 +4027,6 @@ class DatabaseMySQL extends Database
 		return $result['custom_fields'];
 	}
 
-	public function getFirewallSettings($remote_server_id)
-	{
-		if ( !$this->link ) return FALSE;
-		$query = sprintf("SELECT `firewall_settings` FROM `%sremote_servers` WHERE `remote_server_id` = %d",
-			$this->table_prefix,
-			$this->realEscapeSingle($remote_server_id));
-
-		++$this->queries_;
-		$result = mysqli_query($this->link,$query);
-
-		if ( !$result )
-			$result['firewall_settings'] = NULL;
-		else
-			$result = mysqli_fetch_assoc( $result );
-
-		if(!is_null($result['firewall_settings']))
-			$firewall_settings = unserialize(base64_decode($result['firewall_settings']));
-		if(!isset($firewall_settings['default_allowed']))
-		{
-			$remote_server = $this->getRemoteServer($remote_server_id);
-			$agent_ip = gethostbyname($remote_server['agent_ip']);
-			$ftp_ip = gethostbyname($remote_server['ftp_ip']);
-		}
-		$firewall_settings['status'] = isset($firewall_settings['status']) ?
-											 $firewall_settings['status'] :
-											 "disable";
-		$firewall_settings['default_allowed'] = isset($firewall_settings['default_allowed']) ?
-													  $firewall_settings['default_allowed'] :
-													  "$agent_ip:$remote_server[agent_port],$ftp_ip:$remote_server[ftp_port],22,25,80";
-		$firewall_settings['allow_port_command'] = isset($firewall_settings['allow_port_command']) ?
-														 $firewall_settings['allow_port_command'] :
-														 "ufw allow %PORT%";
-		$firewall_settings['deny_port_command'] = isset($firewall_settings['deny_port_command']) ?
-														$firewall_settings['deny_port_command'] :
-														"ufw deny %PORT%";
-		$firewall_settings['deny_ip_port_command'] = isset($firewall_settings['deny_ip_port_command']) ?
-														   $firewall_settings['deny_ip_port_command'] :
-														   "ufw deny to %IP% port %PORT%";
-		$firewall_settings['allow_ip_port_command'] = isset($firewall_settings['allow_ip_port_command']) ?
-															$firewall_settings['allow_ip_port_command'] :
-															"ufw allow to %IP% port %PORT%";
-		$firewall_settings['enable_firewall_command'] = isset($firewall_settings['enable_firewall_command']) ?
-															  $firewall_settings['enable_firewall_command'] :
-															  "echo y | ufw enable";
-		$firewall_settings['disable_firewall_command'] = isset($firewall_settings['disable_firewall_command']) ?
-														 $firewall_settings['disable_firewall_command'] :
-														 "ufw disable";
-		$firewall_settings['get_firewall_status_command'] = isset($firewall_settings['get_firewall_status_command']) ?
-														 $firewall_settings['get_firewall_status_command'] :
-														 "ufw status";
-		$firewall_settings['reset_firewall_command'] = isset($firewall_settings['reset_firewall_command']) ?
-														 $firewall_settings['reset_firewall_command'] :
-														 "echo y | ufw reset";
-		return $firewall_settings;
-	}
-
-	public function updateFirewallSettings($remote_server_id,$firewall_settings) {
-		$settings = base64_encode(serialize($firewall_settings));
-		$query = sprintf("UPDATE `%sremote_servers` SET `firewall_settings` = '%s' WHERE `remote_server_id` = %d",
-			$this->table_prefix,
-			$this->realEscapeSingle($settings),
-			$this->realEscapeSingle($remote_server_id));
-		++$this->queries_;
-		if ( mysqli_query($this->link,$query) === FALSE )
-			return FALSE;
-		return TRUE;
-	}
-
 	public function real_escape_string($string) {
 		return $this->realEscapeSingle($string);
 	}
@@ -4129,9 +4044,11 @@ class DatabaseMySQL extends Database
 				$ed = $dateTime->getTimestamp();
 			}
 			$type = $type != "group" ? $type : "user_group";
-			$query = sprintf("UPDATE `%sbilling_orders` SET `finish_date` = '%s' WHERE `home_id` = %d",
+			// billing_orders keeps the date as a DATETIME in end_date (NULL = no end date).
+			$endSql = $ed === 'X' ? 'NULL' : "'" . date('Y-m-d H:i:s', (int)$ed) . "'";
+			$query = sprintf("UPDATE `%sbilling_orders` SET `end_date` = %s WHERE `home_id` = '%d'",
 				$this->table_prefix,
-				$ed,
+				$endSql,
 				$this->realEscapeSingle($home_id));
 			if($assign_id != NULL)
 			{
@@ -4141,6 +4058,17 @@ class DatabaseMySQL extends Database
 			++$this->queries_;
 			if ( mysqli_query($this->link,$query) === FALSE )
 				return FALSE;
+			if ( $type == "server" )
+			{
+				// Renewal billing reads the date from the server record as well.
+				$homeDate = $ed === 'X' ? 'X' : date('Y-m-d H:i:s', (int)$ed);
+				$q2 = sprintf("UPDATE `%sserver_homes` SET `server_expiration_date` = '%s'%s WHERE `home_id` = %d",
+					$this->table_prefix, $homeDate,
+					$ed === 'X' ? '' : ", `billing_expires_at` = '" . $homeDate . "', `next_invoice_date` = '" . $homeDate . "'",
+					$this->realEscapeSingle($home_id));
+				++$this->queries_;
+				mysqli_query($this->link, $q2);
+			}
 			return TRUE;
 		}
 		return FALSE;

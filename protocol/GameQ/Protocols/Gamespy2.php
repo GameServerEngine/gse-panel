@@ -1,4 +1,5 @@
 <?php
+
 /**
  * This file is part of GameQ.
  *
@@ -18,9 +19,9 @@
 
 namespace GameQ\Protocols;
 
-use GameQ\Exception\Protocol as Exception;
-use GameQ\Protocol;
 use GameQ\Buffer;
+use GameQ\Exception\ProtocolException;
+use GameQ\Protocol;
 use GameQ\Result;
 
 /**
@@ -34,21 +35,18 @@ use GameQ\Result;
  */
 class Gamespy2 extends Protocol
 {
+    use GroupedResponseTrait;
 
     /**
      * Define the state of this class
-     *
-     * @type int
      */
-    protected $state = self::STATE_BETA;
+    protected int $state = self::STATE_BETA;
 
     /**
      * Array of packets we want to look up.
      * Each key should correspond to a defined method in this or a parent class
-     *
-     * @type array
      */
-    protected $packets = [
+    protected array $packets = [
         self::PACKET_DETAILS => "\xFE\xFD\x00\x43\x4F\x52\x59\xFF\x00\x00",
         self::PACKET_PLAYERS => "\xFE\xFD\x00\x43\x4F\x52\x58\x00\xFF\xFF",
     ];
@@ -56,47 +54,36 @@ class Gamespy2 extends Protocol
     /**
      * Use the response flag to figure out what method to run
      *
-     * @type array
      */
-    protected $responses = [
+    protected array $responses = [
         "\x00\x43\x4F\x52\x59" => "processDetails",
         "\x00\x43\x4F\x52\x58" => "processPlayers",
     ];
 
     /**
      * The query protocol used to make the call
-     *
-     * @type string
      */
-    protected $protocol = 'gamespy2';
+    protected string $protocol = 'gamespy2';
 
     /**
      * String name of this protocol class
-     *
-     * @type string
      */
-    protected $name = 'gamespy2';
+    protected string $name = 'gamespy2';
 
     /**
      * Longer string name of this protocol class
-     *
-     * @type string
      */
-    protected $name_long = "GameSpy2 Server";
+    protected string $name_long = "GameSpy2 Server";
 
     /**
      * The client join link
-     *
-     * @type string
      */
-    protected $join_link = null;
+    protected ?string $join_link = null;
 
     /**
      * Normalize settings for this protocol
-     *
-     * @type array
      */
-    protected $normalize = [
+    protected array $normalize = [
         // General
         'general' => [
             // target       => source
@@ -115,47 +102,13 @@ class Gamespy2 extends Protocol
     /**
      * Process the response
      *
-     * @return array
-     * @throws Exception
+     * @return array<string, mixed>
+     *
+     * @throws ProtocolException
      */
-    public function processResponse()
+    public function processResponse(): array
     {
-
-        // Will hold the packets after sorting
-        $packets = [];
-
-        // We need to pre-sort these for split packets so we can do extra work where needed
-        foreach ($this->packets_response as $response) {
-            $buffer = new Buffer($response);
-
-            // Pull out the header
-            $header = $buffer->read(5);
-
-            // Add the packet to the proper section, we will combine later
-            $packets[$header][] = $buffer->getBuffer();
-        }
-
-        unset($buffer);
-
-        $results = [];
-
-        // Now let's iterate and process
-        foreach ((array)$packets as $header => $packetGroup) {
-            // Figure out which packet response this is
-            if (!array_key_exists($header, $this->responses)) {
-                throw new Exception(__METHOD__ . " response type '" . bin2hex($header) . "' is not valid");
-            }
-
-            // Now we need to call the proper method
-            $results = array_merge(
-                $results,
-                call_user_func_array([$this, $this->responses[$header]], [new Buffer(implode($packetGroup))])
-            );
-        }
-
-        unset($packets);
-
-        return $results;
+        return $this->processGroupedResponses($this->packets_response, 5);
     }
 
     /*
@@ -165,27 +118,25 @@ class Gamespy2 extends Protocol
     /**
      * Handles processing the details data into a usable format
      *
-     * @param \GameQ\Buffer $buffer
+     * @return array<string, mixed>
      *
-     * @return array
-     * @throws Exception
+     * @throws ProtocolException
      */
-    protected function processDetails(Buffer $buffer)
+    protected function processDetails(Buffer $buffer): array
     {
-
         // Set the result to a new result instance
         $result = new Result();
 
         // We go until we hit an empty key
         while ($buffer->getLength()) {
             $key = $buffer->readString();
-            if (strlen($key) == 0) {
+
+            if ($key === '') {
                 break;
             }
-            $result->add($key, mb_convert_encoding($buffer->readString(), 'UTF-8', 'ISO-8859-1'));
-        }
 
-        unset($buffer);
+            $result->add($key, $this->convertToUtf8($buffer->readString()));
+        }
 
         return $result->fetch();
     }
@@ -193,19 +144,17 @@ class Gamespy2 extends Protocol
     /**
      * Handles processing the players data into a usable format
      *
-     * @param \GameQ\Buffer $buffer
+     * @return array<string, mixed>
      *
-     * @return array
-     * @throws Exception
+     * @throws ProtocolException
      */
-    protected function processPlayers(Buffer $buffer)
+    protected function processPlayers(Buffer $buffer): array
     {
-
         // Set the result to a new result instance
         $result = new Result();
 
         // Skip the header
-        $buffer->skip(1);
+        $buffer->skip();
 
         // Players are first
         $this->parsePlayerTeam('players', $buffer, $result);
@@ -213,23 +162,22 @@ class Gamespy2 extends Protocol
         // Teams are next
         $this->parsePlayerTeam('teams', $buffer, $result);
 
-        unset($buffer);
-
         return $result->fetch();
     }
 
     /**
      * Parse the player/team info returned from the player call
      *
-     * @param string        $dataType
-     * @param \GameQ\Buffer $buffer
-     * @param \GameQ\Result $result
+     * @param string $dataType
+     * @param Buffer $buffer
+     * @param Result $result
      *
-     * @throws Exception
+     * @return void
+     *
+     * @throws ProtocolException
      */
-    protected function parsePlayerTeam($dataType, Buffer &$buffer, Result &$result)
+    protected function parsePlayerTeam(string $dataType, Buffer $buffer, Result $result): void
     {
-
         // Do count
         $result->add('num_' . $dataType, $buffer->readInt8());
 
@@ -242,12 +190,13 @@ class Gamespy2 extends Protocol
 
             if ($buffer->lookAhead() === "\x00") {
                 $buffer->skip();
+
                 break;
             }
         }
 
         // Check if there are any value entries
-        if ($buffer->lookAhead() == "\x00") {
+        if ($buffer->lookAhead() === "\x00") {
             $buffer->skip();
 
             return;
@@ -255,15 +204,15 @@ class Gamespy2 extends Protocol
 
         // Get the values
         while ($buffer->getLength() > 4) {
-            foreach ((array)$varNames as $varName) {
-                $result->addSub($dataType, mb_convert_encoding($varName, 'UTF-8', 'ISO-8859-1'), mb_convert_encoding($buffer->readString(), 'UTF-8', 'ISO-8859-1'));
+            foreach ($varNames as $varName) {
+                $result->addSub($dataType, $this->convertToUtf8($varName), $this->convertToUtf8($buffer->readString()));
             }
+
             if ($buffer->lookAhead() === "\x00") {
                 $buffer->skip();
+
                 break;
             }
         }
-
-        return;
     }
 }

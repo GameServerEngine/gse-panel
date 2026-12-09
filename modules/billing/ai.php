@@ -1,3 +1,4 @@
+<?php require_once __DIR__ . '/includes/storefront_host.php'; billing_require_storefront_host(); ?>
 <?php
 /*
  * Try AI: shows what AI Assist does, with questions to pick. A pick signs the visitor in to the

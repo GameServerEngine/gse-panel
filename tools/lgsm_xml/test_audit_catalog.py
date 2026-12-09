@@ -1,8 +1,11 @@
 import json
 from pathlib import Path
+import sys
 import tempfile
 import unittest
-from audit_catalog import audit, ServerLinks
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # python3 -I does not add the script folder
+from audit_catalog import audit, ServerLinks  # noqa: E402
 
 
 class CatalogAuditTest(unittest.TestCase):

@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/request_guard.php';
+require_once __DIR__ . '/password.php';
 /*
  *
  * GSP - GameServer Panel
@@ -523,21 +525,6 @@ if( !function_exists("sys_get_temp_dir") )
 	}
 }
 
-function set_firewall($remote, $firewall_settings, $action, $port, $ip = FALSE)
-{
-	if($action == "allow" or $action == "deny")
-	{
-		if($ip)
-			$command = str_replace("%IP%",$ip,str_replace("%PORT%",$port,$firewall_settings[$action.'_ip_port_command']));
-		else
-			$command = str_replace("%PORT%",$port,$firewall_settings[$action.'_port_command']);
-	}
-	if(isset($command))
-		return $remote->sudo_exec($command);
-	else
-		return FALSE;
-}
-
 function strip_real_escape_string($text)
 {
 	$search = array('\"', "\'", "\\r", "\\n","\\\\");
@@ -648,14 +635,24 @@ function esc_squote($str)
 
 /**
  * The platform a game server runs on is the host's, not part of the game key.
- * Returns array('os' => 'linux'|'windows', 'arch' => '32'|'64').
+ * Returns array('os' => 'linux'|'windows'|'unknown', 'arch' => '32'|'64').
+ * An empty, failed or unrecognised answer is 'unknown'; it is never taken to be Linux.
+ * Callers must refuse to install or update when the os is 'unknown'.
  */
 function game_host_platform($remote)
 {
-	$os = (string)$remote->what_os();
+	$answer = (string)$remote->what_os();
+	$is_windows = preg_match('/cygwin/i', $answer) === 1;
+	$is_linux = preg_match('/\Alinux/i', trim($answer)) === 1;
+	$os = 'unknown';
+	if ($is_windows && !$is_linux) {
+		$os = 'windows';
+	} elseif ($is_linux && !$is_windows) {
+		$os = 'linux';
+	}
 	return array(
-		'os' => preg_match('/cygwin/i', $os) ? 'windows' : 'linux',
-		'arch' => preg_match('/64/', $os) ? '64' : '32'
+		'os' => $os,
+		'arch' => preg_match('/64/', $answer) ? '64' : '32'
 	);
 }
 
@@ -687,7 +684,8 @@ function getClientIPAddress(){
 		return $ip;
 	}
 
-	return $_SERVER['REMOTE_ADDR'];
+	// Command-line runs (cron jobs) have no client address.
+	return $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1';
 }
 
 function getSiteURL(){
@@ -968,12 +966,19 @@ function getThemePath()
 	if (empty($_SESSION['users_login']) && is_file('themes/Login/layout.html')) {
 		return 'themes/Login/';
 	}
-	if ( isset($_SESSION['users_theme']) &&
-		!empty($_SESSION['users_theme']) &&
-		is_dir( 'themes/'.$_SESSION['users_theme'] ) &&
-		is_file( 'themes/'.$_SESSION['users_theme'].'/layout.html') )
+	// A user's own choice counts only while the administrator allows it (Settings > Themes) and the theme is on the allowed list.
+	$userTheme = isset($_SESSION['users_theme']) ? (string)$_SESSION['users_theme'] : '';
+	if ( $userTheme !== '' && is_file('includes/theme_skin.php') )
 	{
-		$path = 'themes/'.$_SESSION['users_theme'].'/';
+		require_once('includes/theme_skin.php');
+		if ( theme_skin_supported_themes() )
+			$userTheme = theme_skin_theme_for_user($userTheme, (array)$settings);
+	}
+	if ( $userTheme !== '' &&
+		is_dir( 'themes/'.$userTheme ) &&
+		is_file( 'themes/'.$userTheme.'/layout.html') )
+	{
+		$path = 'themes/'.$userTheme.'/';
 	}
 	// Using default theme if there is not one selected.
 	else if ( !isset($settings['theme']) )

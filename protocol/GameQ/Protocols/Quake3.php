@@ -1,12 +1,11 @@
 <?php
 
-
 namespace GameQ\Protocols;
 
-use GameQ\Protocol;
 use GameQ\Buffer;
+use GameQ\Exception\ProtocolException;
+use GameQ\Protocol;
 use GameQ\Result;
-use GameQ\Exception\Protocol as Exception;
 
 /**
  * Quake3 Protocol Class
@@ -17,59 +16,48 @@ use GameQ\Exception\Protocol as Exception;
  */
 class Quake3 extends Protocol
 {
+    use QuakeResponseTrait;
+
     /**
      * Array of packets we want to look up.
      * Each key should correspond to a defined method in this or a parent class
-     *
-     * @type array
      */
-    protected $packets = [
+    protected array $packets = [
         self::PACKET_STATUS => "\xFF\xFF\xFF\xFF\x67\x65\x74\x73\x74\x61\x74\x75\x73\x0A",
     ];
 
     /**
      * Use the response flag to figure out what method to run
      *
-     * @type array
      */
-    protected $responses = [
+    protected array $responses = [
         "\xFF\xFF\xFF\xFFstatusResponse" => 'processStatus',
     ];
 
     /**
      * The query protocol used to make the call
-     *
-     * @type string
      */
-    protected $protocol = 'quake3';
+    protected string $protocol = 'quake3';
 
     /**
      * String name of this protocol class
-     *
-     * @type string
      */
-    protected $name = 'quake3';
+    protected string $name = 'quake3';
 
     /**
      * Longer string name of this protocol class
-     *
-     * @type string
      */
-    protected $name_long = "Quake 3 Server";
+    protected string $name_long = "Quake 3 Server";
 
     /**
      * The client join link
-     *
-     * @type string
      */
-    protected $join_link = null;
+    protected ?string $join_link = null;
 
     /**
      * Normalize settings for this protocol
-     *
-     * @type array
      */
-    protected $normalize = [
+    protected array $normalize = [
         // General
         'general' => [
             // target       => source
@@ -90,51 +78,13 @@ class Quake3 extends Protocol
     ];
 
     /**
-     * Handle response from the server
-     *
-     * @return mixed
-     * @throws Exception
-     */
-    public function processResponse()
-    {
-        // Make a buffer
-        $buffer = new Buffer(implode('', $this->packets_response));
-
-        // Grab the header
-        $header = $buffer->readString("\x0A");
-
-        // Figure out which packet response this is
-        if (empty($header) || !array_key_exists($header, $this->responses)) {
-            throw new Exception(__METHOD__ . " response type '" . bin2hex($header) . "' is not valid");
-        }
-
-        return call_user_func_array([$this, $this->responses[$header]], [$buffer]);
-    }
-
-    protected function processStatus(Buffer $buffer)
-    {
-        // We need to split the data and offload
-        $results = $this->processServerInfo(new Buffer($buffer->readString("\x0A")));
-
-        $results = array_merge_recursive(
-            $results,
-            $this->processPlayers(new Buffer($buffer->getBuffer()))
-        );
-
-        unset($buffer);
-
-        // Return results
-        return $results;
-    }
-
-    /**
      * Handle processing the server information
      *
-     * @param Buffer $buffer
+     * @return array<string, mixed>
      *
-     * @return array
+     * @throws ProtocolException
      */
-    protected function processServerInfo(Buffer $buffer)
+    protected function processServerInfo(Buffer $buffer): array
     {
         // Set the result to a new result instance
         $result = new Result();
@@ -147,11 +97,9 @@ class Quake3 extends Protocol
             // Add result
             $result->add(
                 trim($buffer->readString('\\')),
-                mb_convert_encoding(trim($buffer->readStringMulti(['\\', "\x0a"])), 'UTF-8', 'ISO-8859-1')
+                $this->convertToUtf8(trim($buffer->readStringMulti(['\\', "\x0a"]))),
             );
         }
-
-        unset($buffer);
 
         return $result->fetch();
     }
@@ -159,12 +107,11 @@ class Quake3 extends Protocol
     /**
      * Handle processing of player data
      *
-     * @param Buffer $buffer
+     * @return array<string, mixed>
      *
-     * @return array
-     * @throws Exception
+     * @throws ProtocolException
      */
-    protected function processPlayers(Buffer $buffer)
+    protected function processPlayers(Buffer $buffer): array
     {
         // Some games do not have a number of current players
         $playerCount = 0;
@@ -179,10 +126,10 @@ class Quake3 extends Protocol
             $result->addPlayer('ping', $buffer->readString("\x20"));
 
             // Look ahead to see if we have a name or team
-            $checkTeam = $buffer->lookAhead(1);
+            $checkTeam = $buffer->lookAhead();
 
             // We have team info
-            if ($checkTeam != '' and $checkTeam != '"') {
+            if ($checkTeam !== '' && $checkTeam !== '"') {
                 $result->addPlayer('team', $buffer->readString("\x20"));
             }
 
@@ -191,11 +138,11 @@ class Quake3 extends Protocol
 
             // Bad response
             if ($checkPlayerName !== '"') {
-                throw new Exception('Expected " but got ' . $checkPlayerName . ' for beginning of player name string!');
+                throw new ProtocolException('Expected " but got ' . $checkPlayerName . ' for beginning of player name string!');
             }
 
             // Add player name, encoded
-            $result->addPlayer('name', mb_convert_encoding(trim($buffer->readString('"')), 'UTF-8', 'ISO-8859-1'));
+            $result->addPlayer('name', $this->convertToUtf8(trim($buffer->readString('"'))));
 
             // Burn ending delimiter
             $buffer->read();
@@ -206,8 +153,7 @@ class Quake3 extends Protocol
 
         $result->add('clients', $playerCount);
 
-        // Clear
-        unset($buffer, $playerCount);
+        unset($playerCount);
 
         return $result->fetch();
     }

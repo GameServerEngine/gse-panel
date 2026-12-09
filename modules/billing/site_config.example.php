@@ -13,6 +13,11 @@ return [
     // Example: 'https://panel.example.com'
     'panel_base' => '',
 
+    // Host name of the storefront (the website vhost), for example 'order.example.com'.
+    // The public pages answer only on this host and give a 404 anywhere else, for example
+    // on the panel host. Leave empty and the public pages are blocked.
+    'storefront_host' => '',
+
     // Optional canonical timestamp source file.
     'legacy_timestamp_path' => '',
 

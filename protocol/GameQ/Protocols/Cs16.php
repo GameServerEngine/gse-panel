@@ -1,4 +1,5 @@
 <?php
+
 /**
  * This file is part of GameQ.
  *
@@ -18,42 +19,40 @@
 
 namespace GameQ\Protocols;
 
+use GameQ\Exception\ProtocolException;
+
 /**
  * Class Cs16
  *
  * @package GameQ\Protocols
+ *
  * @author  Austin Bischoff <austin@codebeard.com>
  */
 class Cs16 extends Source
 {
-
     /**
      * String name of this protocol class
-     *
-     * @type string
      */
-    protected $name = 'cs16';
+    protected string $name = 'cs16';
 
     /**
      * Longer string name of this protocol class
-     *
-     * @type string
      */
-    protected $name_long = "Counter-Strike 1.6";
+    protected string $name_long = "Counter-Strike 1.6";
 
     /**
      * In the case of cs 1.6 we offload split packets here because the split packet response for rules is in
      * the old gold source format
      *
-     * @param       $packet_id
-     * @param array $packets
+     * @param int $packet_id
+     * @param list<string> $packets
      *
      * @return string
-     * @throws \GameQ\Exception\Protocol
+     *
+     * @throws ProtocolException
      */
-    protected function processPackets($packet_id, array $packets = [])
+    protected function processPackets(int $packet_id, array $packets = []): string
     {
-
         // The response is gold source if the packets are split
         $this->source_engine = self::GOLDSOURCE_ENGINE;
 

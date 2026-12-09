@@ -9,7 +9,7 @@
     <windows arch="x64">
       <exe>Hurtworld.exe</exe>
       <map_list>maplist.txt</map_list>
-      <max_user_amount>120</max_user_amount>
+      <max_user_amount>60</max_user_amount>
       <post_install>
     maplist="maplist.txt"
     if [ -s "$maplist" ]
@@ -22,6 +22,9 @@
         echo Nullius&gt; $maplist
     fi
   </post_install>
+      <configuration_files>
+        <file description="Server Configurations">autoexec.cfg</file>
+      </configuration_files>
     </windows>
     <linux arch="x64">
       <exe>Hurtworld.x86_64</exe>
@@ -33,6 +36,9 @@
     Hurtworld.x86
     Hurtworld.x86_64
   </lock_files>
+      <configuration_files>
+        <file description="Server Configurations">autoexec.cfg</file>
+      </configuration_files>
     </linux>
   </os>
   <cli_template>-batchmode -nographics -exec "%PORT% %MAP%;%QUERY_PORT%;%PLAYERS%;%HOSTNAME%" -logfile "gamelog.txt"</cli_template>
@@ -53,7 +59,4 @@
       <installer_login>anonymous</installer_login>
     </mod>
   </mods>
-  <configuration_files>
-    <file description="Server Configurations">autoexec.cfg</file>
-  </configuration_files>
 </game_config>

@@ -45,6 +45,13 @@
           <desc>Sets the port to RCON.</desc>
         </field>
       </custom_fields>
+      <configuration_files>
+        <file description="Server Configurations">SquadGame/ServerConfig/Server.cfg</file>
+        <file description="RCON Configurations">SquadGame/ServerConfig/Rcon.cfg</file>
+        <file description="Admin Configurations">SquadGame/ServerConfig/Admins.cfg</file>
+        <file description="Map Rotation Configurations">SquadGame/ServerConfig/MapRotation.cfg</file>
+        <file description="Server Messages Configurations">SquadGame/ServerConfig/ServerMessages.cfg</file>
+      </configuration_files>
     </windows>
     <linux arch="x64">
       <exe>SquadGameServer.sh</exe>
@@ -52,7 +59,7 @@
         <port type="add" id="QUERY_PORT" cli_string="QueryPort=">15</port>
         <port type="add" id="RCON_PORT" cli_string="RconPort=">2</port>
       </reserve_ports>
-      <console_log>SquadGame/Saved/Logs/Squad.log</console_log>
+      <console_log>SquadGame/Saved/Logs/SquadGame.log</console_log>
       <replace_texts>
         <text key="home_name">
           <default>ServerName=.*</default>
@@ -85,6 +92,13 @@
           <desc>Sets the port to RCON.</desc>
         </field>
       </custom_fields>
+      <configuration_files>
+        <file description="Server Configurations">SquadGame/ServerConfig/Server.cfg</file>
+        <file description="RCON Configurations">SquadGame/ServerConfig/Rcon.cfg</file>
+        <file description="Admin Configurations">SquadGame/ServerConfig/Admins.cfg</file>
+        <file description="Map Rotation Configurations">SquadGame/ServerConfig/MapRotation.cfg</file>
+        <file description="Server Messages Configurations">SquadGame/ServerConfig/ServerMessages.cfg</file>
+      </configuration_files>
     </linux>
   </os>
   <cli_template>%IP% %PORT% %QUERY_PORT% %PLAYERS% %TICKRATE% %MAP% -log</cli_template>
@@ -93,7 +107,7 @@
     <cli_param id="PORT" cli_string="Port="/>
     <cli_param id="PLAYERS" cli_string="FIXEDMAXPLAYERS="/>
   </cli_params>
-  <max_user_amount>80</max_user_amount>
+  <max_user_amount>100</max_user_amount>
   <mods>
     <mod key="default">
       <name>None</name>
@@ -119,11 +133,4 @@
   <post_install>
     sed -i '4s/IP/Ip/g' SquadGame/ServerConfig/Rcon.cfg
   </post_install>
-  <configuration_files>
-    <file description="Server Configurations">SquadGame/ServerConfig/Server.cfg</file>
-    <file description="RCON Configurations">SquadGame/ServerConfig/Rcon.cfg</file>
-    <file description="Admin Configurations">SquadGame/ServerConfig/Admins.cfg</file>
-    <file description="Map Rotation Configurations">SquadGame/ServerConfig/MapRotation.cfg</file>
-    <file description="Server Messages Configurations">SquadGame/ServerConfig/ServerMessages.cfg</file>
-  </configuration_files>
 </game_config>

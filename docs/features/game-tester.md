@@ -26,6 +26,7 @@ Follow-up: assign the test port like the panel does, from 28000-28100; interact 
 - The panel does the database work (ports in use, queue, reports). The tester has no database client and the agent gets no database credentials.
 - The panel reaches the agent with the calls it already uses (`exec`, `remote_writefile`, `discover_ips`), so no agent change is needed to be tested from the panel.
 - The test folder is `<agent user home>/gse-gametest-run/test<id>`; the panel deletes only paths of that exact shape.
+- Steam apps that refuse anonymous logins are installed with the Steam account from Settings (user, password, Steam Guard code). The panel pushes it as a private file (mode 600) that the tester deletes right after reading; it never appears on a command line, in a report or in the database copy. Anonymous is tried first, the account only when Steam refuses. Steam Guard: a cached login on the agent (steamcmd logged in once as the agent user) is used first, the one-time code from Settings only if Steam asks.
 - Auto-fix only acts on causes named in the log, only on a copy, and the re-run is the proof. The panel XML is never changed.
 
 ## Known limits / next steps
@@ -38,3 +39,5 @@ Follow-up: assign the test port like the panel does, from 28000-28100; interact 
 - 2026-12-03 (Claude) Live check on core: Urban Terror 4 on NYC passed from the panel's queue. Download link fixed (it pointed at the panel root instead of modules/billing/). Added the stored folder, file viewer, per-file download and the `<console_log>` blocker (tester v1.2.0).
 - 2026-12-02 (Claude) Built tester v1.0.0 and ran Urban Terror 4 on game6: PASS (install via post_install 100 s, UDP 28000 joinable, ~100 MB RAM, clean stop, same ports on restart, uninstall).
 - 2026-12-03 (Claude) Tester v1.1.0: panel-style port assignment, `--assigned-port`/`--avoid-ports`, `HOME_PATH` token, autofix with re-test. Panel tab, library, download endpoint, nav entry and tests added. PHP test: 52 checks pass.
+- 2026-12-03 (Claude) Tester v1.3.0: Steam account login (`--steam-cred-file`, `--steam-login`), redaction, FAIL_STEAM_* verdicts; panel hands the account over. Live: Arma 3 on Dallas got as far as the Steam Guard step (Settings code rejected, no cached login on the agents). Fixed cron/CLI time zone bug that stopped test 8 as "over 120 minutes".
+- 2026-12-03 (Claude) 2.43.3 watchdog: hard limit 60 min, stalled after 10 min without any file change (FAIL_TIMEOUT / FAIL_STALLED), stop also kills leftover game/steamcmd processes of the test folder. Cron line added on core (www-data, every minute) so the queue advances without the page open. Not pushed or released yet.

@@ -281,7 +281,6 @@ Some files may have changed since the original investigation.
 Preserve concurrent development involving:
 
 - Website customization.
-- Docker execution.
 - Game catalog synchronization.
 - Agent installation and management.
 - Resource allocation.

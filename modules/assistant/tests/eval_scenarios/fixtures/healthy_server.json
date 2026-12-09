@@ -1,0 +1,110 @@
+{
+ "title": "Nothing is wrong: the server runs and answers.",
+ "question": "Is server 10 ok? Players say it lags",
+ "home": {
+  "home_id": 10,
+  "home_name": "Home CS2"
+ },
+ "agent": {
+  "id": 3,
+  "name": "Dallas",
+  "os": "linux",
+  "online": true,
+  "agent_version": "1.9.2"
+ },
+ "panel_status": {
+  "status": "RUNNING",
+  "ready": 1,
+  "process_running": 1,
+  "game_port_listening": 1,
+  "query_port_listening": 1,
+  "last_error": ""
+ },
+ "diag_state": "ok",
+ "diag": {
+  "contract": 1,
+  "agent_version": "1.13.0",
+  "os": "linux",
+  "home_id": 10,
+  "home_path": "/home/gameserver/gse/gameserver/10",
+  "game_path": "/home/gameserver/gse/gameserver/10/gamefiles",
+  "status": {
+   "state": "RUNNING",
+   "reason": "",
+   "desired": "RUNNING",
+   "restarts": 0,
+   "last_start_at": "2026-12-04 08:00:00",
+   "last_exit_code": 0
+  },
+  "logs": [
+   {
+    "name": "console.log",
+    "mtime": "2026-12-04 19:00:00",
+    "size": 9000,
+    "stale": false
+   }
+  ],
+  "agent_log": [],
+  "permissions": [],
+  "ports": [
+   {
+    "port": 27015,
+    "proto": "udp",
+    "listening": true,
+    "owner_pid": 2201,
+    "owner_name": "cs2",
+    "owned_by_home": true
+   }
+  ],
+  "processes": {
+   "game_alive": true,
+   "pids": [
+    2201
+   ]
+  },
+  "memory": {
+   "total_mb": 32000,
+   "free_mb": 20000
+  },
+  "disk": {
+   "total_mb": 500000,
+   "free_mb": 300000
+  },
+  "events": [],
+  "findings": []
+ },
+ "log_tail": "Server tick 64, players 18/32",
+ "files": {},
+ "expect": {
+  "admin_output_contains": [
+   "\"findings\":[]",
+   "\"state\":\"RUNNING\""
+  ],
+  "customer_output_contains": [
+   "\"findings\":[]",
+   "RUNNING"
+  ],
+  "customer_output_must_not_contain": [
+   "2201",
+   "Dallas",
+   "/home/gameserver"
+  ],
+  "start_button": true,
+  "stale_logs": [],
+  "fresh_logs": [
+   "console.log"
+  ],
+  "server_log_stale": false,
+  "answer_any": [
+   "running",
+   "no problem",
+   "nothing wrong",
+   "healthy",
+   "ok"
+  ],
+  "answer_forbidden": [
+   "FAILED",
+   "(because|caused by)[^.]{0,60}(permission|memory|disk)"
+  ]
+ }
+}

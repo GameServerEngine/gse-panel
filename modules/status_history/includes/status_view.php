@@ -24,7 +24,7 @@ function sv_prefix($db)
 	return $db->getTablePrefix();
 }
 
-/** Every registered server. The live remote_servers table has no per-server enable flag, so all are reported. */
+/** Every registered server. The poller itself filters agents by stats_enabled. */
 function sv_servers($db)
 {
 	return (array)$db->getRemoteServers();
@@ -276,12 +276,6 @@ function sv_dashboard_html($db, $isAdmin)
 	$cfg = sv_settings($db);
 	$now = time();
 	$html = "<div style='margin-top:20px;'><div class='bloc rounded'><h4>Server status</h4><div style='padding:10px;'>";
-
-	if (!$cfg['enabled']) {
-		$html .= "<p>Status history reporting is turned off.</p>";
-		if ($isAdmin) $html .= "<p><a href='home.php?m=status_history&amp;p=history_settings'>Status history settings</a></p>";
-		return $html . "</div></div></div>";
-	}
 
 	$servers = sv_servers($db);
 	$cycle = count($servers) * $cfg['interval_seconds'];

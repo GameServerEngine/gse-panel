@@ -16,6 +16,9 @@ require_once __DIR__ . '/website_product.php';
 require_once __DIR__ . '/website_seo.php';
 require_once __DIR__ . '/website_publish.php';
 
+// One database-settings resolver for the panel and the storefront (pages differ in which globals they have).
+require_once dirname(__DIR__, 3) . '/includes/theme_skin.php';
+
 if (!function_exists('billing_website_schema_version')) {
     function billing_website_schema_version(): int
     {
@@ -67,6 +70,9 @@ if (!function_exists('billing_website_general_fields')) {
             'tagline' => array('type' => 'text', 'max' => 160),
             'support_email' => array('type' => 'email', 'max' => 120),
             'sales_email' => array('type' => 'email', 'max' => 120),
+            'discord_invite' => array('type' => 'url', 'max' => 200),
+            'discord_guild_id' => array('type' => 'id', 'max' => 25),
+            'discord_channel_id' => array('type' => 'id', 'max' => 25),
             'public_contact' => array('type' => 'text', 'max' => 300),
             'website_url' => array('type' => 'url', 'max' => 200),
             'copyright' => array('type' => 'text', 'max' => 200),
@@ -114,6 +120,9 @@ if (!function_exists('billing_website_field_error')) {
         }
         if ($type === 'email' && filter_var($value, FILTER_VALIDATE_EMAIL) === false) {
             return $label . ' must be an email address.';
+        }
+        if ($type === 'id' && preg_match('/^[0-9]+$/', $value) !== 1) {
+            return $label . ' must be a number (a Discord id).';
         }
         if ($type === 'url') {
             $ok = filter_var($value, FILTER_VALIDATE_URL) !== false && preg_match('#^https?://#i', $value);
@@ -175,6 +184,8 @@ if (!function_exists('billing_website_clean')) {
             if (is_array($section) && isset($section['id'])) $savedIds[] = (string)$section['id'];
         }
         if ($savedIds === $legacyIds) $rawHomepage = billing_homepage_defaults();
+        $rawHomepage = billing_homepage_upgrade_old_defaults($rawHomepage);
+        $rawHomepage = billing_homepage_upgrade_pitch_copy($rawHomepage);
         $homepage = billing_homepage_clean($rawHomepage);
         $settings['homepage'] = $homepage['homepage'];
         $errors = array_merge($errors, $homepage['errors']);
@@ -372,7 +383,8 @@ if (!function_exists('billing_website_keep_newest_revisions')) {
 if (!function_exists('billing_website_connection')) {
     /**
      * A MySQL connection for the website code. Reuses the connection the page already has; otherwise opens one
-     * from the panel database settings (not every page loads bootstrap.php). Null when there is none.
+     * from the panel database settings through the shared resolver in includes/theme_skin.php (not every page
+     * loads bootstrap.php, so page globals cannot be relied on). Null when there is none.
      */
     function billing_website_connection(): ?mysqli
     {
@@ -381,23 +393,14 @@ if (!function_exists('billing_website_connection')) {
                 return $GLOBALS[$name];
             }
         }
-        if (empty($GLOBALS['db_host']) || empty($GLOBALS['db_name'])) {
-            return null;
-        }
-        try {
-            $port = isset($GLOBALS['db_port']) ? (int)$GLOBALS['db_port'] : 3306;
-            $db = mysqli_connect($GLOBALS['db_host'], (string)($GLOBALS['db_user'] ?? ''), (string)($GLOBALS['db_pass'] ?? ''), $GLOBALS['db_name'], $port);
-            return $db instanceof mysqli ? $db : null;
-        } catch (Throwable $e) {
-            return null;
-        }
+        return theme_skin_connection();
     }
 }
 
 if (!function_exists('billing_website_published')) {
     /**
-     * The published settings for the public site. Cached for the request. Returns the defaults when there is
-     * no database or no published website, so the storefront keeps working without this feature.
+     * The published settings for the public site. Cached for the request once the database answered. Returns the
+     * defaults (not cached) when the database cannot be reached, so the storefront keeps working without this feature.
      */
     function billing_website_published(): array
     {
@@ -410,8 +413,11 @@ if (!function_exists('billing_website_published')) {
             return $published;
         }
         $db = billing_website_connection();
-        $prefix = (string)($GLOBALS['table_prefix'] ?? '');
-        $published = ($db instanceof mysqli) ? billing_website_load($db, $prefix, 'published') : billing_website_defaults();
+        $prefix = theme_skin_db_config()['table_prefix'];
+        if (!($db instanceof mysqli)) {
+            return billing_website_defaults();
+        }
+        $published = billing_website_load($db, $prefix, 'published');
         return $published;
     }
 }

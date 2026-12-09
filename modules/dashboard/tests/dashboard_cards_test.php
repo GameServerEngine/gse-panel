@@ -42,7 +42,7 @@ $some = dash_notifications_card(new CardFakeDb(array(
 )));
 card_assert(strpos($some, '<h4>Notifications <span class=\'dash-important\' title=\'Unread notifications\' style=\'color:#ffb000;\'>&#9888; 2</span></h4>') !== false, 'with unread notifications the title shows an important icon and how many');
 card_assert(substr_count($some, '&#9888;') === 3, 'each unread notification has its own important icon (and the title has one)');
-card_assert(strpos($some, 'read_notification=11') !== false && strpos($some, 'read_notification=10') !== false, 'each unread notification links to it');
+card_assert(strpos($some, 'read=11') !== false && strpos($some, 'read=10') !== false, 'each unread notification links to it');
 card_assert(strpos($some, '<b>stopped</b>') === false && strpos($some, '&lt;b&gt;stopped&lt;/b&gt;') !== false, 'a subject is shown as text, never as HTML');
 card_assert(strpos($some, 'No unread notifications') === false, 'the empty message is not shown when there is something unread');
 
@@ -51,7 +51,7 @@ for ($i = 12; $i >= 1; $i--) {
 	$many_rows[] = array('notification_id' => $i, 'subject' => 'N' . $i);
 }
 $many = dash_notifications_card(new CardFakeDb($many_rows));
-card_assert(substr_count($many, 'read_notification=') === 5 && strpos($many, 'and 7 more') !== false && strpos($many, '&#9888; 12') !== false, 'only the newest five are listed, with "and 7 more" and the full count in the title');
+card_assert(substr_count($many, 'p=my_notifications&amp;read=') === 5 && strpos($many, 'and 7 more') !== false && strpos($many, '&#9888; 12') !== false, 'only the newest five are listed, with "and 7 more" and the full count in the title');
 
 foreach (array('Servers:', 'Open tickets', 'Unpaid invoices', 'Latest News', 'Account Overview') as $gone) {
 	card_assert(strpos($some . $none, $gone) === false, "the card no longer shows \"$gone\"");

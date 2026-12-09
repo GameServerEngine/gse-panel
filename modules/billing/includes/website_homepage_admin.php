@@ -159,6 +159,9 @@ if (!function_exists('billing_homepage_admin_item_editor')) {
         $html .= billing_homepage_admin_text($prefix . '[text]', $item['text'], 'Text', 400, true);
         if ($withImage) {
             $html .= billing_homepage_admin_select($prefix . '[image]', billing_homepage_admin_slot_options(true), $item['image'], 'Picture');
+        } else {
+            $icons = array('' => 'No icon') + array_combine(billing_features_icons(), billing_features_icons());
+            $html .= billing_homepage_admin_select($prefix . '[icon]', $icons, (string)($item['icon'] ?? ''), 'Icon');
         }
         return $html . billing_homepage_admin_check($prefix . '[enabled]', !empty($item['enabled']), 'Show this item') . '</fieldset>';
     }

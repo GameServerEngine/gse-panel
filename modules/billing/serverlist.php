@@ -1,7 +1,10 @@
+<?php require_once __DIR__ . '/includes/storefront_host.php'; billing_require_storefront_host(); ?>
 <?php require_once __DIR__ . '/includes/brand.php'; ?>
 <?php
 require_once(__DIR__ . '/bootstrap.php');
 require_once(__DIR__ . '/includes/configuration_quote.php');
+require_once(__DIR__ . '/includes/catalog_storefront.php');
+require_once(__DIR__ . '/includes/catalog_collections.php');
 
 function billing_service_price_is_free($value): bool
 {
@@ -51,6 +54,7 @@ function billing_serverlist_excerpt(string $value): string
 $gameRows = [];
 $storefrontRegions = [];
 $catalogError = '';
+$storefrontCollections = [];
 $db = billing_get_db();
 
 if ($db instanceof mysqli) {
@@ -72,6 +76,11 @@ if ($db instanceof mysqli) {
             foreach ($gameRow['regions'] as $region) { $storefrontRegions[$region] = true; }
         }
         unset($gameRow);
+        try {
+            $storefrontCollections = array_values(array_filter(collections_load($db, $table_prefix), function ($c) { return !empty($c['games']); }));
+        } catch (Throwable $e) {
+            $storefrontCollections = [];
+        }
     } catch (Throwable $e) {
         $catalogError = 'The catalog could not be loaded from the current billing schema.';
     }
@@ -117,15 +126,27 @@ if ($db instanceof mysqli) {
         <span class="muted">Search games</span>
         <input type="search" id="catalog-search" placeholder="For example: Rust" autocomplete="off">
       </label>
-      <label class="gsw-catalog-filter">
-        <span class="muted">Show</span>
-        <select id="catalog-filter">
-          <option value="all">All locations</option>
-<?php foreach (array_keys($storefrontRegions) as $region): ?>
-          <option value="region-<?php echo billing_serverlist_e(strtolower(preg_replace('/[^a-z0-9]+/i', '-', $region))); ?>"><?php echo billing_serverlist_e($region); ?></option>
+      <?php /* Nothing ticked in a drop-down shows every game. js/catalog_filter.js opens the lists and writes the button text. */ ?>
+<?php if (!empty($storefrontRegions)): ?>
+      <div class="gsw-multi">
+        <button type="button" class="gsw-multi-btn" data-label="Location" aria-haspopup="true" aria-expanded="false" aria-controls="filter-menu-region">Location: Any</button>
+        <div class="gsw-multi-menu" id="filter-menu-region" role="group" aria-label="Location" hidden>
+<?php foreach (array_keys($storefrontRegions) as $region): $slug = strtolower(preg_replace('/[^a-z0-9]+/i', '-', $region)); ?>
+          <label class="gsw-multi-opt"><input type="checkbox" class="catalog-filter-box" data-group="region" value="<?php echo billing_serverlist_e($slug); ?>"> <?php echo billing_serverlist_e($region); ?></label>
 <?php endforeach; ?>
-        </select>
-      </label>
+        </div>
+      </div>
+<?php endif; ?>
+<?php if (!empty($storefrontCollections)): ?>
+      <div class="gsw-multi">
+        <button type="button" class="gsw-multi-btn" data-label="Collections" aria-haspopup="true" aria-expanded="false" aria-controls="filter-menu-collection">Collections: Any</button>
+        <div class="gsw-multi-menu" id="filter-menu-collection" role="group" aria-label="Collections" hidden>
+<?php foreach ($storefrontCollections as $col): ?>
+          <label class="gsw-multi-opt"><input type="checkbox" class="catalog-filter-box" data-group="collection" value="<?php echo (int)$col['collection_id']; ?>"> <?php echo billing_serverlist_e($col['name']); ?></label>
+<?php endforeach; ?>
+        </div>
+      </div>
+<?php endif; ?>
     </div>
     <p class="muted" id="catalog-empty" hidden>No game matches your search.</p>
     <section class="gsw-catalog-grid" id="catalog-grid" aria-label="Available game servers">
@@ -142,20 +163,25 @@ if ($db instanceof mysqli) {
               $slots = (int)($row['slot_min_qty'] ?? 0) . '-' . (int)($row['slot_max_qty'] ?? 0) . ' slots';
           }
         ?>
-        <article class="gsw-catalog-card" data-name="<?php echo billing_serverlist_e(strtolower($serviceDisplayName)); ?>" data-regions="<?php echo billing_serverlist_e(implode('|', array_map(function ($region) { return strtolower(preg_replace('/[^a-z0-9]+/i', '-', $region)); }, $row['regions'] ?? []))); ?>">
+        <article class="gsw-catalog-card" data-name="<?php echo billing_serverlist_e(strtolower($serviceDisplayName)); ?>" data-collections="<?php echo billing_serverlist_e(implode('|', array_map(function ($c) use ($row) { return in_array((int)$row['home_cfg_id'], $c['games'], true) ? (string)$c['collection_id'] : ''; }, $storefrontCollections))); ?>" data-regions="<?php echo billing_serverlist_e(implode('|', array_map(function ($region) { return strtolower(preg_replace('/[^a-z0-9]+/i', '-', $region)); }, $row['regions'] ?? []))); ?>">
           <?php if (!empty($row['img_url'])): ?>
             <img class="gsw-catalog-card-image" src="<?php echo billing_serverlist_e(game_image_url((string)$row['img_url'])); ?>" alt="" loading="lazy">
           <?php endif; ?>
           <h2 class="gsw-catalog-name <?php echo billing_serverlist_name_size($serviceDisplayName); ?>"><?php echo billing_serverlist_e($serviceDisplayName); ?></h2>
-          <?php $excerpt = billing_serverlist_excerpt((string)($row['description'] ?? '')); ?>
-          <?php if ($excerpt !== ''): ?><p><?php echo billing_serverlist_e($excerpt); ?></p><?php endif; ?>
-          <div class="gsw-catalog-meta" aria-label="Server details">
-            <?php if ($slots !== ''): ?><span><?php echo billing_serverlist_e($slots); ?></span><?php endif; ?>
-            <span class="gsw-chip-price"><?php echo billing_serverlist_e($priceLabel); ?></span>
-          </div>
-          <?php if ($availableCfg === null): ?><span class="muted">Unavailable</span><?php endif; ?>
-          <div class="gsw-card-actions">
-            <a data-order-link href="<?php echo billing_serverlist_e(billing_url('order.php?home_cfg_id=' . urlencode((string)($availableCfg ?? $row['home_cfg_id'])))); ?>" class="gsw-btn">Configure Server</a>
+          <?php
+            $cardCfg = (int)($availableCfg ?? $row['home_cfg_id']);
+            $cardContent = function_exists('catalog_load_game_content') ? catalog_load_game_content($db, $table_prefix, $cardCfg) : [];
+          ?>
+          <p class="gsw-catalog-note"><?php if (!empty($cardContent)): ?><b>Mods available</b> for this game<?php endif; ?></p>
+          <div class="gsw-catalog-foot">
+            <?php if ($availableCfg === null): ?><span class="muted">Unavailable</span><?php endif; ?>
+            <div class="gsw-catalog-meta" aria-label="Server details">
+              <?php if ($slots !== ''): ?><span><?php echo billing_serverlist_e($slots); ?></span><?php endif; ?>
+              <span class="gsw-chip-price"><?php echo billing_serverlist_e($priceLabel); ?></span>
+            </div>
+            <div class="gsw-card-actions">
+              <a data-order-link href="<?php echo billing_serverlist_e(billing_url('order.php?home_cfg_id=' . urlencode((string)($availableCfg ?? $row['home_cfg_id'])))); ?>" class="gsw-btn">Configure Server</a>
+            </div>
           </div>
         </article>
       <?php endforeach; ?>
@@ -165,6 +191,6 @@ if ($db instanceof mysqli) {
 
 <?php billing_maybe_close_db($db); ?>
 <?php include(__DIR__ . '/includes/footer.php'); ?>
-<script src="<?php echo billing_serverlist_e(billing_url('js/catalog_filter.js')); ?>" defer></script>
+<script src="<?php echo billing_serverlist_e(billing_url('js/catalog_filter.js') . '?v=' . (int)@filemtime(__DIR__ . '/js/catalog_filter.js')); ?>" defer></script>
 </body>
 </html>

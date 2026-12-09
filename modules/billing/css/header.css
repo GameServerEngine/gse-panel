@@ -621,7 +621,7 @@ p {
 .gsw-hero-overlay {
     position: absolute;
     inset: 0;
-    background: rgba(7, 8, 12, var(--gsw-overlay, 0.55));
+    background: linear-gradient(90deg, rgba(7, 8, 12, .90) 0%, rgba(7, 8, 12, var(--gsw-overlay, .55)) 40%, rgba(7, 8, 12, .08) 100%);
 }
 
 .gsw-hero-content {
@@ -875,36 +875,81 @@ p {
     border-color: rgba(255, 255, 255, 0.3);
 }
 
-/* Black game row that sits flush on top of the hero: no gaps between tiles or before the hero. */
+/* Featured games: up to three cards centred across the row, each with its picture, name, price and order button. */
 .gsw-supported-games-banner {
     margin: 0;
-    overflow: hidden;
-    background: #000;
-    border-radius: 0;
+    padding: 36px 16px;
 }
 
 .gsw-supported-games-inner {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 24px;
+    max-width: 1180px;
+    margin: 0 auto;
 }
 
 .gsw-supported-game-card {
-    position: relative;
+    flex: 1 1 280px;
+    max-width: 360px;
+    display: flex;
+    flex-direction: column;
     min-width: 0;
-    aspect-ratio: 460 / 215;
     overflow: hidden;
-    color: var(--white);
-    background: #000;
-    text-decoration: none;
+    color: var(--ink);
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(7, 8, 12, 0.12);
 }
 
-
 .gsw-supported-game-card img {
-    width: 100%;
-    height: 100%;
     display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 460 / 215;
     object-fit: cover;
+}
+
+.gsw-supported-game-card h3 {
+    margin: 16px 18px 6px;
+    color: var(--ink);
+    font-size: 1.15rem;
+}
+
+.gsw-supported-game-card p {
+    margin: 0 18px;
+    color: var(--muted);
+}
+
+.gsw-supported-game-card .gsw-btn,
+.gsw-supported-game-card .muted {
+    align-self: center;
+    margin: 16px 18px 18px;
+}
+
+.gsw-catalog-card .gsw-card-actions {
+    display: flex;
+    justify-content: center;
+}
+
+/* Homepage card sections: three cards across, with larger titles and darker text so each card reads clearly. */
+.gsw-card-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 18px;
+    margin: 24px 0;
+}
+
+.gsw-card-row .gsw-feature-card h3 {
+    font-size: 1.2rem;
+}
+
+.gsw-card-row .gsw-feature-card p {
+    color: #3b4553;
+    font-size: 1rem;
+    line-height: 1.55;
 }
 
 
@@ -950,6 +995,46 @@ p {
     font-weight: 700;
 }
 
+/* Homepage locations: centred, coloured chips that wrap onto more lines when needed. */
+#sec-locations {
+    text-align: center;
+}
+#sec-locations .gsw-section-title,
+#sec-locations .gsw-section-copy {
+    margin-left: auto;
+    margin-right: auto;
+}
+#sec-locations .gsw-section-eyebrow {
+    font-size: 1.1rem;
+}
+#sec-locations .gsw-location-list {
+    justify-content: center;
+    gap: 12px;
+}
+#sec-locations .gsw-location-list li {
+    padding: 10px 18px;
+    border: 1px solid #f0a53a;
+    border-radius: 999px;
+    background: #fff4e3;
+    color: #1d1f24;
+}
+#sec-locations .gsw-location-list li .muted {
+    color: #9a5a00;
+}
+
+/* "Browse All Game Servers" under the featured game cards, and centred buttons in the closing panel. */
+.gsw-games-more .gsw-hero-actions,
+.gsw-final-cta .gsw-hero-actions {
+    justify-content: center;
+}
+.gsw-games-more .gsw-hero-actions {
+    margin-top: 28px;
+}
+.gsw-final-cta p {
+    margin-left: auto;
+    margin-right: auto;
+}
+
 /* ---- Game catalog ---- */
 
 .gsw-catalog-toolbar {
@@ -959,25 +1044,102 @@ p {
     margin-top: 20px;
 }
 
-.gsw-catalog-toolbar label {
+.gsw-catalog-search {
     display: flex;
     flex-direction: column;
     gap: 4px;
 }
 
-.gsw-catalog-toolbar input,
-.gsw-catalog-toolbar select {
+.gsw-catalog-search input {
     min-width: 220px;
     padding: 8px 10px;
+}
+
+/* Filter drop-downs next to the search box: a button that opens a short list of checkboxes. */
+.gsw-multi {
+    position: relative;
+    align-self: flex-end;
+}
+
+.gsw-multi-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-width: 180px;
+    padding: 9px 12px;
+    color: var(--ink);
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    font: inherit;
+    cursor: pointer;
+}
+
+.gsw-multi-btn::after {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-right: 2px solid var(--orange);
+    border-bottom: 2px solid var(--orange);
+    transform: rotate(45deg) translateY(-2px);
+}
+
+.gsw-multi-btn[aria-expanded="true"],
+.gsw-multi-btn:focus-visible {
+    border-color: var(--orange);
+    outline: none;
+}
+
+.gsw-multi-menu {
+    position: absolute;
+    z-index: 20;
+    top: calc(100% + 4px);
+    left: 0;
+    min-width: 100%;
+    max-height: 280px;
+    overflow-y: auto;
+    padding: 6px;
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: 0 10px 24px rgba(15, 17, 23, 0.16);
+}
+
+.gsw-multi-menu[hidden] {
+    display: none;
+}
+
+.gsw-multi-opt {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 8px;
+    border-radius: 6px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.gsw-multi-opt:hover {
+    background: var(--page);
+}
+
+@media (max-width: 560px) {
+    .gsw-multi,
+    .gsw-catalog-search {
+        flex: 1 1 100%;
+    }
+
+    .gsw-multi-btn {
+        width: 100%;
+    }
 }
 
 .gsw-catalog-card[hidden] {
     display: none;
 }
 
-.gsw-catalog-card .gsw-card-actions {
-    margin-top: auto;          /* buttons line up at the bottom of every card */
-}
+
 
 .gsw-feature-grid {
     display: grid;
@@ -987,15 +1149,26 @@ p {
 }
 
 .gsw-feature-card h3 {
-    margin: 8px 0 6px;
+    margin: 0 0 6px;
 }
 
+/* Feature icon: the theme orange on a softly tinted rounded square. The shape comes from icons.php. */
 .gsw-feature-icon {
-    display: block;
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    background: var(--orange);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin-bottom: 12px;
+    border-radius: 12px;
+    color: var(--orange);
+    background: rgba(255, 138, 0, 0.12);
+    border: 1px solid rgba(255, 138, 0, 0.28);
+}
+
+.gsw-feature-icon svg {
+    width: 24px;
+    height: 24px;
 }
 
 .gsw-catalog-grid {
@@ -1049,9 +1222,9 @@ p {
 }
 
 .gsw-catalog-meta span {
-    padding: 4px 10px;
+    padding: 3px 8px;
     border: 1px solid var(--line);
-    border-radius: 999px;
+    border-radius: 0;          /* square tags */
     color: var(--muted);
     background: var(--page);
     font-size: 0.82rem;
@@ -1066,8 +1239,26 @@ p {
 }
 
 .gsw-card-actions {
-    margin-top: auto;
-    padding-top: 6px;
+    padding-top: 2px;
+}
+
+/* Every card has the same three bands: picture + name, a one-line note (mods), and a footer that is pinned to the bottom. */
+.gsw-catalog-note {
+    margin: 0;
+    min-height: 1.3em;
+    font-size: 0.85rem;
+    color: var(--muted);
+}
+
+.gsw-catalog-note b {
+    color: var(--ink);
+}
+
+.gsw-catalog-foot {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: auto;          /* price tags and the button sit at the bottom of every card */
 }
 
 /* ---- Tables ---- */
@@ -1332,11 +1523,6 @@ p {
     gap: 10px 16px;
 }
 
-.gsw-footer-contact {
-    margin: 0;
-    font-style: normal;
-}
-
 .gsw-footer-copy {
     grid-column: 1 / -1;
     margin: 0;
@@ -1401,10 +1587,6 @@ p {
 
     .gsw-trust-strip {
         grid-template-columns: repeat(2, 1fr);
-    }
-
-    .gsw-supported-games-inner {
-        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
     }
 }
 
@@ -1528,56 +1710,49 @@ p {
     font-size: 1.05rem;
 }
 
-.gsw-status-frame {
-    height: 260px;
-    overflow-y: auto;
-    padding: 12px 14px;
-    color: #d8dee8;
-    background: #0b0e14;
-    border: 1px solid #1b2230;
-    border-radius: var(--radius);
-    box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.55);
-    font-size: 0.92rem;
-}
-
-.gsw-status-line {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 3px 0;
-}
-
-.gsw-status-line b {
-    white-space: nowrap;
-}
-
-.gsw-status-sep {
-    margin: 10px 0;
-    border: 0;
-    border-top: 1px solid #263044;
-}
-
-.gsw-status-frame,
-.gsw-status-frame .gsw-status-line > span,
-.gsw-status-frame .gsw-status-line > b {
+.gsw-discord {
+    margin: 0 0 20px;
+    padding: 20px;
     color: #e6ebf3;
+    background: var(--panel);
+    border: 1px solid #263044;
+    border-left: 4px solid var(--orange);
+    border-radius: 12px;
 }
 
-.gsw-status-frame .gsw-status-note {
-    margin: 10px 0 0;
+.gsw-discord-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 20px;
+}
+
+.gsw-discord h2 {
+    margin: 0 0 4px;
+    color: #fff;
+}
+
+.gsw-discord p {
+    margin: 0;
     color: #b4bfd0;
-    font-size: 0.85rem;
 }
 
-.gsw-status-frame .gsw-status-line > b.gsw-st.st-good { color: #3ddc84; }
-.gsw-status-frame .gsw-status-line > b.gsw-st.st-bad { color: #ff7a7a; }
-.gsw-status-frame .gsw-status-line > b.gsw-st.st-warn { color: #ffc14d; }
-.gsw-status-frame .gsw-status-line > b.gsw-st.st-unknown { color: #b4bfd0; }
+.gsw-discord-chat {
+    display: block;
+    width: 100%;
+    height: 520px;
+    margin-top: 16px;
+    border: 1px solid #263044;
+    border-radius: var(--radius);
+    background: #0b0e14;
+}
 
-.gsw-st.st-good { color: #3ddc84; }
-.gsw-st.st-bad { color: #ff6b6b; }
-.gsw-st.st-warn { color: #ffc14d; }
-.gsw-st.st-unknown { color: #9aa4b5; }
+@media (max-width: 760px) {
+    .gsw-discord-chat {
+        height: 440px;
+    }
+}
 
 .gsw-ticket,
 .gsw-ticket-group {
@@ -1624,3 +1799,7 @@ p {
 
 .gsw-post.is-staff { border-left-color: var(--orange); }
 .gsw-post-meta { color: var(--muted); font-size: 0.85rem; margin-bottom: 4px; }
+
+@media (max-width: 760px) {
+    .gsw-hero-overlay { background: linear-gradient(90deg, rgba(7, 8, 12, .88), rgba(7, 8, 12, .48)); }
+}

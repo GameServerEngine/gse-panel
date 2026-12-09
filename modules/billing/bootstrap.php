@@ -3,6 +3,8 @@
 // Central bootstrap for billing website pages. Loads config, provides safe DB helper
 // and ensures $table_prefix is available.
 
+// Refuse form posts from other websites and harden session cookies (before any session starts).
+require_once __DIR__ . '/../../includes/request_guard.php';
 // Ensure session sync with panel happens first
 require_once __DIR__ . '/billing_bootstrap.php';
 require_once __DIR__ . '/includes/session_bridge.php';

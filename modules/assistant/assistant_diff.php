@@ -21,9 +21,14 @@ function assistant_redact($text)
 	$value = '("[^"\r\n]*"|\'[^\'\r\n]*\'|[^\s,;]+)';
 	$text = preg_replace('/(\b' . $word . '"?\s*(?:=>|=|:)\s*)' . $value . '/i', '$1[hidden]', (string)$text);
 	// command line style: -password value, +rcon_password value
-	$text = $text === null ? null : preg_replace('/([-+]' . $word . '\s+)(\S+)/i', '$1[hidden]', $text);
+	// (a quoted value may hold spaces: -password "two words")
+	$quoted = '("[^"\r\n]*"|\'[^\'\r\n]*\'|\S+)';
+	$text = $text === null ? null : preg_replace('/([-+]' . $word . '\s+)' . $quoted . '/i', '$1[hidden]', $text);
 	// config style with no equals sign, at the start of a line: rcon_password "secret"  /  sv_password foo
-	$text = $text === null ? null : preg_replace('/^(\s*' . $word . '\s+)(\S.*)$/im', '$1[hidden]', $text);
+	$text = $text === null ? null : preg_replace('/^((?:\[STALE\]\s+)?\s*' . $word . '\s+)(\S.*)$/im', '$1[hidden]', $text);
+	// the same anywhere on a line (set rcon_password "x y", then more text): the value is one quoted string or one word
+	// (the name must END in the secret word here, so ordinary prose such as "passed the check" is left alone)
+	$text = $text === null ? null : preg_replace('/(?<![\w-])(\w*(?:pass(?:word|wd)?|pwd|rcon|secret|token|key|license|salt|hash)\s+)' . $quoted . '/i', '$1[hidden]', $text);
 	// If the regular expression engine gave up, show nothing rather than the unblanked text.
 	return $text === null ? '(unreadable)' : $text;
 }

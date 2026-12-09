@@ -26,6 +26,27 @@ require_once(dirname(__DIR__, 2) . '/includes/lifecycle_contract_helpers.php');
 require_once(dirname(__DIR__) . '/server/crash_tickets.php');
 require_once(dirname(__DIR__, 2) . '/includes/game_query_port.php');
 
+/**
+ * get_agent_server_status() with a short per-home cache (default 10 s, file in the system temp
+ * dir) so a down or slow agent does not make every row or image wait for the full timeout.
+ * The timeout of a single call is not changed. Failed answers are cached too.
+ */
+function get_agent_server_status_cached($remote, $server_xml, $home_id, $server_ip, $server_port, $state_hint = "", $startup_timeout = 180, $ttl = 10)
+{
+	$file = sys_get_temp_dir() . '/gse_agent_status_' . md5($home_id . '|' . $server_ip . '|' . $server_port . '|' . $state_hint);
+	if (is_file($file) && (time() - (int)@filemtime($file)) < $ttl) {
+		$cached = json_decode((string)@file_get_contents($file), true);
+		if (is_array($cached)) {
+			return $cached;
+		}
+	}
+	$status = get_agent_server_status($remote, $server_xml, $home_id, $server_ip, $server_port, $state_hint, $startup_timeout);
+	if (is_array($status)) {
+		@file_put_contents($file, json_encode($status), LOCK_EX);
+	}
+	return $status;
+}
+
 function get_agent_server_status($remote, $server_xml, $home_id, $server_ip, $server_port, $state_hint = "", $startup_timeout = 180)
 {
 	$query_port = "";
@@ -148,6 +169,52 @@ function agent_status_ready($agent_status)
 		&& in_array(strtoupper((string)($agent_status['status'] ?? '')), array('ONLINE', 'RUNNING'), true)
 		&& (int)($agent_status['process_running'] ?? 0) === 1
 		&& (int)($agent_status['port_listening'] ?? ($agent_status['game_port_listening'] ?? 0)) === 1;
+}
+
+/**
+ * The one place that turns the agent status into a state: "online" (running and listening),
+ * "starting", "offline" (stopped, crashed or failed) or "unknown" (no answer from the agent).
+ * The server list dot and the expanded server box both use it. Game queries never decide this.
+ */
+function agent_state_kind($agent_status)
+{
+	if (agent_status_ready($agent_status)) {
+		return 'online';
+	}
+	$state = strtoupper((string)(is_array($agent_status) ? ($agent_status['status'] ?? '') : ''));
+	$process_running = is_array($agent_status) && (int)($agent_status['process_running'] ?? 0) === 1;
+	// A process that runs but whose game port is not listening yet is still starting.
+	if (in_array($state, array('STARTING', 'STOPPING'), true) || (in_array($state, array('RUNNING', 'ONLINE'), true) && $process_running)) {
+		return 'starting';
+	}
+	if ($state === '' || $state === 'UNKNOWN') {
+		return 'unknown';
+	}
+	return 'offline';
+}
+
+/**
+ * Plain text for the state: Running, Starting, Stopping, Stopped, Failed: <reason> or Unknown.
+ * The caller escapes it for HTML.
+ */
+function agent_state_text($agent_status)
+{
+	$kind = agent_state_kind($agent_status);
+	$state = strtoupper((string)(is_array($agent_status) ? ($agent_status['status'] ?? '') : ''));
+	if ($kind === 'online') {
+		return get_lang('state_running');
+	}
+	if ($kind === 'starting') {
+		return get_lang($state === 'STOPPING' ? 'state_stopping' : 'state_starting');
+	}
+	if ($kind === 'unknown') {
+		return get_lang('state_unknown');
+	}
+	if (in_array($state, array('CRASHED', 'FAILED'), true)) {
+		$reason = trim((string)($agent_status['reason'] ?? ($agent_status['last_error'] ?? '')));
+		return get_lang_f('state_failed', $reason === '' ? get_lang('unknown_errors') : $reason);
+	}
+	return get_lang('state_stopped');
 }
 
 function is_agent_status_online($agent_status)
@@ -507,35 +574,6 @@ function exec_operation( $action, $home_id, $mod_id, $ip, $port, $override = fal
 		else
 		{
 				$db->logger(get_lang_f('server_stopped', $home_info['home_name'] ) . "($ip:$port)");
-				$firewall_settings = $db->getFirewallSettings($home_info['remote_server_id']);
-				if ($firewall_settings['status'] == "enable")
-				{
-					$ip_ports = $db->getHomeIpPorts($home_info['home_id']);
-					if (!is_array($ip_ports)) {
-						$ip_ports = [];
-					}
-					foreach ((array)$ip_ports as $ip_port)
-					{
-					if ($server_xml->protocol == "gameq")
-					{
-						$query_port = get_query_port($server_xml, $ip_port['port']);
-					}
-					elseif ($server_xml->protocol == "lgsl")
-					{
-						require('protocol/lgsl/lgsl_protocol.php');
-						$get_ports = lgsl_port_conversion((string)$server_xml->lgsl_query_name, $ip_port['port'], "", "");
-						// The query port the game XML sets (the one on the start command) wins over the LGSL default.
-						$query_port = xml_query_port_offset($server_xml) !== null ? get_query_port($server_xml, $ip_port['port']) : $get_ports['1'];
-					}
-					elseif ($server_xml->protocol == "teamspeak3")
-					{
-						$query_port = "10011";
-					}
-					set_firewall($remote, $firewall_settings, 'deny', $ip_port['port'], $ip_port['ip']);
-					if(isset($query_port) and $query_port != "" and $query_port != $ip_port['port'])
-						set_firewall($remote, $firewall_settings, 'deny', $query_port, $ip_port['ip']);
-				}
-			}
 			return TRUE;
 		}
 	}
@@ -677,35 +715,6 @@ function exec_operation( $action, $home_id, $mod_id, $ip, $port, $override = fal
 		else
 		{
 				$db->logger(get_lang('server_started') . " (".$home_info['home_name']." $ip:$port)");
-				$firewall_settings = $db->getFirewallSettings($home_info['remote_server_id']);
-				if ($firewall_settings['status'] == "enable")
-				{
-					$ip_ports = $db->getHomeIpPorts($home_info['home_id']);
-					if (!is_array($ip_ports)) {
-						$ip_ports = [];
-					}
-					foreach ((array)$ip_ports as $ip_port)
-					{
-					if ($server_xml->protocol == "gameq")
-					{
-						$query_port = get_query_port($server_xml, $ip_port['port']);
-					}
-					elseif ($server_xml->protocol == "lgsl")
-					{
-						require('protocol/lgsl/lgsl_protocol.php');
-						$get_ports = lgsl_port_conversion((string)$server_xml->lgsl_query_name, $ip_port['port'], "", "");
-						// The query port the game XML sets (the one on the start command) wins over the LGSL default.
-						$query_port = xml_query_port_offset($server_xml) !== null ? get_query_port($server_xml, $ip_port['port']) : $get_ports['1'];
-					}
-					elseif ($server_xml->protocol == "teamspeak3")
-					{
-						$query_port = "10011";
-					}
-					set_firewall($remote, $firewall_settings, 'allow', $ip_port['port'], $ip_port['ip']);
-					if(isset($query_port) and $query_port != "" and $query_port != $ip_port['port'])
-						set_firewall($remote, $firewall_settings, 'allow', $query_port, $ip_port['ip']);
-				}
-			}
 			$ip_id = $db->getIpIdByIp($ip);
 			$db->delServerStatusCache($ip_id,$port);
 			return TRUE;

@@ -32,7 +32,8 @@
     </windows>
     <linux arch="x64">
       <exe>srcds_run</exe>
-      <cli_template>-game empires -strictportbind -ip %IP% -port %PORT% +clientport %CLIENTPORT% +tv_port %SOURCETVPORT% %GSLT% +map %MAP% +servercfgfile server.cfg -maxplayers %PLAYERS%</cli_template>
+      <console_log>empires/console.log</console_log>
+      <cli_template>-game empires -strictportbind -ip %IP% -port %PORT% +clientport %CLIENTPORT% +tv_port %SOURCETVPORT% %GSLT% +map %MAP% +servercfgfile server.cfg -maxplayers %PLAYERS% -condebug</cli_template>
       <cli_params>
         <cli_param id="IP" cli_string=""/>
         <cli_param id="PORT" cli_string=""/>

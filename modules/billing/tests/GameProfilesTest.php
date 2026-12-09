@@ -19,7 +19,11 @@ gp_assert(isset($data['version']) && $data['version'] >= 1 && !empty($data['date
 
 /* every game XML has its own row, and every row names a real family or general */
 $keys = array();
-foreach (glob(__DIR__ . '/../../config_games/server_configs/*.xml') as $file) {
+foreach (array_merge(glob(__DIR__ . '/../../config_games/server_configs/*.xml'), glob(__DIR__ . '/../../config_games/server_configs/*.xml.inactive')) as $file) {
+    // Total Conversion configs (<base>_mod_<name>.xml) are not sold, so they need no sizing row of their own.
+    if (strpos(basename($file), '_mod_') !== false) { // also covers <base>_mod_<name>.xml.inactive
+        continue;
+    }
     $xml = @simplexml_load_file($file);
     if ($xml !== false) {
         $keys[] = trim((string)$xml->game_key);
@@ -45,7 +49,7 @@ gp_assert($orphans === array(), 'no dataset row is for a game that does not exis
 /* exact identity: the cases from the phase 1 audit */
 gp_assert(placement_game_family('citadelfwf') === 'survival', 'Citadel: Forged with Fire is a survival game, not light_misc and not a Source mod');
 gp_assert(placement_game_family('harsh') === 'ue_shooter', 'Operation Harsh Doorstop is an Unreal Engine shooter, not a legacy mod');
-$harsh = placement_effective_demand('harsh', 32);
+$harsh = placement_effective_demand('harsh', 32, null, 'per_slot');
 gp_assert($harsh['ram_bytes'] >= (4096 + 40 * 32) * 1048576 && $harsh['evidence']['class'] === 'estimated' && $harsh['evidence']['confidence'] === 'low', 'Harsh Doorstop gets its own estimate, labelled estimated with low confidence');
 gp_assert(placement_game_family('ets2') === null, 'Euro Truck Simulator 2 does not inherit the Quake 3 family from "et"');
 gp_assert(placement_game_family('mcvietnam') === 'source', 'Military Conflict: Vietnam is not Minecraft');
@@ -68,12 +72,20 @@ $withGame = $original;
 $withGame['games']['rust'] = array('family' => 'rust', 'ram_base_mb' => 7000, 'evidence' => array('class' => 'researched', 'source' => 'test', 'confidence' => 'medium'));
 $withGame['games']['arma3'] = array('family' => 'arma3', 'ram_base_mb' => 4500);
 game_profiles_dataset($withGame);
-$res = placement_effective_demand('rust', 0);
+$res = placement_effective_demand('rust', 0, null, 'per_slot');
 gp_assert($res['level'] === 'researched' && $res['ram_bytes'] === 7000 * 1048576 && $res['sources']['ram_slot_mb'] === 'family:rust' && $res['evidence']['class'] === 'researched', 'a researched game row beats the family, field by field');
 $bun = placement_effective_demand('arma3', 0);
 gp_assert($bun['level'] === 'bundled' && $bun['sources']['ram_base_mb'] === 'bundled:arma3', 'a bundled game row beats the family and is marked bundled');
 gp_assert(placement_effective_demand('rust', 0, $manual)['ram_bytes'] === 9000 * 1048576, 'an administrator override still beats a researched row');
 game_profiles_dataset($original);
-gp_assert(placement_effective_demand('rust', 0)['ram_bytes'] === 6144 * 1048576, 'the bundled data is never changed by a lookup');
+gp_assert(placement_effective_demand('rust', 0, null, 'per_slot')['ram_bytes'] === 6144 * 1048576, 'the bundled data is never changed by a lookup');
 
 echo "All game profile tests passed.\n";
+
+/* flat ordering mode: RAM is one fixed amount per game server, whatever the slot count; the per-slot model and the source labels are untouched */
+$flat10 = placement_effective_demand('dayz', 10, null, 'flat');
+$flat127 = placement_effective_demand('dayz', 127, null, 'flat');
+gp_assert($flat10['ram_bytes'] === placement_flat_ram_mb() * 1048576 && $flat127['ram_bytes'] === $flat10['ram_bytes'], 'flat mode asks for the same RAM at 10 and at 127 slots');
+gp_assert($flat10['ram_mode'] === 'flat' && $flat10['source'] === 'guess:dayz', 'flat mode keeps the source label and reports its mode separately');
+gp_assert(placement_effective_demand('dayz', 64, null, 'per_slot')['ram_bytes'] === (6144 + 40 * 64) * 1048576, 'per-slot mode still gives the family numbers (dayz at 64 slots = 8704 MiB)');
+gp_assert(placement_effective_demand('dayz', 64, $manual, 'flat')['ram_bytes'] === (9000 + 40 * 64) * 1048576, 'an administrator manual row (its base, the inherited family per-slot figure) still beats flat mode');

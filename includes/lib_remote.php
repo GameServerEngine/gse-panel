@@ -24,7 +24,6 @@
 
 require_once(__DIR__ . "/../Crypt/XXTEA.php");
 require_once(__DIR__ . "/diagnostics/contract.php");
-require_once(__DIR__ . "/execution_backend.php");
 
 if (!defined('XMLRPC_READY')) {
 	if (!function_exists('xmlrpc_encode_request') || !function_exists('xmlrpc_decode')) {
@@ -356,13 +355,6 @@ class RemoteLibrary
 	public function remote_stop_server_result($home_id, $server_ip,
 		$server_port, $control_protocol, $control_password, $control_type, $home_path = "", $lifecycle_payload = null)
 	{
-		$backend = gse_execution_backend($home_id);
-		if ($backend === GSE_BACKEND_DOCKER) {
-			return $this->docker_stop_result($home_id, $server_ip, $server_port);
-		}
-		if ($backend === GSE_BACKEND_ERROR) {
-			return $this->backend_unreadable_result($home_id);
-		}
 		$params_array = $this->encrypt_params($home_id,$server_ip,$server_port,
 			$control_protocol,$control_password,$control_type,$home_path);
 		if ($lifecycle_payload !== null) {
@@ -398,19 +390,6 @@ class RemoteLibrary
 	public function remote_send_rcon_command($home_id, $server_ip,
 		$server_port, $control_protocol, $control_password, $control_type, $rconCommand,&$data)
 	{
-		if (gse_execution_backend($home_id) === GSE_BACKEND_DOCKER) {
-			list($request, $error) = gse_container_request($home_id, $server_ip, $server_port);
-			if ($request === null) {
-				return -1;
-			}
-			$result = $this->container_game_command_result($home_id, $request, (string)$rconCommand);
-			if (!empty($result['success'])) {
-				$data .= "Sent to the server console: " . $rconCommand . "\n";
-				return 1;
-			}
-			$code = isset($result['error']['code']) ? $result['error']['code'] : '';
-			return ($code === 'agent_unreachable') ? 0 : -1;
-		}
 		$params_array = $this->encrypt_params($home_id,$server_ip,$server_port,
 			$control_protocol,$control_password,$control_type, $rconCommand);
 		$this->add_enc_chk($params_array);
@@ -518,6 +497,85 @@ class RemoteLibrary
 			return 0;
 		else
 			return -1;
+	}
+
+	/// Starts the native rsync installation (agent contract "install_contract" 1, same on Linux and Windows).
+	/// Arguments are sent in the order of the contract. The start reply is only an acceptance, never a
+	/// completed install: read installation_status() for the result. Returns one of
+	///   'accepted'       the agent answered 1
+	///   'rejected'       the agent answered 0 (bad arguments, or a job is already running for the home)
+	///   'start_failed'   the agent answered -1 (the worker could not be started)
+	///   'bad_key'        the agent refused the encryption key
+	///   'agent_fault'    XML-RPC fault (an agent without this method answers like this)
+	///   'no_reply'       no answer at all
+	///   'unexpected_reply' anything else, which is never treated as success
+	public function start_rsync_install_v2($home_id, $management_home, $game_key, $rsync_source, $exec_folder_path, $exec_path, $precmd, $postcmd, $files_to_lock_unlock, $protected_files, $install_mode)
+	{
+		$params = $this->encrypt_params($home_id, $management_home, $game_key, $rsync_source, $exec_folder_path, $exec_path, $precmd, $postcmd, $files_to_lock_unlock, $protected_files, $install_mode);
+		$this->add_enc_chk($params);
+		$request = xmlrpc_encode_request("start_rsync_install_v2", $params);
+		$response = $this->sendRequest($request);
+		if ($response === NULL) {
+			return $this->last_fault_text !== '' ? 'agent_fault' : 'no_reply';
+		}
+		if ($response === 1) {
+			return 'accepted';
+		}
+		if ($response === 0) {
+			return 'rejected';
+		}
+		if ($response === -1) {
+			return 'start_failed';
+		}
+		return $response === 'Bad Encryption Key' ? 'bad_key' : 'unexpected_reply';
+	}
+
+	/// The state of one installation, or of the latest one of the home when $installation_id is empty.
+	/// Returns the decoded agent reply: success (bool), status ('ok', 'not_found', ...), message and, for 'ok',
+	/// the fields of the contract (state, phase, progress_percent, error_code, log_tail, ...).
+	/// A fault or a missing answer comes back as success false with status 'agent_unreachable'.
+	public function installation_status($home_id, $installation_id = '')
+	{
+		return $this->installation_rpc("installation_status", $home_id, $installation_id);
+	}
+
+	/// Asks the agent to stop one installation. The reply status is cancelled, cancelling, already_finished or
+	/// not_found (success is true only for cancelled and cancelling). Game server processes are never touched.
+	public function installation_cancel($home_id, $installation_id = '')
+	{
+		return $this->installation_rpc("installation_cancel", $home_id, $installation_id);
+	}
+
+	private function installation_rpc($method, $home_id, $installation_id)
+	{
+		$params = $this->encrypt_params($home_id, $installation_id);
+		$this->add_enc_chk($params);
+		$response = $this->sendRequest(xmlrpc_encode_request($method, $params));
+		if ($response === NULL) {
+			$text = $this->last_fault_text !== '' ? $this->last_fault_text : 'No response from agent.';
+			return array('success' => false, 'status' => 'agent_unreachable', 'message' => $text);
+		}
+		return $this->decode_component_response($response);
+	}
+
+	/// Whether the agent can run start_rsync_install_v2: agent_version must answer with rsync_install_v2 and
+	/// install_contract both 1. Anything else (old agent, fault, no answer) is "not supported". The caller must
+	/// report that and must not fall back to another installer.
+	/// Returns array('supported' => bool, 'error_code' => string, 'message' => string).
+	public function rsync_install_capability()
+	{
+		$version = $this->agent_version();
+		if (empty($version['success'])) {
+			return array('supported' => false, 'error_code' => 'agent_version_unavailable',
+				'message' => 'The agent version could not be read, so rsync installation support is unknown.');
+		}
+		foreach (array('rsync_install_v2', 'install_contract') as $flag) {
+			if ((string)($version[$flag] ?? '') !== '1') {
+				return array('supported' => false, 'error_code' => 'agent_lacks_rsync_install',
+					'message' => 'This agent is too old for rsync installation. Update the agent first.');
+			}
+		}
+		return array('supported' => true, 'error_code' => '', 'message' => '');
 	}
 
 	// Returns the latest buildid for $appId
@@ -703,131 +761,12 @@ class RemoteLibrary
 	/// \return -2 In other errors.
 	/// \todo Other return values?
 	// Starts game server
-	/// Sends one game-container RPC. The agent replies with JSON text in the
-	/// gse.container.v1 result shape; this returns it as an array (never NULL).
-	private function container_rpc($method, array $params)
-	{
-		$params_array = array();
-		foreach ($params as $param) {
-			$params_array[] = $this->encryptParam(is_array($param) ? json_encode($param, JSON_UNESCAPED_SLASHES) : $param);
-		}
-		$this->add_enc_chk($params_array);
-		$response = $this->sendRequest(xmlrpc_encode_request($method, $params_array));
-		if ($response === NULL) {
-			return array('success' => 0, 'status' => 'agent_unreachable', 'state' => 'unknown', 'message' => 'Agent did not answer the container request.', 'error' => array('code' => 'agent_unreachable'));
-		}
-		if (is_array($response) && xmlrpc_is_fault($response)) {
-			return array('success' => 0, 'status' => 'xmlrpc_fault', 'state' => 'unknown', 'message' => 'The agent does not support container game servers (update the agent).', 'error' => array('code' => 'unsupported_agent'));
-		}
-		$decoded = is_string($response) ? json_decode($response, true) : (is_array($response) ? $response : null);
-		if (!is_array($decoded)) {
-			return array('success' => 0, 'status' => 'invalid_agent_response', 'state' => 'unknown', 'message' => 'The agent returned an unreadable container response.', 'error' => array('code' => 'invalid_agent_response'));
-		}
-		$decoded['success'] = !empty($decoded['success']) ? 1 : 0;
-		if (empty($decoded['message']) && isset($decoded['error']['message'])) {
-			$decoded['message'] = $decoded['error']['message'];
-		}
-		$decoded['execution_backend'] = GSE_BACKEND_DOCKER;
-		return $decoded;
-	}
-
-	public function container_capabilities_result()
-	{
-		return $this->container_rpc("container_capabilities", array());
-	}
-
-	public function container_game_start_result($home_id, $game_home, $game_binary, $run_dir, $startup_cmd,
-		$server_port, $server_ip, $cpu, $nice, $preStart, $envVars, $game_key, $console_log, array $request)
-	{
-		return $this->container_rpc("container_game_start", array($home_id, $game_home, $game_binary, $run_dir, $startup_cmd,
-			$server_port, $server_ip, $cpu, $nice, $preStart, $envVars, $game_key, $console_log, $request));
-	}
-
-	public function container_game_stop_result($home_id, array $request)
-	{
-		return $this->container_rpc("container_game_stop", array($home_id, $request));
-	}
-
-	public function container_game_status_result($home_id, array $request)
-	{
-		return $this->container_rpc("container_game_status", array($home_id, $request));
-	}
-
-	public function container_game_command_result($home_id, array $request, $line)
-	{
-		return $this->container_rpc("container_game_command", array($home_id, $request, $line));
-	}
-
-	public function container_game_logs_result($home_id, array $request, $lines = 200)
-	{
-		return $this->container_rpc("container_game_logs", array($home_id, $request, (int)$lines));
-	}
-
-	public function container_game_remove_result($home_id, array $request)
-	{
-		return $this->container_rpc("container_game_remove", array($home_id, $request));
-	}
-
-	/// Docker-backed start: same arguments as universal_start_result. Never falls back to native.
-	private function docker_start_result($home_id, $game_home, $game_binary, $run_dir, $startup_cmd,
-		$server_port, $server_ip, $cpu, $nice, $preStart, $envVars, $game_key, $console_log)
-	{
-		list($request, $error) = gse_container_request($home_id, $server_ip, $server_port);
-		if ($request === null) {
-			return gse_execution_refusal('start_failed', $error);
-		}
-		$result = $this->container_game_start_result($home_id, $game_home, $game_binary, $run_dir, $startup_cmd,
-			$server_port, $server_ip, $cpu, $nice, $preStart, $envVars, $game_key, $console_log, $request);
-		gse_execution_record_state($home_id, $result);
-		if (!empty($result['success'])) {
-			$result['status'] = 'started';
-			$result['message'] = 'Container start accepted; waiting for the game to come online.';
-		} else {
-			$result['status'] = 'start_failed';
-			$result['message'] = 'Container start failed: ' . (isset($result['message']) ? $result['message'] : 'unknown error');
-		}
-		return $result;
-	}
-
-	/// Docker-backed stop: console stop command, bounded wait, then docker stop.
-	private function docker_stop_result($home_id, $server_ip, $server_port, $force = false)
-	{
-		list($request, $error) = gse_container_request($home_id, $server_ip, $server_port);
-		if ($request === null) {
-			return gse_execution_refusal('stop_failed', $error);
-		}
-		if ($force) {
-			$request['stop_command'] = '';
-		}
-		$result = $this->container_game_stop_result($home_id, $request);
-		gse_execution_record_state($home_id, $result);
-		$result['status'] = !empty($result['success']) ? 'stopped' : 'stop_failed';
-		if (!empty($result['success'])) {
-			$result['message'] = 'Server stopped.';
-		}
-		return $result;
-	}
-
-	/// Refusal when the backend of a home cannot be read: do nothing rather than guess.
-	private function backend_unreadable_result($home_id)
-	{
-		return gse_execution_refusal('backend_unknown', 'The execution backend for this server could not be read; no action was taken.', array('execution_backend' => GSE_BACKEND_ERROR));
-	}
-
 	public function universal_start_result($home_id, $game_home, $game_binary, $run_dir, $startup_cmd,
 		$server_port, $server_ip, $cpu, $nice, $preStart, $envVars, $game_key, $console_log = "", $lifecycle_payload = null)
 	{
 		$port_error = $this->missing_game_port_result($server_port);
 		if ($port_error !== null) {
 			return $port_error;
-		}
-		$backend = gse_execution_backend($home_id);
-		if ($backend === GSE_BACKEND_DOCKER) {
-			return $this->docker_start_result($home_id, $game_home, $game_binary, $run_dir, $startup_cmd,
-				$server_port, $server_ip, $cpu, $nice, $preStart, $envVars, $game_key, $console_log);
-		}
-		if ($backend === GSE_BACKEND_ERROR) {
-			return $this->backend_unreadable_result($home_id);
 		}
 		$params_array = $this->encrypt_params($home_id, $game_home, $game_binary,
 			$run_dir, $startup_cmd, $server_port, $server_ip, $cpu, $nice, $preStart, $envVars, $game_key, $console_log);
@@ -877,6 +816,22 @@ class RemoteLibrary
 		return $response;
 	}
 
+	/// Read-only health report for one home from the agent (contract 1, see docs/features/assistant-diagnose-home.md).
+	/// Agents 1.14.0+: diagnose_home(home_id, check). The agent finds the home folder itself from the id.
+	/// \returns the report array (it has 'error' when the agent does not know the home).
+	/// \returns NULL when the agent is unreachable, does not know the method (too old), has another key, or faults.
+	public function diagnose_home($home_id)
+	{
+		$params_array = $this->encrypt_params($home_id);
+		$this->add_enc_chk($params_array);
+		$request = xmlrpc_encode_request("diagnose_home", $params_array);
+		$response = $this->sendRequest($request);
+		if (!is_array($response) || xmlrpc_is_fault($response)) {
+			return NULL;
+		}
+		return $response;
+	}
+
 	/// \returns the os of the remote host.
 	public function what_os()
 	{
@@ -910,18 +865,6 @@ class RemoteLibrary
 	/// \return -1 If agent could not be reached.
 		public function is_screen_running($screen_type,$home_id)
 		{
-			if ($screen_type === SCREEN_TYPE_HOME && gse_execution_backend($home_id) === GSE_BACKEND_DOCKER) {
-				list($request, $error) = gse_container_request($home_id, '0.0.0.0', 1);
-				if ($request === null) {
-					return -1;
-				}
-				$result = $this->container_game_status_result($home_id, $request);
-				$state = isset($result['result']['game_state']) ? $result['result']['game_state'] : 'UNKNOWN';
-				if (in_array($state, array('ONLINE', 'STARTING'), true)) {
-					return 1;
-				}
-				return in_array($state, array('STOPPED', 'CREATED', 'FAILED', 'OOM'), true) ? 0 : -1;
-			}
 		$params = $this->encrypt_params($screen_type,$home_id);
 		$this->add_enc_chk($params);
 		$request = xmlrpc_encode_request("is_screen_running", $params);
@@ -936,16 +879,6 @@ class RemoteLibrary
 
 		public function remote_server_status($home_id, $server_ip, $server_port, $query_port = "", $rcon_port = "", $startup_timeout = 180, $state_hint = "")
 		{
-			if (gse_execution_backend($home_id) === GSE_BACKEND_DOCKER) {
-				list($request, $error) = gse_container_request($home_id, $server_ip, $server_port);
-				$result = $request === null
-					? array('success' => 0, 'message' => $error, 'result' => array('game_state' => 'UNKNOWN'))
-					: $this->container_game_status_result($home_id, $request + array('include_stats' => 1));
-				if ($request !== null) {
-					gse_execution_record_state($home_id, $result);
-				}
-				return gse_container_status_to_agent_status($result, $server_ip, $server_port, $query_port, $rcon_port);
-			}
 			$params = $this->encrypt_params($home_id, $server_ip, $server_port, $query_port, $rcon_port, $startup_timeout, $state_hint);
 			$this->add_enc_chk($params);
 			$request = xmlrpc_encode_request("server_status", $params);
@@ -1015,9 +948,9 @@ class RemoteLibrary
 	/// \return 0 When server offline / could not be connected.
 	/// \return -1 When error occurred
 	/// Usually a -1 happens because of a connection timeout during the copy.  This is expected
-	public function clone_home($source_home, $dest_home, $owner)
+	public function clone_home($source_home, $dest_home)
 	{
-		$params_array = $this->encrypt_params($source_home, $dest_home, $owner);
+		$params_array = $this->encrypt_params($source_home, $dest_home);
 		$this->add_enc_chk($params_array);
 		$request = xmlrpc_encode_request("clone_home", $params_array);
 		$status = $this->sendRequest($request);
@@ -1064,23 +997,6 @@ class RemoteLibrary
 		if ($port_error !== null) {
 			return $port_error;
 		}
-		$backend = gse_execution_backend($home_id);
-		if ($backend === GSE_BACKEND_DOCKER) {
-			$stop = $this->docker_stop_result($home_id, $server_ip, $server_port);
-			if (empty($stop['success'])) {
-				$stop['status'] = 'restart_failed';
-				$stop['raw_response'] = -2;
-				return $stop;
-			}
-			$start = $this->docker_start_result($home_id, $home_path, $server_exe, $run_dir, $cmd,
-				$server_port, $server_ip, $cpu, $nice, $preStart, $envVars, $game_key, $console_log);
-			$start['status'] = !empty($start['success']) ? 'restarted' : 'restart_failed';
-			$start['raw_response'] = !empty($start['success']) ? 1 : -1;
-			return $start;
-		}
-		if ($backend === GSE_BACKEND_ERROR) {
-			return $this->backend_unreadable_result($home_id);
-		}
 		$params_array = $this->encrypt_params($home_id,$server_ip,$server_port,
 			$control_protocol,$control_password,$control_type,
 			$home_path,$server_exe,$run_dir,$cmd,$cpu,$nice,$preStart,$envVars, $game_key, $console_log, $restart_reason);
@@ -1123,13 +1039,6 @@ class RemoteLibrary
 
 	public function remote_force_stop_server($home_id, $server_ip, $server_port, $home_path, $lifecycle_payload = null)
 	{
-		$backend = gse_execution_backend($home_id);
-		if ($backend === GSE_BACKEND_DOCKER) {
-			return $this->docker_stop_result($home_id, $server_ip, $server_port, true);
-		}
-		if ($backend === GSE_BACKEND_ERROR) {
-			return $this->backend_unreadable_result($home_id);
-		}
 		$params_array = $this->encrypt_params($home_id, $server_ip, $server_port, $home_path);
 		if ($lifecycle_payload !== null) {
 			$params_array[] = $this->encryptParam($this->lifecycle_payload_json($lifecycle_payload));
@@ -1138,30 +1047,6 @@ class RemoteLibrary
 		$request = xmlrpc_encode_request("force_stop_server", $params_array);
 		$response = $this->sendRequest($request);
 		return $this->normalize_lifecycle_result($response, 'stop');
-	}
-
-	public function sudo_exec($command)
-	{
-		$args = $this->encryptParam($command);
-		$this->add_enc_chk($args);
-		$request = xmlrpc_encode_request("sudo_exec", $args);
-
-		$status = $this->sendRequest($request);
-
-		@list($retval,$data_tmp) = @explode(";",$status);
-
-		$data = NULL;
-
-		if ( $retval > 0 )
-		{
-			$lines = explode('\n',$data_tmp);
-			foreach ((array)$lines as $line)
-			{
-				$data .= base64_decode($line)."\n";
-			}
-			return $data;
-		}
-		return 0;
 	}
 
 	/// Starts a restic job on the agent. Returns 'started' on success, or the agent's
@@ -1192,6 +1077,22 @@ class RemoteLibrary
 			'exit' => isset($values[1]) ? $values[1] : '',
 			'output' => isset($values[2]) ? $values[2] : '',
 		);
+	}
+
+	/// Game switch folder step on the agent (space, park, unpark, discard, status).
+	/// Returns array('ok', ...) or array('error', reason), or FALSE if the agent did not answer
+	/// or does not know the call yet (older agent).
+	public function home_switch_slot($action, $home_id)
+	{
+		$args = $this->encrypt_params((string)$action, (string)(int)$home_id);
+		$this->add_enc_chk($args);
+		$request = xmlrpc_encode_request("home_switch_slot", $args);
+		$values = $this->decode_restic_job_reply($this->sendRequest($request));
+		if ($values === FALSE || !isset($values[0]) || ($values[0] !== 'ok' && $values[0] !== 'error'))
+			return FALSE;
+		while (count($values) > 1 && end($values) === '')
+			array_pop($values);
+		return $values;
 	}
 
 	/// The agent replies "1;" then one base64 line per value. Returns the decoded values, or FALSE.
@@ -1705,19 +1606,6 @@ class RemoteLibrary
 			return -1;
 
 		return 1;
-	}
-
-	public function remote_query($protocol, $game_type, $ip, $c_port, $q_port, $s_port)
-	{
-		$params_array = $this->encrypt_params($protocol, $game_type, $ip, $c_port, $q_port, $s_port);
-		$this->add_enc_chk($params_array);
-		$request = xmlrpc_encode_request("remote_query", $params_array);
-		$response = $this->sendRequest($request);
-		if (is_array($response) && xmlrpc_is_fault($response))
-			return NULL;
-		if ($response === -1 or $response === 0)
-			return NULL;
-		return base64_decode($response);
 	}
 
 	public function send_steam_guard_code($home_id, $sgc)

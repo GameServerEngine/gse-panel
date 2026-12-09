@@ -254,8 +254,13 @@ try {
     check_configuration((int)$retireConnection->pdo->query('SELECT COUNT(*) FROM config_homes')->fetchColumn() === 0, 'explicit cleanup removes only unreferenced configuration records');
     $catalogConnection = new ConfigurationTestConnection();
     $catalogDb = new ConfigurationTestPanel($catalogConnection);
-    $full = configuration_import_all($catalogDb, '', __DIR__ . '/../server_configs');
-    $configurationCount = count(glob(__DIR__ . '/../server_configs/*.xml'));
+    // ut3.xml is held as ut3.xml.inactive (not tested, not for sale) but this test needs its OS-specific mod identities.
+    $catalogDir = sys_get_temp_dir() . '/cfgsync-catalog-' . getmypid();
+    @mkdir($catalogDir);
+    foreach (glob(__DIR__ . '/../server_configs/*.xml') as $catalogFile) copy($catalogFile, $catalogDir . '/' . basename($catalogFile));
+    copy(__DIR__ . '/../server_configs/ut3.xml.inactive', $catalogDir . '/ut3.xml');
+    $full = configuration_import_all($catalogDb, '', $catalogDir);
+    $configurationCount = count(glob($catalogDir . '/*.xml'));
     check_configuration(!$full['failed'] && count($full['imported']) === $configurationCount && $full['report']['synchronized'], $configurationCount . ' shipped XML configurations import through existing importer and establish verified manifests');
     check_configuration((int)$catalogConnection->pdo->query('SELECT COUNT(DISTINCT home_cfg_file) FROM config_homes')->fetchColumn() === $configurationCount && (int)$catalogConnection->pdo->query('SELECT COUNT(*) FROM catalog_offer')->fetchColumn() === 0, 'all imported configurations are available as catalog identities without publishing offers');
     foreach (array('ut3.xml' => array('default', 'UTGame.UTDeathmatch', 'UTGame.UTDuelGame '), 'harsh.xml' => array('default', 'harsh')) as $filename => $required) {
@@ -263,8 +268,8 @@ try {
         check_configuration(!array_diff($required, $keys), $filename . ' imports Windows-specific and Linux-specific mod identities without replacing legacy IDs');
     }
     $profiles = $catalogConnection->pdo->query("SELECT cm.* FROM config_mods cm JOIN config_homes ch ON ch.home_cfg_id=cm.home_cfg_id WHERE ch.home_cfg_file='ut3.xml'")->fetchAll(PDO::FETCH_ASSOC);
-    $windowsProfiles = config_mod_rows_for_runtime($profiles, read_server_config('modules/config_games/server_configs/ut3.xml', 'Windows'));
-    $linuxProfiles = config_mod_rows_for_runtime($profiles, read_server_config('modules/config_games/server_configs/ut3.xml', 'linux'));
+    $windowsProfiles = config_mod_rows_for_runtime($profiles, read_server_config('modules/config_games/server_configs/ut3.xml.inactive', 'Windows'));
+    $linuxProfiles = config_mod_rows_for_runtime($profiles, read_server_config('modules/config_games/server_configs/ut3.xml.inactive', 'linux'));
     check_configuration(count($windowsProfiles) === 6 && !in_array('default', array_column($windowsProfiles, 'mod_key'), true), 'Windows mod selection excludes Linux-only default profile');
     check_configuration(count($linuxProfiles) === 1 && $linuxProfiles[0]['mod_key'] === 'default', 'Linux mod selection excludes Windows-only game modes');
     $inherit = new DOMDocument();
@@ -274,22 +279,62 @@ try {
     require_once 'modules/config_games/config_servers.php';
     check_configuration((bool)config_games_validate_xml_file($path), 'administrative XML validation rejects DOCTYPE before saving');
     $_SESSION = array('configuration_csrf' => 'test-token');
+    // A clean state shows no banner at all; the sync button only carries a pending count.
     ob_start();
-    configuration_render_status($catalogDb);
+    configuration_render_notice(configuration_load_report($catalogDb), $catalogDb);
     $html = ob_get_clean();
-    check_configuration(strpos($html, 'Game Configuration Status') !== false && strpos($html, 'Status: Synchronized') !== false, 'administrative status renders successful verified import state');
+    check_configuration($html === '', 'a synchronized state renders no notice');
     $errorConnection = new ConfigurationTestConnection();
     $errorDb = new ConfigurationTestPanel($errorConnection);
     configuration_recheck($errorConnection, '', true, $directory);
     ob_start();
-    configuration_render_status($errorDb);
+    configuration_render_notice(configuration_load_report($errorDb), $errorDb);
     $html = ob_get_clean();
-    check_configuration(strpos($html, 'Update required') !== false && strpos($html, 'Correct XML before importing') !== false, 'administrative status lists invalid XML with a corrective action');
+    check_configuration(strpos($html, 'cg-notice__close') !== false && strpos($html, 'need attention') !== false && strpos($html, 'files changed') === false, 'an invalid XML renders one small dismissible notice');
+    check_configuration(configuration_pending_count(array('counts' => array('new' => 2, 'modified' => 1, 'unverified' => 0, 'invalid' => 5))) === 3 && configuration_pending_count(null) === 0, 'pending count is new + modified + unverified only');
     $errorConnection->fail = 'SELECT checked_at';
     ob_start();
-    configuration_render_status($errorDb);
+    configuration_render_notice(configuration_load_report($errorDb), $errorDb);
     $html = ob_get_clean();
-    check_configuration(strpos($html, 'could not be checked') !== false && strpos($html, 'Status: Synchronized') === false, 'status failure never displays false synchronization success');
+    check_configuration(strpos($html, 'could not run') !== false, 'a failed check is reported, never shown as success');
+    // Live / inactive toggle: NAME.xml <-> NAME.xml.inactive, records and IDs kept, offers switched off, never switched back on.
+    $toggleDir = $directory . '-toggle';
+    mkdir($toggleDir);
+    $toggleConnection = new ConfigurationTestConnection();
+    $toggleDb = new ConfigurationTestPanel($toggleConnection);
+    $togglePath = $toggleDir . '/toggle_fixture.xml';
+    file_put_contents($togglePath, $original);
+    check_configuration(configuration_import_one($toggleDb, '', $togglePath) === '', 'toggle fixture imports');
+    $toggleId = $toggleConnection->pdo->query('SELECT home_cfg_id FROM config_homes')->fetchColumn();
+    $toggleConnection->pdo->exec("INSERT INTO catalog_offer VALUES (88,$toggleId,1,'10.00')");
+    $toggleConnection->pdo->exec("INSERT INTO server_homes VALUES (98,$toggleId)");
+    $error = configuration_deactivate($toggleDb, 'toggle_fixture.xml', $toggleDir);
+    check_configuration(strpos($error, 'still use') !== false && is_file($togglePath) && !is_file($togglePath . '.inactive'), 'a game with servers cannot be made inactive and its file stays live');
+    $toggleConnection->pdo->exec('DELETE FROM server_homes');
+    check_configuration(configuration_deactivate($toggleDb, 'toggle_fixture.xml', $toggleDir) === '', 'a game without servers can be made inactive');
+    check_configuration(!is_file($togglePath) && is_file($togglePath . '.inactive'), 'inactive game is stored as NAME.xml.inactive');
+    check_configuration((int)$toggleConnection->pdo->query('SELECT enabled FROM catalog_offer')->fetchColumn() === 0, 'making a game inactive switches its offers off');
+    check_configuration($toggleConnection->pdo->query('SELECT home_cfg_id FROM config_homes')->fetchColumn() == $toggleId, 'making a game inactive keeps its database record and ID');
+    $report = configuration_recheck($toggleConnection, '', true, $toggleDir);
+    check_configuration($report['synchronized'] && (int)$report['inactive_count'] === 1 && !$report['issues'], 'an inactive game is not a discrepancy and is counted');
+    check_configuration(configuration_deactivate($toggleDb, 'toggle_fixture.xml', $toggleDir) !== '', 'a game that is already inactive cannot be made inactive again');
+    file_put_contents($togglePath, $original);
+    check_configuration(strpos(configuration_activate_inactive($toggleDb, 'toggle_fixture.xml', $toggleDir), 'already exists') !== false, 'an inactive game is not made live over an existing live file');
+    unlink($togglePath);
+    check_configuration(configuration_activate_inactive($toggleDb, 'toggle_fixture.xml', $toggleDir) === '', 'an inactive game can be made live');
+    check_configuration(is_file($togglePath) && !is_file($togglePath . '.inactive'), 'live game is stored as NAME.xml again');
+    check_configuration((int)$toggleConnection->pdo->query('SELECT enabled FROM catalog_offer')->fetchColumn() === 0, 'making a game live does not switch its offers back on');
+    check_configuration($toggleConnection->pdo->query('SELECT home_cfg_id FROM config_homes')->fetchColumn() == $toggleId, 'making a game live restores the same record and ID');
+    foreach (array('../x.xml', 'a/b.xml', 'x.txt', '') as $badName) {
+        check_configuration(configuration_deactivate($toggleDb, $badName, $toggleDir) === 'Invalid configuration filename' && configuration_activate_inactive($toggleDb, $badName, $toggleDir) === 'Invalid configuration filename', 'invalid file name is refused: ' . $badName);
+    }
+    file_put_contents($togglePath . '.inactive', 'not xml at all');
+    unlink($togglePath);
+    check_configuration(strpos(configuration_activate_inactive($toggleDb, 'toggle_fixture.xml', $toggleDir), 'Fix the XML') !== false && is_file($togglePath . '.inactive'), 'broken inactive XML is not made live');
+    check_configuration(configuration_import_saved_file($toggleDb, $togglePath . '.inactive') === '', 'saving an inactive file in the editor only writes it to disk');
+    foreach (glob($toggleDir . '/*') as $file) unlink($file);
+    rmdir($toggleDir);
+
     echo "$checks configuration synchronization checks passed.\n";
 } finally {
     foreach (glob($directory . '/*') as $file) unlink($file);

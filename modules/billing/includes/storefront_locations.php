@@ -18,6 +18,20 @@
 // The storefront and the placement decision share one freshness rule: PLACEMENT_SAMPLE_FRESH_SECONDS (placement_estimate.php).
 require_once __DIR__ . '/placement_estimate.php';
 
+if (!function_exists('storefront_remote_server_has_column')) {
+    function storefront_remote_server_has_column(mysqli $db, string $prefix, string $column): bool
+    {
+        $column = preg_replace('/[^A-Za-z0-9_]/', '', $column);
+        $table = preg_replace('/[^A-Za-z0-9_]/', '', $prefix . 'remote_servers');
+        try {
+            $res = $db->query("SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '{$table}' AND COLUMN_NAME = '{$column}' LIMIT 1");
+            return $res && $res->num_rows > 0;
+        } catch (Throwable $e) {
+            return false;
+        }
+    }
+}
+
 if (!function_exists('storefront_place_offer')) {
     /**
      * Picks the machine for a customer inside one city: the offer with the lowest pressure ($pressure is offer id => number,
@@ -98,13 +112,13 @@ if (!function_exists('storefront_agent_unavailable_reasons')) {
         $reasons = array_fill_keys($ids, 'No reading of the machine yet');
         try {
             $res = $db->query(
-                "SELECT rs.remote_server_id, rs.install_enabled, s.sampled_at, s.is_up, s.cpu_pct,
+                "SELECT rs.remote_server_id, rs.install_enabled, " . (storefront_remote_server_has_column($db, $prefix, 'storefront_enabled') ? 'rs.storefront_enabled' : '1 AS storefront_enabled') . ", s.sampled_at, s.is_up, s.cpu_pct,
                         s.mem_total_b, s.mem_used_b, s.disk_total_b, s.disk_used_b
                  FROM `{$prefix}remote_servers` rs
                  LEFT JOIN `{$prefix}status_sample` s ON s.remote_server_id = rs.remote_server_id
                       AND s.sampled_at = (SELECT MAX(n.sampled_at) FROM `{$prefix}status_sample` n
                                           WHERE n.remote_server_id = rs.remote_server_id)
-                 WHERE rs.remote_server_id IN (" . implode(',', $ids) . ')'
+                WHERE rs.remote_server_id IN (" . implode(',', $ids) . ')'
             );
             while ($res && ($row = $res->fetch_assoc())) {
                 unset($reasons[(int)$row['remote_server_id']]);
@@ -173,6 +187,22 @@ if (!function_exists('storefront_build_location_groups')) {
      */
     function storefront_build_location_groups(array $offers, array $cities, array $blocked = array(), array $pressure = array())
     {
+        // A remote server is the customer-facing location. Cities and regions only group and gate it.
+        if (!empty($offers) && (!array_key_exists('region_name', reset($offers)) || !array_key_exists('city_enabled', reset($offers)))) {
+            // Keep the pure helper compatible with pre-agent fixtures and legacy callers.
+        } else {
+        $groups = array();
+        foreach ($offers as $offer) {
+            $region = trim((string)($offer['region_name'] ?? '')) ?: 'Other';
+            $enabled = (int)($offer['storefront_enabled'] ?? 1) === 1 && (int)($offer['city_enabled'] ?? 1) === 1
+                && (($offer['region_enabled'] ?? null) === null || (int)$offer['region_enabled'] === 1);
+            $state = storefront_location_state(array($offer), $enabled, $blocked, $pressure);
+            $groups[$region]['region'] = $region;
+            $groups[$region]['cities'][] = array('location_id' => (int)$offer['remote_server_id'], 'name' => (string)$offer['remote_server_name'], 'offer' => $state['offer'], 'state' => $state['state'], 'reason' => $state['reason']);
+        }
+        return array_values($groups);
+        }
+        /* Legacy city grouping below remains for callers passing legacy offer rows. */
         $cityIds = array();
         foreach ($cities as $city) {
             $cityIds[(int)$city['location_id']] = true;

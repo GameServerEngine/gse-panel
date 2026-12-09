@@ -18,6 +18,7 @@ require_once __DIR__ . '/../billing_bootstrap.php';
 require_once __DIR__ . '/../includes/action_security.php';
 require_once __DIR__ . '/../includes/coupon_helper.php';
 require_once __DIR__ . '/../includes/stripe_billing.php';
+require_once __DIR__ . '/../includes/order_guard.php';
 header('Content-Type: application/json');
 
 function sc_reply(int $code, array $body): void
@@ -123,6 +124,10 @@ foreach ($ids as $id) {
     }
     $invoices[] = $inv;
 }
+$guard = billing_order_guard($db, $prefix, $userId, 0, $invoices);
+if (!$guard['ok']) {
+    sc_reply(409, array('error' => $guard['message'], 'reason' => $guard['reason']));
+}
 
 // The cart coupon, checked the same way cart.php checks it.
 $discounts = array();
@@ -136,7 +141,7 @@ if ($code !== '') {
     $stmt->close();
     if ($coupon) {
         $index = billing_coupon_build_service_index($db, $prefix, $invoices);
-        $check = billing_coupon_validate_for_invoices($coupon, $invoices, $index);
+        $check = billing_coupon_validate_for_invoices($coupon, $invoices, $index, $db, $prefix, $userId);
         if (!empty($check['valid'])) {
             foreach (billing_coupon_discount_map($invoices, $coupon, $index) as $invId => $cents) {
                 $discounts[(int)$invId] = round(((int)$cents) / 100, 2);

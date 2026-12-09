@@ -631,7 +631,6 @@ CREATE TABLE `DB_PREFIXremote_servers` (
   `timeout` int(11) NOT NULL,
   `use_nat` int(11) NOT NULL,
   `ftp_ip` varchar(255) NOT NULL,
-  `firewall_settings` longtext,
   `display_public_ip` varchar(255) NOT NULL,
   `enabled` int(11) NOT NULL DEFAULT '1'
 ) ENGINE=MyISAM DEFAULT CHARSET=latin1 COMMENT='Remote servers and IPs';
@@ -779,6 +778,15 @@ CREATE TABLE `DB_PREFIXserver_status` (
 -- Table structure for table `DB_PREFIXsettings`
 --
 
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `DB_PREFIXtheme_skins` (
+  `theme` varchar(63) NOT NULL,
+  `skin` mediumtext NOT NULL,
+  `updated` int(11) NOT NULL DEFAULT 0,
+  PRIMARY KEY (`theme`)
+) ENGINE=MyISAM DEFAULT CHARSET=utf8mb4;
+/*!40101 SET character_set_client = @saved_cs_client */;
 CREATE TABLE `DB_PREFIXsettings` (
   `setting` varchar(63) NOT NULL,
   `value` varchar(1024) NOT NULL

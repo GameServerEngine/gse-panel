@@ -28,7 +28,7 @@ function bulk_action_names(): array
 /** Every game id the Game Catalog knows (config_homes): "all records". */
 function bulk_actions_all_ids(mysqli $db, string $prefix): array
 {
-    return array_map('intval', array_column(catalog_admin_rows($db, "SELECT home_cfg_id FROM `{$prefix}config_homes`"), 'home_cfg_id'));
+    return array_map('intval', array_column(catalog_admin_rows($db, "SELECT home_cfg_id FROM `{$prefix}config_homes` WHERE game_key NOT LIKE '%\\_mod\\_%'"), 'home_cfg_id'));
 }
 
 /** Loads games for the builders in bulk_actions.php: home_cfg_id => game array. */
@@ -69,7 +69,7 @@ function bulk_actions_evaluate_games(mysqli $db, string $prefix, array $games): 
     $manual = allocation_all_requirement_rows($db, $prefix);
     foreach ($games as $id => $game) {
         $key = $game['game_key'];
-        $demand = placement_effective_demand($key, PRICE_GROUP_TYPICAL_SLOTS, $manual[$id] ?? null);
+        $demand = placement_effective_demand($key, PRICE_GROUP_TYPICAL_SLOTS, $manual[$id] ?? null, 'per_slot');
         $groupDemand = price_group_demand_of_game($key, $manual[$id] ?? null);
         $auto = price_group_classify($groupDemand, $groups);
         $found = price_group_for_game($key, $groupDemand, $groups, $assignments);

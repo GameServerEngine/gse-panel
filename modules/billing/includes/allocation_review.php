@@ -84,7 +84,7 @@ function allocation_review_rows(mysqli $db, string $prefix, int $now): array
         $homeCfgId = (int)$game['home_cfg_id'];
         $offers = $offersByGame[$homeCfgId] ?? array();
         $demand = placement_effective_demand((string)$game['game_key'], allocation_game_min_slots($offers),
-            $requirements[$homeCfgId] ?? null);
+            $requirements[$homeCfgId] ?? null, 'per_slot');
         $gameOs = catalog_game_os_list((string)$game['home_cfg_file']);
         $servers = array();
         foreach (catalog_admin_agents($db, $prefix) as $agent) {
@@ -100,9 +100,18 @@ function allocation_review_rows(mysqli $db, string $prefix, int $now): array
                 'ticked' => isset($offers[$agentId]) && (int)$offers[$agentId]['enabled'] === 1,
                 'reason' => (string)($pending[$homeCfgId][$agentId] ?? ''), 'cpu_seen' => $cpuSeen[$agentId]);
         }
+        $baseRequirement = placement_base_requirement((string)$game['game_key']);
+        $ramBaseMb = (float)$baseRequirement['fields']['ram_base_mb'];
+        $ramMaxMb = $demand['ram_max_mb'];
+        $maxSlots = 1;
+        foreach ($offers as $offer) $maxSlots = max($maxSlots, (int)$offer['slot_max_qty']);
+        $oneRam = min($ramMaxMb ?? PHP_FLOAT_MAX, $ramBaseMb + (float)$baseRequirement['fields']['ram_slot_mb']);
+        $maxRam = min($ramMaxMb ?? PHP_FLOAT_MAX, $ramBaseMb + (float)$baseRequirement['fields']['ram_slot_mb'] * $maxSlots);
         $rows[] = array('home_cfg_id' => $homeCfgId, 'game_name' => (string)$game['game_name'],
             'guess' => !allocation_has_saved_numbers($requirements[$homeCfgId] ?? null),
             'ram_gb' => $demand['ram_bytes'] / 1073741824, 'disk_gb' => $demand['disk_bytes'] / 1073741824,
+            'ram_base_mb' => $ramBaseMb, 'ram_max_mb' => $ramMaxMb,
+            'ram_hint' => 'RAM: ' . round($oneRam) . ' MB at 1 player; ' . round($maxRam) . ' MB at ' . $maxSlots . ' players',
             'seen_ram' => isset($seenRam[$game['game_key']]) ? measured_gb_text($seenRam[$game['game_key']]) : '',
             'servers' => $servers);
     }
@@ -119,6 +128,16 @@ function allocation_parse_gb($raw): ?float
     return (float)$raw;
 }
 
+/** A blank cap inherits the dataset cap; otherwise it is a whole non-negative MB value at least as large as base RAM. */
+function allocation_parse_ram_max($raw, float $ramBaseMb)
+{
+    $raw = trim((string)$raw);
+    if ($raw === '') return null;
+    if (!ctype_digit($raw)) return false;
+    $max = (float)$raw;
+    return $max >= $ramBaseMb ? $max : false;
+}
+
 /**
  * Reads the rows to accept from the review form: "ram[<game>]", "disk[<game>]" and "servers[<game>][]" (agent ids).
  * Returns array(rows, error). rows is home_cfg_id => array(ram_gb, disk_gb, servers).
@@ -130,10 +149,13 @@ function allocation_read_review(array $post, array $homeCfgIds): array
         $homeCfgId = (int)$homeCfgId;
         $ram = allocation_parse_gb($post['ram'][$homeCfgId] ?? '');
         $disk = allocation_parse_gb($post['disk'][$homeCfgId] ?? '');
-        if ($ram === null || $disk === null) {
-            return array(array(), 'RAM and Disk must be numbers of 0.1 GB or more (game #' . $homeCfgId . ').');
+        $base = (float)($post['ram_base_mb'][$homeCfgId] ?? 0);
+        $ramMax = allocation_parse_ram_max($post['ram_max_mb'][$homeCfgId] ?? '', $base);
+        if ($ram === null || $disk === null || $ramMax === false) {
+            return array(array(), 'RAM and Disk must be numbers of 0.1 GB or more, and Max RAM must be a whole number at least the base RAM (game #' . $homeCfgId . ').');
         }
         $rows[$homeCfgId] = array('ram_gb' => $ram, 'disk_gb' => $disk,
+            'ram_max_mb' => $ramMax,
             'servers' => array_values(array_unique(array_map('intval', (array)($post['servers'][$homeCfgId] ?? array())))));
     }
     return array($rows, '');
@@ -149,7 +171,9 @@ function allocation_review_save_row(mysqli $db, string $prefix, int $homeCfgId, 
     $requirements = allocation_all_requirement_rows($db, $prefix);
     $slots = allocation_game_min_slots(catalog_admin_offers($db, $prefix, $homeCfgId));
     $slotMb = allocation_ram_slot_mb((string)$game['game_key'], $requirements[$homeCfgId] ?? null);
-    allocation_save_requirement($db, $prefix, $homeCfgId, allocation_requirement_from_boxes($row['ram_gb'], $row['disk_gb'], $slotMb, $slots));
+    $numbers = allocation_requirement_from_boxes($row['ram_gb'], $row['disk_gb'], $slotMb, $slots);
+    $numbers[] = $row['ram_max_mb'];
+    allocation_save_requirement($db, $prefix, $homeCfgId, $numbers);
     catalog_admin_set_servers($db, $prefix, $homeCfgId, $row['servers'], $allAgentIds);
 }
 

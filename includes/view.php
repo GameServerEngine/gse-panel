@@ -31,6 +31,7 @@ class View {
     private string $title = 'GameServer Engine';
     private string $panel_name = '';
     private string $header_code = '';
+    private string $skin_style = '';
 
     private $refreshTime;
     private $refreshUrl;
@@ -78,13 +79,21 @@ class View {
 		@$bottom = file_get_contents($path.'bottom.html');
 		@$topbody = file_get_contents($path.'topbody.html');
 
-		// Every theme shows the logo from Settings > Panel logo, whatever path its markup uses.
+		// The theme's skin (Settings > Themes) decides the logo size, its distance from the left edge, the site-name switch,
+		// the colours and any custom CSS. It is read once here and printed after the theme's own stylesheets below.
+		require_once(dirname(__FILE__) . '/theme_skin.php');
+		$skinTheme = basename(rtrim($path, '/'));
+		// A theme without a skin (the sign-in theme, or a legacy theme) gets no colours or custom CSS of its own, but still
+		// shows the logo the way the default theme's skin sets it, so the logo looks the same everywhere.
+		$skin = theme_skin_get($skinTheme, (array)$panel_settings);
+		$this->skin_style = $skin === null ? '' : theme_skin_panel_style($skinTheme, $skin);
+		if ($skin === null)
+			$skin = theme_skin_storefront((array)$panel_settings) ?? array('brand' => theme_skin_brand_defaults());
+
+		// Every theme shows the one logo, whatever path its markup uses. 112px is the header logo height on the storefront;
+		// the skin's percentage scales it, so the same setting gives the same size whatever the uploaded image's pixel size.
 		if (is_file('images/logo.png')) {
-			$logoSize = isset($panel_settings['panel_logo_size']) ? (int)$panel_settings['panel_logo_size'] : 100;
-			$logoZoom = max(10, min(300, $logoSize)) / 100;
-			// 112px is the header logo height on the storefront (header height less 20px). The percentage scales that
-			// base height, so the same setting gives the same size in every theme, whatever the uploaded image's pixel size.
-			$logoHeight = round(112 * $logoZoom, 1);
+			$logoHeight = theme_skin_logo_height($skin);
 			$logoTag = 'src="images/logo.png?v=' . filemtime('images/logo.png') . '" style="height:' . $logoHeight . 'px;width:auto"';
 			$this->header_code .= '<script>window.panelLogoHeight = ' . $logoHeight . ';</script>' . "\n";
 			$page = preg_replace('#src="(?:[^"]*/)?logo\.png(?:\?[^"]*)?"#', $logoTag, $page);
@@ -92,10 +101,9 @@ class View {
 		}
 		@$botbody = file_get_contents($path.'botbody.html');
 
-		// The site name beside the logo is optional (Settings > Show site name). When it is off the
-		// header shows only the logo; the Panel name itself stays for titles, emails and invoices.
-		$showSiteName = !isset($panel_settings['panel_show_site_name']) || (string)$panel_settings['panel_show_site_name'] !== '0';
-		if (!$showSiteName) {
+		// The site name beside the logo is optional. When it is off the header shows only the logo; the Panel name
+		// itself stays for titles, emails and invoices.
+		if (empty($skin['brand']['show_name'])) {
 			$page = preg_replace('#<span class="panel-name">%panel_name%</span>#', '', $page);
 			$top = preg_replace('#<span class="panel-name">%panel_name%</span>#', '', (string)$top);
 		}
@@ -341,6 +349,9 @@ class View {
         	$page = str_replace("%panel_name%",htmlspecialchars($this->panel_name, ENT_QUOTES, 'UTF-8'),$page);
         	$page = str_replace("%title%",$this->title,$page);
         	$page = str_replace("%header_code%",$this->header_code,$page);
+        	// After the theme's own stylesheets, so the skin's custom CSS wins.
+        	if ($this->skin_style !== '' && ($headEnd = strpos($page, '</head>')) !== false)
+        		$page = substr_replace($page, $this->skin_style, $headEnd, 0);
 			$page = str_replace("%charset%",$this->charset,$page);
         	$page = str_replace("%body%",$buffer,$page);
 			$page = str_replace("%top%",(string)$top,$page);
@@ -349,6 +360,8 @@ class View {
 			$page = str_replace("%bottom%",(string)$bottom,$page);
 			$page = str_replace("%footer%",(string)($footer ?? ''),$page);
 			$page = str_replace("%notifications%",(string)($notifications ?? ''),$page);
+			if (!empty($_SESSION['user_id']) && $dataType == "html" && stripos($page, '</body>') !== false)
+				$page = str_ireplace('</body>', '<script src="js/modules/notifications_bell.js?v=' . (int)@filemtime('js/modules/notifications_bell.js') . '"></script></body>', $page);
 		}
 
 		// Set the content-type header as this is needed by older browsers

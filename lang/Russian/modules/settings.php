@@ -72,9 +72,6 @@ define('LANG_old_dashboard_behavior', "Старый вид Главной стр
 define('LANG_old_dashboard_behavior_info', "Старая панель мониторинга работает медленнее, но отображает больше информации о сервере (например, текущие игроки, карту и т.д.).");
 define('LANG_rsync_available', "Доступные сервера Rsync");
 define('LANG_rsync_available_info', "Выберите список серверов, который будет показан в установке rsync.");
-define('LANG_all_available_servers', "Все доступные серверы ( rsync_sites.list + rsync_sites_local.list )");
-define('LANG_only_remote_servers', "Только удаленные сервера ( rsync_sites.list )");
-define('LANG_only_local_servers', "Только локальные сервер ( rsync_sites_local.list )");
 define('LANG_header_code', "Код в Header");
 define('LANG_header_code_info', "Здесь вы можете написать собственный код заголовка (например, HTML-код, код встроенного кода и т.д.) Без редактирования кода темы.");
 define('LANG_support_widget_title', "Название виджета поддержки");
@@ -93,8 +90,6 @@ define('LANG_login_attempts_before_banned', "Количество неудачн
 define('LANG_login_attempts_before_banned_info', "Если пользователь пытается войти в систему с недопустимыми учетными данными больше, чем установлено, пользователь будет временно заблокирован панелью.");
 define('LANG_custom_github_update_username', "Имя пользователя для обновления с GitHub");
 define('LANG_custom_github_update_username_info', "Введите свое имя пользователя GitHub ТОЛЬКО для использования ваших собственных разветвленных репозиториев для обновления GSP. Это должно быть изменено только разработчиками, которые хотят использовать свои собственные репозитории для разработки, а не проверять возможный кода ошибки в основной ветке.");
-define('LANG_remote_query', "Удаленный запрос");
-define('LANG_remote_query_info', "Используйте удаленный сервер (Агент), чтобы делать запросы на игровые серверы (только для GameQ и LGSL).");
 define('LANG_check_expiry_by', "Проверка срока действия");
 define('LANG_check_expiry_by_info', "Если установлено значение 'После входа в систему', назначенные игровые сервера пользователя будут автоматически удалены, если прошло время истечения срока действия. Если установлено 'Задание в Сron', вам нужно будет создать задачу в cron, используя модуль cron, чтобы проверить дату истечения срока с заданным интервалом.");
 define('LANG_once_logged_in', "После входа в систему");

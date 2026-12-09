@@ -174,7 +174,7 @@ function price_group_classify(array $demand, array $groups): ?array
 /** A game's effective demand at the typical order, as ram_mb, cpu and disk_gb (from placement_effective_demand()). */
 function price_group_demand_of_game(string $gameKey, ?array $manualRow): array
 {
-    $demand = placement_effective_demand($gameKey, PRICE_GROUP_TYPICAL_SLOTS, $manualRow);
+    $demand = placement_effective_demand($gameKey, PRICE_GROUP_TYPICAL_SLOTS, $manualRow, 'per_slot');
     return array(
         'ram_mb' => $demand['ram_bytes'] / 1048576,
         'cpu' => (float)$demand['cpu_cores'],

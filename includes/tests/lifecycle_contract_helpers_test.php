@@ -160,7 +160,7 @@ $payload = lifecycle_start_payload(
 lifecycle_test_assert(!isset($payload['error']), 'builds lifecycle start payload');
 lifecycle_test_assert($payload['management_home'] === '/srv/gse/42', 'payload carries management home');
 lifecycle_test_assert($payload['game_root'] === '/srv/gse/42/dayz_win64', 'payload carries game root');
-lifecycle_test_assert($payload['run_directory'] === 'dayz_win64/server', 'payload carries relative game-key run directory');
+lifecycle_test_assert($payload['run_directory'] === 'server', 'payload carries run directory relative to the game root');
 lifecycle_test_assert($payload['absolute_run_directory'] === '/srv/gse/42/dayz_win64/server', 'payload carries absolute run directory');
 lifecycle_test_assert($payload['executable'] === 'DayZServer_x64.exe', 'payload carries executable name');
 lifecycle_test_assert($payload['arguments'] === '-config=serverDZ.cfg', 'payload carries resolved startup arguments');

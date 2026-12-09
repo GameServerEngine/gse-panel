@@ -1,11 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>urban_terror_4</game_key>
-  <installer>steamcmd</installer>
+  <installer>rsync</installer>
   <game_name>Urban Terror 4</game_name>
   <os>
     <windows arch="x64">
       <exe>Quake3-UrT-Ded.exe</exe>
+      <rsync_source>rsync://files.vpn.isaserver.net/repository/games/urban_terror_4/windows/</rsync_source>
+      <rsync_protect>
+q3ut4/server.cfg
+q3ut4/mapcycle.txt
+q3ut4/autoexec.cfg
+spunkybot/
+      </rsync_protect>
       <replace_texts>
         <text key="home_name">
           <default>set  sv_hostname.*</default>
@@ -51,13 +58,9 @@
         </text>
       </replace_texts>
       <post_install>
-wget -q -O urt.zip http://cdn.urbanterror.info/urt/43/releases/zips/UrbanTerror434_full.zip
-echo "9bf7f0092161391697d24f6b004a6c6b  urt.zip" | md5sum -c - || { rm -f urt.zip; exit 1; }
-unzip -q -o urt.zip
-cp -a UrbanTerror43/. .
-rm -rf UrbanTerror43 urt.zip
-cp q3ut4/server_example.cfg q3ut4/server.cfg 
-cp q3ut4/mapcycle_example.txt q3ut4/mapcycle.txt 
+# The game files come from the repository (rsync). Only create the customer's config once.
+[ -f q3ut4/server.cfg ] || cp q3ut4/server_example.cfg q3ut4/server.cfg
+[ -f q3ut4/mapcycle.txt ] || cp q3ut4/mapcycle_example.txt q3ut4/mapcycle.txt
 </post_install>
       <pre_start>
 chmod +x _start_co.sh
@@ -67,9 +70,22 @@ _start_co.sh
 Quake3-UrT-Ded.x86_64
 </lock_files>
       <console_log>q3ut4/games.log</console_log>
+      <configuration_files>
+        <file description="server.cfg">q3ut4/server.cfg</file>
+        <file description="mapcycle.txt">q3ut4/mapcycle.txt</file>
+        <file description="SpunkyBot Settings">spunkybot/conf/settings.conf</file>
+        <file description="SpunkyBot Rules">spunkybot/conf/rules.conf</file>
+      </configuration_files>
     </windows>
     <linux arch="x64">
       <exe>Quake3-UrT-Ded.x86_64</exe>
+      <rsync_source>rsync://files.vpn.isaserver.net/repository/games/urban_terror_4/linux/</rsync_source>
+      <rsync_protect>
+q3ut4/server.cfg
+q3ut4/mapcycle.txt
+q3ut4/autoexec.cfg
+spunkybot/
+      </rsync_protect>
       <replace_texts>
         <text key="home_name">
           <default>set sv_hostname.*</default>
@@ -91,16 +107,12 @@ Quake3-UrT-Ded.x86_64
         </text>
       </replace_texts>
       <post_install>
-wget -q -O urt.zip http://cdn.urbanterror.info/urt/43/releases/zips/UrbanTerror434_full.zip
-echo "9bf7f0092161391697d24f6b004a6c6b  urt.zip" | md5sum -c - || { rm -f urt.zip; exit 1; }
-unzip -q -o urt.zip
-cp -a UrbanTerror43/. .
-rm -rf UrbanTerror43 urt.zip
-cp q3ut4/server_example.cfg q3ut4/server.cfg 
-cp q3ut4/mapcycle_example.txt q3ut4/mapcycle.txt 
+# The game files come from the repository (rsync). Only create the customer's config once.
+[ -f q3ut4/server.cfg ] || cp q3ut4/server_example.cfg q3ut4/server.cfg
+[ -f q3ut4/mapcycle.txt ] || cp q3ut4/mapcycle_example.txt q3ut4/mapcycle.txt
 </post_install>
       <pre_start>
-	rm q3ut4/games.log
+	rm -f q3ut4/games.log
 	chmod +r q3ut4/mapcycle.txt
 </pre_start>
       <lock_files>
@@ -108,6 +120,12 @@ cp q3ut4/mapcycle_example.txt q3ut4/mapcycle.txt
       <console_log>q3ut4/games.log</console_log>
       <protocol>lgsl</protocol>
       <lgsl_query_name>urbanterror</lgsl_query_name>
+      <configuration_files>
+        <file description="server.cfg">q3ut4/server.cfg</file>
+        <file description="mapcycle.txt">q3ut4/mapcycle.txt</file>
+        <file description="SpunkyBot Settings">spunkybot/conf/settings.conf</file>
+        <file description="SpunkyBot Rules">spunkybot/conf/rules.conf</file>
+      </configuration_files>
     </linux>
   </os>
   <cli_template>+set dedicated 2 %HOME_PATH% %IP% %PORT% +exec server.cfg </cli_template>
@@ -127,10 +145,4 @@ cp q3ut4/mapcycle_example.txt q3ut4/mapcycle.txt
   </mods>
   <server_params>
 </server_params>
-  <configuration_files>
-    <file description="server.cfg">q3ut4/server.cfg</file>
-    <file description="mapcycle.txt">q3ut4/mapcycle.txt</file>
-    <file description="SpunkyBot Settings">spunkybot/conf/settings.conf</file>
-    <file description="SpunkyBot Rules">spunkybot/conf/rules.conf</file>
-  </configuration_files>
 </game_config>

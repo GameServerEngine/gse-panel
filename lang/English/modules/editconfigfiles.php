@@ -14,4 +14,6 @@ define('LANG_failed_write', "Failed to save the file.");
 define('LANG_failed_read', "Failed to read the file.");
 define('LANG_save', "Save");
 define('LANG_go_back', "Go Back");
-define('LANG_new_file', "New File");
+define('LANG_new_file', "New File");define('LANG_config_file_missing', "not on the server yet");
+define('LANG_create_config_file', "Create");
+define('LANG_config_file_not_created', "The game install has not created this file yet. Saving creates it.");

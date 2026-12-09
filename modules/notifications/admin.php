@@ -123,7 +123,7 @@ function exec_module()
 	{
 		foreach ((array)$users as $user)
 		{
-			if($user['users_role'] == 'user')
+			if(in_array($user['users_role'], array('user', 'vip'), true))
 				echo '<option value="'.$user['user_id'].'">'.$user['users_login'].'</option>'."\n";
 		}
 	}
@@ -146,7 +146,7 @@ function exec_module()
 			foreach ((array)$users as $user)
 			{
 				$sub_users_ids = $db->getUsersSubUsersIds($user['user_id']);
-				if($user['users_role'] == 'user' and $sub_users_ids)
+				if(in_array($user['users_role'], array('user', 'vip'), true) and $sub_users_ids)
 					echo '<option value="'.$user['user_id'].'">'.$user['users_login'].'</option>'."\n";
 			}
 		}

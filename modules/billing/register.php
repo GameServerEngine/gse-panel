@@ -1,44 +1,45 @@
+<?php require_once __DIR__ . '/includes/storefront_host.php'; billing_require_storefront_host(); ?>
 <?php require_once __DIR__ . '/includes/brand.php'; ?>
 <?php
 session_name("gameserverpanel_web");
 session_start();
 require_once(__DIR__ . '/bootstrap.php');
 
-if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !empty($_POST['username']) && !empty($_POST['password'])) {
-    $db = @mysqli_connect($db_host, $db_user, $db_pass, $db_name, isset($db_port) ? (int)$db_port : null);
-    if ($db) {
-        $username = trim($_POST['username']);
-        $password = $_POST['password'];
-        $email = trim($_POST['email']);
+require_once(__DIR__ . '/includes/abuse_protection.php');
+require_once(__DIR__ . '/includes/account_verification.php');
 
-        if ($username === '' || $password === '' || $email === '') {
-            $error = 'All fields are required.';
-        } else {
-            $md5pw = md5($password);
-            $modern = password_hash($password, PASSWORD_DEFAULT);
-
-            $has_shadow = false;
-            $res = $db->query("SHOW COLUMNS FROM {$table_prefix}users LIKE 'users_pass_hash'");
-            if ($res && $res->num_rows > 0) {
-                $has_shadow = true;
-            }
-
-            if ($has_shadow) {
-                $stmt = $db->prepare("INSERT INTO {$table_prefix}users (users_login, users_passwd, users_pass_hash, users_email, users_role) VALUES (?, ?, ?, ?, 'user')");
-                $stmt->bind_param('ssss', $username, $md5pw, $modern, $email);
-            } else {
-                $stmt = $db->prepare("INSERT INTO {$table_prefix}users (users_login, users_passwd, users_email, users_role) VALUES (?, ?, ?, 'user')");
-                $stmt->bind_param('sss', $username, $md5pw, $email);
-            }
-
-            if ($stmt && $stmt->execute()) {
-                header('Location: ' . billing_url('login.php') . '?registered=1');
-                exit;
-            }
-            $error = 'Could not create user. Maybe the name is taken.';
-        }
-    } else {
+$db = @mysqli_connect($db_host, $db_user, $db_pass, $db_name, isset($db_port) ? (int)$db_port : null);
+$prefix = (string)($table_prefix ?? '');
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+    $username = trim((string)($_POST['username'] ?? ''));
+    $password = (string)($_POST['password'] ?? '');
+    $email = trim((string)($_POST['email'] ?? ''));
+    if (!$db) {
         $error = 'Registration is temporarily unavailable because the storefront database is not configured.';
+    } elseif (!billing_rate_allowed($db, $prefix, 'register_ip', billing_client_ip(), 3, 3600)) {
+        $error = 'Too many accounts were created from your network in the last hour. Please try again later.';
+    } elseif (!billing_turnstile_passes($db, $prefix)) {
+        $error = 'Please complete the check below the form and try again.';
+    } elseif ($username === '' || $password === '' || $email === '') {
+        $error = 'All fields are required.';
+    } elseif (!preg_match('/^[A-Za-z0-9_.-]{3,32}$/', $username)) {
+        $error = 'Usernames are 3 to 32 letters, digits, dots, dashes or underscores.';
+    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $error = 'Please enter a valid email address.';
+    } elseif (strlen($password) < 8) {
+        $error = 'Please use a password of at least 8 characters.';
+    } else {
+        require_once(__DIR__ . '/../../includes/password.php');
+        $hash = panel_password_hash($password);
+        $stmt = $db->prepare("INSERT INTO {$prefix}users (users_login, users_passwd, users_email, users_role) VALUES (?, ?, ?, 'user')");
+        $stmt->bind_param('sss', $username, $hash, $email);
+        if ($stmt && $stmt->execute()) {
+            $newUserId = (int)$stmt->insert_id;
+            $verify = billing_verification_start($db, $prefix, $newUserId, $email, $username);
+            header('Location: ' . billing_url('login.php') . '?registered=' . ($verify === 'sent' ? 'verify' : '1'));
+            exit;
+        }
+        $error = 'Could not create the account. That username may already be taken.';
     }
 }
 ?>
@@ -73,6 +74,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !empty($_POST['username'
         <label for="password">Password</label>
         <input type="password" id="password" name="password" required>
       </div>
+      <?php echo $db ? billing_turnstile_widget($db, $prefix) : ''; ?>
       <button type="submit" class="gsw-btn">Register</button>
     </form>
   </section>

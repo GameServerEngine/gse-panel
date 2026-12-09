@@ -288,10 +288,6 @@ abstract class Database {
 
     abstract public function getGameHomes_limit($page_gameHomes, $limit_gameHomes, $searchType, $searchString);
 
-    /// \return true If username and password match.
-    /// \return false If username and password does not match
-    abstract public function is_valid_login($username,$password);
-
     abstract public function getTablePrefix();
 
     abstract public function getHomeAffinity($home_id);
