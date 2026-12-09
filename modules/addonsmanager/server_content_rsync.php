@@ -14,6 +14,7 @@
 require_once(__DIR__ . '/../../includes/installation_state.php');
 require_once(__DIR__ . '/server_content_conversion.php');
 require_once(__DIR__ . '/server_content_database.php');
+require_once(__DIR__ . '/server_content_categories.php');
 
 if (!defined('SCM_RSYNC_CONTENT_PREFIX')) {
 	define('SCM_RSYNC_CONTENT_PREFIX', 'rsync://files.vpn.isaserver.net/repository/');

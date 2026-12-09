@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.50.1 (2026-12-09)
+- Fix: the content cron stopped with a fatal error (scm_get_addon_type_from_install_method undefined) when finishing a Server Content install, so ordered content such as A3Wasteland never completed and was retried every two minutes. The rsync content helper now loads the categories helper it needs.
+
 ## 2.50.0 (2026-12-09)
 - New: the game XML editor now builds a form from the schema for every tag that holds other tags (Command line parameters, Mods, Reserved ports, Text replacements, Server settings, Custom fields, Player commands, Configuration files, Workshop support). Required tags and attributes are shown and marked, optional ones are listed under "Add a tag", repeating tags have "Add another" and Remove. Each field has a short hint and an example. Existing tags work the same way, and the XML box below stays in step with the form.
 - New: fields are checked as you type (required, numbers, true/false, allowed values, length, unknown tags, well-formed XML) with a short message under the field, a red border for errors and an error count on the tab. The whole file is also checked by the server after every change. Save is held back while there are errors and lists the reasons; warnings do not stop it.
