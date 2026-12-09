@@ -1,6 +1,7 @@
 # Work Tracking
 | Type | Item | Status | Owner | GitLab |
 | --- | --- | --- | --- | --- |
+| done | Dashboard: Latest News shows the newest story in full; dashboard cards collapse again (dragbox classes restored, state kept in the browser); dashboard_cards_test fixed (2026-12-09, Claude) | done | Claude | |
 | issue | MySQL account `remoteuser`@% has its password in git history (old modules/config_games/server_configs/database.sh, removed 2026-12-07). Change the password and update /etc/leroy/secrets/mysql_live.env and any game configs that use it. | open | Frank | |
 | issue | Seven MySQL accounts on core still accept any host (atavismserver, gsetesting, leroy, localuser, mongolia_wp, pocketquote, remoteuser). The firewall blocks 3306 from the internet; limit each to localhost or 10.255.0.% once its users are known. testuser was removed 2026-12-07 (definition in .devplus/backups/mysql-testuser-20261207.sql). | open | Frank | |
 | issue | Cross-site protection covers form posts (request_guard.php) and SameSite cookies. Panel actions triggered by a plain GET link (delete/stop links) are not covered by either; they need confirmation tokens per action. | open | Claude | |

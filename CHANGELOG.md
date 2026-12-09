@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased (2026-12-09, dashboard news story and collapsible cards)
+- Fix: the dashboard Latest News card showed only headlines. Cause: the card listed titles and dates and never read the story text. Fix: the newest story is shown in full (cleaned with the news module's HTML purifier, in a scroll box up to 480px high), the next three stay as headlines, and the footer link reads "All news".
+- Fix: the dashboard cards could not be collapsed any more. Cause: when the cards were rebuilt they lost the `dragbox` / `dragbox-content` classes the click handler in `js/modules/dashboard.js` works on. Fix: every dashboard card has them again, so clicking a card title collapses or expands it; the state of each card is remembered in the browser (the old save only knew the removed columns).
+- Fix: `modules/dashboard/tests/dashboard_cards_test.php` failed two checks. Cause: it still expected the old `read_notification=` link, the card links with `read=`. Fix: the test checks the link the card really uses.
+
 ## Unreleased (2026-12-08, Users list role dropdown, Administration menu order)
 - New: Administration > User Admin, the User role column is a dropdown (admin, user, vip, banned). Choosing a value saves at once in the background with a small saved/failed note beside it; on failure the old value comes back. Subuser rows stay plain text. Endpoint: `?m=user_admin&p=set_role&type=cleared` (POST user_id, role; admin only; JSON answer).
 - Fix: the role rules now live in one place (`includes/user_roles.php`) and Edit Profile uses them too. Cause: Edit Profile accepted any posted role. Fix: only admin, user, vip and banned are accepted, an admin cannot remove their own admin role, and the last admin cannot be changed. The same change stops Edit Profile resetting a subuser's role to "user" when an admin saves it (the role field is not on the form for subusers).

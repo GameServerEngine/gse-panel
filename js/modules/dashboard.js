@@ -1,5 +1,10 @@
 $(document).ready(
 	function(){  
+		//Restore the collapsed state of the dashboard cards  
+		try {  
+			var saved=JSON.parse(localStorage.getItem('gse_dash_collapsed')||'{}');  
+			$.each(saved,function(id,c){ if(c==1) $('#'+id).find('.dragbox-content').hide(); });  
+		} catch(e) {}  
 		$('.dragbox')  
 		.each(function(){  
 			$(this).hover(function(){  
@@ -40,6 +45,11 @@ $(document).ready(
 );
 function updateWidgetData(){  
 	var items=[];  
+	var cards={};  
+	$('.dash-cards .dragbox').each(function(){  
+		cards[$(this).attr('id')]=($(this).find('.dragbox-content').css('display')=="none")?1:0;  
+	});  
+	try { localStorage.setItem('gse_dash_collapsed', JSON.stringify(cards)); } catch(e) {}  
 	$('.column').each(function(){  
 		var columnId=$(this).attr('id');  
 		$('.dragbox', this).each(function(i){  
@@ -57,6 +67,7 @@ function updateWidgetData(){
 			items.push(item);  
 		});  
 	});  
+	if(items.length==0) return;  
 	//Assign items array to sortorder JSON variable  
 	var sortorder={ items: items };  
 	//Pass sortorder variable to server using ajax to save state  
