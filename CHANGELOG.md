@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased (2026-12-08, owner decisions: Server Content update, website export, Steam IDs)
+- Fix: storefront home page, Hosting Locations section: the heading sat to the left while the text under it was centred, and the "Hosting Locations" label was small. Cause: the heading box has a fixed maximum width with no side margins. Fix: the heading is centred like the text, and the label is larger.
 - Change: Server Content "Update" starts the same agent install as Install (files copied over the game again) for each installed Files Server Content (rsync) add-on. Before, it looked for a script path in the game XML (`server_content`) and failed with "Configured server content script path is invalid". The script-path code is removed; add-ons with a post script or another install method are reported as skipped.
 - New: Billing > Website > Import & Export lets you export the Published website (what visitors see, the default) or the Draft. The file name says which.
 - Fix: Steam app IDs now follow LinuxGSM: starbound (Linux and Windows) 533830 -> 211820, killingfloor Windows 215350 -> 215360, unturned Windows 304930 -> 1110390.

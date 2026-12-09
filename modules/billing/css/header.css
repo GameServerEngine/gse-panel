@@ -999,9 +999,13 @@ p {
 #sec-locations {
     text-align: center;
 }
+#sec-locations .gsw-section-title,
 #sec-locations .gsw-section-copy {
     margin-left: auto;
     margin-right: auto;
+}
+#sec-locations .gsw-section-eyebrow {
+    font-size: 1.1rem;
 }
 #sec-locations .gsw-location-list {
     justify-content: center;
