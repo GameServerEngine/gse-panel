@@ -76,6 +76,9 @@
         wget https://pastebin.com/raw/ZDczT5mw -O storage/$config
     fi
   </post_install>
+    <configuration_files>
+      <file description="Server Configurations">storage/starbound_server.config</file>
+    </configuration_files>
     </windows>
     <linux arch="x64">
       <exe>starbound_server</exe>
@@ -147,6 +150,9 @@
         wget https://pastebin.com/raw/VR97tUn1 -O storage/$config
     fi
   </post_install>
+    <configuration_files>
+      <file description="Server Configurations">storage/starbound_server.config</file>
+    </configuration_files>
     </linux>
   </os>
   <console_log>storage/starbound_server.log</console_log>
@@ -177,7 +183,4 @@
       <desc>Port of RCON.</desc>
     </field>
   </custom_fields>
-  <configuration_files>
-    <file description="Server Configurations">storage/starbound_server.config</file>
-  </configuration_files>
 </game_config>

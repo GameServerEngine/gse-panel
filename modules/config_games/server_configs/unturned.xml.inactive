@@ -16,6 +16,10 @@
           <installer_login>anonymous</installer_login>
         </mod>
       </mods>
+    <configuration_files>
+      <file description="Server Configurations">Servers/Server/Server/Commands.dat</file>
+      <file description="Server Configurations">Servers/Server/Config.json</file>
+    </configuration_files>
     </windows>
     <linux arch="x64">
       <exe>ServerHelper.sh</exe>
@@ -30,6 +34,10 @@
       <environment_variables>
     export LD_LIBRARY_PATH={GSP_HOME_DIR}/lib64
   </environment_variables>
+    <configuration_files>
+      <file description="Server Configurations">Servers/Server/Server/Commands.dat</file>
+      <file description="Server Configurations">Servers/Server/Config.json</file>
+    </configuration_files>
     </linux>
   </os>
   <query_port type="add">1</query_port>
@@ -78,8 +86,4 @@
         mkdir -p Servers/Server/Server
     fi
   </post_install>
-  <configuration_files>
-    <file description="Server Configurations">Servers/Server/Server/Commands.dat</file>
-    <file description="Server Configurations">Servers/Server/Config.json</file>
-  </configuration_files>
 </game_config>

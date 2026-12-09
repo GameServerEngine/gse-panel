@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.49.0 (2026-12-09)
+- Fix: ordering a game with Server Content (a mission, BEC) left the content uninstalled. Cause: ordering only recorded the content; nothing ever installed it. Fix: new `cron/cron-content.php` installs the ordered content one step at a time once the game install has finished, requirements first, 3 tries then logged and given up.
+- Fix: Arma 3 config files were declared but never created. Cause: the XML never created them and the editor ignored per-OS sections. Fix: `arma3.xml` post_install creates them (never overwriting edits); Edit Configuration Files lists declared files that are not on the server yet with a Create link.
+- Change: `configuration_files` exists only inside the per-OS blocks of a game XML (root-level element removed from the schema and the editor); all game XMLs migrated.
+- Change: Game/Mod Config page rebuilt (see the entry below): one game picker, no live/inactive list, a guided XML editor.
+- Fix: the order-site header showed the site name on pages such as Terms of Service even when "Show the site name beside the logo" was off. Cause: those pages could not read the saved skin and fell back to a default. Fix: the skin settings are read on every storefront page.
+
 ## Unreleased (2026-12-09, Game/Mod Config page: one picker, a guided editor)
 - Change: Game/Mod Config no longer shows the config sync status block or the ~200-row Live / Inactive table. Every `NAME.xml` is live; renting is decided only by the Billing game catalog. A small dismissible message appears only for a real problem (invalid or failed file, record without XML, retired configuration). The "N files changed" counts are gone; Update Configs shows a pending count instead.
 - Change: `.inactive` stays only as a manual work-in-progress state: one action in the editor header (Mark as work in progress / Make live, with a confirm). It still switches offers off, is blocked while servers use the game, and `.inactive` files are still skipped by the scan, import and game list.
