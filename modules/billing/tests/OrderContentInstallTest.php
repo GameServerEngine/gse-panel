@@ -42,8 +42,20 @@ $plan = order_content_plan(array(oci_item(5, 'Loop A', array('Loop B')), oci_ite
 oci_assert($plan['start'] === null, 'requirements that need each other never start (and do not loop)');
 oci_assert(order_content_plan(array())['start'] === null, 'nothing to install: nothing to start');
 
+$now = time();
+$game = array('found' => true, 'state' => 'completed', 'record' => array('started_at' => gmdate('c', $now - 7200)));
+$mine = array('found' => true, 'state' => 'completed', 'record' => array('started_at' => gmdate('c', $now)));
+oci_assert(!order_content_status_is_ours($game, $now - 60), 'the earlier game install status is not taken for the content install');
+oci_assert(order_content_status_is_ours($mine, $now - 60), 'a status that began after the content install started is accepted');
+oci_assert(!order_content_status_is_ours(array('found' => false, 'state' => '', 'record' => array()), 0), 'no status is not ours');
+oci_assert(!order_content_status_is_ours(array('found' => true, 'state' => 'completed', 'record' => array()), 0), 'a status without a start time is not ours');
+
 $src = file_get_contents(__DIR__ . '/../includes/order_content_install.php');
 oci_assert(strpos($src, 'scm_rsync_content_begin') !== false && strpos($src, 'scm_server_bot_install') !== false, 'the install reuses the Server Content install code');
 oci_assert(strpos(file_get_contents(__DIR__ . '/../../addonsmanager/server_content_rsync.php'), 'function scm_rsync_content_begin') !== false, 'the Install page and the cron share scm_rsync_content_begin');
+
+oci_assert(strpos($src, 'ORDER_CONTENT_OPEN_TIMEOUT') !== false && strpos($src, "'failed', 1, 'the agent reported no status") !== false, 'an open install the agent never reports on times out as failed');
+oci_assert(strpos($src, 'MAX(result_code)') === false, 'gave up wins over not applicable (flags are not a MAX of the code)');
+oci_assert(strpos($src, 'key($home[\'mods\'])') !== false && strpos($src, '!empty($home[\'mods\'])') !== false, 'a server without mods does not break the install');
 
 exit($fails ? 1 : 0);

@@ -19,6 +19,10 @@ const ORDER_CONTENT_MAX_TRIES = 3;
 // result_code of a history row: 1 = failed (tried again), 2 = given up at once, 3 = does not apply to this server.
 const ORDER_CONTENT_GAVE_UP = 2;
 const ORDER_CONTENT_NOT_APPLICABLE = 3;
+// A started content install with no agent status of its own is marked failed after this many seconds.
+const ORDER_CONTENT_OPEN_TIMEOUT = 1800;
+// Allowed difference between the panel database clock and the agent clock, in seconds.
+const ORDER_CONTENT_CLOCK_SLACK = 60;
 
 /**
  * What to do next with the content still to install.
@@ -82,11 +86,13 @@ function order_content_log($db, string $text): void
 /** Failed tries per addon for a server, and whether a try was given up at once or does not apply. */
 function order_content_history_flags($db, int $homeId): array
 {
-    $rows = $db->resultQuery("SELECT addon_id, SUM(install_state = 'failed') AS tries, MAX(result_code) AS code"
+    $rows = $db->resultQuery("SELECT addon_id, SUM(install_state = 'failed') AS tries, MAX(result_code = " . ORDER_CONTENT_GAVE_UP . ") AS gave_up,"
+        . " MAX(result_code = " . ORDER_CONTENT_NOT_APPLICABLE . ") AS not_applicable"
         . " FROM `" . DB_PREFIX . "server_content_install_history` WHERE home_id = " . $homeId . " GROUP BY addon_id");
     $out = array();
     foreach ((array)$rows as $row) {
-        $out[(int)$row['addon_id']] = array('tries' => (int)$row['tries'], 'code' => (int)$row['code']);
+        $out[(int)$row['addon_id']] = array('tries' => (int)$row['tries'],
+            'code' => !empty($row['gave_up']) ? ORDER_CONTENT_GAVE_UP : (!empty($row['not_applicable']) ? ORDER_CONTENT_NOT_APPLICABLE : 0));
     }
     return $out;
 }
@@ -131,11 +137,12 @@ function order_content_record_failure($db, int $homeId, array $item, string $mes
 /** The install that started and is not recorded as finished yet: array(id, addon_id) or null. */
 function order_content_open_install($db, int $homeId, array $pendingIds): ?array
 {
-    $rows = $db->resultQuery("SELECT id, addon_id FROM `" . DB_PREFIX . "server_content_install_history` WHERE home_id = " . $homeId
+    $rows = $db->resultQuery("SELECT id, addon_id, UNIX_TIMESTAMP(started_at) AS started_ts, UNIX_TIMESTAMP() AS now_ts FROM `" . DB_PREFIX . "server_content_install_history` WHERE home_id = " . $homeId
         . " AND install_state = 'started' AND install_method = 'rsync' ORDER BY id DESC");
     foreach ((array)$rows as $row) {
         if (in_array((int)$row['addon_id'], $pendingIds, true)) {
-            return array('id' => (int)$row['id'], 'addon_id' => (int)$row['addon_id']);
+            return array('id' => (int)$row['id'], 'addon_id' => (int)$row['addon_id'],
+                'started_ts' => (int)$row['started_ts'], 'age' => max(0, (int)$row['now_ts'] - (int)$row['started_ts']));
         }
     }
     return null;
@@ -174,7 +181,14 @@ function order_content_home_context($db, int $homeId, &$error): ?array
     return array('home' => $home, 'xml' => $xml, 'remote' => $remote, 'status' => $status);
 }
 
-/** Records the finished content install the agent reported. */
+/** Whether the agent's status is of the install started at $startTs (not an earlier install such as the game's). */
+function order_content_status_is_ours(array $status, int $startTs): bool
+{
+    $began = strtotime((string)($status['record']['started_at'] ?? ''));
+    return !empty($status['found']) && $began !== false && $began >= $startTs - ORDER_CONTENT_CLOCK_SLACK;
+}
+
+/** Records the finished content install the agent reported; an install the agent never reports on times out as failed. */
 function order_content_finish_open($db, array $ctx, array $open, array $items): void
 {
     $item = null;
@@ -185,7 +199,14 @@ function order_content_finish_open($db, array $ctx, array $open, array $items): 
     }
     $homeId = (int)$ctx['home']['home_id'];
     $status = $ctx['status'];
-    if ($item === null || !$status['found']) {
+    if ($item === null) {
+        return;
+    }
+    if (!order_content_status_is_ours($status, (int)$open['started_ts'])) {
+        if ((int)$open['age'] >= ORDER_CONTENT_OPEN_TIMEOUT) {
+            scm_record_install_done($db, $open['id'], 'failed', 1, 'the agent reported no status for this install');
+            order_content_log($db, "home $homeId: {$item['name']} FAILED: the agent reported no status for this install within " . (ORDER_CONTENT_OPEN_TIMEOUT / 60) . ' minutes');
+        }
         return;
     }
     if (installation_state_is_completed($status['state'])) {
@@ -226,7 +247,7 @@ function order_content_start_item($db, array $ctx, array $item): void
         return;
     }
     $ipPorts = $db->getHomeIpPorts($homeId);
-    $modId = key($home['mods']);
+    $modId = !empty($home['mods']) && is_array($home['mods']) ? key($home['mods']) : 0;
     $postScript = '';
     if (!empty($ipPorts[0])) {
         $postScript = scm_resolve_post_script($db, $home, $ctx['xml'], $addon, $modId, $ipPorts[0]['ip'], $ipPorts[0]['port']);
