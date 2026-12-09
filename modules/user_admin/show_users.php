@@ -64,6 +64,7 @@ span.roleSaved{
 
 /** The User role cell: a dropdown that saves on change, or plain text for a subuser (its role is not editable). */
 function user_role_cell($row) {
+	require_once('includes/user_roles.php'); // home.php does not load it; index.php does
 	$role = (string)$row['users_role'];
 	if ($role === 'subuser') {
 		return htmlentities($role, ENT_QUOTES, 'UTF-8');

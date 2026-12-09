@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.49.3 (2026-12-09)
+- Fix: Users page (Administration > Users) stopped with a fatal error because the role dropdown used a helper that `home.php` never loaded. The page and the role-save action now load it.
+- Fix: with "Show the site name beside the logo" off, the order site still printed the name next to the logo on every page that does not define a screen-reader-only style. The hidden duplicate is removed; the logo link keeps its accessible name.
+
 ## 2.49.2 (2026-12-09)
 - Change: Server Content on the order page now follows the chosen location's operating system. Content that does not run there (for example BEC, which is Windows only, on a Linux location) is unticked and switched off with a short reason, anything that needs it is switched off too, and a popup lists exactly what was removed. The same check runs again when the order is placed, so nothing unsupported is ever recorded.
 

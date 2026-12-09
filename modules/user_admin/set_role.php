@@ -7,6 +7,7 @@
  */
 function exec_module()
 {
+	require_once('includes/user_roles.php');
 	global $db;
 	header('Content-Type: application/json');
 
