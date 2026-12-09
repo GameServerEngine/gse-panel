@@ -27,6 +27,26 @@ require_once("modules/config_games/server_config_parser.php");
 require_once("modules/gamemanager/update_actions.php");
 require_once("includes/installation_state.php");
 
+// The update options shown before a SteamCMD update. Submitting them starts the update.
+function update_screen_version_form(array $options, $selected, $home_id, $mod_id)
+{
+	echo "<form method='get' action=''>";
+	foreach (array('m' => 'gamemanager', 'p' => 'update', 'update' => 'update', 'home_id' => $home_id, 'mod_id' => $mod_id) as $name => $value) {
+		echo "<input type='hidden' name='" . $name . "' value='" . htmlentities((string)$value, ENT_QUOTES) . "'>";
+	}
+	// A saved version that Steam does not list was typed by hand, so it goes back in the text box.
+	$typed = isset($options[$selected]) ? '' : $selected;
+	echo "<p><label>" . get_lang('game_version') . ": <select name='steam_branch'>";
+	foreach ($options as $name => $label) {
+		echo "<option value='" . htmlentities((string)$name, ENT_QUOTES) . "'" . ((string)$name === $selected ? " selected" : "") . ">" . htmlentities($label) . "</option>";
+	}
+	echo "</select></label></p>";
+	echo "<p><label>" . get_lang('game_version_other') . ": <input type='text' name='steam_branch_other' maxlength='64' value='" . htmlentities($typed, ENT_QUOTES) . "'></label></p>";
+	echo "<p><label><input type='checkbox' name='steam_validate' value='1'> " . get_lang('game_version_validate') . "</label></p>";
+	echo "<p class='note'>" . get_lang('game_version_warning') . "</p>";
+	echo "<p><input type='submit' value='" . get_lang('update_server') . "'></p></form>";
+}
+
 // The lines under the heading of the update screen: method, phase, progress and failure reason.
 function update_screen_details($state, array $status, $installer)
 {
@@ -139,6 +159,30 @@ function exec_module() {
 		return;
 	}
 
+	// A Steam game with more than one version asks which one before the update starts.
+	if ($_GET['update'] == 'update' && $update_active != 1 && $installer === 'steamcmd' && empty($_REQUEST['master_server_home_id']))
+	{
+		$options = steam_branch_options(steam_branches_fetch((string)$mod_xml->installer_name), get_lang('game_version_latest'));
+		if ($options)
+		{
+			if (!isset($_GET['steam_branch']))
+			{
+				$selected = steam_branch_selected($home_info['mods'][$mod_id], isset($mod_xml->betaname) ? (string)$mod_xml->betaname : '');
+				update_screen_version_form($options, $selected === '' ? 'public' : $selected, $home_id, $mod_id);
+				echo create_back_button("gamemanager");
+				return;
+			}
+			$branch = steam_branch_requested($options, $_GET['steam_branch'], $_GET['steam_branch_other'] ?? '');
+			if ($branch === '' || !$db->setGameModSteamBranch($mod_id, $home_id, $branch))
+			{
+				print_failure(get_lang('game_version_not_saved'));
+				echo create_back_button("gamemanager");
+				return;
+			}
+			$home_info['mods'][$mod_id]['steam_branch'] = $branch;
+		}
+	}
+
 	// Start update. The controller decides the installer from the game XML.
 	if ($_GET['update'] == 'update' && $update_active != 1)
 	{
@@ -150,6 +194,7 @@ function exec_module() {
 				'master_server_home_id' => isset($_REQUEST['master_server_home_id']) ? intval($_REQUEST['master_server_home_id']) : 0,
 				'settings' => $db->getSettings(),
 				'install_mode' => 'update',
+				'steam_mode' => empty($_GET['steam_validate']) ? '' : 'validate',
 			)
 		);
 		$mod_id = intval($start_result['mod_id'] ?? $mod_id);

@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.52.0 (2026-12-09)
+- New: choose a game version when updating a Steam game. Games with more than one version show a "Game version" list before the update starts, and the server stays on that version for later updates. The same screen takes a typed version name and can verify all game files.
+
 ## 2.51.2 (2026-12-09)
 - Fix: DayZ installs and updates on Windows could not download DZSALModServer.exe (404). Cause: the address pointed at a repository that is not publicly reachable. It now downloads the same file from our public game-configs repository.
 

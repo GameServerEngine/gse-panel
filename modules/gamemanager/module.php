@@ -24,8 +24,8 @@
 
 // Module general information
 $module_title = "Game manager";
-$module_version = "1.33";
-$db_version = 3;
+$module_version = "1.34";
+$db_version = 4;
 $module_required = TRUE;
 $module_menus = array( array( 'subpage' => 'game_monitor', 'name'=>'Game Monitor', 'group'=>'user' ) );
 $module_access_rights = array('u' => 'allow_updates', 'p' => 'allow_parameter_usage', 'e' => 'allow_extra_params', 'c' => 'allow_custom_fields');
@@ -166,5 +166,15 @@ $install_queries[3] = array(
         `created_at` int(11) NOT NULL,
         PRIMARY KEY (`home_id`)
     ) ENGINE=MyISAM DEFAULT CHARSET=latin1;",
+);
+
+// db_version 4 - the game version (Steam branch) chosen for a server. Empty means the game definition decides.
+$install_queries[4] = array(
+    function($db) {
+        if (!$db->query("ALTER TABLE `DB_PREFIXgame_mods` ADD `steam_branch` VARCHAR(64) NOT NULL DEFAULT ''")) {
+            return (stripos((string)$db->getError(), 'Duplicate column') !== false);
+        }
+        return true;
+    },
 );
 ?>

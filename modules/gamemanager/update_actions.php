@@ -1,5 +1,6 @@
 <?php
 
+require_once(__DIR__ . '/../../includes/steam_branches.php');
 require_once dirname(__DIR__, 2) . '/includes/game_installation.php';
 require_once dirname(__DIR__, 2) . '/includes/installation_state.php';
 
@@ -151,8 +152,10 @@ if (!function_exists('gamemanager_start_steamcmd')) {
 			$pass = (string)($settings['steam_pass'] ?? '');
 		}
 		$modname = ($installer_name == '90') ? $ctx['mod_key'] : '';
-		$betaname = isset($mod_xml->betaname) ? (string)$mod_xml->betaname : '';
-		$betapwd = isset($mod_xml->betapwd) ? (string)$mod_xml->betapwd : '';
+		// The game version saved for this server wins over the one in the game definition.
+		$xml_beta = isset($mod_xml->betaname) ? (string)$mod_xml->betaname : '';
+		$betaname = steam_branch_selected((array)($ctx['mod_row'] ?? array()), $xml_beta);
+		$betapwd = ($betaname === trim($xml_beta) && isset($mod_xml->betapwd)) ? (string)$mod_xml->betapwd : '';
 		$arch = isset($mod_xml->steam_bitness) ? (string)$mod_xml->steam_bitness : '';
 		$lock_files = $ctx['remote']->lock_files_text($ctx['server_xml']);
 		$steam_out = $ctx['remote']->steam_cmd($ctx['base']['home_id'], $ctx['home_info']['game_root'], $installer_name, $modname,

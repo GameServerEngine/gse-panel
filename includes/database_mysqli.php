@@ -3005,6 +3005,17 @@ class DatabaseMySQL extends Database
 		return $return;
 	}
 
+	/// \brief Saves the game version (Steam branch) chosen for a server.
+	public function setGameModSteamBranch($mod_id, $home_id, $branch){
+		$query = sprintf("UPDATE `%sgame_mods` SET `steam_branch` = '%s' WHERE `mod_id` = %d AND `home_id` = %d",
+				$this->table_prefix,
+				$this->realEscapeSingle($branch),
+				$mod_id,
+				$home_id);
+		++$this->queries_;
+		return mysqli_query($this->link,$query) !== FALSE;
+	}
+
 	/// \brief Adds game mod to home.
 	public function addModToGameHome($home_id, $mod_cfg_id){
 		$allowed = array_column($this->getAvailableModsForGameHome($home_id), 'mod_cfg_id');

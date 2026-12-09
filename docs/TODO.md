@@ -549,3 +549,6 @@
 | done | game3: SteamCMD updates did not start because /home/gameserver/.screen was owned by Administrators; folder recreated for the agent account 2026-12-09 (old one kept as .screen.old-20261209), server 52 updated to build 27117878 | done | Claude | |
 | done | Agents report a failed screen start instead of "update started" (Windows and Linux agent changelogs, 2026-12-09) | done | Claude | |
 | done | dayz.xml downloads DZSALModServer.exe from the public game-configs repository (2.51.2) | done | Claude | |
+| done | Game version list on the update screen for Steam games (2.52.0); list from api.steamcmd.net, needs Game manager database update 4 | done | Claude | |
+| issue | Windows agent fetch_steam_version asks http://gsp-panel.local, which does not exist, so it cannot read Steam versions | open | Claude | |
+| issue | modules/gamemanager/tests/start_port_test.php fails ("start with the configured port is sent"); it also fails without the 2.52.0 changes (found 2026-12-09) | open | Claude | |
