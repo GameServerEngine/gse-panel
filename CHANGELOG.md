@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.49.2 (2026-12-09)
+- Change: Server Content on the order page now follows the chosen location's operating system. Content that does not run there (for example BEC, which is Windows only, on a Linux location) is unticked and switched off with a short reason, anything that needs it is switched off too, and a popup lists exactly what was removed. The same check runs again when the order is placed, so nothing unsupported is ever recorded.
+
 ## 2.49.1 (2026-12-09)
 - Fix: `cron/cron-content.php` stopped with a fatal error on a live panel when an ordered item needed the game's query port (the LGSL helper was not loaded outside the web pages). It is now loaded where it is used.
 - Fix: PHP warnings in the content installer when a query returned no rows (`(array)false` made a bogus row); empty results are now handled as empty lists.

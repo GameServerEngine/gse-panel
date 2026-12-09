@@ -54,6 +54,13 @@ require_once __DIR__ . '/includes/brand.php';
         .content-desc { margin: 2px 0 0 28px; font-size: 0.9rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; }
         .content-desc.open { display: block; }
         .content-note { margin: 8px 0 0; }
+        .content-os-note { color: #8a4b00; font-size: 0.8rem; font-weight: 650; }
+        .content-list li.content-unavailable { opacity: 0.55; }
+        .content-list li.content-unavailable label { cursor: not-allowed; }
+        .content-dialog { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.55); }
+        .content-dialog[hidden] { display: none; }
+        .content-dialog-box { width: calc(100% - 32px); max-width: 440px; padding: 20px; background: #fff; border-radius: var(--radius, 6px); }
+        .content-dialog-box ul { margin: 8px 0 16px; padding-left: 20px; }
         .order-pick { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
         .order-pick select, .order-form-table .order-pick input[type="number"] { width: auto; min-width: 90px; }
         .order-toggle { display: inline-flex; flex-wrap: wrap; gap: 6px; }
@@ -179,6 +186,12 @@ $minimums = array_filter(array_map(fn($o) => storefront_min_slots($db, $table_pr
 $minSlots = $minimums ? min($minimums) : 1;
 $maxSlots = max(array_column($offers, 'slot_max_qty'));
 require_once __DIR__ . '/includes/order_options.php';
+require_once __DIR__ . '/includes/order_content.php';
+// The operating system of each offer's agent, so the form can switch off content that does not run on it.
+$offerOs = array();
+foreach ($offers as $offerRow) {
+    $offerOs[(int)$offerRow['offer_id']] = order_content_os((string)($offerRow['server_os'] ?? ''));
+}
 $periodDiscounts = order_period_discounts($db, $table_prefix);
 $defaultSlots = storefront_default_slots($minSlots, $maxSlots);
 $quote = storefront_quote($db, $table_prefix, $offers, $defaultSlots, $cities);
@@ -261,7 +274,7 @@ foreach ($locationGroups as $group): ?>
   ?>
   <label class="location-option<?php if (!$id) echo ' location-unavailable'; ?>" style="display:block">
     <input type="radio" name="offer_id" data-city="<?php echo $cid; ?>" value="<?php echo $id; ?>"
-       required <?php if (!$id) echo 'disabled'; elseif ($id === (int)$quote['best_location']) { echo 'checked'; $first = false; } ?>>
+       data-os="<?php echo $id ? order_e($offerOs[$id] ?? '') : ''; ?>" required <?php if (!$id) echo 'disabled'; elseif ($id === (int)$quote['best_location']) { echo 'checked'; $first = false; } ?>>
     <?php echo order_e($city['name']); ?> <?php if ($id): ?><span>&mdash; Max Players <?php echo $locationMax; ?></span><?php else: ?><span>&mdash; Unavailable</span><?php endif; ?>
   </label>
   <?php endforeach; ?>
@@ -290,8 +303,9 @@ foreach ($locationGroups as $group): ?>
           <label>
             <input type="checkbox" name="content[]" value="<?php echo (int)$contentItem['addon_id']; ?>" class="content-input"
                    data-name="<?php echo order_e($contentItem['name']); ?>"
+                   data-os-support="<?php echo order_e($contentItem['os_support']); ?>"
                    data-requires="<?php echo order_e(json_encode($contentItem['requires'])); ?>">
-            <b><?php echo order_e($contentItem['name']); ?></b> <span class="content-tag"><?php echo order_e($contentItem['type_label']); ?></span>
+            <b><?php echo order_e($contentItem['name']); ?></b> <span class="content-tag"><?php echo order_e($contentItem['type_label']); ?></span> <span class="content-os-note"></span>
           </label>
 <?php if (!empty($contentItem['requires'])): ?>
           <div class="content-requires">Requires: <?php echo order_e(implode(', ', $contentItem['requires'])); ?> (added automatically)</div>
@@ -303,9 +317,17 @@ foreach ($locationGroups as $group): ?>
 <?php endforeach; ?>
       </ul>
       </div>
-      <p class="muted content-note">Tick what you want on your server. Anything it needs is ticked for you.</p>
+      <p class="muted content-note">Tick what you want on your server. Anything it needs is ticked for you. Items that do not run on the location's operating system are switched off.</p>
       </div>
     </details>
+    <div class="content-dialog" id="contentDialog" role="alertdialog" aria-modal="true" aria-labelledby="contentDialogTitle" hidden>
+      <div class="content-dialog-box">
+        <h3 id="contentDialogTitle">Server content changed</h3>
+        <p id="contentDialogText"></p>
+        <ul id="contentDialogList"></ul>
+        <button type="button" id="contentDialogOk">OK</button>
+      </div>
+    </div>
     <script>
     (function () {
       var boxes = Array.prototype.slice.call(document.querySelectorAll('.content-input'));
@@ -322,7 +344,7 @@ foreach ($locationGroups as $group): ?>
         boxes.forEach(function (b) {
           var forced = !!n[b.getAttribute('data-name')];
           if (forced) { b.checked = true; }
-          b.disabled = false;
+          b.disabled = b.getAttribute('data-os-ok') === '0';
           b.parentNode.parentNode.classList.toggle('content-forced', forced);
           b.title = forced ? 'Needed by another item you selected' : '';
         });
@@ -342,7 +364,62 @@ foreach ($locationGroups as $group): ?>
           refresh();
         });
       });
-      refresh();
+      // The location chosen decides the operating system. Content that does not run on it is unticked and switched off,
+      // and the customer is told what was removed. The server checks again when the order is placed.
+      var radios = Array.prototype.slice.call(document.querySelectorAll('input[name="offer_id"]'));
+      var dialog = document.getElementById('contentDialog');
+      function currentOs() {
+        var on = radios.filter(function (r) { return r.checked; })[0];
+        return on ? (on.getAttribute('data-os') || '') : '';
+      }
+      function osOk(b, os) {
+        var s = (b.getAttribute('data-os-support') || 'any').toLowerCase();
+        return !os || s === 'any' || s === '' || s === os || (os === 'windows' && s === 'win');
+      }
+      function why(b) {
+        var s = (b.getAttribute('data-os-support') || 'any').toLowerCase();
+        if (s === 'windows' || s === 'win') { return 'Windows only'; }
+        if (s === 'linux') { return 'Linux only'; }
+        return 'needs ' + reqs(b).filter(function (r) { return byName[r] && byName[r].getAttribute('data-os-ok') === '0'; }).join(', ');
+      }
+      function applyOs() {
+        var os = currentOs();
+        var removed = [];
+        boxes.forEach(function (b) { b.setAttribute('data-os-ok', osOk(b, os) ? '1' : '0'); });
+        var again = true;
+        while (again) {
+          again = false;
+          boxes.forEach(function (b) {
+            if (b.getAttribute('data-os-ok') === '1' && reqs(b).some(function (r) { return byName[r] && byName[r].getAttribute('data-os-ok') === '0'; })) {
+              b.setAttribute('data-os-ok', '0');
+              again = true;
+            }
+          });
+        }
+        boxes.forEach(function (b) {
+          var ok = b.getAttribute('data-os-ok') === '1';
+          var li = b.parentNode.parentNode;
+          li.classList.toggle('content-unavailable', !ok);
+          li.querySelector('.content-os-note').textContent = ok ? '' : why(b);
+          if (!ok && b.checked) { b.checked = false; removed.push(b.getAttribute('data-name') + ' (' + why(b) + ')'); }
+        });
+        refresh();
+        if (removed.length && dialog) {
+          document.getElementById('contentDialogText').textContent = 'The location you chose runs ' + (os === 'windows' ? 'Windows' : 'Linux') + ', so these were removed from Server content:';
+          var list = document.getElementById('contentDialogList');
+          list.textContent = '';
+          removed.forEach(function (t) { var li = document.createElement('li'); li.textContent = t; list.appendChild(li); });
+          dialog.hidden = false;
+          document.getElementById('contentDialogOk').focus();
+        }
+      }
+      if (dialog) {
+        var closeDialog = function () { dialog.hidden = true; };
+        document.getElementById('contentDialogOk').addEventListener('click', closeDialog);
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !dialog.hidden) { closeDialog(); } });
+      }
+      radios.forEach(function (r) { r.addEventListener('change', applyOs); });
+      applyOs();
     })();
     </script>
   </td>

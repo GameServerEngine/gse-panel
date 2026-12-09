@@ -259,7 +259,7 @@ $subtotal = billing_cents_to_money((int)round(billing_money_to_cents($subtotal) 
 $option_rows = order_options_selected($db, $table_prefix, $_POST['options'] ?? array());
 $subtotal = billing_cents_to_money(billing_money_to_cents($subtotal + order_options_total($option_rows)));
 // Server content ticked on the order page (free): checked against what is offered for this game, plus what it requires.
-$content_rows = order_content_resolve(catalog_load_game_content($db, $table_prefix, (int)$home_cfg_id), $_POST['content'] ?? array());
+$content_rows = order_content_resolve(catalog_load_game_content($db, $table_prefix, (int)$home_cfg_id), $_POST['content'] ?? array(), order_content_os((string)($offer['server_os'] ?? '')));
 $amount = $subtotal;
 $period_end = date('Y-m-d H:i:s', strtotime('+' . ($durationInfo['days'] * $qty) . ' days'));
 $catalog_snapshot = json_encode([

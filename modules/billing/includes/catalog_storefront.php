@@ -123,7 +123,7 @@ if (!function_exists('catalog_load_game_content')) {
         $rows = [];
         try {
             $res = $db->query(
-                "SELECT addon_id, name, addon_type, description, requires_addons FROM `{$prefix}addons`
+                "SELECT * FROM `{$prefix}addons`
                  WHERE home_cfg_id = '" . (int)$homeCfgId . "' ORDER BY name, addon_id"
             );
             $seen = [];
@@ -140,6 +140,7 @@ if (!function_exists('catalog_load_game_content')) {
                     'type_label' => $type !== '' ? ucfirst(strtolower($type)) : 'Content',
                     'description' => trim(strip_tags((string)($row['description'] ?? ''))),
                     'requires' => array_values(array_filter(explode('|', (string)($row['requires_addons'] ?? '')), 'strlen')),
+                    'os_support' => strtolower(trim((string)($row['bot_os_support'] ?? 'any'))),
                 ];
             }
             // keep only requirements that are offered for this game

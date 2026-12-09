@@ -32,6 +32,20 @@ $loop = array(
 );
 oc_assert(array_column(order_content_resolve($loop, array(1)), 'addon_id') === array(1, 2), 'requirements that need each other do not loop');
 
+$mixed = array(
+    array('addon_id' => 20, 'name' => 'BEC', 'requires' => array(), 'os_support' => 'windows'),
+    array('addon_id' => 21, 'name' => 'BEC Config', 'requires' => array('BEC'), 'os_support' => 'any'),
+    array('addon_id' => 22, 'name' => 'Mission', 'requires' => array(), 'os_support' => 'any'),
+    array('addon_id' => 23, 'name' => 'Linux Tool', 'requires' => array(), 'os_support' => 'linux'),
+);
+$all = array('20', '21', '22', '23');
+oc_assert(array_column(order_content_resolve($mixed, $all, 'linux'), 'addon_id') === array(22, 23), 'Linux drops Windows-only content and what needs it');
+oc_assert(array_column(order_content_resolve($mixed, $all, 'windows'), 'addon_id') === array(20, 21, 22), 'Windows drops Linux-only content');
+oc_assert(array_column(order_content_resolve($mixed, $all, ''), 'addon_id') === array(20, 21, 22, 23), 'an unknown OS filters nothing');
+oc_assert(array_column(order_content_resolve($offered, array('11')), 'addon_id') === array(10, 11), 'content without an OS flag works everywhere');
+oc_assert(order_content_os('Windows') === 'windows' && order_content_os('linux') === 'linux' && order_content_os('') === '', 'agent OS names map to windows, linux or unknown');
+oc_assert(order_content_supports_os('win', 'windows') && !order_content_supports_os('windows', 'linux') && order_content_supports_os('', 'linux'), 'support values match the installer rule');
+
 $ordered = array(array('addon_id' => 10, 'name' => 'X'), array('addon_id' => 11, 'name' => 'Y'));
 oc_assert(count(order_content_pending($ordered, array())) === 2, 'nothing installed: all pending');
 oc_assert(array_column(order_content_pending($ordered, array('10')), 'addon_id') === array(11), 'installed content is no longer pending');

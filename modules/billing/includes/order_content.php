@@ -34,16 +34,59 @@ function order_content_ensure_table(mysqli $db, string $prefix): void
     $done[$prefix] = true;
 }
 
+/** 'windows' or 'linux' for an agent's server_os value; '' when it is not known (then nothing is filtered). */
+function order_content_os(string $serverOs): string
+{
+    $serverOs = trim($serverOs);
+    if ($serverOs === '') {
+        return '';
+    }
+    return stripos($serverOs, 'win') !== false ? 'windows' : 'linux';
+}
+
+/** Whether content marked for $support ('any', 'linux', 'windows', 'win') works on $os. The installer follows the same rule. */
+function order_content_supports_os(string $support, string $os): bool
+{
+    $support = strtolower(trim($support));
+    if ($os === '' || $support === '' || $support === 'any') {
+        return true;
+    }
+    return $support === $os || ($os === 'windows' && $support === 'win');
+}
+
+/** The offered content that works on $os, leaving out anything that needs content that does not. */
+function order_content_usable(array $offered, string $os): array
+{
+    $usable = array_values(array_filter($offered, function ($row) use ($os) {
+        return order_content_supports_os((string)($row['os_support'] ?? 'any'), $os);
+    }));
+    do {
+        $before = count($usable);
+        $names = array_map('strtolower', array_column($usable, 'name'));
+        $usable = array_values(array_filter($usable, function ($row) use ($names) {
+            foreach ((array)$row['requires'] as $required) {
+                if (!in_array(strtolower((string)$required), $names, true)) {
+                    return false;
+                }
+            }
+            return true;
+        }));
+    } while (count($usable) < $before);
+    return $usable;
+}
+
 /**
  * The content to store for an order: the ticked ids that are really offered for this game, plus everything
  * those need (followed through, so a requirement of a requirement is added too).
  *
  * @param array $offered rows from catalog_load_game_content (addon_id, name, requires)
  * @param mixed $ticked  $_POST['content'] as it came in
+ * @param string $os     'windows' or 'linux' (order_content_os) of the chosen location; content that does not work there is dropped
  * @return array list of array('addon_id' => int, 'name' => string), in the order the content is offered
  */
-function order_content_resolve(array $offered, $ticked): array
+function order_content_resolve(array $offered, $ticked, string $os = ''): array
 {
+    $offered = order_content_usable($offered, $os);
     $byId = array();
     $byName = array();
     foreach ($offered as $row) {
@@ -52,7 +95,7 @@ function order_content_resolve(array $offered, $ticked): array
     }
     $want = array();
     $queue = array();
-    foreach (is_array($ticked) ? $ticked : array() as $id) {
+    foreach ((array)$ticked as $id) {
         $id = (int)$id;
         if ($id > 0 && isset($byId[$id])) {
             $queue[] = $id;
