@@ -38,6 +38,10 @@ else {
 				$ini_array["website"]["tinymce_lang"]=stripslashes($_POST["tinymce_lang"]);
 				$ini_array["website"]["tinymce_skin"]=stripslashes($_POST["tinymce_skin"]);
 				
+				$ini_array["website"]["body_style"] = ($_POST["body_style"] == "light") ? "light" : "dark";
+				$ini_array["website"]["body_background"] = news_color($_POST["body_background"], "#1b2028");
+				$ini_array["website"]["body_text"] = news_color($_POST["body_text"], "#e6e9ee");
+				
 				$this->write_ini_file("modules/news/config.php", $ini_array);
 			}
 			
@@ -143,6 +147,32 @@ else {
 										<option value="0" <?php if($ini_array["website"]["images_bottom"]=="0") echo "selected";?>><?php echo get_lang('img_right');?></option>
 										<option value="1" <?php if($ini_array["website"]["images_bottom"]=="1") echo "selected";?>><?php echo get_lang('img_bottom');?></option>
 									</select>
+								</li>
+								<li>
+									<?php
+									$colors = news_colors();
+									$light = isset($ini_array["website"]["body_style"]) && $ini_array["website"]["body_style"] == "light";
+									?>
+									<label><?php echo get_lang('news_text_box');?>:</label>
+									<select name="body_style" onchange="newsPreset(this.form, this.value);">
+										<option value="dark" <?php if(!$light) echo "selected";?>><?php echo get_lang('news_dark');?></option>
+										<option value="light" <?php if($light) echo "selected";?>><?php echo get_lang('news_light');?></option>
+									</select>
+								</li>
+								<li>
+									<label><?php echo get_lang('news_background_color');?>:</label>
+									<input type="color" name="body_background" value="<?php echo $colors['background'];?>"/>
+								</li>
+								<li>
+									<label><?php echo get_lang('news_text_color');?>:</label>
+									<input type="color" name="body_text" value="<?php echo $colors['text'];?>"/>
+									<script>
+									  // Light is the dark preset with the two colors swapped around.
+									  function newsPreset(form, style) {
+										form.body_background.value = (style == 'light') ? '#e6e9ee' : '#1b2028';
+										form.body_text.value = (style == 'light') ? '#1b2028' : '#e6e9ee';
+									  }
+									</script>
 								</li>
 								<li>
 									<label><?php echo get_lang('safe_HTML');?>:</label>

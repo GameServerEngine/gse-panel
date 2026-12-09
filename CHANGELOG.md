@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.51.0 (2026-12-09)
+- Fix: News articles pasted as Markdown showed literal `**` marks in grey code boxes. Cause: the editor saved the pasted text inside plain blocks and nothing converted it. The news pages and dashboard card now format it, including articles already saved; titles drop the marks too.
+- New: News Admin settings have a Dark / Light choice and color choosers for the article background and text. Dark with light text is the default.
+
 ## 2.50.1 (2026-12-09)
 - Fix: the content cron stopped with a fatal error (scm_get_addon_type_from_install_method undefined) when finishing a Server Content install, so ordered content such as A3Wasteland never completed and was retried every two minutes. The rsync content helper now loads the categories helper it needs.
 

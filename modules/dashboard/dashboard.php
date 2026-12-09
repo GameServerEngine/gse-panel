@@ -82,6 +82,7 @@ function dash_assistant_card($db, $settings, $is_admin)
 // The Latest News card: the newest story is shown in full, the next ones as headlines.
 function dash_news_card()
 {
+	require_once(__DIR__ . '/../news/include/news_render.php');
 	$file = __DIR__ . '/../news/data/listings.xml';
 	$xml = file_exists($file) ? simplexml_load_file($file) : false;
 	$items = array();
@@ -93,7 +94,7 @@ function dash_news_card()
 			$items[] = array(
 				'id' => $index,
 				'time' => (int)$item->time,
-				'title' => htmlspecialchars(strip_tags(html_entity_decode((string)$item->title))),
+				'title' => news_title($item->title),
 				'description' => (string)$item->description,
 			);
 			$index++;
@@ -119,7 +120,7 @@ function dash_news_card()
 			require_once(__DIR__ . '/../news/include/library/HTMLPurifier.auto.php');
 			$purifier = new HTMLPurifier();
 			$body .= "<p style='margin:0 0 4px;'><strong>" . $link . "</strong>" . $badge . "<br><small>" . $when->format('M j, Y') . "</small></p>"
-				. "<div class='dash-news-body' style='margin:0 0 12px;max-height:480px;overflow-y:auto;'>" . $purifier->purify($item['description']) . "</div>";
+				. news_body_box($purifier->purify(news_body_convert($item['description'])), 'dash-news-body');
 		}
 		else
 			$body .= "<p style='margin:0 0 8px;'>" . $link . $badge . "<br><small>" . $when->format('M j, Y') . "</small></p>";

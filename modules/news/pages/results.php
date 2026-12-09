@@ -89,7 +89,7 @@ if(isset($_REQUEST["keyword_search"])) {
 				<div class="panel-heading">
 					<h3 class="panel-title">
 						
-						<a href="<?php echo $strLink;?>" class="search-result-title"><?php echo strip_tags(html_entity_decode($listing->title));?></a>
+						<a href="<?php echo $strLink;?>" class="search-result-title"><?php echo news_title($listing->title);?></a>
 						
 					</h3>
 				</div>
@@ -97,14 +97,14 @@ if(isset($_REQUEST["keyword_search"])) {
 					<div class="news-row">
 					<?php if($images[0]!=""||file_exists("modules/news/thumbnails/".$images[0].".jpg")) { ?>
 					<div class="news-img pull-left">
-						<a href="<?php echo $strLink;?>" class="news-btn-block"><img alt="<?php echo strip_tags(html_entity_decode($listing->title));?>" class="img-responsive" src="<?php echo "modules/news/thumbnails/".$images[0].".jpg";?>"/></a>
+						<a href="<?php echo $strLink;?>" class="news-btn-block"><img alt="<?php echo news_title($listing->title);?>" class="img-responsive" src="<?php echo "modules/news/thumbnails/".$images[0].".jpg";?>"/></a>
 					</div>
 					<?php } ?>
 						<div class="news-auto">
 							<?php
 							require_once('modules/news/include/library/HTMLPurifier.auto.php');
 							$purificateur = new HTMLPurifier();
-							echo $purificateur->purify($this->text_words($listing->description,80));?>
+							echo news_body_box($purificateur->purify($this->text_words(news_body_convert($listing->description),80)));?>
 						</div>
 					</div>
 					<div class="news-row">

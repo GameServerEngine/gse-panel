@@ -9,7 +9,7 @@ if(isset($_REQUEST["id"]) && $_REQUEST["id"]!="" && is_numeric($_REQUEST["id"]))
 	$id=intval($_REQUEST["id"]);
 	$listings = simplexml_load_file($this->data_file);
 	if (isset($listings->listing[$id])) { ?>
-		<h2><?php echo strip_tags(html_entity_decode($listings->listing[$id]->title));?></h2>
+		<h2><?php echo news_title($listings->listing[$id]->title);?></h2>
 		<div class="news-row">
 			<div class="news-row">
 				<br>
@@ -18,7 +18,7 @@ if(isset($_REQUEST["id"]) && $_REQUEST["id"]!="" && is_numeric($_REQUEST["id"]))
 					$images=explode(",",trim($listings->listing[$id]->images,","));
 					if(file_exists("modules/news/uploaded_images/".$images[0].".jpg")) {
 						echo "<a href=\"modules/news/uploaded_images/".$images[0].".jpg\" rel=\"prettyPhoto[ad_gal]\">";
-						echo "<img src=\"modules/news/uploaded_images/".$images[0].".jpg\" alt=\"".strip_tags(html_entity_decode($listings->listing[$id]->title))."\" class=\"final-image\"/>";
+						echo "<img src=\"modules/news/uploaded_images/".$images[0].".jpg\" alt=\"".news_title($listings->listing[$id]->title)."\" class=\"final-image\"/>";
 						echo "</a>";
 					} ?>
 			<br/><br/>
@@ -45,19 +45,19 @@ if(isset($_REQUEST["id"]) && $_REQUEST["id"]!="" && is_numeric($_REQUEST["id"]))
 			<?php
 				/// end showing the listing images if right side setting
 			}
+			$body = news_body_convert($listings->listing[$id]->description);
 			if($this->settings["website"]["safe_HTML"]==1) {
 				require_once('modules/news/include/library/HTMLPurifier.auto.php');
 				$purificateur = new HTMLPurifier();
-				echo $purificateur->purify($listings->listing[$id]->description);
-			} else {
-				echo $listings->listing[$id]->description;
+				$body = $purificateur->purify($body);
 			}
+			echo news_body_box($body);
 			if($listings->listing[$id]->images!="" && $this->settings["website"]["images_bottom"]==1) { /// showing the listing images for bottom setting
 				echo'<div class="news-row img-bottom">';
 					$images=explode(",",trim($listings->listing[$id]->images,","));
 					if(file_exists("modules/news/uploaded_images/".$images[0].".jpg")) {
 						echo "<a href=\"modules/news/uploaded_images/".$images[0].".jpg\" rel=\"prettyPhoto[ad_gal]\">";
-						echo "<img src=\"modules/news/uploaded_images/".$images[0].".jpg\" alt=\"".strip_tags(html_entity_decode($listings->listing[$id]->title))."\" class=\"final-image\"/>";
+						echo "<img src=\"modules/news/uploaded_images/".$images[0].".jpg\" alt=\"".news_title($listings->listing[$id]->title)."\" class=\"final-image\"/>";
 						echo "</a>";
 					} ?>
 			<br/><br/>

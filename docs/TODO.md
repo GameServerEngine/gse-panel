@@ -542,3 +542,6 @@
 | issue | The Administration page icon grid (modules/administration/administration.php) still uses the old sort order, not A-Z like the sidebar. Owner asked for the sidebar only; decide whether to match. | open | Claude | |
 | issue | show_users.js paints rows with fixed light colours (#ededed/#FFF); dark themes show light rows in the Users list. Not changed here. | open | Claude | |
 | issue | Role dropdown and button width were not checked in a browser in this session (no browser run); check SimpleBootstrap dark/light and other themes after deploy. | open | Claude | |
+| done | News: pasted Markdown is formatted on display (modules/news/include/news_render.php) and News Admin sets the article background and text colors (2.51.0) | done | Claude | |
+| issue | News formatting and colors were not checked in a browser on a running panel; check each theme after deploy | open | Claude | |
+| issue | News: HTMLPurifier (modules/news/include/library) strips the address from every link, so links in articles are not clickable (found 2026-12-09, not caused by 2.51.0) | open | Claude | |

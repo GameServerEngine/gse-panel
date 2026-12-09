@@ -4,6 +4,8 @@
 // Find out more about our products and services on:
 // http://www.netartmedia.net
 // Released under the MIT license
+require_once(__DIR__ . '/news_render.php');
+
 class SiteManager
 {
 	public $page="results";

@@ -92,4 +92,9 @@ define('LANG_safe_HTML_en', "HTML Purifier enabled");
 define('LANG_safe_HTML_dis', "HTML Purifier disabled");
 define('LANG_safe_HTML_en_info', "The HTML content of the article in the detailed view will be purified. This will lead in the removal of some HTML tags like iframes. Edit the file <b>modules/news/config.php</b> to change the setting 'safe_HTML' from value '1' (enabled) to value '0' (disabled) to disable this bahavior and allow usage of full HTML without restriction.");
 define('LANG_safe_HTML_dis_info', "The HTML content of the article in the detailed view will not be purified. Edit the file <b>modules/news/config.php</b> to change the setting 'safe_HTML' from value '0' (disabled) to value '1' (enabled) to enable safe HTML tags usage only.");
+define('LANG_news_text_box', "Article text box");
+define('LANG_news_dark', "Dark");
+define('LANG_news_light', "Light");
+define('LANG_news_background_color', "Background color");
+define('LANG_news_text_color', "Text color");
 ?>
