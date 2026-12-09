@@ -88,15 +88,108 @@
           <desc>Semicolon after each mod</desc>
         </param>
       </server_params>
-      <post_install>
+      <post_install><![CDATA[
 wget http://files.iaregamer.com/installers/arma3/arma3.tar
 tar -xvf arma3.tar
 chmod +x setup_db.sh
 ./setup_db.sh
 rm setup_db.sh
 rm arma3.tar
+# Default configuration files, created only when missing so a reinstall or update keeps user edits.
+mkdir -p profile/users/player
+[ -f profile/server.cfg ] || cat > profile/server.cfg <<'EOF_SERVER_CFG'
+hostname = "Arma 3 Server";
+password = "";
+passwordAdmin = "";
+maxPlayers = 32;
+motd[] = {"Welcome to the server"};
+motdInterval = 30;
+verifySignatures = 2;
+BattlEye = 1;
+persistent = 1;
+disableVoN = 0;
+vonCodecQuality = 10;
+kickDuplicate = 1;
+allowedFilePatching = 0;
+timeStampFormat = "short";
+class Missions
+{
+};
+EOF_SERVER_CFG
+[ -f profile/basic.cfg ] || cat > profile/basic.cfg <<'EOF_BASIC_CFG'
+MinBandwidth = 131072;
+MaxBandwidth = 10000000000;
+MaxMsgSend = 128;
+MaxSizeGuaranteed = 512;
+MaxSizeNonguaranteed = 256;
+MinErrorToSend = 0.003;
+MinErrorToSendNear = 0.01;
+MaxCustomFileSize = 0;
+EOF_BASIC_CFG
+[ -f profile/users/player/player.arma3profile ] || cat > profile/users/player/player.arma3profile <<'EOF_PROFILE'
+version=1;
+class DifficultyPresets
+{
+	class CustomDifficulty
+	{
+		class Options
+		{
+			groupIndicators = 0;
+			friendlyTags = 0;
+			enemyTags = 0;
+			detectedMentions = 0;
+			commands = 1;
+			waypoints = 1;
+			weaponInfo = 2;
+			stanceIndicator = 2;
+			reducedDamage = 0;
+			staminaBar = 0;
+			weaponCrosshair = 0;
+			visionAid = 0;
+			thirdPersonView = 0;
+			cameraShake = 1;
+			scoreTable = 1;
+			deathMessages = 1;
+			vonID = 1;
+			mapContent = 0;
+			autoReport = 0;
+			multipleSaves = 0;
+		};
+		aiLevelPreset = 3;
+	};
+};
+EOF_PROFILE
+mkdir -p bec/config
+[ -f bec/config/scheduler.xml ] || cat > bec/config/scheduler.xml <<'EOF_SCHEDULER'
+<?xml version="1.0"?>
+<Config>
+  <Scheduler>
+  </Scheduler>
+</Config>
+EOF_SCHEDULER
+[ -f bec/config/admins.xml ] || cat > bec/config/admins.xml <<'EOF_ADMINS'
+<?xml version="1.0"?>
+<Config>
+  <Admins>
+  </Admins>
+</Config>
+EOF_ADMINS
+[ -f bec/config/whitelist.xml ] || cat > bec/config/whitelist.xml <<'EOF_WHITELIST'
+<?xml version="1.0"?>
+<Config>
+  <Whitelist>
+  </Whitelist>
+</Config>
+EOF_WHITELIST
+[ -f bec/config/config.cfg ] || cat > bec/config/config.cfg <<'EOF_BEC_CFG'
+[Bec]
+Ip = 127.0.0.1
+Port = 2302
+BePath = battleye
+Rconpassword = changeme
+EOF_BEC_CFG
 sed -i "s/SERVERID/${PWD##*/}/g" bec/config/config.cfg
-</post_install>
+]]></post_install>
       <lock_files>
 Arma3Server.exe
 Arma3Server_x64.exe
@@ -192,14 +285,45 @@ Arma3Server_x64.exe
           <desc>Server config file (server.cfg) must contain "Persistent=1;", if it's 0 autoInit skips</desc>
         </param>
       </server_params>
-      <post_install>
+      <post_install><![CDATA[
     wget http://files.iaregamer.com/installers/arma3linux/arma3linux.tar
     tar -xvf arma3linux.tar
     chmod +x setup_db.sh
     ./setup_db.sh
     rm setup_db.sh
     rm arma3linux.tar
-  </post_install>
+# Default configuration files, created only when missing so a reinstall or update keeps user edits.
+mkdir -p profile/users/player
+[ -f profile/server.cfg ] || cat > profile/server.cfg <<'EOF_SERVER_CFG'
+hostname = "Arma 3 Server";
+password = "";
+passwordAdmin = "";
+maxPlayers = 32;
+motd[] = {"Welcome to the server"};
+motdInterval = 30;
+verifySignatures = 2;
+BattlEye = 1;
+persistent = 1;
+disableVoN = 0;
+vonCodecQuality = 10;
+kickDuplicate = 1;
+allowedFilePatching = 0;
+timeStampFormat = "short";
+class Missions
+{
+};
+EOF_SERVER_CFG
+[ -f profile/basic.cfg ] || cat > profile/basic.cfg <<'EOF_BASIC_CFG'
+MinBandwidth = 131072;
+MaxBandwidth = 10000000000;
+MaxMsgSend = 128;
+MaxSizeGuaranteed = 512;
+MaxSizeNonguaranteed = 256;
+MinErrorToSend = 0.003;
+MinErrorToSendNear = 0.01;
+MaxCustomFileSize = 0;
+EOF_BASIC_CFG
+]]></post_install>
       <lock_files>
     arma3server
     arma3server_x64

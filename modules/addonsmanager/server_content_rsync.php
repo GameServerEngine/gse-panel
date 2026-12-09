@@ -74,6 +74,110 @@ function scm_validate_rsync_content(array $payload, &$message = '')
 }
 
 /**
+ * Checks that an rsync content item can be installed on this server. Returns '' when it can, otherwise the reason.
+ * $parsed gets the source (see scm_rsync_content_parse_source).
+ */
+function scm_rsync_content_check(array $home_info, array $addon_info, $post_script, &$parsed)
+{
+	$os = scm_is_windows_home($home_info) ? 'windows' : 'linux';
+	$message = '';
+	$parsed = scm_rsync_content_parse_source(isset($addon_info['url']) ? $addon_info['url'] : '', $os, $message);
+	if ($parsed === null) {
+		return $message;
+	}
+	if ($parsed['area'] === 'tools') {
+		return 'Tools install into the server\'s tools folder, which the agent cannot target yet. Nothing was installed.';
+	}
+	if (trim((string)$addon_info['post_script']) !== '' && trim((string)$post_script) === '') {
+		return 'The content post script could not be prepared for this server, so nothing was installed.';
+	}
+	return '';
+}
+
+/**
+ * Asks the agent to copy the content over the game. Shared by the Install page and the automatic install of
+ * ordered content. Returns '' when the copy was started (the history row is in $history_id), otherwise the reason.
+ */
+function scm_rsync_content_begin($db, $remote, array $home_info, $home_id, $addon_id, array $addon_info, $post_script, $user_id, &$history_id)
+{
+	$history_id = 0;
+	$parsed = null;
+	$message = scm_rsync_content_check($home_info, $addon_info, $post_script, $parsed);
+	if ($message !== '') {
+		return $message;
+	}
+	$is_conversion = (isset($addon_info['addon_type']) && $addon_info['addon_type'] === SCM_CONVERSION_TYPE);
+	if ($is_conversion && !scm_conversion_precheck($db, $home_info, $addon_id, $addon_info, $message)) {
+		return $message;
+	}
+	$capability = $remote->rsync_install_capability();
+	if (!$capability['supported']) {
+		return $capability['message'];
+	}
+	$active = installation_status_for_home($remote, $home_id);
+	if ($active['found'] && installation_state_is_active($active['state'])) {
+		return 'Another installation is running on this server. Wait for it to finish, then try again.';
+	}
+	$history_id = scm_record_install_start($db, $home_id, $addon_id, $user_id, $parsed['source'],
+		isset($addon_info['content_version']) ? $addon_info['content_version'] : '', 'rsync', scm_get_cache_mode($db));
+	$outcome = $remote->start_rsync_install_v2($home_id, $home_info['home_path'], $parsed['key'], $parsed['source'], '', '', '',
+		(string)$post_script, '', '', 'update');
+	if ($outcome !== 'accepted') {
+		scm_record_install_done($db, (int)$history_id, 'failed', 1, 'rsync_' . $outcome);
+		return 'The installation was not started (' . $outcome . ').';
+	}
+	return '';
+}
+
+/**
+ * The agent says the copy finished: records it (history, content database tables, conversion, manifest).
+ * Returns '' when the content is now installed, otherwise the reason.
+ */
+function scm_rsync_content_complete($db, array $home_info, $home_id, $addon_id, array $addon_info, $history_id, $user_id)
+{
+	$parsed = null;
+	$message = scm_rsync_content_check($home_info, $addon_info, (string)$addon_info['post_script'], $parsed);
+	if ($message !== '') {
+		return $message;
+	}
+	if ($history_id > 0) {
+		scm_record_install_done($db, (int)$history_id, 'installed', 0);
+	}
+	if (!scm_database_install($home_id, $addon_info, $message)) {
+		return 'The files were copied, but the content database tables could not be installed: ' . $message;
+	}
+	$is_conversion = (isset($addon_info['addon_type']) && $addon_info['addon_type'] === SCM_CONVERSION_TYPE);
+	if ($is_conversion && !scm_conversion_apply($db, $home_info, $addon_info, $message)) {
+		return 'The files were copied, but the server could not be moved to the mod configuration: ' . $message;
+	}
+	scm_upsert_manifest($db, $home_id, $addon_id, array(
+		'install_method' => 'rsync',
+		'content_type'   => scm_get_addon_type_from_install_method('rsync'),
+		'content_version' => isset($addon_info['content_version']) ? $addon_info['content_version'] : '',
+		'install_state'  => 'installed',
+		'source_url'     => $parsed['source'],
+		'installed_by'   => $user_id,
+		'install_path'   => $home_info['game_root'],
+	));
+	scm_log_content_install_action(array('addon_id' => (int)$addon_id, 'addon_name' => isset($addon_info['name']) ? $addon_info['name'] : '',
+		'content_type' => 'rsync', 'home_id' => (int)$home_id, 'home_cfg_id' => (int)$home_info['home_cfg_id'], 'action' => 'succeeded'));
+	return '';
+}
+
+/** The agent says the copy did not finish: records the failure. Returns the text to show. */
+function scm_rsync_content_failed($db, array $home_info, $home_id, $addon_id, array $addon_info, $history_id, array $status)
+{
+	$record = $status['record'];
+	$code = (string)($record['error_code'] ?? $status['state']);
+	if ($history_id > 0) {
+		scm_record_install_done($db, (int)$history_id, 'failed', 1, $code);
+	}
+	scm_log_content_install_action(array('addon_id' => (int)$addon_id, 'addon_name' => isset($addon_info['name']) ? $addon_info['name'] : '',
+		'content_type' => 'rsync', 'home_id' => (int)$home_id, 'home_cfg_id' => (int)$home_info['home_cfg_id'], 'action' => 'failed', 'error' => $code));
+	return 'The installation ' . $status['state'] . (!empty($record['error_message']) ? ': ' . $record['error_message'] : '') . '.';
+}
+
+/**
  * Starts (state "start") or follows (state "refresh") an rsync content installation and prints the result.
  * Returns true when the page is finished (the caller returns), false when a refresh is scheduled.
  */
@@ -81,55 +185,23 @@ function scm_rsync_content_flow($db, $remote, array $home_info, $home_id, $addon
 {
 	$back = '<p><a href="' . $links['back'] . '">' . get_lang('back') . '</a></p>';
 	$history_key = 'scm_history_id_' . $home_id . '_' . $addon_id;
-	$os = scm_is_windows_home($home_info) ? 'windows' : 'linux';
-	$message = '';
-	$parsed = scm_rsync_content_parse_source(isset($addon_info['url']) ? $addon_info['url'] : '', $os, $message);
-	if ($parsed === null) {
+	$parsed = null;
+	$message = scm_rsync_content_check($home_info, $addon_info, $post_script, $parsed);
+	if ($message !== '') {
 		print_failure($message);
 		echo $back;
 		return true;
 	}
-	if ($parsed['area'] === 'tools') {
-		print_failure('Tools install into the server\'s tools folder, which the agent cannot target yet. Nothing was installed.');
-		echo $back;
-		return true;
-	}
-	if (trim((string)$addon_info['post_script']) !== '' && trim((string)$post_script) === '') {
-		print_failure('The content post script could not be prepared for this server, so nothing was installed.');
-		echo $back;
-		return true;
-	}
-
 	$installation_id = isset($_REQUEST['installation_id']) ? preg_replace('/[^A-Za-z0-9._-]/', '', (string)$_REQUEST['installation_id']) : '';
 
-	$is_conversion = (isset($addon_info['addon_type']) && $addon_info['addon_type'] === SCM_CONVERSION_TYPE);
-
 	if ($state === 'start') {
-		if ($is_conversion && !scm_conversion_precheck($db, $home_info, $addon_id, $addon_info, $message)) {
-			print_failure($message);
-			echo $back;
-			return true;
+		$history_id = 0;
+		$message = scm_rsync_content_begin($db, $remote, $home_info, $home_id, $addon_id, $addon_info, $post_script, $user_id, $history_id);
+		if ($history_id > 0) {
+			$_SESSION[$history_key] = $history_id;
 		}
-		$capability = $remote->rsync_install_capability();
-		if (!$capability['supported']) {
-			print_failure($capability['message']);
-			echo $back;
-			return true;
-		}
-		$active = installation_status_for_home($remote, $home_id);
-		if ($active['found'] && installation_state_is_active($active['state'])) {
-			print_failure('Another installation is running on this server. Wait for it to finish, then try again.');
-			echo $back;
-			return true;
-		}
-		$history_id = scm_record_install_start($db, $home_id, $addon_id, $user_id, $parsed['source'],
-			isset($addon_info['content_version']) ? $addon_info['content_version'] : '', 'rsync', scm_get_cache_mode($db));
-		$_SESSION[$history_key] = $history_id;
-		$outcome = $remote->start_rsync_install_v2($home_id, $home_info['home_path'], $parsed['key'], $parsed['source'], '', '', '',
-			(string)$post_script, '', '', 'update');
-		if ($outcome !== 'accepted') {
-			scm_record_install_done($db, (int)$history_id, 'failed', 1, 'rsync_' . $outcome);
-			print_failure('The installation was not started (' . $outcome . ').');
+		if ($message !== '') {
+			print_failure(htmlentities($message));
 			echo $back;
 			return true;
 		}
@@ -153,44 +225,19 @@ function scm_rsync_content_flow($db, $remote, array $home_info, $home_id, $addon
 		$view->refresh($refresh, 5);
 		return false;
 	}
+	$history_id = !empty($_SESSION[$history_key]) ? (int)$_SESSION[$history_key] : 0;
+	unset($_SESSION[$history_key]);
 	if (installation_state_is_completed($status['state'])) {
-		if (!empty($_SESSION[$history_key])) {
-			scm_record_install_done($db, (int)$_SESSION[$history_key], 'installed', 0);
-			unset($_SESSION[$history_key]);
+		$message = scm_rsync_content_complete($db, $home_info, $home_id, $addon_id, $addon_info, $history_id, $user_id);
+		if ($message !== '') {
+			print_failure(htmlentities($message));
+		} else {
+			print_success(get_lang('addon_installed_successfully'));
 		}
-		if (!scm_database_install($home_id, $addon_info, $message)) {
-			print_failure('The files were copied, but the content database tables could not be installed: ' . htmlentities($message));
-			echo $back;
-			return true;
-		}
-		if ($is_conversion && !scm_conversion_apply($db, $home_info, $addon_info, $message)) {
-			print_failure('The files were copied, but the server could not be moved to the mod configuration: ' . htmlentities($message));
-			echo $back;
-			return true;
-		}
-		scm_upsert_manifest($db, $home_id, $addon_id, array(
-			'install_method' => 'rsync',
-			'content_type'   => scm_get_addon_type_from_install_method('rsync'),
-			'content_version' => isset($addon_info['content_version']) ? $addon_info['content_version'] : '',
-			'install_state'  => 'installed',
-			'source_url'     => $parsed['source'],
-			'installed_by'   => $user_id,
-			'install_path'   => $home_info['game_root'],
-		));
-		scm_log_content_install_action(array('addon_id' => (int)$addon_id, 'addon_name' => isset($addon_info['name']) ? $addon_info['name'] : '',
-			'content_type' => 'rsync', 'home_id' => (int)$home_id, 'home_cfg_id' => (int)$home_info['home_cfg_id'], 'action' => 'succeeded'));
-		print_success(get_lang('addon_installed_successfully'));
 		echo $back;
 		return true;
 	}
-	if (!empty($_SESSION[$history_key])) {
-		scm_record_install_done($db, (int)$_SESSION[$history_key], 'failed', 1, (string)($record['error_code'] ?? $status['state']));
-		unset($_SESSION[$history_key]);
-	}
-	scm_log_content_install_action(array('addon_id' => (int)$addon_id, 'addon_name' => isset($addon_info['name']) ? $addon_info['name'] : '',
-		'content_type' => 'rsync', 'home_id' => (int)$home_id, 'home_cfg_id' => (int)$home_info['home_cfg_id'], 'action' => 'failed',
-		'error' => (string)($record['error_code'] ?? $status['state'])));
-	print_failure('The installation ' . htmlentities($status['state']) . (!empty($record['error_message']) ? ': ' . htmlentities((string)$record['error_message']) : '') . '.');
+	print_failure(htmlentities(scm_rsync_content_failed($db, $home_info, $home_id, $addon_id, $addon_info, $history_id, $status)));
 	echo $back;
 	return true;
 }

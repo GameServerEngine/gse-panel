@@ -1,3 +1,5 @@
+Done (2026-12-09, Claude, branch `working`): [ordered content auto-install and config files](features/order-content-auto-install.md). Local commit, not pushed or deployed. Next action: live order of Arma 3 + A3Wasteland on the test panel; install the cron-content line.
+
 Done (2026-12-08, Claude, branch `working`): order page fixes (no unavailable reason, section headers, buttons on one line) and server limits 5/10/VIP/admin ([storefront abuse protection](features/storefront-abuse-protection.md)); migration 0039 / billing db_version 34. Local commit only, not pushed or deployed. Next action: run migration and the MySQL test on a test DB (TODO).
 
 Done (2026-12-08, Claude, branch `working`): owner decisions applied locally, not pushed: Server Content update reuses the Install agent call (rsync add-ons), website export offers Published/Draft, Steam IDs set to LinuxGSM (starbound, killingfloor windows, unturned windows); TODO rows updated.

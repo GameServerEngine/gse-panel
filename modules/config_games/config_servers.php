@@ -538,6 +538,29 @@ function config_games_parse_section_payload($sectionName, $sectionXml)
     return array($elements[0], '');
 }
 
+/**
+ * The sections each platform block of <os> sets itself, for example
+ * array('windows' => array('post_install', 'configuration_files'), 'linux' => array(...)).
+ * Such a section replaces the top-level one of the same name for that platform (apply_os_block).
+ */
+function config_games_platform_sections(DOMElement $os): array
+{
+    $platforms = array();
+    foreach ($os->childNodes as $platform) {
+        if (!($platform instanceof DOMElement)) {
+            continue;
+        }
+        $names = array();
+        foreach ($platform->childNodes as $child) {
+            if ($child instanceof DOMElement) {
+                $names[] = $child->tagName;
+            }
+        }
+        $platforms[$platform->tagName] = $names;
+    }
+    return $platforms;
+}
+
 function config_games_get_top_level_sections($configFile)
 {
     $sections = array();
@@ -563,6 +586,7 @@ function config_games_get_top_level_sections($configFile)
             'optional' => ($schema[$name] ?? null) === false,
             'xml' => $dom->saveXML($child),
             'description' => $descriptions[$name]['desc'] ?? 'Top-level configuration section.',
+            'platforms' => $name === 'os' ? config_games_platform_sections($child) : array(),
         );
     }
     return $sections;
@@ -734,9 +758,14 @@ function config_games_render_top_level_editor($home_cfg_id, $configFile)
 {
     $sections = config_games_get_top_level_sections($configFile);
     $schema = config_games_schema_order();
-    $presentNames = array_map(function ($section) {
-        return $section['name'];
-    }, $sections);
+    // A section set inside an <os> platform block is in the file, even though it is not top-level.
+    $presentNames = array();
+    foreach ($sections as $section) {
+        $presentNames[] = $section['name'];
+        foreach ($section['platforms'] as $names) {
+            $presentNames = array_merge($presentNames, $names);
+        }
+    }
     $optionalMissing = array();
     foreach ($schema as $name => $required) {
         if ($required === false && !in_array($name, $presentNames, true)) {
@@ -775,6 +804,10 @@ function config_games_render_top_level_editor($home_cfg_id, $configFile)
         echo "<input type='hidden' name='section_name' value='{$safeName}'>";
         echo "<div class='xml-section-block__head'><div><div class='xml-section-block__title'>{$safeName}</div><div class='xml-section-block__meta'>{$requiredText}</div></div></div>";
         echo "<p class='xml-section-block__desc'>{$safeDesc}</p>";
+        foreach ($section['platforms'] as $platformName => $platformSections) {
+            echo "<p class='xml-section-block__desc'><b>" . htmlspecialchars($platformName, ENT_QUOTES, 'UTF-8') . "</b> sets: "
+                . htmlspecialchars(implode(', ', $platformSections), ENT_QUOTES, 'UTF-8') . "</p>";
+        }
         echo "<textarea name='section_xml'>{$safeXml}</textarea>";
         echo "<div class='xml-section-actions'>";
         echo "<button class='xml-btn' type='submit' name='validate_section' value='1'>Validate Section</button>";

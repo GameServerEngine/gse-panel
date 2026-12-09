@@ -1252,3 +1252,141 @@ function scm_render_installed_content_table($db, array $home_info, $home_id, $mo
 	$out .= "</table>\n<br>\n";
 	return $out;
 }
+
+/**
+ * The add-on's post script with the server's values filled in (%home_path%, %ip%, %port% ...).
+ * Returns '' when the add-on has no post script, or when $ip:$port is not one of the server's addresses.
+ * Sets ip, port, query_port and incremental on $home_info, as the Install page and the install of
+ * ordered content need them. Only admin-defined variables are replaced; users cannot add commands.
+ */
+function scm_resolve_post_script($db, array &$home_info, $server_xml, array $addon_info, $mod_id, $ip, $port)
+{
+	if ($addon_info['post_script'] == '') {
+		return '';
+	}
+	$script = strip_real_escape_string($addon_info['post_script']);
+	$ip_ports = $db->getHomeIpPorts($home_info['home_id']);
+	$owned = false;
+	foreach ((array)$ip_ports as $ip_port) {
+		if ($ip_port['ip'] . ':' . $ip_port['port'] == $ip . ':' . $port) {
+			$owned = true;
+			$ip = $ip_port['ip'];
+			$port = $ip_port['port'];
+		}
+	}
+	if (!$owned) {
+		return '';
+	}
+	$home_info['ip'] = $ip;
+	$home_info['port'] = $port;
+	if (isset($server_xml->gameq_query_name)) {
+		require_once("modules/gamemanager/home_handling_functions.php");
+		$home_info['query_port'] = get_query_port($server_xml, $home_info['port']);
+	} elseif (isset($server_xml->lgsl_query_name)) {
+		$get_q_and_s = lgsl_port_conversion((string)$server_xml->lgsl_query_name, $home_info['port'], "", "");
+		// The query port the game XML sets (the one on the start command) wins over the LGSL default.
+		$home_info['query_port'] = xml_query_port_offset($server_xml) !== null ? get_query_port($server_xml, $home_info['port']) : $get_q_and_s['1'];
+	}
+	$home_info['incremental'] = $db->incrementalNumByHomeId($home_info['home_id'], $home_info['mods'][$mod_id]['mod_cfg_id'], $home_info['remote_server_id']);
+	$values = array(
+		'home_path' => $home_info['game_root'],
+		'game_root' => $home_info['game_root'],
+		'management_home' => $home_info['home_path'],
+		'home_name' => $home_info['home_name'],
+		'control_password' => $home_info['control_password'],
+		'max_players' => $home_info['mods'][$mod_id]['max_players'],
+		'ip' => $home_info['ip'],
+		'port' => $home_info['port'],
+		'query_port' => isset($home_info['query_port']) ? $home_info['query_port'] : '',
+		'incremental' => $home_info['incremental'],
+	);
+	foreach ($values as $name => $value) {
+		$script = preg_replace('/\%' . $name . '\%/i', str_replace(array('\\', '$'), array('\\\\', '\\$'), (string)$value), $script);
+	}
+	return $script;
+}
+
+/**
+ * Installs a Server Bot add-on (BEC and similar): runs its download action, adds it to the server's _alsoRun
+ * file and records it in the content manifest. Shared by the Install page and the install of ordered content.
+ * Returns true when it is installed; otherwise false with the reason in $message.
+ */
+function scm_server_bot_install($db, $remote, array $home_info, $server_xml, $addon_id, array $addon_info, $user_id, $history_id, array $request, &$message)
+{
+	$home_id = (int)$home_info['home_id'];
+	$fields = array(
+		'bot_working_dir' => isset($addon_info['bot_working_dir']) ? (string)$addon_info['bot_working_dir'] : '',
+		'bot_executable' => isset($addon_info['bot_executable']) ? (string)$addon_info['bot_executable'] : '',
+		'bot_arguments' => isset($addon_info['bot_arguments']) ? (string)$addon_info['bot_arguments'] : '',
+		'bot_install_folder' => isset($addon_info['bot_install_folder']) && $addon_info['bot_install_folder'] !== '' ? (string)$addon_info['bot_install_folder'] : (isset($addon_info['path']) ? (string)$addon_info['path'] : ''),
+		'bot_os_support' => isset($addon_info['bot_os_support']) ? (string)$addon_info['bot_os_support'] : 'any',
+	);
+	$log = array('addon_id' => (int)$addon_id, 'addon_name' => isset($addon_info['name']) ? $addon_info['name'] : '', 'content_type' => 'server_bot', 'home_id' => $home_id, 'home_cfg_id' => (int)$home_info['home_cfg_id']);
+	if (!scm_validate_server_bot_content($fields, $message)) {
+		scm_record_install_done($db, (int)$history_id, 'failed', 1, $message);
+		return false;
+	}
+	$fields = scm_resolve_server_bot_runtime_fields($fields, $home_info, $server_xml, $request);
+	$install_path = '';
+	if (!scm_server_bot_run_download_action($remote, $home_info, $addon_info, $fields, $install_path, $message)) {
+		scm_record_install_done($db, (int)$history_id, 'failed', 1, $message);
+		return false;
+	}
+	$enabled_default = isset($addon_info['bot_enable_default']) ? (int)$addon_info['bot_enable_default'] : 1;
+	$rows = scm_get_manifest_rows($db, $home_id);
+	$row = array(
+		'id' => 0,
+		'home_id' => $home_id,
+		'addon_id' => (int)$addon_id,
+		'addon_name' => isset($addon_info['name']) ? $addon_info['name'] : 'Server Bot',
+		'addon_type' => 'server_bot',
+		'addon_install_method' => 'server_bot',
+		'install_state' => 'installed',
+		'enabled' => $enabled_default,
+		'bot_working_dir' => $fields['bot_working_dir'],
+		'bot_executable' => $fields['bot_executable'],
+		'bot_arguments' => $fields['bot_arguments'],
+	);
+	$replaced = false;
+	foreach ($rows as $idx => $manifest_row) {
+		if ((int)$manifest_row['addon_id'] === (int)$addon_id) {
+			$row['id'] = (int)$manifest_row['id'];
+			$rows[$idx] = array_merge($manifest_row, $row);
+			$replaced = true;
+			break;
+		}
+	}
+	if (!$replaced) {
+		$rows[] = $row;
+	}
+	if (!scm_generate_server_bot_also_run_for_manifest_rows($remote, $home_info, $server_xml, $rows, $message)) {
+		scm_record_install_done($db, (int)$history_id, 'failed', 1, $message);
+		scm_log_content_install_action($log + array('action' => 'failed', 'error' => $message));
+		return false;
+	}
+	$manifest_ok = scm_upsert_manifest($db, $home_id, $addon_id, array(
+		'content_type' => 'server_bot',
+		'install_method' => 'server_bot',
+		'content_version' => isset($addon_info['content_version']) ? $addon_info['content_version'] : '',
+		'install_state' => 'installed',
+		'source_url' => isset($addon_info['url']) ? $addon_info['url'] : '',
+		'checksum_sha256' => isset($addon_info['checksum_sha256']) ? $addon_info['checksum_sha256'] : '',
+		'installed_by' => $user_id,
+		'enabled' => $enabled_default,
+		'install_path' => $install_path,
+		'bot_working_dir' => $fields['bot_working_dir'],
+		'bot_executable' => $fields['bot_executable'],
+		'bot_arguments' => $fields['bot_arguments'],
+	));
+	if (!$manifest_ok) {
+		$bot_error = '';
+		scm_regenerate_server_bot_also_run($db, $remote, $home_info, $server_xml, $bot_error);
+		$message = 'Failed to record installed Server Content state.';
+		scm_record_install_done($db, (int)$history_id, 'failed', 1, 'manifest_upsert_failed');
+		scm_log_content_install_action($log + array('action' => 'failed', 'error' => 'manifest_upsert_failed'));
+		return false;
+	}
+	scm_record_install_done($db, (int)$history_id, 'installed', 0, 'server_bot_generated');
+	scm_log_content_install_action($log + array('action' => 'succeeded'));
+	return true;
+}

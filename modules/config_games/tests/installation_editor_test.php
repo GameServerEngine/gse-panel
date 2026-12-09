@@ -91,4 +91,16 @@ list($ok, $errors) = config_games_validate_section_update($db, 1, 'rsync_source'
 check('section update with the wrong platform folder is refused', !$ok && $errors !== array());
 list($ok, $errors) = config_games_validate_section_update($db, 1, 'rsync_protect', '<rsync_protect>/etc</rsync_protect>');
 check('section update with an absolute protect path is refused', !$ok);
+
+// Sections set inside the <os> platform blocks are in the file: the editor does not offer them as missing.
+$_SESSION = array("user_id" => 1, "configuration_csrf" => "t");
+$osFile = temp_xml('<game_config><game_key>t</game_key><game_name>T</game_name><server_exec_name>x</server_exec_name><os><windows><exe>a.exe</exe><configuration_files><file description="d">a.cfg</file></configuration_files></windows><linux><exe>a</exe><lock_files>a</lock_files></linux></os></game_config>');
+$osSections = config_games_get_top_level_sections($osFile);
+$osCard = array_values(array_filter($osSections, function ($s) { return $s['name'] === 'os'; }))[0];
+check('the os section lists what each platform sets', $osCard['platforms'] === array('windows' => array('exe', 'configuration_files'), 'linux' => array('exe', 'lock_files')));
+ob_start();
+config_games_render_top_level_editor(1, $osFile);
+$html = ob_get_clean();
+check('configuration_files set per platform is not shown as missing', strpos($html, "value='configuration_files'") === false && strpos($html, '<option value=\'configuration_files\'') === false);
+check('a section no platform sets is still offered', strpos($html, "<option value='post_install'>") !== false);
 exit($fail ? 1 : 0);

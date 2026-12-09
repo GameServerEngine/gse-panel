@@ -69,11 +69,13 @@ function exec_module()
 					<th>'.get_lang('actions').'</th>
 				</tr>';
 
+        $missing = editconfigfiles_missing_files($server_home, $server_xml, $files);
         foreach ((array)$files as $file) {
+            $isMissing = isset($missing[$file['path']]);
             echo '<tr>
-					<td>'. $file['name'] .'</td>
+					<td>'. htmlentities($file['name']) . ($isMissing ? ' <i>('.get_lang('config_file_missing').')</i>' : '') .'</td>
 					<td>'. ($file['description'] ?: '<i>'.get_lang('no_description').'</i>') .'</td>
-					<td><a href="?m=editconfigfiles&p=modify&home_id='.$server_home['home_id'].'&file='.rawurlencode($file['path']).'">[ '.get_lang('edit').' ]</a></td>
+					<td><a href="?m=editconfigfiles&p=modify&home_id='.$server_home['home_id'].'&file='.rawurlencode($file['path']).'">[ '.get_lang($isMissing ? 'create_config_file' : 'edit').' ]</a></td>
 				</tr>';
         }
 

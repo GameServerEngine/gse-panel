@@ -4,7 +4,8 @@
 // The order page offers the content an admin set up for the game (catalog_load_game_content). Ticked ids are
 // checked against that list again here, what the content requires is added, and the result is stored in
 // billing_invoice_content with the invoice. When the server is provisioned the rows are linked to the new home,
-// and the customer's Server Content page lists them until they are installed.
+// and the customer's Server Content page lists them until they are installed. cron/cron-content.php installs them
+// once the game install has finished (order_content_install.php).
 
 function order_content_install_sql(string $prefix): array
 {
@@ -138,8 +139,10 @@ function order_content_pending_for_home($db, string $prefix, int $homeId): array
     if (!is_array($ordered) || !$ordered) {
         return array();
     }
+    // Installed, or recorded as not applying to this server (result_code 3, see order_content_install.php).
     $manifest = $db->resultQuery("SELECT addon_id FROM `{$prefix}server_content_manifest` WHERE home_id = " . $homeId
-        . " AND install_state = 'installed'");
+        . " AND install_state = 'installed'"
+        . " UNION SELECT addon_id FROM `{$prefix}server_content_install_history` WHERE home_id = " . $homeId . " AND result_code = 3");
     $ids = array();
     foreach ((array)$manifest as $row) {
         $ids[] = (int)$row['addon_id'];
