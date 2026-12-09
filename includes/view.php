@@ -83,8 +83,12 @@ class View {
 		// the colours and any custom CSS. It is read once here and printed after the theme's own stylesheets below.
 		require_once(dirname(__FILE__) . '/theme_skin.php');
 		$skinTheme = basename(rtrim($path, '/'));
+		// A theme without a skin (the sign-in theme, or a legacy theme) gets no colours or custom CSS of its own, but still
+		// shows the logo the way the default theme's skin sets it, so the logo looks the same everywhere.
 		$skin = theme_skin_get($skinTheme, (array)$panel_settings);
-		$this->skin_style = theme_skin_panel_style($skinTheme, $skin);
+		$this->skin_style = $skin === null ? '' : theme_skin_panel_style($skinTheme, $skin);
+		if ($skin === null)
+			$skin = theme_skin_storefront((array)$panel_settings) ?? array('brand' => theme_skin_brand_defaults());
 
 		// Every theme shows the one logo, whatever path its markup uses. 112px is the header logo height on the storefront;
 		// the skin's percentage scales it, so the same setting gives the same size whatever the uploaded image's pixel size.
