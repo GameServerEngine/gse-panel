@@ -69,3 +69,4 @@ define('LANG_notifications_all', "All notifications");
 define('LANG_notifications_not_found', "This notification was deleted or is not yours.");
 define('LANG_notifications_check_all', "Check all");
 define('LANG_notifications_level', "Level");
+define('LANG_notifications_open_warning_kept', "An open game configuration warning was kept. You can delete it after the configurations are updated.");

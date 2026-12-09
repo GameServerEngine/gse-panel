@@ -48,8 +48,12 @@ function remove_notification($notification_id, $admin = false)
 	global $db;
 	$notification_id = $db->real_escape_string($notification_id);
 	$notice = $db->resultQuery("SELECT * FROM `DB_PREFIXnotification` WHERE notification_id = '" . $notification_id . "'");
+	// A user's delete only removes their own copy, so a resolved warning may go. An open one would
+	// come straight back, and an admin delete would erase the history, so both are kept.
 	if (($notice[0]['issue_key'] ?? '') === 'game_configurations') {
-		return false; // Keep synchronization issues and their resolution history.
+		if ($admin || (int)($notice[0]['resolved_at'] ?? 0) === 0) {
+			return false;
+		}
 	}
 
 	if($admin)

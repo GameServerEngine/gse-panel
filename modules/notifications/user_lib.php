@@ -41,11 +41,12 @@ function notifications_clean_subject($subject)
 function notifications_handle_list_post($user_id)
 {
 	if (!isset($_POST['list_action'])) {
-		return;
+		return 0;
 	}
 	if (!isset($_SESSION['ntfy_user_csrf']) || !hash_equals((string)$_SESSION['ntfy_user_csrf'], (string)($_POST['list_csrf'] ?? ''))) {
-		return;
+		return 0;
 	}
+	$kept = 0; // open warnings that could not be deleted
 	$own_ids = array();
 	foreach (get_notifications() as $row) {
 		$own_ids[] = (int)$row['notification_id'];
@@ -63,9 +64,12 @@ function notifications_handle_list_post($user_id)
 		if ($action === 'read') {
 			set_notification_readed((int)$id);
 		} elseif ($action === 'delete') {
-			remove_notification((int)$id);
+			if (remove_notification((int)$id) === false) {
+				$kept++;
+			}
 		}
 	}
+	return $kept;
 }
 
 // What the bell at the top of every page shows: the unread count and the newest notifications.

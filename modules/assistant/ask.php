@@ -36,13 +36,13 @@ function assistant_main()
 	}
 	// The local investigator: answers from the panel's own evidence and rules, or the local model on documentation,
 	// or escalates with an evidence package. Mode shadow only works the answer out and logs it; off is the old flow.
+	require_once(__DIR__ . '/assistant_local.php');
 	$mode = assistant_local_mode($cfg);
 	$shadow = false;
 	$local_on = $mode !== 'off' && $cfg['assistant_local_enabled'] === '1' && ($hint !== null || $scope['type'] === 'product');
 	if ($local_on && $mode === 'shadow') {
 		$shadow = true; // never block the user: the local investigation runs after the cloud answer has been sent
 	} elseif ($local_on) {
-		require_once(__DIR__ . '/assistant_local.php');
 		$found = assistant_local_for_request($req, $hint);
 		$action = assistant_local_decide($mode, $found, $scope['type']);
 		$route = $hint === null ? '' : $hint['route'];

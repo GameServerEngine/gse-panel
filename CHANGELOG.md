@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.51.1 (2026-12-09)
+- Fix: Ask AI (Dave) answered "something went wrong" for server questions. Cause: ask.php called assistant_local_mode() before loading the file that defines it.
+- Fix: "Game configurations require updating" notifications could not be deleted, even after the problem was fixed. Cause: delete silently refused every notice of that kind. Resolved ones can now be deleted; an open one is kept and the page says why.
+
 ## 2.51.0 (2026-12-09)
 - Fix: News articles pasted as Markdown showed literal `**` marks in grey code boxes. Cause: the editor saved the pasted text inside plain blocks and nothing converted it. The news pages and dashboard card now format it, including articles already saved; titles drop the marks too.
 - New: News Admin settings have a Dark / Light choice and color choosers for the article background and text. Dark with light text is the default.

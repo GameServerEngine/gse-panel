@@ -29,7 +29,7 @@ function exec_module()
 		echo json_encode(notifications_bell_data(get_notifications()));
 		return;
 	}
-	notifications_handle_list_post($user_id);
+	$kept = notifications_handle_list_post($user_id);
 	if (isset($_GET['mark_all_read'])) {
 		$db->query("UPDATE `DB_PREFIXnotification_recipients` SET `status` = '1' WHERE `user_id` = '" . $user_id . "' AND `status` = '0'");
 	}
@@ -53,6 +53,9 @@ function exec_module()
 	$rows = array_slice($list, ($pg - 1) * $per, $per);
 
 	echo '<h2>Notifications</h2>';
+	if ($kept > 0) {
+		echo '<p><b>' . get_lang('notifications_open_warning_kept') . '</b></p>';
+	}
 	echo '<p>' . count($unread) . ' unread, ' . count($all) . ' total. '
 		. ($only_unread ? '<a href="' . notifications_page_url() . '">Show all</a>' : '<a href="' . notifications_page_url('&amp;show=unread') . '">Show unread only</a>')
 		. ' | <a href="' . notifications_page_url('&amp;mark_all_read=1') . '">Mark all as read</a>'
