@@ -9,10 +9,16 @@
     <windows arch="x64">
       <exe>openttd.exe</exe>
       <rsync_source>rsync://files.vpn.isaserver.net/repository/games/openttd/windows/</rsync_source>
+      <configuration_files>
+        <file description="Server Configurations">openttd.cfg</file>
+      </configuration_files>
     </windows>
     <linux arch="x64">
       <exe>openttd</exe>
       <rsync_source>rsync://files.vpn.isaserver.net/repository/games/openttd/linux/</rsync_source>
+      <configuration_files>
+        <file description="Server Configurations">openttd.cfg</file>
+      </configuration_files>
     </linux>
   </os>
   <cli_template>-D %IP%:%PORT% %SAVEGAME%</cli_template>
@@ -67,7 +73,4 @@
   <pre_start>
     ls -t save/autosave | head -n1 | xargs -I {} cp -f save/autosave/{} save/autosave/latest_autosave.sav
   </pre_start>
-  <configuration_files>
-    <file description="Server Configurations">openttd.cfg</file>
-  </configuration_files>
 </game_config>

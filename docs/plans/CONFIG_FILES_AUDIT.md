@@ -9,8 +9,8 @@ panel do for a declared-but-missing file?
   button only when the game XML, read for that server's operating system (`read_server_config` + `apply_os_block`),
   declares at least one non-empty `<file>`. No other place renders a config-file link or menu entry (checked
   gamemanager/server_monitor.php, user_games, the four themes: they only style the existing button).
-- `<configuration_files>` inside `<os><windows>` / `<os><linux>` replaces the top-level one for that platform
-  (`apply_os_block`). A Windows server never sees the Linux list and the other way round.
+- `<configuration_files>` exists only inside `<os><windows>` / `<os><linux>` (the schema has no root-level element;
+  decision 2026-12-09, all game XMLs migrated). `apply_os_block` copies the platform's list into the merged config. A Windows server never sees the Linux list and the other way round.
 - Before this change a declared file that was not on the server was handled badly: the agent's `readfile` creates an
   empty file when it is missing (so merely opening the page created it), and when the folder was missing too
   (`profile/` before the first start) the page failed with "Failed to read the file".

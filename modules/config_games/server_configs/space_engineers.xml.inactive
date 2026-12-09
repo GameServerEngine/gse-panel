@@ -9,6 +9,9 @@
     <windows arch="x64">
       <exe>SpaceEngineersDedicated.exe</exe>
       <exe_location>DedicatedServer64</exe_location>
+      <configuration_files>
+        <file description="Server settings">SpaceEngineers-Dedicated.cfg</file>
+      </configuration_files>
     </windows>
   </os>
   <cli_template>-console %BASE_PATH% -ignorelastsession</cli_template>
@@ -47,7 +50,4 @@
       <options>tags</options>
     </text>
   </replace_texts>
-  <configuration_files>
-    <file description="Server settings">SpaceEngineers-Dedicated.cfg</file>
-  </configuration_files>
 </game_config>

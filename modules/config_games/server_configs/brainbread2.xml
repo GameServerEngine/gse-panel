@@ -62,6 +62,9 @@
           <desc>Won't attempt to restart failed servers.</desc>
         </param>
       </server_params>
+      <configuration_files>
+        <file description="Main Configuration File">brainbread2/cfg/server.cfg</file>
+      </configuration_files>
     </windows>
     <linux arch="x86">
       <exe>srcds_run</exe>
@@ -117,6 +120,9 @@
           <desc>Disables SourceTV and closes its port.</desc>
         </param>
       </server_params>
+      <configuration_files>
+        <file description="Main Configuration File">brainbread2/cfg/server.cfg</file>
+      </configuration_files>
     </linux>
   </os>
   <cli_template>%GAME_TYPE% %PID_FILE% %MAP% %IP% %PORT% %PLAYERS% -condebug</cli_template>
@@ -203,7 +209,4 @@
       <desc>Minimum updates per second that the server will allow.</desc>
     </field>
   </custom_fields>
-  <configuration_files>
-    <file description="Main Configuration File">brainbread2/cfg/server.cfg</file>
-  </configuration_files>
 </game_config>

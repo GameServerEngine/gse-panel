@@ -8,6 +8,18 @@
   <os>
     <windows arch="x86">
       <exe>arma2oaserver.exe</exe>
+      <configuration_files>
+        <file description="Server settings">cfg\server.cfg</file>
+        <file description="Basic Network settings">cfg\basic.cfg</file>
+        <file description="BattlEye Rcon Password">cfg\battleye\beserver.cfg</file>
+        <file description="DB settings and Date/Time">cfg\hiveext.ini</file>
+        <file description="Difficulty Settings">cfg\users\dayz\dayz.arma2oaprofile</file>
+        <file description="For DayZmod: 224580 All others: 33930">steam_appid.txt</file>
+        <file description="BEC Scheduler">bec\config\scheduler.xml</file>
+        <file description="BEC Admins">bec\config\admins.xml</file>
+        <file description="BEC Whitelist">bec\config\whitelist.xml</file>
+        <file description="BEC Message List">bec\config\fortune.txt</file>
+      </configuration_files>
     </windows>
   </os>
   <cli_template>%MODLIST% -cfg=cfg\basic.cfg -config=cfg\server.cfg -name=player -profiles=cfg %IP% %PORT%</cli_template>
@@ -88,16 +100,4 @@ touch ./cfg/dayz_arma2co_win32.xml.txt
 Arma2Server.exe
 Arma2Server_x64.exe
 </lock_files>
-  <configuration_files>
-    <file description="Server settings">cfg\server.cfg</file>
-    <file description="Basic Network settings">cfg\basic.cfg</file>
-    <file description="BattlEye Rcon Password">cfg\battleye\beserver.cfg</file>
-    <file description="DB settings and Date/Time">cfg\hiveext.ini</file>
-    <file description="Difficulty Settings">cfg\users\dayz\dayz.arma2oaprofile</file>
-    <file description="For DayZmod: 224580 All others: 33930">steam_appid.txt</file>
-    <file description="BEC Scheduler">bec\config\scheduler.xml</file>
-    <file description="BEC Admins">bec\config\admins.xml</file>
-    <file description="BEC Whitelist">bec\config\whitelist.xml</file>
-    <file description="BEC Message List">bec\config\fortune.txt</file>
-  </configuration_files>
 </game_config>

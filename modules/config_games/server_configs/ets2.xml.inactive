@@ -9,6 +9,10 @@
     <linux arch="x64">
       <exe>eurotrucks2_server</exe>
       <exe_location>bin/linux_x64</exe_location>
+      <configuration_files>
+        <file description="configure server">Euro Truck Simulator 2/server_config.sii</file>
+        <file description="Advanced Modifications">Euro Truck Simulator 2/server_packages.sii </file>
+      </configuration_files>
     </linux>
   </os>
   <query_port type="add">1</query_port>
@@ -70,8 +74,4 @@
 LD_LIBRARY_PATH='$ORIGIN/../../linux64'
 export XDG_DATA_HOME=${XDG_DATA_HOME:="{GSP_HOME_DIR}"}
 </environment_variables>
-  <configuration_files>
-    <file description="configure server">Euro Truck Simulator 2/server_config.sii</file>
-    <file description="Advanced Modifications">Euro Truck Simulator 2/server_packages.sii </file>
-  </configuration_files>
 </game_config>

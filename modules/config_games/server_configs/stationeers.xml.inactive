@@ -8,6 +8,9 @@
   <os>
     <linux arch="x64">
       <exe>rocketstation_DedicatedServer.x86_64</exe>
+      <configuration_files>
+        <file description="Server Configurations">default.ini</file>
+      </configuration_files>
     </linux>
   </os>
   <cli_template>-autostart -batchmode -nographics %HOSTNAME% %PORT% %QUERY_PORT% %WORLDNAME% %LOADNAME% %SAVEINTERVAL% %PLAYERRETAIN% %MAP% -logfile output.txt </cli_template>
@@ -78,7 +81,4 @@
         echo RCONPASSWORD=stationeers&gt;&gt; $defaultini
     fi    
   </post_install>
-  <configuration_files>
-    <file description="Server Configurations">default.ini</file>
-  </configuration_files>
 </game_config>

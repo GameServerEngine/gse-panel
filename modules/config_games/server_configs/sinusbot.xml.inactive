@@ -8,6 +8,9 @@
   <os>
     <linux arch="x64">
       <exe>sinusbot</exe>
+      <configuration_files>
+        <file description="Main Config File">config.ini</file>
+      </configuration_files>
     </linux>
   </os>
   <cli_template>%CONTROL_PASSWORD%</cli_template>
@@ -109,7 +112,4 @@ echo
   <lock_files>
 	teamspeak3-client/ts3client_linux_amd64
   </lock_files>
-  <configuration_files>
-    <file description="Main Config File">config.ini</file>
-  </configuration_files>
 </game_config>

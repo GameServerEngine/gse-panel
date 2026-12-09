@@ -70,6 +70,12 @@ _start_co.sh
 Quake3-UrT-Ded.x86_64
 </lock_files>
       <console_log>q3ut4/games.log</console_log>
+      <configuration_files>
+        <file description="server.cfg">q3ut4/server.cfg</file>
+        <file description="mapcycle.txt">q3ut4/mapcycle.txt</file>
+        <file description="SpunkyBot Settings">spunkybot/conf/settings.conf</file>
+        <file description="SpunkyBot Rules">spunkybot/conf/rules.conf</file>
+      </configuration_files>
     </windows>
     <linux arch="x64">
       <exe>Quake3-UrT-Ded.x86_64</exe>
@@ -114,6 +120,12 @@ spunkybot/
       <console_log>q3ut4/games.log</console_log>
       <protocol>lgsl</protocol>
       <lgsl_query_name>urbanterror</lgsl_query_name>
+      <configuration_files>
+        <file description="server.cfg">q3ut4/server.cfg</file>
+        <file description="mapcycle.txt">q3ut4/mapcycle.txt</file>
+        <file description="SpunkyBot Settings">spunkybot/conf/settings.conf</file>
+        <file description="SpunkyBot Rules">spunkybot/conf/rules.conf</file>
+      </configuration_files>
     </linux>
   </os>
   <cli_template>+set dedicated 2 %HOME_PATH% %IP% %PORT% +exec server.cfg </cli_template>
@@ -133,10 +145,4 @@ spunkybot/
   </mods>
   <server_params>
 </server_params>
-  <configuration_files>
-    <file description="server.cfg">q3ut4/server.cfg</file>
-    <file description="mapcycle.txt">q3ut4/mapcycle.txt</file>
-    <file description="SpunkyBot Settings">spunkybot/conf/settings.conf</file>
-    <file description="SpunkyBot Rules">spunkybot/conf/rules.conf</file>
-  </configuration_files>
 </game_config>

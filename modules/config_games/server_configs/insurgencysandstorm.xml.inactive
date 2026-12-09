@@ -11,6 +11,11 @@
       <exe_location>Insurgency/Binaries/Linux/</exe_location>
     
       <console_log>Insurgency/Saved/Logs/Insurgency.log</console_log>
+      <configuration_files>
+        <file description="Server Configs">Insurgency/Saved/Config/LinuxServer/Game.ini</file>
+        <file description="Custom Map Cycle">Insurgency/Config/Server/MapCycleCustom.txt</file>
+        <file description="Admins List">Insurgency/Config/Server/Admins.txt</file>
+      </configuration_files>
     </linux>
   </os>
   <cli_template>%MAP%%SCENARIO%%PLAYERS%%PASSWORD% %PORT% %QUERY_PORT% %SERVERNAME% %MAPCYCLE% %CONTROL_PASSWORD% %RCON_PORT%</cli_template>
@@ -257,9 +262,4 @@ InitialSupply=15
 MaximumSupply=15" > $configs -->
 		fi
 	</post_install>
-  <configuration_files>
-    <file description="Server Configs">Insurgency/Saved/Config/LinuxServer/Game.ini</file>
-    <file description="Custom Map Cycle">Insurgency/Config/Server/MapCycleCustom.txt</file>
-    <file description="Admins List">Insurgency/Config/Server/Admins.txt</file>
-  </configuration_files>
 </game_config>

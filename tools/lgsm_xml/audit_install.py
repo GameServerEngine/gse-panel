@@ -198,13 +198,15 @@ def is_steam_app_id(value):
 def protected_candidates(root, platform):
     """Paths that look like customer data: config files, text-replace and custom-field targets, console log."""
     paths = []
-    scopes = [root] + ([platform] if platform is not None else [])
-    for scope in scopes:
-        for tag in ("configuration_files/file", "replace_texts/text/filepath", "custom_fields/field/filepath", "console_log"):
-            for node in scope.findall(tag):
-                value = (node.text or "").strip()
-                if value and "%" not in value and not value.startswith("/") and value not in paths:
-                    paths.append(value)
+    # configuration_files exists only inside the <os> platform blocks; the other tags may also be set at the root.
+    targets = [(platform, "configuration_files/file")] if platform is not None else []
+    for tag in ("replace_texts/text/filepath", "custom_fields/field/filepath", "console_log"):
+        targets += [(scope, tag) for scope in [root] + ([platform] if platform is not None else [])]
+    for scope, tag in targets:
+        for node in scope.findall(tag):
+            value = (node.text or "").strip()
+            if value and "%" not in value and not value.startswith("/") and value not in paths:
+                paths.append(value)
     return paths
 
 

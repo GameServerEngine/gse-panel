@@ -8,6 +8,9 @@
   <os>
     <windows arch="x86">
       <exe>TheForestDedicatedServer.exe</exe>
+      <configuration_files>
+        <file description="Server Configurations">Server.cfg</file>
+      </configuration_files>
     </windows>
   </os>
   <cli_template>-batchmode %IP% %PORT% %QUERY_PORT% %STEAM_PORT% %HOSTNAME% %PLAYERS% %CONTROL_PASSWORD% %IT% %SLOT% %SSA% %VAC% %SAVEINTERNAL% -configfilepath "%HOME_PATH%/Server.cfg" -savefolderpath "%HOME_PATH%/saves/" %LOG% -nographics</cli_template>
@@ -68,7 +71,4 @@
       <desc>Show event log.</desc>
     </param>
   </server_params>
-  <configuration_files>
-    <file description="Server Configurations">Server.cfg</file>
-  </configuration_files>
 </game_config>

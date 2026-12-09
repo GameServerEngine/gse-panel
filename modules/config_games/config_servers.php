@@ -103,6 +103,7 @@ function config_games_next_form_key(): string
 
 // Schema-defined element order and required/optional flags for game_config root.
 // Source: modules/config_games/schema_server_config.xml (server_config_type sequence).
+// configuration_files is not here: it exists only inside the <os> platform blocks.
 function config_games_schema_order(): array
 {
     return [
@@ -143,7 +144,6 @@ function config_games_schema_order(): array
         'post_start'            => false,
         'environment_variables' => false,
         'lock_files'            => false,
-        'configuration_files'   => false,
     ];
 }
 
@@ -541,7 +541,8 @@ function config_games_parse_section_payload($sectionName, $sectionXml)
 /**
  * The sections each platform block of <os> sets itself, for example
  * array('windows' => array('post_install', 'configuration_files'), 'linux' => array(...)).
- * Such a section replaces the top-level one of the same name for that platform (apply_os_block).
+ * Such a section replaces the top-level one of the same name for that platform (apply_os_block);
+ * configuration_files is set only here.
  */
 function config_games_platform_sections(DOMElement $os): array
 {

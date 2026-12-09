@@ -8,6 +8,12 @@
   <os>
     <windows arch="x86">
       <exe>arma2server.exe</exe>
+      <configuration_files>
+        <file description="Server settings">cfg\server.cfg</file>
+        <file description="Basic Network settings">cfg\basic.cfg</file>
+        <file description="Difficulty Settings">cfg\users\player\player.arma2oaprofile</file>
+        <file description="BEC Scheduler">bec\config\scheduler.xml</file>
+      </configuration_files>
     </windows>
   </os>
   <cli_template>%MODLIST% -cfg=cfg\basic.cfg -config=cfg\server.cfg -name=player -profiles=cfg %IP% %PORT%</cli_template>
@@ -86,10 +92,4 @@ find . -type f -name '*.rpt' -delete
 find . -type f -name '*.RPT' -delete
 find . -type f -name 'BEServer_active*' -delete
 </pre_start>
-  <configuration_files>
-    <file description="Server settings">cfg\server.cfg</file>
-    <file description="Basic Network settings">cfg\basic.cfg</file>
-    <file description="Difficulty Settings">cfg\users\player\player.arma2oaprofile</file>
-    <file description="BEC Scheduler">bec\config\scheduler.xml</file>
-  </configuration_files>
 </game_config>

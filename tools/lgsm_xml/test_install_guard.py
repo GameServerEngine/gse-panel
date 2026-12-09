@@ -15,8 +15,8 @@ RSYNC_XML = """<game_config><game_key>alpha</game_key><installer>rsync</installe
 <os><linux><exe>a</exe><rsync_source>{src}</rsync_source><rsync_protect>
 server.cfg
 saves/
-</rsync_protect><post_install>cp -n x.cfg server.cfg</post_install></linux></os>
-<configuration_files><file description="c">server.cfg</file></configuration_files>
+</rsync_protect><post_install>cp -n x.cfg server.cfg</post_install>
+<configuration_files><file description="c">server.cfg</file></configuration_files></linux></os>
 <mods><mod><name>none</name></mod></mods></game_config>""".format(src=SRC)
 STEAM_XML = """<game_config><game_key>beta</game_key><installer>steamcmd</installer><game_name>B</game_name>
 <os><linux><exe>b</exe></linux><windows><exe>b.exe</exe></windows></os>

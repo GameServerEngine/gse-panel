@@ -41,6 +41,28 @@ function game_reference_attrs_to_array(SimpleXMLElement $node): array {
     return $out;
 }
 
+/**
+ * The configuration files the panel can edit. They exist only inside the <os> platform blocks: the
+ * block of this entry's platform, or every block (without repeats) when the platform is generic.
+ */
+function game_reference_config_files(SimpleXMLElement $xml, string $platform): array {
+    $os = str_starts_with($platform, 'win') ? 'windows' : (str_starts_with($platform, 'linux') ? 'linux' : null);
+    $configFiles = [];
+    foreach (['windows', 'linux'] as $name) {
+        if (($os !== null && $os !== $name) || !isset($xml->os->$name->configuration_files)) {
+            continue;
+        }
+        foreach ($xml->os->$name->configuration_files->file as $f) {
+            $path = trim((string)$f);
+            $configFiles[$path] ??= [
+                'path' => $path,
+                'description' => (string)($f['description'] ?? ''),
+            ];
+        }
+    }
+    return array_values($configFiles);
+}
+
 function game_reference_is_portish(string $key): bool {
     return stripos($key, 'port') !== false;
 }
@@ -186,15 +208,8 @@ function game_reference_parse_xml(string $path, array &$problems): ?array {
         }
     }
 
-    $configFiles = [];
-    if (isset($xml->configuration_files)) {
-        foreach ($xml->configuration_files->file as $f) {
-            $configFiles[] = [
-                'path' => trim((string)$f),
-                'description' => (string)($f['description'] ?? ''),
-            ];
-        }
-    }
+    [$baseKey, $platform] = game_reference_split_platform($gameKey);
+    $configFiles = game_reference_config_files($xml, $platform);
 
     $customFields = [];
     if (isset($xml->custom_fields)) {
@@ -224,8 +239,6 @@ function game_reference_parse_xml(string $path, array &$problems): ?array {
             ];
         }
     }
-
-    [$baseKey, $platform] = game_reference_split_platform($gameKey);
 
     return [
         'source_file' => $filename,

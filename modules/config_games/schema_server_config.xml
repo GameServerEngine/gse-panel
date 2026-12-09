@@ -379,7 +379,6 @@
       <xs:element name="post_start" type="nonEmptyString" minOccurs="0" />
       <xs:element name="environment_variables" type="nonEmptyString" minOccurs="0" />
       <xs:element name="lock_files" type="nonEmptyString" minOccurs="0" />
-      <xs:element name="configuration_files" type="configuration_files_type" minOccurs="0" />
     </xs:sequence>
   </xs:complexType>
   <xs:simpleType name="os_arch_type">

@@ -8,6 +8,10 @@
   <os>
     <windows arch="x64">
       <exe>EmpyrionDedicated_NoGraphics.cmd</exe>
+      <configuration_files>
+        <file description="Server Configurations">dedicated.yaml</file>
+        <file description="Admin Configurations">Saves/adminconfig.example.yaml</file>
+      </configuration_files>
     </windows>
   </os>
   <cli_template>-dedicated dedicated.yaml</cli_template>
@@ -109,8 +113,4 @@
       <desc>The seed determines how the world is procedurally generated - the same seed means the same world. Can be any 7 digit or below number, but negative numbers and 0 (zero) cannot be used.</desc>
     </field>
   </custom_fields>
-  <configuration_files>
-    <file description="Server Configurations">dedicated.yaml</file>
-    <file description="Admin Configurations">Saves/adminconfig.example.yaml</file>
-  </configuration_files>
 </game_config>

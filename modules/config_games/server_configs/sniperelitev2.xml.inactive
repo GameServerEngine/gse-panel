@@ -9,6 +9,9 @@
     <windows arch="x86">
       <exe>SniperEliteV2CLI.exe</exe>
       <exe_location>bin</exe_location>
+      <configuration_files>
+        <file description="Server Configurations">default.cfg</file>
+      </configuration_files>
     </windows>
   </os>
   <query_port type="add">1</query_port>
@@ -97,7 +100,4 @@
         echo Server.Host&gt;&gt; $config
     fi
   </post_install>
-  <configuration_files>
-    <file description="Server Configurations">default.cfg</file>
-  </configuration_files>
 </game_config>

@@ -145,6 +145,10 @@
           <desc>Making this number too large (more than about 80) may cause servers to run at poor framerates which will effect lag and play quality for clients.</desc>
         </field>
       </custom_fields>
+      <configuration_files>
+        <file description="Server Configurations">serverconfig.xml</file>
+        <file description="Admin Configurations">Saves/serveradmin.xml</file>
+      </configuration_files>
     </windows>
     <linux arch="x64">
       <exe>7DaysToDieServer.x86_64</exe>
@@ -213,6 +217,10 @@ wget -q -O serverconfig.xml https://raw.githubusercontent.com/GameServerEngine/g
       <lock_files>
  7DaysToDieServer.x86_64
   </lock_files>
+      <configuration_files>
+        <file description="Server Configurations">serverconfig.xml</file>
+        <file description="Admin Configurations">Saves/serveradmin.xml</file>
+      </configuration_files>
     </linux>
   </os>
   <max_user_amount>64</max_user_amount>
@@ -229,8 +237,4 @@ wget -q -O serverconfig.xml https://raw.githubusercontent.com/GameServerEngine/g
       <betaname>latest_experimental</betaname>
     </mod>
   </mods>
-  <configuration_files>
-    <file description="Server Configurations">serverconfig.xml</file>
-    <file description="Admin Configurations">Saves/serveradmin.xml</file>
-  </configuration_files>
 </game_config>

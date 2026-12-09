@@ -101,6 +101,6 @@ check('the os section lists what each platform sets', $osCard['platforms'] === a
 ob_start();
 config_games_render_top_level_editor(1, $osFile);
 $html = ob_get_clean();
-check('configuration_files set per platform is not shown as missing', strpos($html, "value='configuration_files'") === false && strpos($html, '<option value=\'configuration_files\'') === false);
+check('configuration_files is never offered at root level (per-OS only)', strpos($html, "value='configuration_files'") === false && !array_key_exists('configuration_files', config_games_schema_order()));
 check('a section no platform sets is still offered', strpos($html, "<option value='post_install'>") !== false);
 exit($fail ? 1 : 0);

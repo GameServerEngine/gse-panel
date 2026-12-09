@@ -135,7 +135,7 @@ class ClassificationTest(unittest.TestCase):
         self.assertTrue(rows["linux"]["supported"] and rows["windows"]["supported"])
 
     def test_customer_data_candidates_come_from_config_files(self):
-        rows = audit_one("<os><linux><exe>x</exe><console_log>logs/a.log</console_log></linux></os><configuration_files><file description='c'>cfg/server.cfg</file></configuration_files>")
+        rows = audit_one("<os><linux><exe>x</exe><console_log>logs/a.log</console_log><configuration_files><file description='c'>cfg/server.cfg</file></configuration_files></linux></os>")
         self.assertEqual(rows["linux"]["protect_candidates"], ["cfg/server.cfg", "logs/a.log"])
 
 

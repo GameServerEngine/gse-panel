@@ -8,6 +8,9 @@
   <os>
     <windows arch="x86">
       <exe>server/Wreckfest.exe</exe>
+      <configuration_files>
+        <file description="Advanced Modifications">server_config.cfg</file>
+      </configuration_files>
     </windows>
   </os>
   <query_port type="subtract">6524</query_port>
@@ -67,7 +70,4 @@
         sed -i 's/\#mods=example,my_mod/mods=/g' server_config.cfg
     fi
   </post_install>
-  <configuration_files>
-    <file description="Advanced Modifications">server_config.cfg</file>
-  </configuration_files>
 </game_config>

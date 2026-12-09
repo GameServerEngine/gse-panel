@@ -34,7 +34,12 @@
       <desc>Bandwidth rate.</desc>
     </field>
   </custom_fields>
-  <configuration_files>
-    <file description="Main config">server.cfg</file>
-  </configuration_files>
+  <os>
+    <linux>
+      <exe>FixtureServer</exe>
+      <configuration_files>
+        <file description="Main config">server.cfg</file>
+      </configuration_files>
+    </linux>
+  </os>
 </game_config>

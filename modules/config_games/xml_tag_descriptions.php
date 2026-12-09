@@ -166,7 +166,7 @@ function config_games_tag_descriptions(): array
             'desc'    => 'Files the agent makes read-only after installing (for example the server executable). They are unlocked briefly during an install or update. Paths are relative to the server installation directory. Customer data that an update must not replace belongs in rsync_protect instead.',
         ],
         'configuration_files' => [
-            'desc'    => 'Container listing server configuration files that the panel can display and edit via the config-file editor.',
+            'desc'    => 'Per-OS only: set inside <os><windows> and/or <os><linux>, never at the top level of the game XML. Lists the server configuration files the panel can display and edit via the config-file editor on that platform.',
         ],
     ];
 }

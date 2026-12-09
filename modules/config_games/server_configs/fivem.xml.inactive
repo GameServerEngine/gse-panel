@@ -80,6 +80,9 @@ END
 rm tmp server.zip cfx-server-data.zip
 rm -rf $PWD/server-data
   </post_install>
+      <configuration_files>
+        <file description="Main Config File">server.cfg</file>
+      </configuration_files>
     </windows>
     <linux arch="x86">
       <exe>run.sh</exe>
@@ -92,6 +95,9 @@ chmod +x update.sh
 wget files.iareserver.com/postinstall/fivem/server.cfg
   </post_install>
       <installer>steamcmd</installer>
+      <configuration_files>
+        <file description="Main Config File">server.cfg</file>
+      </configuration_files>
     </linux>
   </os>
   <cli_template>+exec server.cfg</cli_template>
@@ -143,7 +149,4 @@ wget files.iareserver.com/postinstall/fivem/server.cfg
       <desc>Sets the license key. A license can be generated at: &lt;a href="https://keymaster.fivem.net/"&gt;https://keymaster.fivem.net/&lt;/a&gt;</desc>
     </field>
   </custom_fields>
-  <configuration_files>
-    <file description="Main Config File">server.cfg</file>
-  </configuration_files>
 </game_config>

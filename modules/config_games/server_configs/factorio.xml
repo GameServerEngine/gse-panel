@@ -27,6 +27,12 @@ mkdir -p saves
 [ -f data/server-settings.json ] || sed -e 's/"public": *true/"public": false/' -e 's/"require_user_verification": *true/"require_user_verification": false/' data/server-settings.example.json > data/server-settings.json
 [ -f saves/save.zip ] || ./bin/x64/factorio --create saves/save.zip
       </post_install>
+      <configuration_files>
+        <file description="Server settings (use SERVER SETTINGS to edit this file">data/server-settings.json</file>
+        <file description="Whitelist File">data/server-whitelist.json</file>
+        <file description="Adminlist File">data/server-adminlist.json</file>
+        <file description="Banlist File">data/server-banlist.json</file>
+      </configuration_files>
     </linux>
   </os>
   <cli_template>%SAVES% --server-settings ./data/server-settings.json %WL% %PORT%</cli_template>
@@ -102,10 +108,4 @@ mkdir -p saves mods config
 [ -f data/server-adminlist.json ] || echo '[]' > data/server-adminlist.json
 [ -f data/server-banlist.json ] || echo '[]' > data/server-banlist.json
 </post_install>
-  <configuration_files>
-    <file description="Server settings (use SERVER SETTINGS to edit this file">data/server-settings.json</file>
-    <file description="Whitelist File">data/server-whitelist.json</file>
-    <file description="Adminlist File">data/server-adminlist.json</file>
-    <file description="Banlist File">data/server-banlist.json</file>
-  </configuration_files>
 </game_config>

@@ -609,7 +609,7 @@ Special entries:
 
 ___
 #### Configuration Files:
-Comes after `<lock_files>` element.  There can only be one `<configuration_files>` element.
+Set inside the `<os><windows>` and/or `<os><linux>` block of the platform it applies to (it is not allowed at the top level of `<game_config>`).  Comes after `<lock_files>` there.  There can only be one `<configuration_files>` element per platform block.
 There can be multiple `<file>` entries within `<configuration_files>` element, the description in the `<file>` element is not mandatory. Example:
 
 ```

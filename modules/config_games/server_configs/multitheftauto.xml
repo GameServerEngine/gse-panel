@@ -9,10 +9,16 @@
     <windows arch="x64">
       <exe>MTA Server64.exe</exe>
       <rsync_source>rsync://files.vpn.isaserver.net/repository/games/multitheftauto/windows/</rsync_source>
+      <configuration_files>
+        <file description="Server Configurations">mods/deathmatch/mtaserver.conf</file>
+      </configuration_files>
     </windows>
     <linux arch="x64">
       <exe>mta-server64</exe>
       <rsync_source>rsync://files.vpn.isaserver.net/repository/games/multitheftauto/linux/</rsync_source>
+      <configuration_files>
+        <file description="Server Configurations">mods/deathmatch/mtaserver.conf</file>
+      </configuration_files>
     </linux>
   </os>
   <cli_template>-n -u %IP% %PORT% %PLAYERS%</cli_template>
@@ -61,7 +67,4 @@
       <desc>Port of the http server (it could be same as server port).</desc>
     </field>
   </custom_fields>
-  <configuration_files>
-    <file description="Server Configurations">mods/deathmatch/mtaserver.conf</file>
-  </configuration_files>
 </game_config>

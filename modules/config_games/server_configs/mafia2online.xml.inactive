@@ -5,9 +5,15 @@
   <os>
     <windows arch="x86">
       <exe>m2online-svr.exe</exe>
+      <configuration_files>
+        <file description="Server Configurations">config.xml</file>
+      </configuration_files>
     </windows>
     <linux arch="x86">
       <exe>m2online-svr</exe>
+      <configuration_files>
+        <file description="Server Configurations">config.xml</file>
+      </configuration_files>
     </linux>
   </os>
   <max_user_amount>1000</max_user_amount>
@@ -38,7 +44,4 @@
       <options>tags</options>
     </text>
   </replace_texts>
-  <configuration_files>
-    <file description="Server Configurations">config.xml</file>
-  </configuration_files>
 </game_config>

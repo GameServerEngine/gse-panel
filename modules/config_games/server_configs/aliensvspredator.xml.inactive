@@ -8,6 +8,9 @@
   <os>
     <windows arch="x86">
       <exe>AvP_CLI.exe</exe>
+      <configuration_files>
+        <file description="Server Configurations">default.cfg</file>
+      </configuration_files>
     </windows>
   </os>
   <query_port type="add">1</query_port>
@@ -95,7 +98,4 @@
         echo host&gt;&gt; $config
     fi
   </post_install>
-  <configuration_files>
-    <file description="Server Configurations">default.cfg</file>
-  </configuration_files>
 </game_config>

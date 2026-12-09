@@ -13,6 +13,9 @@
         <port type="add" id="CLIENTPORT" cli_string="+clientport" options="s">10</port>
       </reserve_ports>
       <cli_template>%GAME_TYPE% %PID_FILE% %MAP% %IP% %PORT% %PLAYERS% -strictportbind -norestart %CLIENTPORT% -condebug</cli_template>
+      <configuration_files>
+        <file description="The main config file">left4dead/cfg/server.cfg</file>
+      </configuration_files>
     </linux>
   </os>
   <cli_template>%GAME_TYPE% %PID_FILE% %MAP% %IP% %PORT% %PLAYERS% -condebug</cli_template>
@@ -51,7 +54,4 @@
       <caption>Disable master server communication</caption>
     </param>
   </server_params>
-  <configuration_files>
-    <file description="The main config file">left4dead/cfg/server.cfg</file>
-  </configuration_files>
 </game_config>

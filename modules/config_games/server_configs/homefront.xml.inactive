@@ -9,6 +9,9 @@
     <windows arch="x86">
       <exe>HFDedicated.exe</exe>
       <exe_location>Binaries</exe_location>
+      <configuration_files>
+        <file description="Server Configurations">GCGame/Config/DedicatedProfile_DefaultProfile/DedicatedPlaylist</file>
+      </configuration_files>
     </windows>
   </os>
   <cli_template>SERVER %PLAYERS% %IP% %PORT% %STEAM_PORT% %RCON1_PORT% %RCON2_PORT% -configsubdir=DedicatedProfile_DefaultProfile</cli_template>
@@ -86,7 +89,4 @@
         echo "You need to run DedicatedServer.exe server tool first and create DedicatedProfile_DefaultProfile!"
     fi
 </post_install>
-  <configuration_files>
-    <file description="Server Configurations">GCGame/Config/DedicatedProfile_DefaultProfile/DedicatedPlaylist</file>
-  </configuration_files>
 </game_config>
