@@ -547,5 +547,5 @@
 | issue | News: HTMLPurifier (modules/news/include/library) strips the address from every link, so links in articles are not clickable (found 2026-12-09, not caused by 2.51.0) | open | Claude | |
 | done | Resolved game configuration warnings can be deleted from the Notifications page (2.51.1) | done | Claude | |
 | done | game3: SteamCMD updates did not start because /home/gameserver/.screen was owned by Administrators; folder recreated for the agent account 2026-12-09 (old one kept as .screen.old-20261209), server 52 updated to build 27117878 | done | Claude | |
-| issue | Windows agent steam_cmd returns success even when screen fails to start, so the panel says the update started | open | Claude | |
-| issue | dayz.xml post_install downloads DZSALModServer.exe from a GitHub repo that returns 404 without a login, so new Windows DayZ installs would not get it | open | Claude | |
+| done | Agents report a failed screen start instead of "update started" (Windows and Linux agent changelogs, 2026-12-09) | done | Claude | |
+| done | dayz.xml downloads DZSALModServer.exe from the public game-configs repository (2.51.2) | done | Claude | |

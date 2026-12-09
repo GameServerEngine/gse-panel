@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.51.2 (2026-12-09)
+- Fix: DayZ installs and updates on Windows could not download DZSALModServer.exe (404). Cause: the address pointed at a repository that is not publicly reachable. It now downloads the same file from our public game-configs repository.
+
 ## 2.51.1 (2026-12-09)
 - Fix: Ask AI (Dave) answered "something went wrong" for server questions. Cause: ask.php called assistant_local_mode() before loading the file that defines it.
 - Fix: "Game configurations require updating" notifications could not be deleted, even after the problem was fixed. Cause: delete silently refused every notice of that kind. Resolved ones can now be deleted; an open one is kept and the page says why.
