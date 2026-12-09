@@ -131,7 +131,6 @@
       "applies_to": {
         "games": [
           "csgo",
-          "csgo128",
           "counterstrike_source",
           "cstrike",
           "czero",
@@ -176,7 +175,6 @@
       "applies_to": {
         "games": [
           "csgo",
-          "csgo128",
           "counterstrike_source",
           "tf2",
           "left4dead2",
@@ -436,8 +434,7 @@
       "required": true,
       "applies_to": {
         "games": [
-          "csgo",
-          "csgo128"
+          "csgo"
         ]
       },
       "check": {
@@ -446,7 +443,7 @@
       },
       "install": {
         "method": "game_xml",
-        "xml": "csgo.xml, csgo128.xml"
+        "xml": "csgo.xml"
       },
       "evidence": "game test #56 on DC, 2026-12-03"
     },
