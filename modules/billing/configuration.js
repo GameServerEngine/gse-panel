@@ -29,14 +29,13 @@ function initConfiguration(form, initial, discounts) {
             radio.disabled = !id;
             radio.value = String(id);
             radio.parentElement.classList.toggle('location-unavailable', !id);
-            // The label always says what the location can take: its max players, or why it cannot take an order.
+            // The label always says what the location can take: its max players, or just "Unavailable" (customers never see why).
             const label = radio.parentElement.querySelector('span');
             if (label) {
-                const reason = (quote.location_reasons || {})[radio.dataset.city] || '';
                 const price = id ? quote.prices[id] : null;
                 label.hidden = false;
                 label.textContent = id && price ? '\u2014 Max Players ' + Number(price.max_slots)
-                    : '\u2014 Unavailable' + (reason ? ' (' + reason + ')' : '');
+                    : '\u2014 Unavailable';
             }
             if (radio.checked) offer = quote.prices[id];
         }

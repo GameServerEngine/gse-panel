@@ -244,7 +244,7 @@ function exec_module() {
 
 	if ( $isAdmin && $userInfo['users_role'] != "subuser" ) {
 		$ft->add_custom_field('user_role',
-			create_drop_box_from_array(array('user', 'admin','banned'),"newrole", $userInfo['users_role']));
+			create_drop_box_from_array(array('user', 'vip', 'admin','banned'),"newrole", $userInfo['users_role']));
 		$ft->add_field('text','comment',$userInfo['users_comment'], 48);
 	?>
 		<tr>

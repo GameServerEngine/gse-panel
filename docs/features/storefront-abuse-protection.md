@@ -8,10 +8,23 @@ guessing passwords. Settings: Billing > Order protection (`admin_config.php?s=co
 
 | Rule | Default | Setting |
 |---|---|---|
-| Servers a new account may run | 3 | `billing_limit_servers_new` |
-| Servers an established account may run (paid an invoice at least N days ago) | 10 after 30 days | `billing_limit_servers_established`, `billing_limit_established_days` |
+| Servers a new account may own (has not owned a server for 24 hours) | 5 | `billing_limit_servers_new` |
+| Servers an account may own after 24 hours of owning a server | 10 | `billing_limit_servers_established`, `billing_limit_established_hours` (24) |
+| VIP (no limit): owned a server for 30 days | becomes VIP automatically | `billing_vip_days` (30) |
+| Admin | no limit | `users.users_role = 'admin'` |
 | Unpaid new servers in the cart (invoices from the last 24 hours) | 2 | `billing_limit_unpaid` |
 | Per-account override | none | `users.billing_server_limit` (admin page) |
+
+**VIP** (2026-12-08): stored as `users.users_role = 'vip'`. Rules: `modules/billing/includes/vip.php` (pure functions
+`billing_limit_for_account`, `billing_vip_is_due`; `billing_promote_vip` writes the role). "Owned since" is the earliest
+`billing_orders.paid_ts` of the user (set when the order is paid, never changed; every paid order counts, also cancelled
+or expired ones; unpaid orders have no `paid_ts`). Promotion runs on login (panel `index.php`, storefront `login.php`) and
+inside `billing_order_guard` (adding to the cart and paying); no cron. A VIP is never demoted automatically; an admin sets
+or removes VIP in User admin (role list). Everywhere else VIP acts as `user`: `panel_session_role()` in
+`includes/user_roles.php` turns `vip` into `user` when the role is put in the session, and the Notifications user lists
+accept both. A hand-set per-account limit still applies to a normal user (not to admin or VIP).
+Migration `0039_server_limits_vip` / billing db_version 34 drops the old `billing_limit_established_days` setting and a saved
+new-account limit of 3 (the old default).
 
 "Running" means `billing_orders` with status `Active`, plus servers cancelled at once (`immediate`, not rejected)
 in the last 24 hours, so buy, cancel for a refund, buy again cannot churn installs. Renewals (`home_id` > 0) and

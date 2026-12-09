@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased (2026-12-08, order page and server limits)
+- Fix: the order page showed why a location was unavailable ("Dallas — Unavailable (not enough RAM left)"). Cause: the reason was sent to the page and printed. Fix: customers see only "<City> — Unavailable"; the reason is no longer sent to the page.
+- Fix: order page section labels (Location, Server content, Configure and the others) looked like plain text. Cause: one plain bold rule. Fix: that rule now makes them accent-coloured small-caps headers, with a thin line between sections.
+- Fix: "Add to Cart" and "Back to List" sat on two lines with different left edges. Cause: they were in two separate boxes, one outside the form. Fix: one row, same height, wrapping on small screens.
+- Change: server limits. A new account may own 5 servers; after it has owned a server for 24 hours, 10. Before: 3, then 10 once a paid invoice was 30 days old. The limits and the 24 hour threshold are settings in Billing > Order protection.
+- New: VIP role (`users.users_role = 'vip'`, no new column). A user who has owned a game server for 30 days (setting `billing_vip_days`; counted from the first paid order, `billing_orders.paid_ts`) becomes VIP at sign-in or when an order is placed; VIP has no server limit, admins have none either. A VIP is never demoted automatically; an admin can set or remove VIP in User admin. Everywhere else VIP behaves as a normal user. Migration 0039 / billing db_version 34 removes the old "established days" setting and a saved new-account limit of 3.
+- The customer message when blocked is "This account can run up to N game servers right now. Contact support if you need more."
+
 ## Unreleased (2026-12-08, owner decisions: Server Content update, website export, Steam IDs)
 - Fix: storefront home page, Hosting Locations section: the heading sat to the left while the text under it was centred, and the "Hosting Locations" label was small. Cause: the heading box has a fixed maximum width with no side margins. Fix: the heading is centred like the text, and the label is larger.
 - Change: Server Content "Update" starts the same agent install as Install (files copied over the game again) for each installed Files Server Content (rsync) add-on. Before, it looked for a script path in the game XML (`server_content`) and failed with "Configured server content script path is invalid". The script-path code is removed; add-ons with a post script or another install method are reported as skipped.

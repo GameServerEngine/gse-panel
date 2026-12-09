@@ -25,7 +25,7 @@
 // Module general information
 $module_title = "billing";
 $module_version = "3.9";
-$db_version = 33;
+$db_version = 34;
 $module_required = TRUE;
 // Module description
 $module_description = "Billing storefront / provisioning integration.";
@@ -598,6 +598,13 @@ $install_queries[32] = array(
 // Off by default: cron/cron-shop.php then makes no invoices, charges, suspensions or deletions. Idempotent.
 $install_queries[33] = array(
     function($db) { return billing_add_column_if_missing($db, 'DB_PREFIXbilling_config', 'automation_enabled', 'TINYINT(1) NOT NULL DEFAULT 0'); },
+);
+
+// db_version 34 - server ownership limits and the VIP role. Same as sql/migrations/0039. Idempotent.
+// users.users_role already fits 'vip'. Drops the old "established days" setting and the old default of 3 servers.
+$install_queries[34] = array(
+    "DELETE FROM `DB_PREFIXsettings` WHERE `setting` = 'billing_limit_established_days'",
+    "DELETE FROM `DB_PREFIXsettings` WHERE `setting` = 'billing_limit_servers_new' AND `value` = '3'",
 );
 
 // db_version 29 - server content ticked on the order page, kept with the invoice (and linked to the server once it exists).

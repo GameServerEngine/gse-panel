@@ -77,9 +77,10 @@ function sat_reset(mysqli $db, string $p): void
     }
     // Only the columns the code reads; the panel's real tables have many more.
     $db->query("CREATE TABLE `{$p}users` (user_id INT NOT NULL AUTO_INCREMENT PRIMARY KEY, users_login VARCHAR(64) NOT NULL UNIQUE,
-        users_email VARCHAR(128) NOT NULL DEFAULT '') ENGINE=InnoDB");
+        users_email VARCHAR(128) NOT NULL DEFAULT '', users_role VARCHAR(30) NOT NULL DEFAULT 'user') ENGINE=InnoDB");
     $db->query("CREATE TABLE `{$p}settings` (`setting` VARCHAR(63) NOT NULL PRIMARY KEY, `value` VARCHAR(1024) NOT NULL) ENGINE=InnoDB");
-    $db->query("CREATE TABLE `{$p}billing_orders` (order_id INT NOT NULL AUTO_INCREMENT PRIMARY KEY, user_id INT NOT NULL, status VARCHAR(16) NOT NULL) ENGINE=InnoDB");
+    $db->query("CREATE TABLE `{$p}billing_orders` (order_id INT NOT NULL AUTO_INCREMENT PRIMARY KEY, user_id INT NOT NULL, status VARCHAR(16) NOT NULL,
+        order_date DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, paid_ts DATETIME NULL) ENGINE=InnoDB");
     $db->query("CREATE TABLE `{$p}billing_invoices` (invoice_id INT NOT NULL AUTO_INCREMENT PRIMARY KEY, user_id INT NOT NULL, home_id INT NULL,
         invoice_kind VARCHAR(16) NULL, payment_status VARCHAR(16) NOT NULL, invoice_date DATETIME NOT NULL, paid_date DATETIME NULL) ENGINE=InnoDB");
     $db->query("CREATE TABLE `{$p}billing_cancellation_requests` (request_id INT NOT NULL AUTO_INCREMENT PRIMARY KEY, order_id INT NOT NULL, user_id INT NOT NULL,
@@ -103,7 +104,7 @@ function sat_unpaid(mysqli $db, string $p, int $userId, int $homeId = 0, string 
 function sat_running(mysqli $db, string $p, int $userId, int $n): void
 {
     for ($i = 0; $i < $n; $i++) {
-        $db->query("INSERT INTO `{$p}billing_orders` (user_id, status) VALUES ({$userId}, 'Active')");
+        $db->query("INSERT INTO `{$p}billing_orders` (user_id, status, paid_ts) VALUES ({$userId}, 'Active', NOW())");
     }
 }
 
@@ -142,7 +143,8 @@ try {
         }
     }
 
-    // --- Server and unpaid limits for a new account (defaults: 3 servers, 2 unpaid) ---
+    // --- Server and unpaid limits for a new account (default 5 servers, 2 unpaid; set to 3 here to keep the checks short) ---
+    sat_setting($db, $p, 'billing_limit_servers_new', '3');
     $u = sat_user($db, $p, 'newbie');
     sat_check(billing_order_guard($db, $p, $u, 1)['ok'], 'a new account may add its first server');
     sat_unpaid($db, $p, $u);
@@ -191,13 +193,13 @@ try {
         && billing_order_guard($db, $p, $c, 0, array(array('home_id' => 0)))['reason'] === 'server_limit', 'a pending cancellation of a running server is counted once');
 
     // --- Established accounts, per-account override ---
-    $db->query("INSERT INTO `{$p}billing_invoices` (user_id, home_id, payment_status, invoice_date, paid_date)
-                VALUES ({$u}, 1, 'paid', NOW() - INTERVAL 40 DAY, NOW() - INTERVAL 40 DAY)");
-    sat_check(billing_account_server_limit($db, $p, $u) === 10, 'an account that paid 40 days ago gets the established limit (10)');
+    // "Owned since" is the earliest paid_ts of the user's orders.
+    $db->query("INSERT INTO `{$p}billing_orders` (user_id, status, paid_ts) VALUES ({$u}, 'Cancelled', NOW() - INTERVAL 25 HOUR)");
+    sat_check(billing_account_server_limit($db, $p, $u) === 10, 'an account that owned a server 25 hours ago gets the established limit (10)');
     $v = sat_user($db, $p, 'recent');
-    $db->query("INSERT INTO `{$p}billing_invoices` (user_id, home_id, payment_status, invoice_date, paid_date)
-                VALUES ({$v}, 1, 'paid', NOW() - INTERVAL 5 DAY, NOW() - INTERVAL 5 DAY)");
-    sat_check(billing_account_server_limit($db, $p, $v) === 3, 'an account that first paid 5 days ago keeps the new limit');
+    $db->query("INSERT INTO `{$p}billing_orders` (user_id, status, paid_ts) VALUES ({$v}, 'Active', NOW() - INTERVAL 23 HOUR)");
+    sat_check(billing_account_server_limit($db, $p, $v) === 3, 'an account that first paid 23 hours ago keeps the new limit');
+    $db->query("INSERT INTO `{$p}billing_orders` (user_id, status) VALUES ({$v}, 'in-cart')");  // an order never paid has no paid_ts and is ignored
     sat_check(billing_abuse_set_user_limit($db, $p, 'recent', 25)[0], 'an admin can set a per-account limit');
     sat_check(billing_account_server_limit($db, $p, $v) === 25, 'the per-account limit wins');
     sat_check(billing_abuse_set_user_limit($db, $p, 'recent', 0)[0] && billing_account_server_limit($db, $p, $v) === 3, 'setting 0 removes the override');
@@ -205,9 +207,33 @@ try {
     sat_check(billing_order_guard($db, $p, 999999, 1)['reason'] === 'not_found', 'an unknown account is refused');
     sat_check(billing_order_guard($db, $p, 0, 1)['reason'] === 'invalid_request', 'no account is refused');
 
+    // --- VIP: promoted at 30 days on order or login, never demoted, unlimited; admins unlimited ---
+    $w = sat_user($db, $p, 'veteran');
+    $db->query("INSERT INTO `{$p}billing_orders` (user_id, status, paid_ts) VALUES ({$w}, 'Active', NOW() - INTERVAL 29 DAY)");
+    sat_check(!billing_promote_vip($db, $p, $w), 'a user who owned a server for 29 days is not a VIP');
+    $db->query("UPDATE `{$p}billing_orders` SET paid_ts = NOW() - INTERVAL 31 DAY WHERE user_id = {$w}");
+    sat_running($db, $p, $w, 12);
+    $r = billing_order_guard($db, $p, $w, 1);
+    sat_check($r['ok'], 'placing an order promotes after 30 days and a VIP is not limited (13 servers)');
+    sat_check($db->query("SELECT users_role FROM `{$p}users` WHERE user_id = {$w}")->fetch_row()[0] === 'vip', 'the role stored on the user is vip');
+    $db->query("UPDATE `{$p}billing_orders` SET status = 'Cancelled' WHERE user_id = {$w}");
+    billing_promote_vip($db, $p, $w);
+    sat_check($db->query("SELECT users_role FROM `{$p}users` WHERE user_id = {$w}")->fetch_row()[0] === 'vip', 'a VIP is never demoted automatically');
+    $a = sat_user($db, $p, 'boss');
+    $db->query("UPDATE `{$p}users` SET users_role = 'admin' WHERE user_id = {$a}");
+    sat_running($db, $p, $a, 20);
+    sat_check(billing_order_guard($db, $p, $a, 1)['ok'] && billing_account_server_limit($db, $p, $a) === null, 'an admin has no limit');
+    $db->query("UPDATE `{$p}billing_orders` SET paid_ts = NOW() - INTERVAL 90 DAY WHERE user_id = {$a}");
+    billing_promote_vip($db, $p, $a);
+    sat_check($db->query("SELECT users_role FROM `{$p}users` WHERE user_id = {$a}")->fetch_row()[0] === 'admin', 'an admin is never changed to vip');
+    $n = sat_user($db, $p, 'blocked');
+    sat_running($db, $p, $n, 3);
+    $r = billing_order_guard($db, $p, $n, 1);
+    sat_check(!$r['ok'] && $r['message'] === 'This account can run up to 3 game servers right now. Contact support if you need more.', 'the customer message has the limit in it');
+
     // --- Admin settings save ---
     list($ok) = billing_abuse_save($db, $p, array('billing_limit_servers_new' => '5', 'billing_limit_unpaid' => '999',
-        'billing_limit_servers_established' => '12', 'billing_limit_established_days' => '30', 'billing_turnstile_site_key' => 'site', 'billing_turnstile_secret_key' => 'sec'));
+        'billing_limit_servers_established' => '12', 'billing_limit_established_hours' => '24', 'billing_turnstile_site_key' => 'site', 'billing_turnstile_secret_key' => 'sec'));
     sat_check($ok && billing_abuse_int($db, $p, 'billing_limit_servers_new') === 5, 'saved limits are read back at once');
     sat_check(billing_abuse_int($db, $p, 'billing_limit_unpaid') === 50, 'limits are clamped');
     billing_abuse_save($db, $p, array('billing_turnstile_site_key' => 'site2', 'billing_turnstile_secret_key' => ''));

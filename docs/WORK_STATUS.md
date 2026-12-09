@@ -1,3 +1,5 @@
+Done (2026-12-08, Claude, branch `working`): order page fixes (no unavailable reason, section headers, buttons on one line) and server limits 5/10/VIP/admin ([storefront abuse protection](features/storefront-abuse-protection.md)); migration 0039 / billing db_version 34. Local commit only, not pushed or deployed. Next action: run migration and the MySQL test on a test DB (TODO).
+
 Done (2026-12-08, Claude, branch `working`): owner decisions applied locally, not pushed: Server Content update reuses the Install agent call (rsync add-ons), website export offers Published/Draft, Steam IDs set to LinuxGSM (starbound, killingfloor windows, unturned windows); TODO rows updated.
 Done (2026-12-08, Claude, branch `working`): owner decisions applied locally, not pushed or deployed: migration 0038 drops machines/machine_samples/process_samples; public storefront pages 404 off the `storefront_host` (site_config.php); PayPal webhook 404 unless setting `paypal_webhook_enabled` = 1. Next action: deploy, set storefront_host on live, check order.gameserverengine.com (see docs/TODO.md).
 

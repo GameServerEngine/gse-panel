@@ -9,7 +9,6 @@ function storefront_quote(mysqli $db, string $prefix, array $offers, int $slots,
     $blocked = [];
     $pressure = [];
     $maxSlots = [];
-    $locationReasons = [];
     foreach ($offers as $o) {
         $id = (int)$o['offer_id'];
         $tiers = $o['pricing_mode'] === 'tiers' ? catalog_load_tiers_for_offer($db, $prefix, $id) : [];
@@ -19,7 +18,6 @@ function storefront_quote(mysqli $db, string $prefix, array $offers, int $slots,
         if ($max < $min || $max === 0) {
             $reason = placement_decision($db, $prefix, $id, max(1, $min))['reason'];
             $blocked[$id] = $reason !== '' ? $reason : 'Unavailable';
-            $locationReasons[(int)$o['remote_server_id']] = $blocked[$id];
             $tierKey = '';
             $price = catalog_calculate_price($o, 'monthly', 1, ['slots' => $min, 'tier_key' => $tierKey], $tiers);
             if (!isset($price['error'])) {
@@ -60,8 +58,7 @@ function storefront_quote(mysqli $db, string $prefix, array $offers, int $slots,
         }
     }
     return ['locations'=>$locations, 'prices'=>$prices, 'preview'=>$prices ? min(array_column($prices, 'monthly')) : null,
-        'max_slots'=>$maxSlots, 'best_location'=>$bestId, 'best_max'=>$bestId ? (int)$maxSlots[$bestId] : 0,
-        'location_reasons'=>$locationReasons];
+        'max_slots'=>$maxSlots, 'best_location'=>$bestId, 'best_max'=>$bestId ? (int)$maxSlots[$bestId] : 0];
 }
 
 function storefront_min_slots_dummy(array $o): int { return max(1, (int)($o['slot_min_qty'] ?? 1)); }

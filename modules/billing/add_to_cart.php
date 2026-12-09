@@ -9,6 +9,7 @@ require_once(__DIR__ . '/includes/log.php');
 require_once(__DIR__ . '/includes/catalog_pricing.php');
 require_once(__DIR__ . '/includes/catalog_storefront.php');
 require_once(__DIR__ . '/includes/order_guard.php');
+require_once(__DIR__ . '/../../includes/user_roles.php');
 
 // Variables from config.inc.php (helps IDEs understand scope)
 /** @var string $db_host Database host */
@@ -145,7 +146,7 @@ if (!empty($resolve_username_for_user_id) && $db) {
             $role_q = mysqli_query($db, "SELECT users_role FROM {$table_prefix}users WHERE user_id = " . intval($user_id) . " LIMIT 1");
             if ($role_q && mysqli_num_rows($role_q) === 1) {
                 $role_row = mysqli_fetch_assoc($role_q);
-                $_SESSION['website_user_role'] = $role_row['users_role'] ?? '';
+                $_SESSION['website_user_role'] = panel_session_role($role_row['users_role'] ?? '');
             }
         }
     } else {

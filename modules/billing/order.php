@@ -24,7 +24,9 @@ require_once __DIR__ . '/includes/brand.php';
         .order-form-card { flex: 1 1 500px; max-width: 100%; }
         .order-form-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
         .order-form-table td { padding: 8px 6px; vertical-align: middle; }
-        .order-form-table td:first-child { width: 34%; font-weight: 650; }
+        .order-form-table td:first-child { width: 34%; }
+        .order-form-table tr + tr { border-top: 1px solid var(--line, #ddd); }
+        .order-form-table .order-section-label { color: #a65700; font-size: 0.8rem; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; vertical-align: top; padding-top: 14px; }
         .order-form-table input[type="text"],
         .order-form-table input[type="number"],
         .order-form-table select,
@@ -59,7 +61,7 @@ require_once __DIR__ . '/includes/brand.php';
         .order-toggle button.active { background: var(--orange-strong); border-color: var(--orange-strong); color: #101215; font-weight: 850; }
         .order-pricing { line-height: 1.5; word-break: break-word; }
         .order-actions { display: flex; gap: 10px; flex-wrap: wrap; }
-        .order-back-form { margin: 0; }
+        .order-actions .gsw-btn, .order-actions .gsw-btn-secondary { flex: 0 0 auto; }
         .tier-option { display: inline-block; margin: 0 10px 8px 0; }
         .offer-pricing-fields { display: none; }
         .offer-pricing-fields.offer-pricing-active { display: block; }
@@ -73,9 +75,8 @@ require_once __DIR__ . '/includes/brand.php';
             .order-form-table td { display: block; width: 100%; }
             .order-form-table td:first-child { width: 100%; padding-bottom: 2px; }
             .order-form-table td { padding: 6px 4px; }
-            .order-actions { flex-direction: column; }
             .order-actions .gsw-btn,
-            .order-actions .gsw-btn-secondary { width: 100%; }
+            .order-actions .gsw-btn-secondary { flex: 1 1 140px; }
         }
     </style>
 </head>
@@ -218,7 +219,7 @@ if ($requestedRegion !== '') {
     <input type="hidden" name="tier_key" id="submitTierKey" value="">
     <input type="hidden" name="period" id="submitPeriod" value="monthly">
 <tr>
-<td align="right"><b>Game Server Name</b></td>
+<td class="order-section-label">Game Server Name</td>
 <td align="left">
 <input type="text" name="home_name" size="40" value="<?php echo order_e($displayName); ?>">
 </td>
@@ -233,7 +234,7 @@ if ($sdCtx):
     $sdName = isset($_GET['sd_name']) ? preg_replace('/[^a-z0-9-]/', '', strtolower((string)$_GET['sd_name'])) : '';
 ?>
 <tr>
-<td align="right"><b>Free Server Address</b></td>
+<td class="order-section-label">Free Server Address</td>
 <td align="left">
 <input type="text" id="sd_name" name="sd_name" maxlength="32" value="<?php echo order_e($sdName); ?>" autocomplete="off" placeholder="my-server (optional)" style="width:55%;display:inline-block;">
 <select id="sd_domain" name="sd_domain" style="width:40%;display:inline-block;">
@@ -247,7 +248,7 @@ if ($sdCtx):
 </tr>
 <?php endif; ?>
 <tr>
-  <td align="right"><b>Location</b></td>
+  <td class="order-section-label">Location</td>
   <td align="left">
 <?php
 $first = true;
@@ -257,12 +258,11 @@ foreach ($locationGroups as $group): ?>
       $cid = (int)$city['location_id'];
       $id = (int)($quote['locations'][$cid] ?? 0);
       $locationMax = $id ? (int)($quote['max_slots'][$id] ?? 0) : 0;
-      $reason = (string)($quote['location_reasons'][$cid] ?? $city['reason'] ?? '');
   ?>
   <label class="location-option<?php if (!$id) echo ' location-unavailable'; ?>" style="display:block">
     <input type="radio" name="offer_id" data-city="<?php echo $cid; ?>" value="<?php echo $id; ?>"
        required <?php if (!$id) echo 'disabled'; elseif ($id === (int)$quote['best_location']) { echo 'checked'; $first = false; } ?>>
-    <?php echo order_e($city['name']); ?> <?php if ($id): ?><span>&mdash; Max Players <?php echo $locationMax; ?></span><?php else: ?><span>&mdash; Unavailable<?php if ($reason !== ''): ?> (<?php echo order_e($reason); ?>)<?php endif; ?></span><?php endif; ?>
+    <?php echo order_e($city['name']); ?> <?php if ($id): ?><span>&mdash; Max Players <?php echo $locationMax; ?></span><?php else: ?><span>&mdash; Unavailable</span><?php endif; ?>
   </label>
   <?php endforeach; ?>
 <?php endforeach; ?>
@@ -271,7 +271,7 @@ foreach ($locationGroups as $group): ?>
 <?php $gameContent = catalog_load_game_content($db, $table_prefix, (int)$homeCfgId); ?>
 <?php if (!empty($gameContent)): ?>
 <tr>
-  <td align="right"><b>Server content</b></td>
+  <td class="order-section-label">Server content</td>
   <td align="left">
     <details class="content-panel" id="contentPanel">
       <summary class="content-panel-head">
@@ -349,7 +349,7 @@ foreach ($locationGroups as $group): ?>
 </tr>
 <?php endif; ?>
 <tr>
-  <td align="right"><b>Configure</b></td>
+  <td class="order-section-label">Configure</td>
   <td align="left">
      <div class="order-pick">
        <b>Player slots</b>
@@ -379,7 +379,7 @@ $orderOptions = order_options_active($db, $table_prefix);
 if ($orderOptions):
 ?>
 <tr>
-<td align="right"><b>Extras</b></td>
+<td class="order-section-label">Extras</td>
 <td align="left">
 <?php foreach ($orderOptions as $opt): ?>
 <div class="order-option" style="margin-bottom:8px;">
@@ -392,18 +392,18 @@ if ($orderOptions):
 <?php endif; ?>
 <tr>
 <td align="left" colspan="2">
-<?php if ($is_logged_in): ?>
 <div class="order-actions">
+<?php if ($is_logged_in): ?>
 <button type="submit" name="add_to_cart" disabled class="gsw-btn">Add to Cart</button>
-</div>
 <?php else: ?>
-<div class="login-placeholder">Please <a href="login.php">login</a> to order</div>
+<span class="login-placeholder">Please <a href="login.php">login</a> to order</span>
 <?php endif; ?>
+<a class="gsw-btn-secondary" href="serverlist.php">Back to List</a>
+</div>
 </td>
 </tr>
 </table>
 </form>
-<div class="order-actions"><a class="gsw-btn-secondary" href="serverlist.php">Back to List</a></div>
 </div>
 </div>
 </div>

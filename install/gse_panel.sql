@@ -2047,7 +2047,8 @@ INSERT INTO `DB_PREFIXschema_migrations` (`migration_id`, `applied_at`) VALUES (
 ('0034_stats_agent_switch','2000-01-01 00:00:00'),
 ('0036_remove_execution_backend','2000-01-01 00:00:00'),
 ('0037_remove_container_platform_poc','2000-01-01 00:00:00'),
-('0038_drop_old_stats_tables','2000-01-01 00:00:00');
+('0038_drop_old_stats_tables','2000-01-01 00:00:00'),
+('0039_server_limits_vip','2000-01-01 00:00:00');
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE `DB_PREFIXserver_content_install_history` (

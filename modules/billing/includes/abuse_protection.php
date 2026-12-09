@@ -2,9 +2,10 @@
 /*
  * Storefront abuse protection helpers: settings, a fixed-window rate limiter and Cloudflare Turnstile.
  * Limits and keys are panel settings (table `settings`), editable on the billing admin config page:
- *   billing_limit_servers_new          servers an account may run before it has a paid term behind it (3)
- *   billing_limit_servers_established  servers an account may run after that (10)
- *   billing_limit_established_days     days since a paid invoice that make an account established (30)
+ *   billing_limit_servers_new          servers an account may own until it has owned a server for the hours below (5)
+ *   billing_limit_servers_established  servers an account may own after that (10)
+ *   billing_limit_established_hours    hours since its first paid server that make an account established (24)
+ *   billing_vip_days                   days since its first paid server that make an account a VIP, no limit (30)
  *   billing_limit_unpaid               new servers that may sit unpaid in the cart at once (2)
  *   billing_email_verification         1: new accounts confirm their email before ordering (0; needs working SMTP)
  *   billing_turnstile_site_key / billing_turnstile_secret_key   Turnstile is off while either is empty
@@ -15,9 +16,10 @@ if (!function_exists('billing_abuse_defaults')) {
     function billing_abuse_defaults(): array
     {
         return array(
-            'billing_limit_servers_new' => '3',
+            'billing_limit_servers_new' => '5',
             'billing_limit_servers_established' => '10',
-            'billing_limit_established_days' => '30',
+            'billing_limit_established_hours' => '24',
+            'billing_vip_days' => '30',
             'billing_limit_unpaid' => '2',
             'billing_email_verification' => '0',
             'billing_turnstile_site_key' => '',
@@ -68,9 +70,10 @@ if (!function_exists('billing_abuse_save')) {
     {
         $clamp = function ($v, int $min, int $max): string { return (string)min($max, max($min, (int)$v)); };
         $values = array(
-            'billing_limit_servers_new' => $clamp($in['billing_limit_servers_new'] ?? 3, 1, 100),
+            'billing_limit_servers_new' => $clamp($in['billing_limit_servers_new'] ?? 5, 1, 100),
             'billing_limit_servers_established' => $clamp($in['billing_limit_servers_established'] ?? 10, 1, 500),
-            'billing_limit_established_days' => $clamp($in['billing_limit_established_days'] ?? 30, 0, 365),
+            'billing_limit_established_hours' => $clamp($in['billing_limit_established_hours'] ?? 24, 0, 8760),
+            'billing_vip_days' => $clamp($in['billing_vip_days'] ?? 30, 1, 3650),
             'billing_limit_unpaid' => $clamp($in['billing_limit_unpaid'] ?? 2, 1, 50),
             'billing_email_verification' => !empty($in['billing_email_verification']) ? '1' : '0',
             'billing_turnstile_site_key' => trim((string)($in['billing_turnstile_site_key'] ?? '')),

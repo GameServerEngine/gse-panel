@@ -553,8 +553,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_
     <form method="post" style="margin-bottom:26px;">
       <input type="hidden" name="csrf" value="<?php echo h($csrf); ?>">
       <input type="hidden" name="action" value="save_protection">
-      <p><label>A new account may run up to <input type="number" name="billing_limit_servers_new" min="1" max="100" value="<?php echo (int)$ap('billing_limit_servers_new'); ?>" style="width:70px;"> servers</label></p>
-      <p><label>Once it has paid an invoice at least <input type="number" name="billing_limit_established_days" min="0" max="365" value="<?php echo (int)$ap('billing_limit_established_days'); ?>" style="width:70px;"> days ago, up to <input type="number" name="billing_limit_servers_established" min="1" max="500" value="<?php echo (int)$ap('billing_limit_servers_established'); ?>" style="width:70px;"> servers</label></p>
+      <p><label>A new account (no paid game server yet) may own up to <input type="number" name="billing_limit_servers_new" min="1" max="100" value="<?php echo (int)$ap('billing_limit_servers_new'); ?>" style="width:70px;"> servers</label></p>
+      <p><label>Once it has owned a game server for <input type="number" name="billing_limit_established_hours" min="0" max="8760" value="<?php echo (int)$ap('billing_limit_established_hours'); ?>" style="width:70px;"> hours, up to <input type="number" name="billing_limit_servers_established" min="1" max="500" value="<?php echo (int)$ap('billing_limit_servers_established'); ?>" style="width:70px;"> servers</label></p>
+      <p><label>Once it has owned a game server for <input type="number" name="billing_vip_days" min="1" max="3650" value="<?php echo (int)$ap('billing_vip_days'); ?>" style="width:70px;"> days it becomes a VIP with no limit</label><br>
+        <small>Counted from the first paid game server order. Admins and VIPs are never limited. An admin can also set or remove VIP in User admin.</small></p>
       <p><label>Unpaid new servers allowed in a cart at once <input type="number" name="billing_limit_unpaid" min="1" max="50" value="<?php echo (int)$ap('billing_limit_unpaid'); ?>" style="width:70px;"></label></p>
       <p><label><input type="checkbox" name="billing_email_verification" value="1" <?php echo $ap('billing_email_verification') === '1' ? 'checked' : ''; ?>> New accounts must confirm their email before ordering</label><br>
         <small>Turn this on only when outgoing mail works, or new customers will never get their link.</small></p>

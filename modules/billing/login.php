@@ -12,6 +12,8 @@ require_once(__DIR__ . '/bootstrap.php');
 require_once(__DIR__ . '/includes/log.php');
 require_once(__DIR__ . '/includes/abuse_protection.php');
 require_once(__DIR__ . '/../../includes/password.php');
+require_once(__DIR__ . '/../../includes/user_roles.php');
+require_once(__DIR__ . '/includes/vip.php');
 
 // Variables from config.inc.php (helps IDEs understand scope)
 /** @var string $db_host Database host */
@@ -106,12 +108,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $_SESSION['user_id'] = $userId;
                 $_SESSION['users_login'] = $row['users_login'] ?? $username;
                 $_SESSION['users_passwd'] = $legacyHash;
-                $_SESSION['users_role'] = $row['users_role'] ?? 'user';
+                // A long-time owner becomes a VIP on sign-in; VIP acts as 'user' everywhere outside the order limits.
+                billing_promote_vip_safely($db, (string)$table_prefix, $userId);
+                $_SESSION['users_role'] = panel_session_role($row['users_role'] ?? 'user');
                 $_SESSION['users_lang'] = $row['users_lang'] ?? '';
                 $_SESSION['users_theme'] = $row['users_theme'] ?? '';
                 $_SESSION['website_user_id'] = $userId;
                 $_SESSION['website_username'] = $row['users_login'] ?? $username;
-                $_SESSION['website_user_role'] = $row['users_role'] ?? '';
+                $_SESSION['website_user_role'] = panel_session_role($row['users_role'] ?? '');
                 $_SESSION['website_login_time'] = time();
                 require_once(__DIR__ . '/includes/panel_bridge.php');
                 $panelCtx = billing_panel_bootstrap();

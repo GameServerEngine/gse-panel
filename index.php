@@ -35,6 +35,7 @@ define("CONFIG_FILE","includes/config.inc.php");
 
 require_once("includes/functions.php");
 require_once("includes/helpers.php");
+require_once("includes/user_roles.php");
 require_once("includes/html_functions.php");
 
 // Start the session valid for gameserverpanel_web only
@@ -265,7 +266,10 @@ function home()
 				$_SESSION['user_id'] = $userInfo['user_id'];
 				$_SESSION['users_login'] = $userInfo['users_login'];
 				$_SESSION['users_passwd'] = $userInfo['users_passwd'];
-				$_SESSION['users_role'] = $userInfo['users_role'];
+				// A user who has owned a game server long enough (billing setting) becomes a VIP here. VIP acts as 'user' everywhere in the panel.
+				@include_once('modules/billing/includes/vip.php');
+				if (function_exists('billing_promote_vip_safely')) { billing_promote_vip_safely($db->link ?? null, (string)$table_prefix, (int)$userInfo['user_id']); }
+				$_SESSION['users_role'] = panel_session_role($userInfo['users_role']);
 				$_SESSION['users_lang'] = isset( $_GET['lang'] ) ? $_GET['lang'] : $userInfo['users_lang'];
 				$_SESSION['users_theme'] = $userInfo['users_theme'];
 				$_SESSION['users_api_key'] = $db->getApiToken($userInfo['user_id']);

@@ -9,10 +9,11 @@
  *                       running servers + new servers among the invoices being paid <= the account's limit
  * A new server is an invoice for no existing server (home_id 0) that is not a service invoice. Renewals of
  * existing servers and service invoices are never limited. Unpaid invoices older than 24 hours do not count.
- * Settings and their defaults: includes/abuse_protection.php.
+ * Settings and their defaults: includes/abuse_protection.php. Who gets which limit (and the VIP role): includes/vip.php.
  */
 
 require_once __DIR__ . '/abuse_protection.php';
+require_once __DIR__ . '/vip.php';
 
 if (!function_exists('billing_guard_column_exists')) {
     function billing_guard_column_exists(mysqli $db, string $table, string $column): bool
@@ -55,20 +56,14 @@ if (!function_exists('billing_invoice_is_new_server')) {
 }
 
 if (!function_exists('billing_account_server_limit')) {
-    /** The number of game servers the account may run: its own override, else the new or established limit. */
-    function billing_account_server_limit(mysqli $db, string $prefix, int $userId): int
+    /** The number of game servers the account may own, or null for no limit (admins and VIPs). Rules: includes/vip.php. */
+    function billing_account_server_limit(mysqli $db, string $prefix, int $userId): ?int
     {
-        if (billing_guard_column_exists($db, $prefix . 'users', 'billing_server_limit')) {
-            $override = billing_guard_scalar($db, "SELECT COALESCE(billing_server_limit, 0) FROM `{$prefix}users` WHERE user_id = ?", $userId);
-            if ($override > 0) {
-                return $override;
-            }
+        $account = billing_account_row($db, $prefix, $userId);
+        if ($account === null) {
+            return billing_abuse_int($db, $prefix, 'billing_limit_servers_new');
         }
-        $days = billing_abuse_int($db, $prefix, 'billing_limit_established_days');
-        $established = billing_guard_scalar($db,
-            "SELECT COUNT(*) FROM `{$prefix}billing_invoices` WHERE user_id = ? AND payment_status = 'paid'
-             AND paid_date IS NOT NULL AND paid_date <= NOW() - INTERVAL {$days} DAY", $userId) > 0;
-        return billing_abuse_int($db, $prefix, $established ? 'billing_limit_servers_established' : 'billing_limit_servers_new');
+        return billing_limit_for_account($account['role'], $account['override'], $account['owned_since'], time(), billing_limit_settings($db, $prefix));
     }
 }
 
@@ -107,6 +102,8 @@ if (!function_exists('billing_order_guard')) {
                      WHERE c.user_id = ? AND c.mode = 'immediate' AND c.status <> 'rejected'
                        AND c.requested_at >= NOW() - INTERVAL 24 HOUR AND o.status <> 'Active'", $userId);
             }
+            // A user who has owned a server long enough becomes a VIP now (no limit), before the limit is read.
+            billing_promote_vip($db, $prefix, $userId);
             $limit = billing_account_server_limit($db, $prefix, $userId);
 
             if ($newServers > 0) {
@@ -129,7 +126,7 @@ if (!function_exists('billing_order_guard')) {
                 }
                 $total = $running + $paying;
             }
-            if ($total > $limit) {
+            if ($limit !== null && $total > $limit) {
                 return $fail('server_limit', 'This account can run up to ' . $limit . ' game ' . ($limit === 1 ? 'server' : 'servers')
                     . ' right now. Contact support if you need more.');
             }
