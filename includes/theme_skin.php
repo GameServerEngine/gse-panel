@@ -112,8 +112,44 @@ if (!function_exists('theme_skin_theme_for_user')) {
 	}
 }
 
+if (!function_exists('theme_skin_db_config')) {
+	/**
+	 * The database settings (host, user, pass, name, port, prefix): the page's own variables when it has them, else
+	 * read as text from includes/config.inc.php. Pages that load only billing_bootstrap.php never get these as globals
+	 * (that bootstrap includes the config inside a function), so the config file is the one reliable source.
+	 */
+	function theme_skin_db_config(?string $configFile = null): array
+	{
+		static $files = array();
+		$path = $configFile ?? __DIR__ . '/config.inc.php';
+		if (!isset($files[$path])) {
+			$file = array();
+			$text = is_readable($path) ? (string)file_get_contents($path) : '';
+			foreach (array('db_host', 'db_user', 'db_pass', 'db_name', 'db_port', 'table_prefix') as $var) {
+				if (preg_match('/^\s*\$' . $var . '\s*=\s*"((?:[^"\\\\]|\\\\.)*)"\s*;/m', $text, $m)
+					|| preg_match("/^\s*\\\$" . $var . "\s*=\s*'((?:[^'\\\\]|\\\\.)*)'\s*;/m", $text, $m)) {
+					$file[$var] = stripcslashes($m[1]);
+				}
+			}
+			$files[$path] = $file;
+		}
+		$file = $files[$path];
+		$out = array();
+		foreach (array('db_host', 'db_user', 'db_pass', 'db_name', 'db_port', 'table_prefix') as $var) {
+			if (isset($GLOBALS[$var]) && $GLOBALS[$var] !== '' && is_scalar($GLOBALS[$var])) {
+				$out[$var] = (string)$GLOBALS[$var];
+			} elseif (isset($file[$var])) {
+				$out[$var] = $file[$var];
+			} else {
+				$out[$var] = '';
+			}
+		}
+		return $out;
+	}
+}
+
 if (!function_exists('theme_skin_connection')) {
-	/** A mysqli connection from the panel configuration (the same variables the storefront uses), or null. */
+	/** A mysqli connection: the page's own (billing_db / db) or one opened from theme_skin_db_config(), or null. A failure is not remembered. */
 	function theme_skin_connection(): ?mysqli
 	{
 		foreach (array('billing_db', 'db') as $name) {
@@ -121,18 +157,19 @@ if (!function_exists('theme_skin_connection')) {
 				return $GLOBALS[$name];
 			}
 		}
-		static $link = false;
-		if ($link === false) {
+		static $link = null;
+		if ($link instanceof mysqli) {
+			return $link;
+		}
+		$cfg = theme_skin_db_config();
+		if ($cfg['db_host'] === '' || $cfg['db_name'] === '') {
+			return null;
+		}
+		try {
+			$made = mysqli_connect($cfg['db_host'], $cfg['db_user'], $cfg['db_pass'], $cfg['db_name'], $cfg['db_port'] !== '' ? (int)$cfg['db_port'] : 3306);
+			$link = $made instanceof mysqli ? $made : null;
+		} catch (Throwable $e) {
 			$link = null;
-			if (!empty($GLOBALS['db_host']) && !empty($GLOBALS['db_name'])) {
-				try {
-					$port = isset($GLOBALS['db_port']) ? (int)$GLOBALS['db_port'] : 3306;
-					$made = mysqli_connect($GLOBALS['db_host'], (string)($GLOBALS['db_user'] ?? ''), (string)($GLOBALS['db_pass'] ?? ''), $GLOBALS['db_name'], $port);
-					$link = $made instanceof mysqli ? $made : null;
-				} catch (Throwable $e) {
-					$link = null;
-				}
-			}
 		}
 		return $link;
 	}
@@ -141,7 +178,7 @@ if (!function_exists('theme_skin_connection')) {
 if (!function_exists('theme_skin_table')) {
 	function theme_skin_table(): string
 	{
-		return preg_replace('/[^A-Za-z0-9_]/', '', (string)($GLOBALS['table_prefix'] ?? '')) . 'theme_skins';
+		return preg_replace('/[^A-Za-z0-9_]/', '', theme_skin_db_config()['table_prefix']) . 'theme_skins';
 	}
 }
 
@@ -202,7 +239,7 @@ if (!function_exists('theme_skin_row')) {
 		if (!$refresh && array_key_exists($theme, $cache)) {
 			return $cache[$theme];
 		}
-		$cache[$theme] = null;
+		unset($cache[$theme]);
 		$link = theme_skin_connection();
 		if (!$link) {
 			return null;
@@ -212,6 +249,7 @@ if (!function_exists('theme_skin_row')) {
 			theme_skin_create_table($link);
 			return null;
 		}
+		// Only a successful read is cached; an unreadable database is asked again next time.
 		$row = mysqli_fetch_row($result);
 		$data = $row ? json_decode((string)$row[0], true) : null;
 		$cache[$theme] = is_array($data) ? theme_skin_sanitize($data) : null;

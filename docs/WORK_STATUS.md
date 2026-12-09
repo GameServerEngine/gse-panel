@@ -1,3 +1,5 @@
+Done (2026-12-09, Claude, branch `working`): storefront site name now honours the saved show_name on billing_bootstrap.php-only pages (shared DB config resolver, no cached failed lookups). Local commit, not pushed or deployed. Next action: check order.gameserverengine.com/tos.php after deploy; my_servers report not reproduced (check sw.js caching).
+
 Done (2026-12-09, Claude, branch `working`): [Game/Mod Config page redesign](features/config-games-page-redesign.md). Local commit, not pushed or deployed. Next action: look at ?m=config_games&home_cfg_id=13 in a browser (dark/light, narrow).
 
 Done (2026-12-09, Claude, branch `working`): [configuration_files per OS only](features/config-files-per-os-only.md). Local commit, not pushed or deployed. Open: starbound.xml.inactive and unturned.xml.inactive (leroy-owned, read-only) still need migrating.

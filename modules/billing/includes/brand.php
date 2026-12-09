@@ -74,6 +74,10 @@ if (!function_exists('billing_header_site_name')) {
      */
     function billing_header_site_name(): string
     {
+        $skin = billing_skin();
+        if ($skin !== null && empty($skin['brand']['show_name'])) {
+            return '';
+        }
         return trim(billing_brand('name'));
     }
 }
@@ -85,13 +89,10 @@ if (!function_exists('billing_skin')) {
      */
     function billing_skin(): ?array
     {
-        static $skin = false;
-        if ($skin === false) {
-            require_once dirname(__DIR__, 3) . '/includes/theme_skin.php';
-            $settings = function_exists('billing_get_panel_settings') ? (array)@billing_get_panel_settings() : array();
-            $skin = theme_skin_storefront($settings);
-        }
-        return $skin;
+        // Not cached here: theme_skin_row() caches a saved row, and a failed database read must be retried.
+        require_once dirname(__DIR__, 3) . '/includes/theme_skin.php';
+        $settings = function_exists('billing_get_panel_settings') ? (array)@billing_get_panel_settings() : array();
+        return theme_skin_storefront($settings);
     }
 }
 
