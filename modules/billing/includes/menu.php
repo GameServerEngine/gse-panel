@@ -59,7 +59,11 @@ $returnTo = (string)($_SERVER['REQUEST_URI'] ?? '/');
   <div class="gsw-header-inner">
     <a href="<?php echo billing_nav_escape(billing_url('index.php')); ?>" class="gsw-brand" aria-label="<?php echo billing_brand_e('name'); ?> home">
       <?php echo billing_logo_html('gsw-brand-mark', 180, 48); ?>
-      <span class="sr-only"><?php echo billing_nav_escape($brandName); ?></span>
+      <?php if (($skinBrand = billing_skin()) !== null && empty($skinBrand['brand']['show_name'])): ?>
+        <span class="sr-only"><?php echo billing_nav_escape($brandName); ?></span>
+      <?php else: ?>
+        <span class="gsw-brand-text"><strong><?php echo billing_nav_escape($brandFirst); ?></strong><?php if ($brandLast !== ''): ?> <span><?php echo billing_nav_escape($brandLast); ?></span><?php endif; ?></span>
+      <?php endif; ?>
     </a>
     <button class="gsw-nav-toggle" type="button" aria-controls="gsw-primary-nav" aria-expanded="false" aria-label="Open primary navigation">
       <span class="gsw-nav-toggle-bars" aria-hidden="true"></span>

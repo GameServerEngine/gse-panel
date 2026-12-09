@@ -1,0 +1,14 @@
+{
+	"label": "SimpleBootstrap",
+	"applies": ["primary", "header_bg"],
+	"samples": {
+		"primary": "#1997c6",
+		"secondary": "#6ddcff",
+		"accent": "#ffb14d",
+		"header_bg": "#07080c",
+		"footer_bg": "#0f1117",
+		"page_bg": "#f7f9fc",
+		"button": "#ff8a00",
+		"text": "#0f1117"
+	}
+}

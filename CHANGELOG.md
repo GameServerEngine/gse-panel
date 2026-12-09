@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased (2026-12-09, one theme page for the panel and the order pages)
+- New: Settings > Themes is the single place for how the panel and the order pages look. It sets the default theme, which themes users may choose (and whether they may choose at all), and, for each theme separately, its colours, the logo block (logo upload, size %, distance from the left edge, site name on or off, edge-to-edge header) and custom CSS. Each theme keeps its own settings, so switching the default theme loads what was saved for it. Only SimpleBootstrap has a skin so far (`themes/SimpleBootstrap/skin.json`); other themes are hidden from the pickers until they get one.
+- New: the settings are stored per theme in a new table `theme_skins` (created on first save, and in `install/gse_panel.sql` and `panel.sql`) because the settings table's value column is only 1024 characters. Custom CSS lives there, not in theme files, so deploys never overwrite it.
+- Change: the order pages (modules/billing) take their colours, logo size, site-name switch and header width from the default theme's skin. The old "Colours and theme" form on Billing > Website is replaced by a link to Settings > Themes; colours saved there seed the first skin so nothing changes until the skin is saved.
+- Change: the logo upload, logo size and "show site name" fields moved from Settings > Panel to Settings > Themes, so the logo is set in one place. The old values seed the skin until it is saved.
+- Fix: SimpleBootstrap's stylesheet had its blue written out 30 times. They now read `--skin-primary` and `--skin-primary-dark` (same blue by default), so the colour setting works on the whole panel. The panel header takes the skin's header colour.
+- Change: a user's own theme is used only while the administrator allows it and the theme is on the allowed list; otherwise the default theme is shown.
+
 ## Unreleased (2026-12-09, dashboard news story and collapsible cards)
 - Fix: the dashboard Latest News card showed only headlines. Cause: the card listed titles and dates and never read the story text. Fix: the newest story is shown in full (cleaned with the news module's HTML purifier, in a scroll box up to 480px high), the next three stay as headlines, and the footer link reads "All news".
 - Fix: the dashboard cards could not be collapsed any more. Cause: when the cards were rebuilt they lost the `dragbox` / `dragbox-content` classes the click handler in `js/modules/dashboard.js` works on. Fix: every dashboard card has them again, so clicking a card title collapses or expands it; the state of each card is remembered in the browser (the old save only knew the removed columns).

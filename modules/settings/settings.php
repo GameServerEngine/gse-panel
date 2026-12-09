@@ -22,48 +22,6 @@
  *
  */
 
-/*
- * Saves an uploaded panel logo to images/logo.png. PNG only, 2 MB max.
- * Leaves the current logo alone when no file was chosen.
- */
-function settings_save_panel_logo()
-{
-	if (!isset($_FILES['panel_logo']) || $_FILES['panel_logo']['error'] === UPLOAD_ERR_NO_FILE) {
-		return;
-	}
-	$file = $_FILES['panel_logo'];
-	if ($file['error'] !== UPLOAD_ERR_OK) {
-		echo "<div class='error'>Logo not saved: the upload failed.</div>";
-		return;
-	}
-	if ($file['size'] > 2 * 1024 * 1024) {
-		echo "<div class='error'>Logo not saved: the file is larger than 2 MB.</div>";
-		return;
-	}
-	$info = @getimagesize($file['tmp_name']);
-	if ($info === false || $info[2] !== IMAGETYPE_PNG) {
-		echo "<div class='error'>Logo not saved: the file must be a PNG.</div>";
-		return;
-	}
-	if (!move_uploaded_file($file['tmp_name'], 'images/logo.png')) {
-		echo "<div class='error'>Logo not saved: images/logo.png could not be written.</div>";
-		return;
-	}
-	echo "<div class='success'>Logo saved.</div>";
-}
-
-/*
- * Logo size as a percentage of the logo's normal size. 100 is the default.
- * Kept between 10 and 300 so the logo cannot vanish or fill the page.
- */
-function settings_logo_size($value)
-{
-	if (!is_numeric($value)) {
-		return 100;
-	}
-	return max(10, min(300, (int)round((float)$value)));
-}
-
 function exec_module()
 {
 	require_once('includes/form_table_class.php');
@@ -103,7 +61,6 @@ function exec_module()
 				$_REQUEST[$secret_field] = $saved[$secret_field] ?? '';
 			}
 		}
-		settings_save_panel_logo();
 		$settings = array("panel_name" => $_REQUEST['panel_name'],
 			"header_code" => $_REQUEST['header_code'],
 			"maintenance_mode" => $_REQUEST['maintenance_mode'],
@@ -143,9 +100,7 @@ function exec_module()
 			"show_server_id_game_monitor" => $_REQUEST['show_server_id_game_monitor'],
 			"default_game_server_home_path_prefix" => $_REQUEST['default_game_server_home_path_prefix'],
 			"port_block_size" => settings_port_block_size($_REQUEST['port_block_size'] ?? 100),
-			"panel_logo_size" => settings_logo_size($_REQUEST['panel_logo_size'] ?? 100),
 			"ntfy_base_url" => rtrim(trim((string)($_REQUEST['ntfy_base_url'] ?? '')), '/'),
-			"panel_show_site_name" => (int)!empty($_REQUEST['panel_show_site_name']),
 			"use_authorized_hosts" => $_REQUEST['use_authorized_hosts'],
 			"allow_setting_cpu_affinity" => $_REQUEST['allow_setting_cpu_affinity'],
 			"regex_invalid_file_name_chars" => addslashes($_REQUEST['regex_invalid_file_name_chars']),
@@ -217,10 +172,6 @@ function exec_module()
 	$ft->add_field_hidden('panel_csrf', panel_csrf_token());
 	$ft->start_table();
 	$ft->add_field('string','panel_name',@$row['panel_name']);
-	$logo_preview = is_file('images/logo.png') ? "<img src='images/logo.png?v=" . filemtime('images/logo.png') . "' style='max-height:64px;background:#222;padding:4px;'>" : '';
-	$ft->add_custom_field('panel_logo', "<input type='file' name='panel_logo' id='panel_logo' accept='image/png'> " . $logo_preview);
-	$ft->add_field('on_off','panel_show_site_name', $row['panel_show_site_name'] ?? 1);
-	$ft->add_field('string','panel_logo_size',settings_logo_size($row['panel_logo_size'] ?? 100), 8, "inputmode='numeric'");
 	$ft->add_field('string','ntfy_base_url',@$row['ntfy_base_url'], 50);
 	$locale_files = makefilelist("lang/", ".|..|.svn", true, "folders");
 	$locale_files = array('' => "-") + $locale_files;

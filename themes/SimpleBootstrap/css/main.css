@@ -214,6 +214,7 @@ td > h3 {
 }
 .logo{
         padding: 20px;
+        background: var(--skin-header-bg, transparent);
 }
 .logo .panel-logo {
 	height: 112px;
@@ -409,14 +410,13 @@ button { -webkit-appearance: button; }
 input[name="empty_logger"]
 {
 	cursor: pointer;
-	background-image: -webkit-linear-gradient(top, #1997c6 0, #126e90 100%);
-	background-image: -o-linear-gradient(top, #1997c6 0, #126e90 100%);
-	background-image: -webkit-gradient(linear, left top, left bottom, color-stop(0, #1997c6), to(#126e90));
-	background-image: linear-gradient(to bottom, #1997c6 0, #126e90 100%);
+	background-image: -webkit-linear-gradient(top, var(--skin-primary, #1997c6) 0, var(--skin-primary-dark, #126e90) 100%);
+	background-image: -o-linear-gradient(top, var(--skin-primary, #1997c6) 0, var(--skin-primary-dark, #126e90) 100%);
+	background-image: linear-gradient(to bottom, var(--skin-primary, #1997c6) 0, var(--skin-primary-dark, #126e90) 100%);
 	filter: progid:DXImageTransform.Microsoft.gradient(startColorstr='#ff1997c6', endColorstr='#ff126e90', GradientType=0);
 	filter: progid:DXImageTransform.Microsoft.gradient(enabled = false);
 	background-repeat: repeat-x;
-	border-color: #116787;
+	border-color: var(--skin-primary-dark, #116787);
 	text-shadow: 0 -1px 0 rgba(0,0,0,0.2);
 	-webkit-box-shadow: inset 0 1px 0 rgba(255,255,255,0.15), 0 1px 1px rgba(0,0,0,0.075);
 	box-shadow: inset 0 1px 0 rgba(255,255,255,0.15), 0 1px 1px rgba(0,0,0,0.075);
@@ -425,7 +425,7 @@ input[name="empty_logger"]
 	line-height: 1.5;
 	border-radius: 3px;
 	color: #fff;
-	background-color:#126e90;
+	background-color:var(--skin-primary-dark, #126e90);
 	display: inline-block;
 	margin-bottom: 0;
 	font-weight: normal;
@@ -443,7 +443,7 @@ input[name="empty_logger"]
 #server_icon:hover,
 input[name="empty_logger"]:hover
 {
-	background-color: #126e90;
+	background-color: var(--skin-primary-dark, #126e90);
 	background-position: 0 -15px;
 }
 
@@ -460,7 +460,7 @@ input[name="empty_logger"]:hover
 	padding: 2px !important;
 }
 .magnificTitle {
-	background-color: #1997C6 !important;
+	background-color: var(--skin-primary, #1997c6) !important;
 	border-radius: 4px !important;
 	font-size: 15px !important;
 }
@@ -473,20 +473,19 @@ input[name="empty_logger"]:hover
 	width: 30px !important;
 	height: 30px !important;
 	margin: 5px !important;
-	background-image: -webkit-linear-gradient(top, #1997c6 0, #126e90 100%) !important;
-	background-image: -o-linear-gradient(top, #1997c6 0, #126e90 100%) !important;
-	background-image: -webkit-gradient(linear, left top, left bottom, color-stop(0, #1997c6), to(#126e90)) !important;
-	background-image: linear-gradient(to bottom, #1997c6 0, #126e90 100%) !important;
+	background-image: -webkit-linear-gradient(top, var(--skin-primary, #1997c6) 0, var(--skin-primary-dark, #126e90) 100%) !important;
+	background-image: -o-linear-gradient(top, var(--skin-primary, #1997c6) 0, var(--skin-primary-dark, #126e90) 100%) !important;
+	background-image: linear-gradient(to bottom, var(--skin-primary, #1997c6) 0, var(--skin-primary-dark, #126e90) 100%) !important;
 	filter: progid:DXImageTransform.Microsoft.gradient(startColorstr='#ff1997c6', endColorstr='#ff126e90', GradientType=0) !important;
 	filter: progid:DXImageTransform.Microsoft.gradient(enabled = false) !important;
 	background-repeat: repeat-x !important;
-	border-color: #116787 !important;
+	border-color: var(--skin-primary-dark, #116787) !important;
 	overflow: hidden !important;
 	display: inline-block !important;
 	position: absolute !important;
 }
 button.mfp-close:hover {
-	background-color: #126e90 !important;
+	background-color: var(--skin-primary-dark, #126e90) !important;
 }
 button.mfp-close:focus {
 	outline: none !important;
@@ -662,7 +661,7 @@ span.warning {
         border: 1px solid #23282e !important;
 }
 .ui-draggable .ui-dialog-titlebar {
-        background-color: #1997c6;
+        background-color: var(--skin-primary, #1997c6);
         border: none;
         color: #fff;
 }
@@ -681,7 +680,6 @@ input[name="map-image"] {
 	font-family: FontAwesome !important;
 	background-image: -webkit-linear-gradient(top, #d9534f 0, #c12e2a 100%);
 	background-image: -o-linear-gradient(top, #d9534f 0, #c12e2a 100%);
-	background-image: -webkit-gradient(linear, left top, left bottom, color-stop(0, #d9534f), to(#c12e2a));
 	background-image: linear-gradient(to bottom, #d9534f 0, #c12e2a 100%);
 	filter: progid:DXImageTransform.Microsoft.gradient(startColorstr='#ffd9534f', endColorstr='#ffc12e2a', GradientType=0);
 	filter: progid:DXImageTransform.Microsoft.gradient(enabled = false);
@@ -726,21 +724,20 @@ input[name="map-image"] {
 	font-size: 12px;
 	line-height: 1.5;
 	border-radius: 3px;
-	background-image: -webkit-linear-gradient(top, #1997c6 0, #126e90 100%);
-	background-image: -o-linear-gradient(top, #1997c6 0, #126e90 100%);
-	background-image: -webkit-gradient(linear, left top, left bottom, color-stop(0, #1997c6), to(#126e90));
-	background-image: linear-gradient(to bottom, #1997c6 0, #126e90 100%);
+	background-image: -webkit-linear-gradient(top, var(--skin-primary, #1997c6) 0, var(--skin-primary-dark, #126e90) 100%);
+	background-image: -o-linear-gradient(top, var(--skin-primary, #1997c6) 0, var(--skin-primary-dark, #126e90) 100%);
+	background-image: linear-gradient(to bottom, var(--skin-primary, #1997c6) 0, var(--skin-primary-dark, #126e90) 100%);
 	filter: progid:DXImageTransform.Microsoft.gradient(startColorstr='#ff1997c6', endColorstr='#ff126e90', GradientType=0);
 	filter: progid:DXImageTransform.Microsoft.gradient(enabled = false);
 	background-repeat: repeat-x;
-	border-color: #116787;
+	border-color: var(--skin-primary-dark, #116787);
 	text-shadow: 0 -1px 0 rgba(0,0,0,0.2);
 	-webkit-box-shadow: inset 0 1px 0 rgba(255,255,255,0.15), 0 1px 1px rgba(0,0,0,0.075);
 	box-shadow: inset 0 1px 0 rgba(255,255,255,0.15), 0 1px 1px rgba(0,0,0,0.075);
 	border: 1px transparent;
 }
 .ui-widget button:not(.ui-dialog-titlebar-close):hover, .ui-widget button:not(.ui-dialog-titlebar-close):focus {
-	background-color: #126e90;
+	background-color: var(--skin-primary-dark, #126e90);
 	background-position: 0 -15px;
 }
 .list-group {
@@ -765,7 +762,7 @@ input[name="map-image"] {
 	}
 }
 .navbar-header {
-	background-color: rgba(25, 151, 198, 0.8);
+	background-color: color-mix(in srgb, var(--skin-primary, #1997c6) 80%, transparent);
 	border-radius: 4px;
 	margin-bottom: 3px;
 }
@@ -820,7 +817,7 @@ input[name="map-image"] {
 
 .menu a:hover,
 .menu .ready{
-        background-color: rgba(25, 151, 198, 0.8) !important;
+        background-color: color-mix(in srgb, var(--skin-primary, #1997c6) 80%, transparent) !important;
         text-decoration: none;
 	transition: max-height 0.1s;
 }
@@ -1111,6 +1108,6 @@ input[type="radio"] {
 	border: 2px solid #ffffff;
 	border-radius: 3px;
 	opacity: 1;
-	accent-color: #1997c6;
+	accent-color: var(--skin-primary, #1997c6);
 	vertical-align: middle;
 }

@@ -966,12 +966,19 @@ function getThemePath()
 	if (empty($_SESSION['users_login']) && is_file('themes/Login/layout.html')) {
 		return 'themes/Login/';
 	}
-	if ( isset($_SESSION['users_theme']) &&
-		!empty($_SESSION['users_theme']) &&
-		is_dir( 'themes/'.$_SESSION['users_theme'] ) &&
-		is_file( 'themes/'.$_SESSION['users_theme'].'/layout.html') )
+	// A user's own choice counts only while the administrator allows it (Settings > Themes) and the theme is on the allowed list.
+	$userTheme = isset($_SESSION['users_theme']) ? (string)$_SESSION['users_theme'] : '';
+	if ( $userTheme !== '' && is_file('includes/theme_skin.php') )
 	{
-		$path = 'themes/'.$_SESSION['users_theme'].'/';
+		require_once('includes/theme_skin.php');
+		if ( theme_skin_supported_themes() )
+			$userTheme = theme_skin_theme_for_user($userTheme, (array)$settings);
+	}
+	if ( $userTheme !== '' &&
+		is_dir( 'themes/'.$userTheme ) &&
+		is_file( 'themes/'.$userTheme.'/layout.html') )
+	{
+		$path = 'themes/'.$userTheme.'/';
 	}
 	// Using default theme if there is not one selected.
 	else if ( !isset($settings['theme']) )

@@ -78,9 +78,26 @@ if (!function_exists('billing_header_site_name')) {
     }
 }
 
+if (!function_exists('billing_skin')) {
+    /**
+     * The skin (Settings > Themes) of the default theme: colours and the logo block the panel and the storefront share.
+     * Null when no installed theme has a skin.
+     */
+    function billing_skin(): ?array
+    {
+        static $skin = false;
+        if ($skin === false) {
+            require_once dirname(__DIR__, 3) . '/includes/theme_skin.php';
+            $settings = function_exists('billing_get_panel_settings') ? (array)@billing_get_panel_settings() : array();
+            $skin = theme_skin_storefront($settings);
+        }
+        return $skin;
+    }
+}
+
 if (!function_exists('billing_logo_html')) {
     /**
-     * The panel logo, scaled by the Panel logo size setting (a percentage of its normal size).
+     * The panel logo, scaled by the logo size of the default theme's skin (a percentage of its normal size).
      * Falls back to the bundled storefront mark when no panel logo has been uploaded.
      */
     function billing_logo_html(string $class, int $width, int $height): string
@@ -90,9 +107,8 @@ if (!function_exists('billing_logo_html')) {
         $zoom = 1;
         if (is_file($panelLogo)) {
             $src = billing_url('panel_logo.php') . '?v=' . filemtime($panelLogo);
-            $settings = function_exists('billing_get_panel_settings') ? @billing_get_panel_settings() : array();
-            $size = isset($settings['panel_logo_size']) ? (int)$settings['panel_logo_size'] : 100;
-            $zoom = max(10, min(300, $size)) / 100;
+            $skin = billing_skin();
+            $zoom = max(10, min(300, (int)($skin['brand']['scale'] ?? 100))) / 100;
         } else {
             $src = billing_url('images/brand/gse-logo-full.png');
         }
