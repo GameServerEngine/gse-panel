@@ -76,6 +76,10 @@ function config_games_tag_descriptions(): array
             'desc'    => 'Port offset added to the main port to obtain the query port used for status monitoring.',
             'example' => '1',
         ],
+        'exe' => [
+            'desc'    => 'The server executable or start script for this operating system. Set only inside the Windows or Linux block.',
+            'example' => 'srcds_run',
+        ],
         'cli_template' => [
             'desc'    => 'Command-line template used to launch the server. Supports placeholder tokens such as %ip%, %port%, %slots%.',
             'example' => '-ip=%ip% -port=%port% -maxPlayers=%slots%',

@@ -81,26 +81,14 @@ foreach ($root->childNodes as $child) {
 $pos = array_flip($names);
 check('rsync_source lands after installer and before rsync_protect', $pos['rsync_source'] > $pos['installer'] && $pos['rsync_source'] < $pos['rsync_protect']);
 
-// Section update through the editor entry point.
-class StandInDb { public $file; function getGameCfg($id) { return array('home_cfg_file' => $this->file); } }
-$db = new StandInDb();
-$db->file = '../../../tests/fixtures/installation/dual_mixed.xml'; // SERVER_CONFIG_LOCATION is relative to the panel root
-list($ok, $errors) = config_games_validate_section_update($db, 1, 'rsync_source', '<rsync_source>' . $base . 'fixture_mixed/linux/</rsync_source>');
-check('section update with a valid source is accepted', $ok && $errors === array());
-list($ok, $errors) = config_games_validate_section_update($db, 1, 'rsync_source', '<rsync_source>' . $base . 'fixture_mixed/windows/</rsync_source>');
-check('section update with the wrong platform folder is refused', !$ok && $errors !== array());
-list($ok, $errors) = config_games_validate_section_update($db, 1, 'rsync_protect', '<rsync_protect>/etc</rsync_protect>');
-check('section update with an absolute protect path is refused', !$ok);
-
-// Sections set inside the <os> platform blocks are in the file: the editor does not offer them as missing.
-$_SESSION = array("user_id" => 1, "configuration_csrf" => "t");
-$osFile = temp_xml('<game_config><game_key>t</game_key><game_name>T</game_name><server_exec_name>x</server_exec_name><os><windows><exe>a.exe</exe><configuration_files><file description="d">a.cfg</file></configuration_files></windows><linux><exe>a</exe><lock_files>a</lock_files></linux></os></game_config>');
-$osSections = config_games_get_top_level_sections($osFile);
-$osCard = array_values(array_filter($osSections, function ($s) { return $s['name'] === 'os'; }))[0];
-check('the os section lists what each platform sets', $osCard['platforms'] === array('windows' => array('exe', 'configuration_files'), 'linux' => array('exe', 'lock_files')));
-ob_start();
-config_games_render_top_level_editor(1, $osFile);
-$html = ob_get_clean();
-check('configuration_files is never offered at root level (per-OS only)', strpos($html, "value='configuration_files'") === false && !array_key_exists('configuration_files', config_games_schema_order()));
-check('a section no platform sets is still offered', strpos($html, "<option value='post_install'>") !== false);
+// Settings save through the editor entry point (dry run: validate only, nothing written).
+$sourceXml = function ($tail) use ($base) { return '<rsync_source>' . $base . $tail . '</rsync_source>'; };
+$mixed = $fixtures . 'dual_mixed.xml';
+list($ok, $errors) = config_games_save_settings(null, $mixed, array(), array('rsync_source' => $sourceXml('fixture_mixed/linux/')), '', '', false);
+check('setting update with a valid source is accepted', $ok && $errors === array());
+list($ok, $errors) = config_games_save_settings(null, $mixed, array(), array('rsync_source' => $sourceXml('fixture_mixed/windows/')), '', '', false);
+check('setting update with the wrong platform folder is refused', !$ok && $errors !== array());
+list($ok, $errors) = config_games_save_settings(null, $mixed, array('rsync_protect' => '/etc'), array(), '', '', false);
+check('setting update with an absolute protect path is refused', !$ok);
+check('configuration_files is per-OS only: not at game level, listed as an OS-only tag', !array_key_exists('configuration_files', config_games_schema_order()) && in_array('configuration_files', config_games_os_only_tags(), true));
 exit($fail ? 1 : 0);

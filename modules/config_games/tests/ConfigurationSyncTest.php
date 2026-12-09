@@ -279,22 +279,24 @@ try {
     require_once 'modules/config_games/config_servers.php';
     check_configuration((bool)config_games_validate_xml_file($path), 'administrative XML validation rejects DOCTYPE before saving');
     $_SESSION = array('configuration_csrf' => 'test-token');
+    // A clean state shows no banner at all; the sync button only carries a pending count.
     ob_start();
-    configuration_render_status($catalogDb);
+    configuration_render_notice(configuration_load_report($catalogDb), $catalogDb);
     $html = ob_get_clean();
-    check_configuration(strpos($html, 'Game Configuration Status') !== false && strpos($html, 'Status: Synchronized') !== false, 'administrative status renders successful verified import state');
+    check_configuration($html === '', 'a synchronized state renders no notice');
     $errorConnection = new ConfigurationTestConnection();
     $errorDb = new ConfigurationTestPanel($errorConnection);
     configuration_recheck($errorConnection, '', true, $directory);
     ob_start();
-    configuration_render_status($errorDb);
+    configuration_render_notice(configuration_load_report($errorDb), $errorDb);
     $html = ob_get_clean();
-    check_configuration(strpos($html, 'Update required') !== false && strpos($html, 'Correct XML before importing') !== false, 'administrative status lists invalid XML with a corrective action');
+    check_configuration(strpos($html, 'cg-notice__close') !== false && strpos($html, 'need attention') !== false && strpos($html, 'files changed') === false, 'an invalid XML renders one small dismissible notice');
+    check_configuration(configuration_pending_count(array('counts' => array('new' => 2, 'modified' => 1, 'unverified' => 0, 'invalid' => 5))) === 3 && configuration_pending_count(null) === 0, 'pending count is new + modified + unverified only');
     $errorConnection->fail = 'SELECT checked_at';
     ob_start();
-    configuration_render_status($errorDb);
+    configuration_render_notice(configuration_load_report($errorDb), $errorDb);
     $html = ob_get_clean();
-    check_configuration(strpos($html, 'could not be checked') !== false && strpos($html, 'Status: Synchronized') === false, 'status failure never displays false synchronization success');
+    check_configuration(strpos($html, 'could not run') !== false, 'a failed check is reported, never shown as success');
     // Live / inactive toggle: NAME.xml <-> NAME.xml.inactive, records and IDs kept, offers switched off, never switched back on.
     $toggleDir = $directory . '-toggle';
     mkdir($toggleDir);
@@ -330,10 +332,6 @@ try {
     unlink($togglePath);
     check_configuration(strpos(configuration_activate_inactive($toggleDb, 'toggle_fixture.xml', $toggleDir), 'Fix the XML') !== false && is_file($togglePath . '.inactive'), 'broken inactive XML is not made live');
     check_configuration(configuration_import_saved_file($toggleDb, $togglePath . '.inactive') === '', 'saving an inactive file in the editor only writes it to disk');
-    ob_start();
-    configuration_render_live_toggle();
-    $html = ob_get_clean();
-    check_configuration(strpos($html, 'Make live') !== false && strpos($html, 'Make inactive') !== false || strpos($html, 'Make live') !== false, 'admin page lists games with a switch button');
     foreach (glob($toggleDir . '/*') as $file) unlink($file);
     rmdir($toggleDir);
 

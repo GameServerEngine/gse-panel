@@ -1,3 +1,5 @@
+Done (2026-12-09, Claude, branch `working`): [Game/Mod Config page redesign](features/config-games-page-redesign.md). Local commit, not pushed or deployed. Next action: look at ?m=config_games&home_cfg_id=13 in a browser (dark/light, narrow).
+
 Done (2026-12-09, Claude, branch `working`): [configuration_files per OS only](features/config-files-per-os-only.md). Local commit, not pushed or deployed. Open: starbound.xml.inactive and unturned.xml.inactive (leroy-owned, read-only) still need migrating.
 
 Done (2026-12-09, Claude, branch `working`): [ordered content auto-install and config files](features/order-content-auto-install.md). Local commit, not pushed or deployed. Next action: live order of Arma 3 + A3Wasteland on the test panel; install the cron-content line.
