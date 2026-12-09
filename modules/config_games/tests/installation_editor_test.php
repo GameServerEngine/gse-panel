@@ -62,8 +62,8 @@ $dom = new DOMDocument();
 $dom->preserveWhiteSpace = true;
 $dom->loadXML(str_replace('<rsync_protect>', '<rsync_protect_old>', str_replace('</rsync_protect>', '</rsync_protect_old>', $text)));
 $root = $dom->documentElement;
-$new = $dom->createElement('rsync_protect', 'server.cfg');
-config_games_insert_in_schema_order($root, $new);
+$root->appendChild($dom->createElement('rsync_protect', 'server.cfg')); // added last, wherever the user added it
+config_games_normalize_order($dom);
 $names = array();
 foreach ($root->childNodes as $child) {
 	if ($child instanceof DOMElement) { $names[] = $child->tagName; }
@@ -72,8 +72,8 @@ $pos = array_flip($names);
 check('new rsync_protect goes after installer and before game_name', $pos['rsync_protect'] > $pos['installer'] && $pos['rsync_protect'] < $pos['game_name']);
 check('unknown tags are kept', in_array('future_unknown_tag', $names, true) && $root->getElementsByTagName('future_unknown_tag')->item(0)->textContent === 'keep me');
 check('os block with both platforms is kept', $root->getElementsByTagName('linux')->length === 1 && $root->getElementsByTagName('windows')->length === 1);
-$source = $dom->createElement('rsync_source', $base . 'x/linux/');
-config_games_insert_in_schema_order($root, $source);
+$root->appendChild($dom->createElement('rsync_source', $base . 'x/linux/'));
+config_games_normalize_order($dom);
 $names = array();
 foreach ($root->childNodes as $child) {
 	if ($child instanceof DOMElement) { $names[] = $child->tagName; }

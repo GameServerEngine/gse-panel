@@ -91,7 +91,8 @@ function posted_fields($page)
     return array($text, $xml);
 }
 // libxml writes a raw > in text as &gt; when it saves, so files are compared as canonical XML.
-function canonical($file) { $d = new DOMDocument(); $d->preserveWhiteSpace = true; $d->load($file); return $d->C14N(); }
+// A save puts every tag in the schema's order, so the original is compared after the same ordering.
+function canonical($file) { $d = new DOMDocument(); $d->preserveWhiteSpace = true; $d->load($file); config_games_normalize_order($d); return $d->C14N(); }
 $total = $same = $skipped = 0;
 $changed = array();
 $files = array_merge(glob('modules/config_games/server_configs/*.xml'), glob('modules/config_games/server_configs/*.xml.inactive'));
@@ -106,7 +107,7 @@ foreach ($files as $file) {
     list($ok, $errors) = config_games_save_settings(null, $copy, $text, $xml, '', '', true);
     if ($ok && canonical($copy) === canonical($file)) { $same++; } else { $changed[] = basename($file) . ($ok ? '' : ' ' . implode('; ', $errors)); }
 }
-check("saving an untouched form keeps $total valid game XMLs unchanged (same XML) ($skipped invalid skipped)", $same === $total);
+check("saving an untouched form keeps $total valid game XMLs unchanged (same XML, tags in schema order) ($skipped invalid skipped)", $same === $total);
 if ($changed) { echo '  changed: ' . implode(' | ', array_slice($changed, 0, 8)) . "\n"; }
 
 // Real edits on an .inactive copy: they are written, validated and the file stays .inactive.

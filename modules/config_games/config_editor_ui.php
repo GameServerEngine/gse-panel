@@ -41,23 +41,6 @@ function config_games_tag_tab(string $tag): string
     return 'general';
 }
 
-/** Tags allowed inside an <os> platform block, in schema order (read from the schema). */
-function config_games_platform_tags(): array
-{
-    static $tags = null;
-    if ($tags === null) {
-        $doc = new DOMDocument();
-        $doc->load(XML_SCHEMA);
-        $xpath = new DOMXPath($doc);
-        $xpath->registerNamespace('xs', 'http://www.w3.org/2001/XMLSchema');
-        $tags = array();
-        foreach ($xpath->query("//xs:complexType[@name='os_platform_type']/xs:all/xs:element") as $element) {
-            $tags[] = $element->getAttribute('name');
-        }
-    }
-    return $tags;
-}
-
 /** Tags that exist only inside the OS blocks, not at game level. */
 function config_games_os_only_tags(): array
 {
@@ -76,25 +59,6 @@ function config_games_tag_label(string $tag): string
         'replace_texts' => 'Text replacements', 'workshop_support' => 'Workshop support', 'reserve_ports' => 'Reserved ports',
     );
     return $labels[$tag] ?? ucfirst(str_replace('_', ' ', $tag));
-}
-
-/** XML to start from for a tag whose value is nested XML, or null when the value is plain text. */
-function config_games_tag_skeleton(string $tag): ?string
-{
-    $skeletons = array(
-        'cli_params' => '<cli_params><cli_param id="IP" cli_string=""/></cli_params>',
-        'reserve_ports' => '<reserve_ports><port type="add" id="rcon">1</port></reserve_ports>',
-        'mods' => '<mods><mod key="default"><name>Default</name></mod></mods>',
-        'configuration_files' => '<configuration_files><file description="Main config">server.cfg</file></configuration_files>',
-        'workshop_support' => '<workshop_support><enabled>1</enabled></workshop_support>',
-        'query_port' => '<query_port type="add">1</query_port>',
-        'replace_texts' => '<replace_texts></replace_texts>',
-        'server_params' => '<server_params></server_params>',
-        'custom_fields' => '<custom_fields></custom_fields>',
-        'player_info' => '<player_info></player_info>',
-        'player_commands' => '<player_commands></player_commands>',
-    );
-    return $skeletons[$tag] ?? null;
 }
 
 /** Plain text value: no nested tags and no attributes. Anything else is edited as XML. */
@@ -171,9 +135,7 @@ function config_games_tab_settings(DOMElement $root, string $tab): array
 /** First sentence of the tag description, as the one-line help. */
 function config_games_tag_help(string $tag): string
 {
-    $desc = config_games_tag_descriptions()[$tag]['desc'] ?? 'Not documented yet. See the schema.';
-    $parts = preg_split('/(?<=[.!?])\s/', $desc, 2);
-    return mb_strimwidth($parts[0], 0, 220, '...');
+    return config_games_hints()[$tag]['help'] ?? 'Not documented yet. See the schema.';
 }
 
 function config_games_dom_id(string $path): string
@@ -186,14 +148,16 @@ function config_games_render_field(string $path, string $tag, ?DOMElement $node,
 {
     $id = config_games_dom_id($path);
     $key = htmlspecialchars($path, ENT_QUOTES, 'UTF-8');
-    $skeleton = config_games_tag_skeleton($tag);
+    $skeleton = config_games_tag_skeleton($path);
+    // A tag the schema gives child tags is edited as XML, with a form built from the schema above it, even when it is empty.
+    $hasChildTags = (bool)(config_games_schema_type((string)config_games_schema_setting_type($path))['c'] ?? array());
     if ($node !== null) {
-        $asText = config_games_is_text_node($node);
+        $asText = config_games_is_text_node($node) && !$hasChildTags;
     } else {
         $asText = $skeleton === null;
     }
     if (!$asText) {
-        $xml = $node !== null ? $node->ownerDocument->saveXML($node) : $skeleton;
+        $xml = $node !== null ? $node->ownerDocument->saveXML($node) : rtrim($skeleton);
         // The browser drops the first line break of a textarea, so one is added in front.
         return "<textarea id='{$id}' name='setting_xml[{$key}]' rows='8' spellcheck='false' aria-describedby='{$describedBy}'>\n" . htmlspecialchars($xml, ENT_QUOTES, 'UTF-8') . "</textarea>";
     }
@@ -227,7 +191,7 @@ function config_games_render_card(string $path, string $tag, ?DOMElement $node, 
     $helpId = $id . '-help';
     $isNew = $node === null;
     $descriptions = config_games_tag_descriptions()[$tag] ?? array();
-    $html = "<div class='cg-card" . ($isNew ? " cg-card--new" : "") . "' id='{$id}-card' data-label='" . htmlspecialchars(config_games_tag_label($tag), ENT_QUOTES, 'UTF-8') . "'" . ($isNew ? " hidden" : "") . ">";
+    $html = "<div class='cg-card" . ($isNew ? " cg-card--new" : "") . "' id='{$id}-card'" . ($required ? " data-required='1'" : "") . " data-label='" . htmlspecialchars(config_games_tag_label($tag), ENT_QUOTES, 'UTF-8') . "'" . ($isNew ? " hidden" : "") . ">";
     $html .= "<div class='cg-card__head'><label for='{$id}'>" . htmlspecialchars(config_games_tag_label($tag), ENT_QUOTES, 'UTF-8') . "</label>";
     $html .= "<code class='cg-card__tag'>&lt;" . htmlspecialchars($tag, ENT_QUOTES, 'UTF-8') . "&gt;</code>";
     if ($required) {
@@ -319,25 +283,24 @@ function config_games_render_header(DOMElement $root, array $target, array $erro
         }
     }
     $html .= $target['inactive'] ? "<span class='cg-badge cg-badge--wip'>in progress (.inactive)</span>" : "<span class='cg-badge cg-badge--live'>live</span>";
-    $html .= $errors ? "<span class='cg-badge cg-badge--bad'>" . count($errors) . " validation problem(s)</span>" : "<span class='cg-badge cg-badge--live'>valid</span>";
+    $html .= $errors ? "<span class='cg-badge cg-badge--bad' id='cg-status'>" . count($errors) . " validation problem(s)</span>" : "<span class='cg-badge cg-badge--live' id='cg-status'>valid</span>";
+    $html .= "<span class='cg-badge' id='cg-warnings' hidden></span>";
     $html .= "</div><div class='cg-head__actions'>";
     $html .= "<button type='submit' form='cg-form' class='xml-btn' name='validate_settings' value='1'>Validate</button>";
     $html .= "<button type='submit' form='cg-form' class='xml-btn xml-btn--primary' name='save_settings' value='1'>Save</button>";
     $html .= "</div></div>";
-    if ($errors) {
-        $html .= "<details class='cg-head__errors'><summary>Show validation problems</summary><ul>";
-        foreach ($errors as $error) {
-            $html .= "<li>" . $esc($error) . "</li>";
-        }
-        $html .= "</ul></details>";
+    $html .= "<details class='cg-head__errors' id='cg-errors'" . ($errors ? '' : ' hidden') . "><summary>Show validation problems</summary><ul>";
+    foreach ($errors as $error) {
+        $html .= "<li>" . $esc($error) . "</li>";
     }
+    $html .= "</ul></details>";
     $html .= "<div class='cg-tabs' role='tablist' aria-label='Sections'>";
     foreach (config_games_tabs() as $tab => $label) {
         $count = '';
         if ($tab !== 'advanced') {
             $count = " <span class='cg-tabs__count'>" . count(config_games_tab_settings($root, $tab)['set']) . "</span>";
         }
-        $html .= "<a href='#cg-tab-{$tab}' id='cg-tabbtn-{$tab}' role='tab' data-tab='{$tab}'>" . $esc($label) . $count . "</a>";
+        $html .= "<a href='#cg-tab-{$tab}' id='cg-tabbtn-{$tab}' role='tab' data-tab='{$tab}'>" . $esc($label) . $count . "<span class='cg-badge cg-badge--bad' data-tab-errors hidden></span></a>";
     }
     return $html . "</div></div>";
 }
@@ -393,6 +356,7 @@ function config_games_render_editor_page(array $target): void
     $root = $dom->documentElement;
     $errors = config_games_validate_xml_file($target['path']);
     echo "<div class='cg-editor' id='cg-editor'>";
+    echo "<script type='application/json' id='cg-schema'>" . config_games_schema_json() . "</script>";
     echo config_games_render_header($root, $target, $errors);
     echo config_games_render_state_action($target);
     echo "<form id='cg-form' action='" . htmlspecialchars($target['url'], ENT_QUOTES, 'UTF-8') . "' method='post'>" . configuration_csrf_field();
@@ -447,6 +411,8 @@ function config_games_print_editor_script(): void
 })();
 </script>
 JS;
+    // Forms built from the schema and the checks while typing (needs the #cg-schema JSON printed with the editor).
+    echo "<script src='js/modules/config_games_editor.js?v=" . (int)@filemtime(dirname(__DIR__, 2) . '/js/modules/config_games_editor.js') . "'></script>";
 }
 
 function config_games_print_editor_css(): void
@@ -472,6 +438,7 @@ function config_games_print_editor_css(): void
 .cg-picker li{padding:7px 10px;color:#f0f0f0;cursor:pointer}
 .cg-picker li[aria-selected="true"],.cg-picker li:hover{background:var(--skin-primary,#1c6dd0);color:#fff}
 .cg-badge{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:10px;font-size:.75rem;background:#2a2a2a;color:#ccc;vertical-align:middle}
+.cg-badge[hidden]{display:none}
 .cg-badge--os{background:#1c3a6d;color:#9cc4f5}
 .cg-badge--wip{background:#5a4300;color:#ffd36b}
 .cg-badge--live{background:#17401f;color:#8ee0a0}
@@ -500,6 +467,14 @@ function config_games_print_editor_css(): void
 .cg-card__help{margin:4px 0 8px;color:#c8c8c8;font-size:.88rem}
 .cg-card__more,.cg-card__example{font-size:.85rem;color:#b0b0b0;margin:0 0 8px}
 .cg-card__value input,.cg-card__value select,.cg-card__value textarea,.cg-raw textarea{width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #3a3a3a;border-radius:4px;background:#101010;color:#f0f0f0;font-family:monospace;font-size:.93rem}
+.cg-tpl{margin:0 0 10px}
+.cg-tpl__row{margin:8px 0;padding:4px 0 4px 12px;border-left:2px solid #333}
+.cg-tpl .cg-add{margin:8px 0 4px}
+.cg-msg{margin:4px 0 0;font-size:.82rem;color:#b0b0b0}
+.cg-msg:empty{display:none}
+.cg-msg--bad{color:#ffaaaa}
+.cg-msg--warn{color:#f0c050}
+.cg-card__value .cg-invalid,.cg-raw .cg-invalid{border-color:#c0392b}
 .cg-add{margin:14px 0;padding:10px;border:1px dashed #3a3a3a;border-radius:6px}
 .cg-add select{min-width:240px;max-width:100%}
 .cg-raw{margin:10px 0}

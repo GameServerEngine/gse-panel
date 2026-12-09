@@ -25,6 +25,8 @@
 require_once("server_config_parser.php");
 require_once dirname(__DIR__, 2) . "/includes/game_installation.php";
 require_once(__DIR__ . "/xml_tag_descriptions.php");
+require_once __DIR__ . "/schema_model.php";
+require_once __DIR__ . "/schema_validation.php";
 require_once __DIR__ . "/configuration_admin.php";
 require_once __DIR__ . "/game_picker.php";
 require_once __DIR__ . "/config_editor_ui.php";
@@ -34,50 +36,17 @@ function config_games_normalize_newlines($text)
     return preg_replace("/\\r\\n?/", "\\n", (string)$text);
 }
 
-// Schema-defined element order and required/optional flags for game_config root.
-// Source: modules/config_games/schema_server_config.xml (server_config_type sequence).
+// Tags of the game_config root in the order the schema declares them, each with whether the editor
+// treats it as required. Read from the schema (schema_model.php); the editor also keeps
+// server_exec_name and mods, which the schema allows to be missing, from being removed.
 // configuration_files is not here: it exists only inside the <os> platform blocks.
 function config_games_schema_order(): array
 {
-    return [
-        'game_key'              => true,
-        'protocol'              => false,
-        'lgsl_query_name'       => false,
-        'gameq_query_name'      => false,
-        'installer'             => false,
-        'rsync_source'          => false,
-        'rsync_protect'         => false,
-        'game_name'             => true,
-        'workshop_support'      => false,
-        'server_exec_name'      => true,
-        'os'                    => false,
-        'query_port'            => false,
-        'cli_template'          => false,
-        'cli_params'            => false,
-        'reserve_ports'         => false,
-        'cli_allow_chars'       => false,
-        'maps_location'         => false,
-        'map_list'              => false,
-        'console_log'           => false,
-        'exe_location'          => false,
-        'max_user_amount'       => false,
-        'control_protocol'      => false,
-        'control_protocol_type' => false,
-        'mods'                  => true,
-        'replace_texts'         => false,
-        'server_params'         => false,
-        'custom_fields'         => false,
-        'list_players_command'  => false,
-        'player_info_regex'     => false,
-        'player_info'           => false,
-        'player_commands'       => false,
-        'pre_install'           => false,
-        'post_install'          => false,
-        'pre_start'             => false,
-        'post_start'            => false,
-        'environment_variables' => false,
-        'lock_files'            => false,
-    ];
+    $order = [];
+    foreach (config_games_schema_type(config_games_schema_root_type())['c'] as $child) {
+        $order[$child['n']] = $child['min'] > 0 || in_array($child['n'], ['server_exec_name', 'mods'], true);
+    }
+    return $order;
 }
 
 /**
@@ -92,25 +61,22 @@ function config_games_validate_xml_file(string $config_file): array
     $prev = libxml_use_internal_errors(true);
     libxml_clear_errors();
     $dom = new DOMDocument();
-    if ($dom->load($config_file, LIBXML_NONET) === false) {
-        $errors = array_map(function ($e) { return trim($e->message) . ' (line ' . $e->line . ')'; }, libxml_get_errors());
-        libxml_clear_errors();
-        libxml_use_internal_errors($prev);
-        return $errors ?: ['XML is not well-formed.'];
-    }
-    if ($dom->doctype !== null) {
-        libxml_clear_errors();
-        libxml_use_internal_errors($prev);
-        return ['DOCTYPE declarations are not allowed in game configurations.'];
-    }
-    if ($dom->schemaValidate(XML_SCHEMA) !== true) {
-        $errors = array_map(function ($e) { return trim($e->message) . ' (line ' . $e->line . ')'; }, libxml_get_errors());
-        libxml_clear_errors();
-        libxml_use_internal_errors($prev);
-        return $errors ?: ['XML failed schema validation.'];
-    }
+    $loaded = $dom->load($config_file, LIBXML_NONET);
+    $parseErrors = libxml_get_errors();
     libxml_clear_errors();
     libxml_use_internal_errors($prev);
+    if ($loaded === false) {
+        return config_games_parse_errors($parseErrors);
+    }
+    if ($dom->doctype !== null) {
+        return ['DOCTYPE declarations are not allowed in game configurations.'];
+    }
+    $problems = config_games_schema_problems($dom, false);
+    if ($problems) {
+        return array_map(function ($problem) {
+            return $problem['message'] . ($problem['line'] > 0 ? ' (line ' . $problem['line'] . ')' : '');
+        }, $problems);
+    }
     return config_games_installation_errors($dom);
 }
 
@@ -230,10 +196,8 @@ function config_games_parse_section_payload($sectionName, $sectionXml)
     libxml_clear_errors();
     libxml_use_internal_errors($prev);
     if (!$ok) {
-        $msg = 'Section XML is not well-formed.';
-        if (!empty($errors)) {
-            $msg = trim($errors[0]->message) . ' (line ' . $errors[0]->line . ')';
-        }
+        // The section is wrapped in one line of its own, so only the line inside the section is meaningful.
+        $msg = $errors ? config_games_plain_parse_message($errors[0]->message) : 'The XML is not well-formed.';
         return array(false, $msg);
     }
 
@@ -274,30 +238,6 @@ function config_games_save_dom_and_refresh_cfg($db, $configFile, DOMDocument $do
 }
 
 /**
- * Adds a new top-level element before the first existing element that comes later in the schema
- * order. Elements the schema list does not know are left where they are; with no later element
- * the new one goes last.
- */
-function config_games_insert_in_schema_order(DOMElement $root, DOMElement $new)
-{
-    $schemaKeys = array_keys(config_games_schema_order());
-    $targetIndex = array_search($new->tagName, $schemaKeys, true);
-    if ($targetIndex !== false) {
-        foreach ($root->childNodes as $child) {
-            if (!($child instanceof DOMElement)) {
-                continue;
-            }
-            $childIndex = array_search($child->tagName, $schemaKeys, true);
-            if ($childIndex !== false && $childIndex > $targetIndex) {
-                $root->insertBefore($new, $child);
-                return;
-            }
-        }
-    }
-    $root->appendChild($new);
-}
-
-/**
  * 'game_name' becomes array('game_name'); 'os/linux/exe' becomes array('os', 'linux', 'exe');
  * 'os/linux' is the platform block itself. Anything else returns null.
  */
@@ -322,31 +262,24 @@ function config_games_find_setting(DOMElement $root, array $parts): ?DOMElement
 }
 
 /**
- * Creates the setting, and the os block and platform block it needs. A new platform block starts
- * with an <exe> copied from server_exec_name, because the schema requires one.
+ * Creates the setting, and the os block and platform block it needs, at the end of where it goes.
+ * Where it ends up in the file is not decided here: config_games_edit_dom puts every tag in the
+ * schema's order once all edits are applied. A new platform block starts with an <exe> copied from
+ * server_exec_name, because the schema requires one.
  */
 function config_games_create_setting(DOMDocument $dom, array $parts): DOMElement
 {
     $root = $dom->documentElement;
     if (count($parts) === 1) {
-        $new = $dom->createElement($parts[0]);
-        config_games_insert_in_schema_order($root, $new);
-        return $new;
+        return $root->appendChild($dom->createElement($parts[0])); // config_games_edit_dom puts it in schema order
     }
     $os = config_games_child_element($root, 'os');
     if ($os === null) {
-        $os = $dom->createElement('os');
-        config_games_insert_in_schema_order($root, $os);
+        $os = $root->appendChild($dom->createElement('os'));
     }
     $platform = config_games_child_element($os, $parts[1]);
     if ($platform === null) {
-        $platform = $dom->createElement($parts[1]);
-        $linux = config_games_child_element($os, 'linux');
-        if ($parts[1] === 'windows' && $linux !== null) {
-            $os->insertBefore($platform, $linux); // the schema lists windows first
-        } else {
-            $os->appendChild($platform);
-        }
+        $platform = $os->appendChild($dom->createElement($parts[1]));
         $exec = config_games_child_element($root, 'server_exec_name');
         $platform->appendChild($dom->createElement('exe'))->appendChild($dom->createTextNode($exec ? trim($exec->textContent) : ''));
     }
@@ -357,9 +290,7 @@ function config_games_create_setting(DOMDocument $dom, array $parts): DOMElement
     if ($existing !== null) {
         return $existing;
     }
-    $new = $dom->createElement($parts[2]);
-    $platform->appendChild($new);
-    return $new;
+    return $platform->appendChild($dom->createElement($parts[2]));
 }
 
 /** Plain-text setting. Script tags are stored as CDATA so < > & survive. Returns an error or ''. */
@@ -437,8 +368,9 @@ function config_games_remove_setting(DOMDocument $dom, string $path): string
 }
 
 /**
- * Applies what the editor form posted to the XML at $path, in memory. Returns array(DOMDocument,
- * errors); the document is null when something could not be applied.
+ * Applies what the editor form posted to the XML at $path, in memory, and puts every tag in the
+ * order the schema declares, whatever order the settings were added or filled in. Returns
+ * array(DOMDocument, errors); the document is null when something could not be applied.
  */
 function config_games_edit_dom(string $path, array $text, array $xml, string $remove = '', string $addPlatform = ''): array
 {
@@ -471,6 +403,9 @@ function config_games_edit_dom(string $path, array $text, array $xml, string $re
         $errors[] = 'Invalid tag name in the submitted settings.';
     }
     $errors = array_values(array_filter($errors));
+    if (!$errors) {
+        config_games_normalize_order($dom);
+    }
     return array($errors ? null : $dom, $errors);
 }
 
@@ -494,18 +429,43 @@ function config_games_save_settings($db, string $path, array $text, array $xml, 
     return config_games_save_dom_and_refresh_cfg($db, $path, $dom);
 }
 
-/** Raw XML save: script blocks are wrapped in CDATA where needed, the schema decides. */
-function config_games_save_raw_xml($db, string $path, string $raw): array
+/**
+ * Raw XML as it will be saved: script blocks wrapped in CDATA where needed and every tag in the
+ * schema's order. Text that cannot be read as XML is returned as it is, for the schema check to refuse.
+ */
+function config_games_prepare_raw_xml(string $raw): string
 {
     $sanitized = config_games_sanitize_xml_scripts($raw);
+    $dom = new DOMDocument();
+    $dom->preserveWhiteSpace = true;
+    $previous = libxml_use_internal_errors(true);
+    $loaded = $dom->loadXML($sanitized, LIBXML_NONET);
+    libxml_clear_errors();
+    libxml_use_internal_errors($previous);
+    if ($loaded && $dom->doctype === null && config_games_normalize_order($dom)) {
+        return $dom->saveXML();
+    }
+    return $sanitized;
+}
+
+/** Plain-language problems of raw XML text, empty when it can be saved. Nothing is written. */
+function config_games_raw_xml_errors(string $raw): array
+{
     $tmp = tempnam(sys_get_temp_dir(), 'xml_');
-    file_put_contents($tmp, $sanitized);
+    file_put_contents($tmp, config_games_prepare_raw_xml($raw));
     $errors = config_games_validate_xml_file($tmp);
     @unlink($tmp);
+    return $errors;
+}
+
+/** Raw XML save: the schema decides, a file that fails it is never written. */
+function config_games_save_raw_xml($db, string $path, string $raw): array
+{
+    $errors = config_games_raw_xml_errors($raw);
     if ($errors) {
         return array(false, $errors);
     }
-    if (file_put_contents($path, $sanitized) === false) {
+    if (file_put_contents($path, config_games_prepare_raw_xml($raw)) === false) {
         return array(false, array('Failed to write configuration file. Check permissions.'));
     }
     $error = configuration_import_saved_file($db, $path);
@@ -596,19 +556,45 @@ function config_games_handle_editor_post($db, ?array $target): void
     }
 }
 
+/**
+ * Live check from the editor page (type=cleared&data_type=json). Admin only; the CSRF token was
+ * checked by exec_module. Nothing is written.
+ */
+function config_games_handle_validate_ajax($db, ?array $target): void
+{
+    if (!$db->isAdmin($_SESSION['user_id'])) {
+        echo json_encode(array('ok' => false, 'denied' => 'Only administrators can check game configurations.'));
+        return;
+    }
+    if ($target === null) {
+        echo json_encode(array('ok' => false, 'denied' => 'That game configuration was not found.'));
+        return;
+    }
+    echo json_encode(config_games_ajax_validate($target, $_POST), JSON_INVALID_UTF8_SUBSTITUTE);
+}
+
 function exec_module() {
 
     global $db;
     if (empty($_SESSION['configuration_csrf'])) {
         $_SESSION['configuration_csrf'] = bin2hex(random_bytes(24));
     }
-    if ($_SERVER['REQUEST_METHOD'] === 'POST' && !hash_equals($_SESSION['configuration_csrf'], (string)($_POST['configuration_csrf'] ?? ''))) {
-        print_failure('Invalid security token. Reload this page before saving.');
+    $tokenOk = hash_equals($_SESSION['configuration_csrf'], (string)($_POST['configuration_csrf'] ?? ''));
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$tokenOk) {
+        if (isset($_POST['validate_ajax'])) {
+            echo json_encode(array('ok' => false, 'denied' => 'Reload this page: the security token has expired.'));
+        } else {
+            print_failure('Invalid security token. Reload this page before saving.');
+        }
         return;
     }
     $request = array_merge($_GET, $_POST);
     $homeCfgId = (int)($request['home_cfg_id'] ?? 0);
     $configFile = (string)($request['config_file'] ?? '');
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['validate_ajax'])) {
+        config_games_handle_validate_ajax($db, config_games_resolve_target($db, $homeCfgId, $configFile));
+        return;
+    }
     // Handle writes first so the page below shows the new state (a renamed file is found again by name).
     ob_start();
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {

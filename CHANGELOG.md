@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.50.0 (2026-12-09)
+- New: the game XML editor now builds a form from the schema for every tag that holds other tags (Command line parameters, Mods, Reserved ports, Text replacements, Server settings, Custom fields, Player commands, Configuration files, Workshop support). Required tags and attributes are shown and marked, optional ones are listed under "Add a tag", repeating tags have "Add another" and Remove. Each field has a short hint and an example. Existing tags work the same way, and the XML box below stays in step with the form.
+- New: fields are checked as you type (required, numbers, true/false, allowed values, length, unknown tags, well-formed XML) with a short message under the field, a red border for errors and an error count on the tab. The whole file is also checked by the server after every change. Save is held back while there are errors and lists the reasons; warnings do not stop it.
+- Change: tags are always saved in the order the schema requires, at every level (game, OS blocks, mods, nested tags), whatever order they were added or filled in. Saving a game rewrites its OS blocks into schema order once.
+- Change: validation messages are now in plain language and name the tag ("<max_user_amount> must be a whole number greater than 0"), instead of raw XML library text.
+- Fix: descriptions for Control protocol, Map list, Reserved ports and others matched the schema wrongly; descriptions added for every other tag the schema defines. `includes/panel_version.php` (emptied by an earlier release) is restored.
+
 ## 2.49.3 (2026-12-09)
 - Fix: Users page (Administration > Users) stopped with a fatal error because the role dropdown used a helper that `home.php` never loaded. The page and the role-save action now load it.
 - Fix: with "Show the site name beside the logo" off, the order site still printed the name next to the logo on every page that does not define a screen-reader-only style. The hidden duplicate is removed; the logo link keeps its accessible name.
