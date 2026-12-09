@@ -145,10 +145,25 @@ if (!function_exists('theme_skin_table')) {
 	}
 }
 
+if (!function_exists('theme_skin_query')) {
+	/**
+	 * Runs one query. PHP 8.1+ throws mysqli_sql_exception on a failed query (a missing table, say) and an @ does not
+	 * stop that, so the failure is caught here and shown as false, the way the callers expect.
+	 */
+	function theme_skin_query(mysqli $link, string $sql)
+	{
+		try {
+			return mysqli_query($link, $sql);
+		} catch (Throwable $e) {
+			return false;
+		}
+	}
+}
+
 if (!function_exists('theme_skin_create_table')) {
 	function theme_skin_create_table(mysqli $link): void
 	{
-		@mysqli_query($link, 'CREATE TABLE IF NOT EXISTS `' . theme_skin_table() . '` ('
+		theme_skin_query($link, 'CREATE TABLE IF NOT EXISTS `' . theme_skin_table() . '` ('
 			. '`theme` varchar(63) NOT NULL, `skin` mediumtext NOT NULL, `updated` int(11) NOT NULL DEFAULT 0, PRIMARY KEY (`theme`)'
 			. ') ENGINE=MyISAM DEFAULT CHARSET=utf8mb4');
 	}
@@ -192,7 +207,7 @@ if (!function_exists('theme_skin_row')) {
 		if (!$link) {
 			return null;
 		}
-		$result = @mysqli_query($link, "SELECT `skin` FROM `" . theme_skin_table() . "` WHERE `theme` = '" . mysqli_real_escape_string($link, $theme) . "'");
+		$result = theme_skin_query($link, "SELECT `skin` FROM `" . theme_skin_table() . "` WHERE `theme` = '" . mysqli_real_escape_string($link, $theme) . "'");
 		if ($result === false) {
 			theme_skin_create_table($link);
 			return null;
@@ -215,7 +230,7 @@ if (!function_exists('theme_skin_save')) {
 		$skin = theme_skin_sanitize($input);
 		theme_skin_create_table($link);
 		$json = json_encode($skin);
-		$ok = @mysqli_query($link, 'REPLACE INTO `' . theme_skin_table() . "` (`theme`, `skin`, `updated`) VALUES ('"
+		$ok = theme_skin_query($link, 'REPLACE INTO `' . theme_skin_table() . "` (`theme`, `skin`, `updated`) VALUES ('"
 			. mysqli_real_escape_string($link, $theme) . "', '" . mysqli_real_escape_string($link, (string)$json) . "', " . time() . ')');
 		if (!$ok) {
 			return null;
@@ -233,7 +248,7 @@ if (!function_exists('theme_skin_reset')) {
 		if (!$link) {
 			return false;
 		}
-		$ok = @mysqli_query($link, 'DELETE FROM `' . theme_skin_table() . "` WHERE `theme` = '" . mysqli_real_escape_string($link, $theme) . "'");
+		$ok = theme_skin_query($link, 'DELETE FROM `' . theme_skin_table() . "` WHERE `theme` = '" . mysqli_real_escape_string($link, $theme) . "'");
 		theme_skin_row($theme, true);
 		return (bool)$ok;
 	}
