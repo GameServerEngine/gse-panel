@@ -133,7 +133,16 @@ function exec_module() {
 			else
 				$expire_timestamp = mktime( $hours, $mins, 0, $months, $days, $years);
 
-			$fields['users_role'] = sanitizeInputStr($_POST['newrole']);
+			// A subuser's role is not on the form, so no newrole is posted for it.
+			if (isset($_POST['newrole']))
+			{
+				$role_error = panel_save_user_role($db, $my_user_id, $user_id, sanitizeInputStr($_POST['newrole']));
+				if ($role_error !== '')
+				{
+					print_failure($role_error);
+					return;
+				}
+			}
 			$fields['users_comment'] = sanitizeInputStr($_POST['comment']);
 			$fields['user_expires'] = $expire_timestamp;
 			$fields['users_login'] = $login;
@@ -143,13 +152,6 @@ function exec_module() {
 				$fields['user_receives_emails'] = sanitizeInputStr($_POST['user_receives_emails']);
 			}
 		}
-
-   //when someone changes the profile to admin
-        if (isset($userInfo['users_role']) && isset($_POST['newrole']) && $userInfo['users_role'] != $_POST['newrole']) {
-            $client_ip = getClientIPAddress();
-            $msg = "User Role Changed :warning: \nIP: ".$client_ip." \nUser: ".$login." \nUser Role: ".$userInfo['users_role']." \nNew Role: ".$_POST['newrole'];
-            discordmsg(array('content' => $msg), $settings['discord_webhook_admin'] ?? '');
-        }
 
 		if ( empty($theme) )
 			$fields['users_theme'] = NULL;

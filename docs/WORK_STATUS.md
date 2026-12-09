@@ -105,3 +105,5 @@ Selected feature (2026-12-06, Claude, branch `working`): [AI Assist Brain/Effort
 Selected feature (2026-12-06, Claude, branch `working`): [GameDig query tool](features/gamedig-query-tool.md). Bundled GameDig, PHP provider, CLI and type table; monitors not switched yet. No db change, no version bump.
 
 Selected feature (2026-12-08, Codex, branch `working`): [native agent execution](features/native-agent-execution.md). Container execution backend removal in progress; no commit or deployment. Next action: finish validation and handoff.
+
+Done (2026-12-08, Claude, branch `working`): Users list role dropdown + equal action buttons, Administration sidebar sorted A-Z (see CHANGELOG, docs/TODO.md). Not pushed or deployed.

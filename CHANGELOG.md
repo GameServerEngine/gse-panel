@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased (2026-12-08, Users list role dropdown, Administration menu order)
+- New: Administration > User Admin, the User role column is a dropdown (admin, user, vip, banned). Choosing a value saves at once in the background with a small saved/failed note beside it; on failure the old value comes back. Subuser rows stay plain text. Endpoint: `?m=user_admin&p=set_role&type=cleared` (POST user_id, role; admin only; JSON answer).
+- Fix: the role rules now live in one place (`includes/user_roles.php`) and Edit Profile uses them too. Cause: Edit Profile accepted any posted role. Fix: only admin, user, vip and banned are accepted, an admin cannot remove their own admin role, and the last admin cannot be changed. The same change stops Edit Profile resetting a subuser's role to "user" when an admin saves it (the role field is not on the form for subusers).
+- Fix: the Assign Homes, Delete and Edit Profile buttons in the Users list had different widths. Cause: each took the width of its text. Fix: one rule gives all three the same width and height; the line breaks between them were removed.
+- Fix: the Administration menu in the sidebar was not in alphabetical order (module entries such as Billing and Notifications came after Watch Logger). Cause: the list was sorted by internal key, not by the shown name. Fix: one list sorted A to Z by the shown (translated) name, ignoring case. The Administration page icons keep their old order.
+
 ## Unreleased (2026-12-08, order page and server limits)
 - Fix: the order page showed why a location was unavailable ("Dallas — Unavailable (not enough RAM left)"). Cause: the reason was sent to the page and printed. Fix: customers see only "<City> — Unavailable"; the reason is no longer sent to the page.
 - Fix: order page section labels (Location, Server content, Configure and the others) looked like plain text. Cause: one plain bold rule. Fix: that rule now makes them accent-coloured small-caps headers, with a thin line between sections.

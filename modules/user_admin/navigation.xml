@@ -1,4 +1,5 @@
 <navigation>
+  <page key="set_role" file="set_role.php" access="admin" />
   <page key="edit_user" file="edit_user.php" access="admin,user,subuser" />
   <page key="api_page" file="api_page.php" access="admin,user,subuser" />
   <page key="add" file="add_user.php" access="admin" />

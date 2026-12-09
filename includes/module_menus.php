@@ -26,3 +26,26 @@ if (!function_exists('module_menus_differ')) {
         return count($have) != count($want) || count(array_diff_key($have, $want)) > 0 || count(array_diff_key($want, $have)) > 0;
     }
 }
+
+if (!function_exists('admin_menu_label')) {
+    /** The name shown for an Administration menu entry: its translation, or the module's own menu_name when there is none. */
+    function admin_menu_label($menu)
+    {
+        $key = !empty($menu['subpage']) ? $menu['subpage'] : $menu['module'];
+        $text = get_lang($key);
+        // An untranslated key comes back with an underscore in it; use the name the module declared.
+        return strpos($text, '_') !== false ? $menu['menu_name'] : $text;
+    }
+}
+
+if (!function_exists('admin_menus_sorted')) {
+    /** All Administration entries (core and module-added) as one list, A to Z by shown name, ignoring case. */
+    function admin_menus_sorted($menus)
+    {
+        $menus = array_values((array)$menus);
+        usort($menus, function ($a, $b) {
+            return strcasecmp(admin_menu_label($a), admin_menu_label($b));
+        });
+        return $menus;
+    }
+}

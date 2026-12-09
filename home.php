@@ -300,15 +300,8 @@ function home()
 				$TotalSelected = false;
 				$menus = $db->getMenusForGroup('admin');
 
-				foreach ((array)$menus as $key => $row) {
-					if ( !empty( $row['subpage'] ) )
-						$name[$key]  = $row['subpage'];
-					else
-						$name[$key]  = $row['module'];
-
-					$translation[$key] = get_lang($name[$key]);
-				}
-				array_multisort($translation, $name, SORT_DESC, $menus);
+				require_once("includes/module_menus.php");
+				$menus = admin_menus_sorted($menus);
 
 				foreach ((array)$menus as $menu)
 				{
@@ -334,14 +327,7 @@ function home()
 							$TotalSelected = true;
 					$button_url = "?m=".$module.$subpage;
 
-					if ( preg_match( '/\\_?\\_/', get_lang("$button") ) )
-					{
-						$button_name = $menu['menu_name'];
-					}
-					else
-					{
-						$button_name = get_lang("$button");
-					}
+					$button_name = admin_menu_label($menu);
 
 					$data .= "<li><a class='".$menu_link_class."' href='".$button_url."'><span class='$button'>".$button_name."</span></a></li>\n";
 				}
