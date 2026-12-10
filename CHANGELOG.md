@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.54.2 (2026-12-10)
+- Fix: starting a server with no saved custom fields failed with "array_key_exists(): Argument #2 must be of type array, null given" (PHP 8) in cfg_text_replace.php. The same unchecked read on the user games custom fields page is fixed too.
+- Change: the "Start with" list now shows the command that runs (for example "./run_bepinex.sh 7DaysToDieServer.x86_64" or "LD_PRELOAD=libdoorstop_x64.so 7DaysToDieServer.x86_64") instead of the option's description. "Automatic" shows the command of the option it would pick. Options that would read the same get the option name added.
+
 ## 2.54.1 (2026-12-10)
 - Fix: "Back" on the Update page (the game version list, and the messages for a running server or a version that could not be saved) showed "invalid subpage given". Cause: it linked to the game manager without a page. It now goes back to that server's monitor, like the page's other Back links.
 

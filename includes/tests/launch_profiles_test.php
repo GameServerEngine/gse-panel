@@ -72,4 +72,27 @@ shell_exec('cd ' . escapeshellarg($dir) . ' && sh pre.sh 2>/dev/null');
 check(substr_count(file_get_contents("$dir/7DaysToDieServer_Data/MonoBleedingEdge/etc/mono/config"), 'libdl.so.2') === 1, 'the Mono line is added once');
 shell_exec('rm -rf ' . escapeshellarg($dir));
 
+// "Start with" option text: the command that runs.
+$exe = '7DaysToDieServer.x86_64';
+$labels = launch_option_labels($all, $exe);
+check($labels['standard'] === '7DaysToDieServer.x86_64', 'label: Standard is the plain executable');
+check($labels['bepinex'] === './run_bepinex.sh 7DaysToDieServer.x86_64 (run_bepinex.sh not found)', 'label: BepInEx wraps run_bepinex.sh, with the missing file');
+check($labels['bepinex_pack'] === 'LD_PRELOAD=libdoorstop_x64.so 7DaysToDieServer.x86_64 (BepInEx/core/BepInEx.Preloader.dll not found)', 'label: the uploaded pack shows LD_PRELOAD');
+check($labels['auto'] === 'Automatic: 7DaysToDieServer.x86_64', 'label: Automatic names the command it would pick');
+$remote->files = array('/home/gameserver/957/gamefiles/run_bepinex.sh', '/home/gameserver/957/gamefiles/BepInEx/core/BepInEx.Preloader.dll');
+$ready = launch_profiles_check_files($remote, $home['game_root'], $profiles);
+check(launch_option_labels($ready, $exe)['auto'] === 'Automatic: ./run_bepinex.sh 7DaysToDieServer.x86_64', 'label: Automatic follows the first profile that can start');
+$remote->files = array();
+$windows = read_server_config($root . '/modules/config_games/server_configs/7daystodie.xml', 'windows');
+$win_labels = launch_option_labels(launch_profiles_check_files($remote, 'C:/g', launch_profiles_from_xml($windows)), '7DaysToDieServer.exe');
+check($win_labels['standard'] === '7DaysToDieServer.exe --doorstop-enabled false', 'label: Windows Standard shows its arguments');
+$stuck = launch_profiles_check_files($remote, $home['game_root'], array(array_merge(launch_standard_profile(), array('requires' => array('x.sh')))));
+check(launch_option_labels($stuck, $exe)['auto'] === 'Automatic', 'label: plain Automatic when nothing can start');
+$twins = launch_profiles_check_files($remote, $home['game_root'], array(
+	array_merge(launch_standard_profile(), array('key' => 'a', 'name' => 'First')),
+	array_merge(launch_standard_profile(), array('key' => 'b', 'name' => 'Second')),
+	array_merge(launch_standard_profile(), array('key' => 'c', 'name' => 'Third', 'args' => '-x'))));
+$twin_labels = launch_option_labels($twins, $exe);
+check($twin_labels['a'] === "$exe (First)" && $twin_labels['b'] === "$exe (Second)" && $twin_labels['c'] === "$exe -x", 'label: only identical options get the profile name');
+
 exit($fail ? 1 : 0);

@@ -1,6 +1,7 @@
 # Work Tracking
 | Type | Item | Status | Owner | GitLab |
 | --- | --- | --- | --- | --- |
+| done | Start fix: json_decode of empty custom_fields gave null and crashed array_key_exists on PHP 8 (cfg_text_replace.php, user_games/custom_fields.php); "Start with" list shows the real command via launch_option_labels() (2026-12-10, Claude, 2.54.2). Not committed or deployed | done (code, includes/tests/launch_profiles_test.php 15 new checks ok) | Claude | |
 | done | 7 Days to Die: load BepInEx at start when the game folder holds it (2026-12-09, Claude, 2.52.1) | done | Claude | |
 | need | Steam "Verify files" checkbox is ignored by both agents; when it works it must keep the customer's game config files | open | Claude | |
 | done | Server Content item "BepInEx 5.4.23.6 (Linux)" for 7 Days to Die, live item 32, installed on server 957 (2026-12-09, Claude). Undead Legacy itself needs the author's written consent | done | Claude | |

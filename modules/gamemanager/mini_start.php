@@ -262,14 +262,11 @@ if( !isset( $_POST['start_server'] ) )
 	$launch_profiles = launch_profiles_check_files($remote, launch_game_dir($server_xml, $server_home), launch_profiles_for_home($db, $server_xml, $server_home['home_id']));
 	$launch_choice = launch_saved_choice($server_home);
 	echo "<tr><td class='right'>Start with:</td><td class='left'><select name='launch_profile'>";
-	echo "<option value='auto'" . ($launch_choice === 'auto' ? ' selected' : '') . ">Automatic (first one that can start)</option>";
+	$launch_labels = launch_option_labels($launch_profiles, (string)$server_xml->server_exec_name);
+	echo "<option value='auto'" . ($launch_choice === 'auto' ? ' selected' : '') . ">" . htmlentities($launch_labels['auto']) . "</option>";
 	foreach ($launch_profiles as $profile) {
-		$label = htmlentities($profile['name']);
-		if (!$profile['available']) {
-			$label .= ' (' . htmlentities($profile['missing']) . ' not found)';
-		}
 		echo "<option value='" . htmlentities($profile['key']) . "'" . ($profile['available'] ? '' : ' disabled')
-			. ($launch_choice === $profile['key'] ? ' selected' : '') . ">$label</option>";
+			. ($launch_choice === $profile['key'] ? ' selected' : '') . ">" . htmlentities($launch_labels[$profile['key']]) . "</option>";
 	}
 	echo "</select></td></tr>\n";
 

@@ -301,3 +301,39 @@ function launch_command_preview(array $profile, $exe, $start_cmd)
 	}
 	return $exe . ' ' . $start_cmd;
 }
+
+/** The command a profile runs, as shown in the "Start with" list: LD_PRELOAD=<value> first when the profile sets it. */
+function launch_profile_command(array $profile, $exe)
+{
+	$command = trim(launch_command_preview($profile, $exe, $profile['args']));
+	if (preg_match('/^\s*(?:export\s+)?LD_PRELOAD=(\S+)/m', $profile['environment_variables'], $match)) {
+		$command = 'LD_PRELOAD=' . trim($match[1], "\"'") . ' ' . $command;
+	}
+	return $command;
+}
+
+/**
+ * The text of each "Start with" option, as array(option value => text), "auto" first. Profiles that
+ * would read the same get " (<profile name>)" added; a profile that cannot start gets " (<file> not found)".
+ */
+function launch_option_labels(array $profiles, $exe)
+{
+	$commands = array();
+	foreach ($profiles as $profile) {
+		$commands[$profile['key']] = launch_profile_command($profile, $exe);
+	}
+	$counts = array_count_values($commands);
+	list($automatic) = launch_profile_choose($profiles, 'auto');
+	$labels = array('auto' => $automatic === null ? 'Automatic' : 'Automatic: ' . $commands[$automatic['key']]);
+	foreach ($profiles as $profile) {
+		$label = $commands[$profile['key']];
+		if ($counts[$label] > 1) {
+			$label .= ' (' . $profile['name'] . ')';
+		}
+		if (!$profile['available']) {
+			$label .= ' (' . $profile['missing'] . ' not found)';
+		}
+		$labels[$profile['key']] = $label;
+	}
+	return $labels;
+}

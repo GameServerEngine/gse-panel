@@ -116,7 +116,7 @@ if($replace_texts)
 	}
 }
 
-$custom_fields = json_decode($db->getCustomFields($server_home["home_id"]), True);
+$custom_fields = (array)json_decode($db->getCustomFields($server_home["home_id"]), True);
 $fields = $server_xml->custom_fields->field;
 if($fields)
 {

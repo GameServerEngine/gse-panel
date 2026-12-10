@@ -105,7 +105,7 @@ function exec_module()
 		return;
 
 	//get used custom value or get default
-	$custom_fields = json_decode($db->getCustomFields($home_id), True);
+	$custom_fields = (array)json_decode($db->getCustomFields($home_id), True);
 
 	$server_xml = read_server_config(SERVER_CONFIG_LOCATION.$home_info['home_cfg_file'], os_for_install_row($home_info));
 
