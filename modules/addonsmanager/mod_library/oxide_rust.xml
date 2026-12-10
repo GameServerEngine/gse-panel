@@ -1,0 +1,11 @@
+<!-- Oxide (uMod) 2.0.8024 for Rust. It replaces 37 files in RustDedicated_Data/Managed, which every Rust
+     update puts back: reapply_after_game_update puts Oxide's files back after each update. Uninstall
+     restores the game's files and keeps the oxide folder (plugins, configs, data). -->
+<mod>
+  <linux>
+    <source type="download" url="https://github.com/OxideMod/Oxide.Rust/releases/download/2.0.8024/Oxide.Rust-linux.zip" sha256="0238d535bcbecf969c2ccc08c65ca44b203d7a39351fa35a64faf5c773bff5a7" target="." reapply_after_game_update="true"/>
+  </linux>
+  <windows>
+    <source type="download" url="https://github.com/OxideMod/Oxide.Rust/releases/download/2.0.8024/Oxide.Rust.zip" sha256="86b0d910ea6379ebe288e56c505a702343c7b47e457ce41ab2f87157c59521dc" target="." reapply_after_game_update="true"/>
+  </windows>
+</mod>

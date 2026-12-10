@@ -1,0 +1,25 @@
+<!-- BepInExPack for Valheim 5.4.2333 (Thunderstore, denikson). The files are inside the archive's
+     BepInExPack_Valheim folder. Its start_server_bepinex.sh starts the server with a fixed name, port
+     and password, so it is not used: the profile sets the same doorstop variables and GSE starts the
+     game with the server's own settings. -->
+<mod>
+  <linux>
+    <source type="download" url="https://thunderstore.io/package/download/denikson/BepInExPack_Valheim/5.4.2333/" sha256="5dd24ccbcaa9260f714b200f23c4c15547e2aa5f06906cafcc0dee56db1bf716" subfolder="BepInExPack_Valheim" target="."/>
+    <keep_on_update>BepInEx/config/*</keep_on_update>
+    <profile key="bepinex" name="With BepInEx mods" mode="normal" requires="BepInEx/core/BepInEx.Preloader.dll doorstop_libs/libdoorstop_x64.so">
+      <environment_variables>
+export DOORSTOP_ENABLED=1
+export DOORSTOP_TARGET_ASSEMBLY="$PWD/BepInEx/core/BepInEx.Preloader.dll"
+export LD_LIBRARY_PATH="$PWD/doorstop_libs:$LD_LIBRARY_PATH"
+export LD_PRELOAD="libdoorstop_x64.so:$LD_PRELOAD"
+export LD_LIBRARY_PATH="$PWD/linux64:$LD_LIBRARY_PATH"
+export SteamAppId=892970
+      </environment_variables>
+    </profile>
+  </linux>
+  <windows>
+    <source type="download" url="https://thunderstore.io/package/download/denikson/BepInExPack_Valheim/5.4.2333/" sha256="5dd24ccbcaa9260f714b200f23c4c15547e2aa5f06906cafcc0dee56db1bf716" subfolder="BepInExPack_Valheim" target="."/>
+    <keep_on_update>BepInEx/config/*</keep_on_update>
+    <profile key="bepinex" name="With BepInEx mods" mode="normal" requires="winhttp.dll"/>
+  </windows>
+</mod>

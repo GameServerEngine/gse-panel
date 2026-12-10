@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Server Content install method "mod": how one mod is installed, set up, started, kept after a game
+     update and uninstalled, with a part for each operating system. Read by server_content_mods.php,
+     run on the agent by engine/gse_mod.sh. All paths are inside the game folder. -->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <xs:element name="mod" type="mod_type" />
+
+  <xs:simpleType name="text_type">
+    <xs:restriction base="xs:string"><xs:minLength value="1" /></xs:restriction>
+  </xs:simpleType>
+  <!-- A path inside the game folder: relative, no backslash, no ":" and never "..". -->
+  <xs:simpleType name="path_type">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[^/\\:*?&quot;&lt;&gt;|]+(/[^/\\:*?&quot;&lt;&gt;|]+)*" />
+      <xs:pattern value="\." />
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="source_kind_type">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="download" />
+      <xs:enumeration value="rsync" />
+      <xs:enumeration value="none" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:complexType name="source_type">
+    <xs:attribute name="type" type="source_kind_type" use="required" />
+    <xs:attribute name="url" type="xs:anyURI" use="optional" />
+    <xs:attribute name="sha256" use="optional">
+      <xs:simpleType><xs:restriction base="xs:string"><xs:pattern value="[0-9a-f]{64}" /></xs:restriction></xs:simpleType>
+    </xs:attribute>
+    <xs:attribute name="subfolder" type="path_type" use="optional" />
+    <xs:attribute name="target" type="path_type" use="optional" default="." />
+    <xs:attribute name="reapply_after_game_update" type="xs:boolean" use="optional" default="false" />
+  </xs:complexType>
+
+  <!-- Built-in steps (the agent can undo them on uninstall) and admin scripts. -->
+  <xs:complexType name="file_match_value">
+    <xs:attribute name="file" type="path_type" use="required" />
+    <xs:attribute name="match" type="text_type" use="required" />
+    <xs:attribute name="value" type="xs:string" use="required" />
+  </xs:complexType>
+  <xs:complexType name="add_line_type">
+    <xs:attribute name="file" type="path_type" use="required" />
+    <xs:attribute name="where" use="optional" default="end">
+      <xs:simpleType><xs:restriction base="xs:string">
+        <xs:enumeration value="before" /><xs:enumeration value="after" /><xs:enumeration value="end" />
+      </xs:restriction></xs:simpleType>
+    </xs:attribute>
+    <xs:attribute name="match" type="xs:string" use="optional" />
+    <xs:attribute name="value" type="text_type" use="required" />
+  </xs:complexType>
+  <xs:complexType name="remove_line_type">
+    <xs:attribute name="file" type="path_type" use="required" />
+    <xs:attribute name="match" type="text_type" use="required" />
+  </xs:complexType>
+  <xs:complexType name="set_property_type">
+    <xs:attribute name="file" type="path_type" use="required" />
+    <xs:attribute name="name" type="text_type" use="required" />
+    <xs:attribute name="value" type="xs:string" use="required" />
+  </xs:complexType>
+  <xs:complexType name="set_ini_type">
+    <xs:attribute name="file" type="path_type" use="required" />
+    <xs:attribute name="section" type="xs:string" use="optional" default="" />
+    <xs:attribute name="key" type="text_type" use="required" />
+    <xs:attribute name="value" type="xs:string" use="required" />
+  </xs:complexType>
+  <xs:complexType name="chmod_type">
+    <xs:attribute name="file" type="path_type" use="required" />
+    <xs:attribute name="mode" use="required">
+      <xs:simpleType><xs:restriction base="xs:string"><xs:pattern value="[0-7]{3,4}|[ugoa]*[+-][rwx]+" /></xs:restriction></xs:simpleType>
+    </xs:attribute>
+  </xs:complexType>
+  <xs:complexType name="copy_type">
+    <xs:attribute name="from" use="required">
+      <xs:simpleType><xs:restriction base="xs:string"><xs:pattern value="(mod:)?[^/\\:*?&quot;&lt;&gt;|]+(/[^/\\:*?&quot;&lt;&gt;|]+)*" /></xs:restriction></xs:simpleType>
+    </xs:attribute>
+    <xs:attribute name="to" type="path_type" use="required" />
+  </xs:complexType>
+  <xs:complexType name="move_type">
+    <xs:attribute name="from" type="path_type" use="required" />
+    <xs:attribute name="to" type="path_type" use="required" />
+  </xs:complexType>
+  <xs:complexType name="delete_type">
+    <xs:attribute name="path" type="path_type" use="required" />
+  </xs:complexType>
+  <xs:complexType name="script_type">
+    <xs:simpleContent>
+      <xs:extension base="text_type">
+        <xs:attribute name="shell" use="optional" default="bash">
+          <xs:simpleType><xs:restriction base="xs:string">
+            <xs:enumeration value="bash" /><xs:enumeration value="cmd" />
+          </xs:restriction></xs:simpleType>
+        </xs:attribute>
+      </xs:extension>
+    </xs:simpleContent>
+  </xs:complexType>
+  <xs:complexType name="steps_type">
+    <xs:choice minOccurs="0" maxOccurs="unbounded">
+      <xs:element name="set_line" type="file_match_value" />
+      <xs:element name="add_line" type="add_line_type" />
+      <xs:element name="remove_line" type="remove_line_type" />
+      <xs:element name="set_property" type="set_property_type" />
+      <xs:element name="set_ini" type="set_ini_type" />
+      <xs:element name="chmod" type="chmod_type" />
+      <xs:element name="copy" type="copy_type" />
+      <xs:element name="move" type="move_type" />
+      <xs:element name="delete" type="delete_type" />
+      <xs:element name="script" type="script_type" />
+    </xs:choice>
+  </xs:complexType>
+
+  <!-- The launch profile the mod adds to the server's start page (same as <profile> in a game XML). -->
+  <xs:complexType name="profile_type">
+    <xs:all>
+      <xs:element name="cli_template" type="text_type" minOccurs="0" />
+      <xs:element name="pre_start" type="text_type" minOccurs="0" />
+      <xs:element name="environment_variables" type="text_type" minOccurs="0" />
+    </xs:all>
+    <xs:attribute name="key" use="required">
+      <xs:simpleType><xs:restriction base="xs:string"><xs:pattern value="[a-z0-9_]{1,32}" /></xs:restriction></xs:simpleType>
+    </xs:attribute>
+    <xs:attribute name="name" type="text_type" use="required" />
+    <xs:attribute name="mode" use="optional" default="normal">
+      <xs:simpleType><xs:restriction base="xs:string">
+        <xs:enumeration value="normal" /><xs:enumeration value="wrap" /><xs:enumeration value="environment" /><xs:enumeration value="replace" />
+      </xs:restriction></xs:simpleType>
+    </xs:attribute>
+    <xs:attribute name="file" use="optional">
+      <xs:simpleType><xs:restriction base="xs:string">
+        <xs:pattern value="[A-Za-z0-9_\-]+(\.[A-Za-z0-9_\-]+)*(/[A-Za-z0-9_\-]+(\.[A-Za-z0-9_\-]+)*)*" />
+      </xs:restriction></xs:simpleType>
+    </xs:attribute>
+    <xs:attribute name="requires" type="xs:string" use="optional" />
+    <xs:attribute name="args" type="xs:string" use="optional" />
+  </xs:complexType>
+
+  <xs:complexType name="mod_os_type">
+    <xs:all>
+      <xs:element name="source" type="source_type" minOccurs="0" />
+      <xs:element name="before_install" type="steps_type" minOccurs="0" />
+      <xs:element name="after_install" type="steps_type" minOccurs="0" />
+      <xs:element name="after_game_update" type="steps_type" minOccurs="0" />
+      <xs:element name="before_uninstall" type="steps_type" minOccurs="0" />
+      <xs:element name="after_uninstall" type="steps_type" minOccurs="0" />
+      <!-- Files an update must not replace, one pattern per line (BepInEx/config/*). -->
+      <xs:element name="keep_on_update" type="xs:string" minOccurs="0" />
+      <!-- Files and folders the mod makes while the game runs (its config, logs, cache), one pattern
+           per line (BepInEx). Uninstall removes them too; the uninstall button lists them first. -->
+      <xs:element name="remove_on_uninstall" type="xs:string" minOccurs="0" />
+      <xs:element name="profile" type="profile_type" minOccurs="0" />
+    </xs:all>
+  </xs:complexType>
+
+  <xs:complexType name="mod_type">
+    <xs:all>
+      <xs:element name="linux" type="mod_os_type" minOccurs="0" />
+      <xs:element name="windows" type="mod_os_type" minOccurs="0" />
+    </xs:all>
+    <!-- The game version (Steam branch) the mod needs, such as v2.6. Updates to another version are refused. -->
+    <xs:attribute name="game_version" type="xs:string" use="optional" />
+  </xs:complexType>
+</xs:schema>

@@ -7,6 +7,8 @@ function agent_start_failure_text($code)
 	if ($code === -10) return 'The server files could not be found. Please check the server installation.';
 	if ($code === -15) return 'The server configuration is invalid. Please contact an administrator.';
 	if ($code === -12) return 'The server could not find its game executable. Please contact an administrator to check the server files.';
+	if ($code === -18) return 'The launch profile file is missing or not allowed (it must be a file inside the game folder). Pick another profile on the start page.';
+	if ($code === -19) return 'The command line sets a parameter that only GSE may set (such as the port) more than once. Remove it from the extra parameters.';
 	return 'The server could not be started. An administrator can review the agent log for details.';
 }
 }
@@ -255,8 +257,22 @@ if( !isset( $_POST['start_server'] ) )
 		}
 	}
 
-	//if($isAdmin)
-	//if (isset($server_home['extra_params']))
+	// Launch profile: how the server starts (includes/launch_profiles.php).
+	require_once('includes/launch_profiles.php');
+	$launch_profiles = launch_profiles_check_files($remote, launch_game_dir($server_xml, $server_home), launch_profiles_for_home($db, $server_xml, $server_home['home_id']));
+	$launch_choice = launch_saved_choice($server_home);
+	echo "<tr><td class='right'>Start with:</td><td class='left'><select name='launch_profile'>";
+	echo "<option value='auto'" . ($launch_choice === 'auto' ? ' selected' : '') . ">Automatic (first one that can start)</option>";
+	foreach ($launch_profiles as $profile) {
+		$label = htmlentities($profile['name']);
+		if (!$profile['available']) {
+			$label .= ' (' . htmlentities($profile['missing']) . ' not found)';
+		}
+		echo "<option value='" . htmlentities($profile['key']) . "'" . ($profile['available'] ? '' : ' disabled')
+			. ($launch_choice === $profile['key'] ? ' selected' : '') . ">$label</option>";
+	}
+	echo "</select></td></tr>\n";
+
 	if (true)
 	{
 		echo "<tr><td colspan='2'><h3>". get_lang("extra_parameters") ."</h3>";
@@ -278,6 +294,17 @@ if( !isset( $_POST['start_server'] ) )
 
 		echo "/></td></tr>";
 		echo "<tr><td colspan='2' class='info'>". get_lang("extra_parameters_info") ."</td></tr>";
+		echo "<tr><td colspan='2' class='info'>Set by GSE, not allowed here: " . htmlentities(implode(' ', launch_locked_params($server_xml))) . "</td></tr>";
+		list($preview_profile) = launch_profile_choose($launch_profiles, $launch_choice);
+		if ($preview_profile !== null && function_exists('get_start_cmd')) {
+			launch_apply_template($server_xml, $preview_profile);
+			$preview_cmd = get_start_cmd($remote, $server_xml, $server_home, $server_home['mod_id'], $server_home['ip'], $server_home['port'], $db);
+			if ($preview_cmd !== false) {
+				$preview = launch_command_preview($preview_profile, (string)$server_xml->server_exec_name, launch_merge_args($preview_cmd, $preview_profile));
+				echo "<tr><td colspan='2'><h3>Command line</h3><code style='white-space:pre-wrap;word-break:break-all'>" . htmlentities($preview) . "</code>"
+					. "<p class='info'>With your saved settings and \"" . htmlentities($preview_profile['name']) . "\". IP and ports are filled in by GSE at start.</p></td></tr>";
+			}
+		}
 
 	}
 
@@ -420,6 +447,22 @@ elseif($server_home['home_id'] == $_POST['home_id'])
 			print_failure("".get_lang_f('error_server_already_running')." <b>$port</b>.");
 			return;
 		}
+	}
+
+	// Launch profile and locked parameters (includes/launch_profiles.php).
+	require_once('includes/launch_profiles.php');
+	$launch_choice = isset($_POST['launch_profile']) ? (string)$_POST['launch_profile'] : launch_saved_choice($server_home);
+	$launch = launch_prepare($db, $remote, $server_xml, $server_home, $launch_choice);
+	if ($launch['profile'] === null) {
+		print_failure(htmlentities($launch['error']));
+		return;
+	}
+	$launch_locked = launch_locked_params($server_xml);
+	$extra_to_check = ($extra_param_access_enabled && isset($_REQUEST['extra_params'])) ? (string)$_REQUEST['extra_params'] : '';
+	$locked_used = launch_extra_params_problem($extra_to_check, $launch_locked);
+	if ($locked_used !== '') {
+		print_failure('The extra parameters cannot set ' . htmlentities($locked_used) . ': GSE sets it for this server. Remove it and start again.');
+		return;
 	}
 
 	$cli_param_data['GAME_TYPE'] = $server_home['mod_key'];
@@ -604,6 +647,8 @@ elseif($server_home['home_id'] == $_POST['home_id'])
 		$start_cmd .= " ".str_replace("\\\\", "\\", clean_server_param_value($extra, $server_xml->cli_allow_chars));
 		$save_param['extra'] = $extra;
 	}
+	$start_cmd = launch_merge_args($start_cmd, $launch['profile']);
+	$save_param['launch_profile'] = $launch_choice;
 	//Save the param used to the database
 	$server_home['last_param'] = json_encode($save_param);
 	$db->changeLastParam($server_home['home_id'],$server_home['last_param']);
@@ -617,8 +662,9 @@ elseif($server_home['home_id'] == $_POST['home_id'])
 		":</td><td class='left'>".$server_home['cpu_affinity']."</td></tr>\n";
 	echo "<tr><td class='right'>". 'CPU Priority' .
 		":</td><td class='left'>".$server_home['nice']."</td></tr>";
+	echo "<tr><td class='right'>Start with:</td><td class='left'>" . htmlentities($launch['profile']['name']) . "</td></tr>\n";
 	echo "<tr><td class='right'>". 'Startup command' .
-		":</td><td colspan='2' style='word-wrap: break-word'>".strip_real_escape_string($server_xml->server_exec_name.' '.$start_cmd)."</td></tr>";
+		":</td><td colspan='2' style='word-wrap: break-word'>".htmlentities(strip_real_escape_string(launch_command_preview($launch['profile'], (string)$server_xml->server_exec_name, $start_cmd)))."</td></tr>";
 	echo "</table>";
 
 	$replace_text_results = array();
@@ -641,6 +687,8 @@ elseif($server_home['home_id'] == $_POST['home_id'])
 	}else{
 		$envVars = "";
 	}
+	$preStart = launch_merge_lines($preStart, $launch['profile']['pre_start']);
+	$envVars = launch_merge_lines($envVars, $launch['profile']['environment_variables']);
 
 	// Additional files to lock
 	$lockFiles = $remote->lock_files_text($server_xml);
@@ -665,7 +713,9 @@ elseif($server_home['home_id'] == $_POST['home_id'])
 		$envVars,
 		$server_xml->game_key,
 		(isset( $server_xml->console_log ) ? $server_xml->console_log : ""),
-		$lifecycle_payload
+		$lifecycle_payload,
+		launch_agent_value($launch['profile']),
+		implode(' ', $launch_locked)
 		);
 	if (isset($start_result['status']) && $start_result['status'] === 'invalid_port')
 	{

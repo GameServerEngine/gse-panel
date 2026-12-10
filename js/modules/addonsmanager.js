@@ -4,9 +4,11 @@ $(function() {
 		post_script: ['#scm-row-post-script'],
 		config_edit: ['#scm-row-path', '#scm-row-config-edit-rule'],
 		server_bot: ['#scm-row-url', '#scm-row-path', '.scm-row-server-bot'],
-		rsync: ['#scm-row-rsync-folder', '#scm-row-post-script']
+		rsync: ['#scm-row-rsync-folder', '#scm-row-post-script'],
+		mod: ['#scm-row-mod-definition']
 	};
 	var allRows = [
+		'#scm-row-mod-definition',
 		'#scm-row-url',
 		'#scm-row-rsync-folder',
 		'#scm-row-path',
@@ -48,6 +50,33 @@ $(function() {
 		if (value === 'rsync') { syncRsyncFolder(); }
 		$('#scm-path-label').text(value === 'config_edit' ? 'Config Target Path' : (value === 'server_bot' ? 'Download / Install Folder (optional)' : 'Target Path / Extract Path (optional)'));
 	}
+
+	// Mod definition: start from a ready one, or copy one OS part over the other (then change what differs).
+	$('#scm-mod-library').on('change', function() {
+		var v = $(this).val();
+		if (v === '') return;
+		var $def = $('#scm-mod-definition');
+		if ($.trim($def.val()) === '' || window.confirm('Replace the definition in the box with this one?')) { $def.val(v); }
+		$(this).val('');
+	});
+	function copyModPart(from, to) {
+		var $def = $('#scm-mod-definition');
+		var doc = new DOMParser().parseFromString($def.val(), 'application/xml');
+		if (doc.getElementsByTagName('parsererror').length) { window.alert('The definition is not valid XML.'); return; }
+		var mod = doc.documentElement, src = null, old = null;
+		for (var n = mod.firstElementChild; n; n = n.nextElementSibling) {
+			if (n.nodeName === from) src = n;
+			if (n.nodeName === to) old = n;
+		}
+		if (!src) { window.alert('There is no <' + from + '> part to copy.'); return; }
+		if (old && !window.confirm('Replace the <' + to + '> part?')) return;
+		var copy = doc.createElement(to);
+		for (var c = src.firstChild; c; c = c.nextSibling) { copy.appendChild(c.cloneNode(true)); }
+		if (old) { mod.replaceChild(copy, old); } else { mod.appendChild(doc.createTextNode('\n  ')); mod.appendChild(copy); mod.appendChild(doc.createTextNode('\n')); }
+		$def.val(new XMLSerializer().serializeToString(doc));
+	}
+	$('#scm-mod-copy-linux').on('click', function() { copyModPart('linux', 'windows'); });
+	$('#scm-mod-copy-windows').on('click', function() { copyModPart('windows', 'linux'); });
 
 	$method.on('change', applyContentTypeUi);
 	applyContentTypeUi();

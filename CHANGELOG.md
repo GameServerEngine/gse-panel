@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.53.0 (2026-12-10)
+- New: "Start with" on the start page. A game can offer several ways to start (for example plain, or with BepInEx mods), and installed mods add their own. The page shows the full command line before starting, greys out options whose files are missing, and remembers the choice for restarts. "Automatic" picks the first option that is ready.
+- New: IP and port can no longer be changed through the extra start parameters. The panel refuses them, and the agent checks the final command line again before it starts the game.
+- New: Server Content type "Mod". One definition per mod says where to download it and what to do before and after install, after every game update and on uninstall, for Linux and Windows. GSE backs up every game file a mod replaces or edits, so Uninstall puts the game back exactly. Ready definitions for BepInEx, Oxide, Carbon, Metamod, SourceMod, the Valheim BepInEx pack and EssentialsX come with the panel.
+- New: installed mods (and older download or script content) have Update and Uninstall buttons. Update keeps the customer's mod settings. After a game update, mods whose files the update replaced (such as Oxide) are put back automatically.
+- Change: 7 Days to Die starts BepInEx through a start option instead of a fixed pre-start script.
+
 ## 2.52.2 (2026-12-09)
 - Fix: 7 Days to Die did not load the official BepInEx download. A server whose game folder holds run_bepinex.sh now starts the game through it, as the BepInEx install instructions say.
 

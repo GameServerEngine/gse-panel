@@ -761,8 +761,11 @@ class RemoteLibrary
 	/// \return -2 In other errors.
 	/// \todo Other return values?
 	// Starts game server
+	/// $launch is the launch profile as "mode|file" and $locked the parameters only GSE may set,
+	/// space separated (includes/launch_profiles.php). Both come after the lifecycle payload.
 	public function universal_start_result($home_id, $game_home, $game_binary, $run_dir, $startup_cmd,
-		$server_port, $server_ip, $cpu, $nice, $preStart, $envVars, $game_key, $console_log = "", $lifecycle_payload = null)
+		$server_port, $server_ip, $cpu, $nice, $preStart, $envVars, $game_key, $console_log = "", $lifecycle_payload = null,
+		$launch = "", $locked = "")
 	{
 		$port_error = $this->missing_game_port_result($server_port);
 		if ($port_error !== null) {
@@ -770,9 +773,7 @@ class RemoteLibrary
 		}
 		$params_array = $this->encrypt_params($home_id, $game_home, $game_binary,
 			$run_dir, $startup_cmd, $server_port, $server_ip, $cpu, $nice, $preStart, $envVars, $game_key, $console_log);
-		if ($lifecycle_payload !== null) {
-			$params_array[] = $this->encryptParam($this->lifecycle_payload_json($lifecycle_payload));
-		}
+		$this->add_launch_params($params_array, $lifecycle_payload, $launch, $locked);
 		$this->add_enc_chk($params_array);
 		$request = xmlrpc_encode_request("universal_start", $params_array);
 		$response = $this->sendRequest($request);
@@ -780,14 +781,33 @@ class RemoteLibrary
 	}
 
 	public function universal_start($home_id, $game_home, $game_binary, $run_dir, $startup_cmd,
-		$server_port, $server_ip, $cpu, $nice, $preStart, $envVars, $game_key, $console_log = "", $lifecycle_payload = null)
+		$server_port, $server_ip, $cpu, $nice, $preStart, $envVars, $game_key, $console_log = "", $lifecycle_payload = null,
+		$launch = "", $locked = "")
 	{
 		$result = $this->universal_start_result($home_id, $game_home, $game_binary, $run_dir, $startup_cmd,
-			$server_port, $server_ip, $cpu, $nice, $preStart, $envVars, $game_key, $console_log, $lifecycle_payload);
+			$server_port, $server_ip, $cpu, $nice, $preStart, $envVars, $game_key, $console_log, $lifecycle_payload,
+			$launch, $locked);
 		if (!empty($result['success'])) {
 			return 1;
 		}
 		return isset($result['raw_response']) ? $result['raw_response'] : -1;
+	}
+
+	/// Adds the lifecycle payload, then the launch profile and the locked parameters. The lifecycle
+	/// slot is always sent when a launch profile follows, so the agent finds the profile at a fixed place.
+	private function add_launch_params(array &$params_array, $lifecycle_payload, $launch, $locked)
+	{
+		$launch = (string)$launch;
+		$locked = (string)$locked;
+		if ($lifecycle_payload !== null) {
+			$params_array[] = $this->encryptParam($this->lifecycle_payload_json($lifecycle_payload));
+		} elseif ($launch !== '' || $locked !== '') {
+			$params_array[] = $this->encryptParam('');
+		}
+		if ($launch !== '' || $locked !== '') {
+			$params_array[] = $this->encryptParam($launch);
+			$params_array[] = $this->encryptParam($locked);
+		}
 	}
 
 	/// The files the agent must lock for a home: only the files listed in the game XML <lock_files> tag.
@@ -991,7 +1011,8 @@ class RemoteLibrary
 
 	public function remote_restart_server_result($home_id,$server_ip,$server_port,
 			$control_protocol,$control_password,$control_type,
-			$home_path,$server_exe,$run_dir,$cmd,$cpu,$nice,$preStart, $envVars, $game_key, $console_log = "", $restart_reason = "", $lifecycle_payload = null)
+			$home_path,$server_exe,$run_dir,$cmd,$cpu,$nice,$preStart, $envVars, $game_key, $console_log = "", $restart_reason = "", $lifecycle_payload = null,
+			$launch = "", $locked = "")
 	{
 		$port_error = $this->missing_game_port_result($server_port);
 		if ($port_error !== null) {
@@ -1000,9 +1021,7 @@ class RemoteLibrary
 		$params_array = $this->encrypt_params($home_id,$server_ip,$server_port,
 			$control_protocol,$control_password,$control_type,
 			$home_path,$server_exe,$run_dir,$cmd,$cpu,$nice,$preStart,$envVars, $game_key, $console_log, $restart_reason);
-		if ($lifecycle_payload !== null) {
-			$params_array[] = $this->encryptParam($this->lifecycle_payload_json($lifecycle_payload));
-		}
+		$this->add_launch_params($params_array, $lifecycle_payload, $launch, $locked);
 		$this->add_enc_chk($params_array);
 		$request = xmlrpc_encode_request("restart_server", $params_array);
 

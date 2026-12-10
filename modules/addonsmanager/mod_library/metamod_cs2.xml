@@ -1,0 +1,23 @@
+<!-- Metamod:Source 2.0 for Counter-Strike 2 (wiki.alliedmods.net, Installing Metamod:Source). The
+     archive goes into game/csgo. gameinfo.gi needs "Game csgo/addons/metamod" as the first SearchPaths
+     line, and every CS2 update that changes gameinfo.gi removes it, so it is added again after updates. -->
+<mod>
+  <linux>
+    <source type="download" url="https://mms.alliedmods.net/mmsdrop/2.0/mmsource-2.0.0-git1494-linux.tar.gz" sha256="5f9bd83abd8a3188e048c1c6ff6c4e8fee50ec2e982f6dd277262c3e8c5b7881" target="game/csgo"/>
+    <after_install>
+      <add_line file="game/csgo/gameinfo.gi" where="before" match="^[[:space:]]*Game_LowViolence" value="			Game	csgo/addons/metamod"/>
+    </after_install>
+    <after_game_update>
+      <add_line file="game/csgo/gameinfo.gi" where="before" match="^[[:space:]]*Game_LowViolence" value="			Game	csgo/addons/metamod"/>
+    </after_game_update>
+  </linux>
+  <windows>
+    <source type="download" url="https://mms.alliedmods.net/mmsdrop/2.0/mmsource-2.0.0-git1494-windows.zip" sha256="ee8d163a67aa17b524f50b3b747d65865ca3337bd1d08ea14634e4556ca13f10" target="game/csgo"/>
+    <after_install>
+      <add_line file="game/csgo/gameinfo.gi" where="before" match="^[[:space:]]*Game_LowViolence" value="			Game	csgo/addons/metamod"/>
+    </after_install>
+    <after_game_update>
+      <add_line file="game/csgo/gameinfo.gi" where="before" match="^[[:space:]]*Game_LowViolence" value="			Game	csgo/addons/metamod"/>
+    </after_game_update>
+  </windows>
+</mod>

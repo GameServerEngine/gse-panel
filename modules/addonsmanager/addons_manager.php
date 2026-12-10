@@ -82,6 +82,7 @@ function exec_module() {
 		$fields['bot_enable_default']  = !empty($_POST['bot_enable_default']) ? 1 : 0;
 		$fields['bot_uninstall_script']= isset($_POST['bot_uninstall_script']) ? trim((string)$_POST['bot_uninstall_script']) : '';
 		$fields['checksum_sha256']     = isset($_POST['checksum_sha256']) ? trim((string)$_POST['checksum_sha256']) : '';
+		$fields['mod_definition']      = ($fields['install_method'] === 'mod' && isset($_POST['mod_definition'])) ? trim((string)$_POST['mod_definition']) : '';
 		$req_names = array();
 		if (isset($_POST['requires_addons']) && is_array($_POST['requires_addons'])) {
 			foreach ($_POST['requires_addons'] as $req_name) {
@@ -123,6 +124,7 @@ function exec_module() {
 				'bot_arguments' => $fields['bot_arguments'],
 				'bot_install_folder' => $fields['bot_install_folder'],
 				'bot_os_support' => $fields['bot_os_support'],
+				'mod_definition' => $fields['mod_definition'],
 			);
 			$validation_message = '';
 			if (!scm_validate_install_method_payload($fields['install_method'], $validation_payload, $validation_message))
@@ -199,6 +201,7 @@ function exec_module() {
 	$bot_enable_default    = isset($_POST['bot_enable_default'])    ? (int)$_POST['bot_enable_default'] : 1;
 	$bot_uninstall_script  = isset($_POST['bot_uninstall_script'])  ? $_POST['bot_uninstall_script']  : "";
 	$checksum_sha256       = isset($_POST['checksum_sha256'])       ? $_POST['checksum_sha256']       : "";
+	$mod_definition        = isset($_POST['mod_definition'])        ? $_POST['mod_definition']        : "";
 	$requires_addons       = isset($_POST['requires_addons']) && is_array($_POST['requires_addons']) ? implode('|', $_POST['requires_addons']) : "";
 
 	if (isset($_POST['addon_id']) && (int)$_POST['addon_id'] > 0 && isset($_POST['edit']))
@@ -231,6 +234,7 @@ function exec_module() {
 		$bot_enable_default    = isset($addon_info['bot_enable_default'])    ? (int)$addon_info['bot_enable_default'] : 1;
 		$bot_uninstall_script  = isset($addon_info['bot_uninstall_script'])  ? $addon_info['bot_uninstall_script']  : "";
 		$checksum_sha256       = isset($addon_info['checksum_sha256'])       ? $addon_info['checksum_sha256']       : "";
+		$mod_definition        = isset($addon_info['mod_definition'])        ? (string)$addon_info['mod_definition'] : "";
 		$requires_addons       = isset($addon_info['requires_addons'])       ? $addon_info['requires_addons']       : "";
 	}
 	?>
@@ -260,6 +264,21 @@ function exec_module() {
 					?>
 					</select>
 					<div id="scm-install-method-help" style="color:#666;margin-top:4px;"></div>
+				</td>
+			</tr>
+			<tr id="scm-row-mod-definition">
+				<td align="right"><b>Mod definition</b><br><small>Steps per OS: before_install, after_install,<br>after_game_update, before_uninstall, after_uninstall.<br>%GAME_ROOT% %EXE% %IP% %PORT% %HOME_NAME%</small></td>
+				<td align="left">
+					<select id="scm-mod-library">
+						<option value="">-- start from a ready definition --</option>
+<?php foreach (glob(__DIR__ . '/mod_library/*.xml') as $lib_file): ?>
+						<option value="<?php echo htmlspecialchars((string)file_get_contents($lib_file), ENT_QUOTES, 'UTF-8'); ?>"><?php echo htmlspecialchars(basename($lib_file, '.xml'), ENT_QUOTES, 'UTF-8'); ?></option>
+<?php endforeach; ?>
+					</select>
+					<button type="button" id="scm-mod-copy-linux">Copy the Linux part to Windows</button>
+					<button type="button" id="scm-mod-copy-windows">Copy the Windows part to Linux</button>
+					<textarea name="mod_definition" id="scm-mod-definition" style="width:99%;height:320px;font-family:monospace;" spellcheck="false"><?php echo htmlspecialchars((string)$mod_definition, ENT_QUOTES, 'UTF-8'); ?></textarea>
+					<span class="info">Checked against modules/addonsmanager/schema_mod.xml when saved. Every game file the mod replaces or edits is backed up, so Uninstall puts the game back; files listed in keep_on_update survive updates.</span>
 				</td>
 			</tr>
 			<tr id="scm-row-rsync-folder">

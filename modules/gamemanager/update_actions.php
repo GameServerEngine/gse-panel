@@ -3,6 +3,7 @@
 require_once(__DIR__ . '/../../includes/steam_branches.php');
 require_once dirname(__DIR__, 2) . '/includes/game_installation.php';
 require_once dirname(__DIR__, 2) . '/includes/installation_state.php';
+require_once dirname(__DIR__, 2) . '/modules/addonsmanager/server_content_mods.php';
 
 if (!function_exists('gamemanager_choose_mod_id')) {
 	function gamemanager_choose_mod_id(array $home_info, int $preferred_mod_id = 0): int
@@ -405,7 +406,9 @@ if (!function_exists('gamemanager_trigger_update_install')) {
 		$ctx = array(
 			'remote' => $remote, 'home_info' => $home_info, 'server_xml' => $server_xml, 'mod_xml' => $mod_xml,
 			'mod_key' => $mod_key, 'mod_row' => $home_info['mods'][$mod_id], 'os' => $agent_os, 'options' => $options, 'base' => $base,
-			'hooks' => resolve_installation_hooks($server_xml, $home_info['mods'][$mod_id]),
+			// After a SteamCMD, rsync or master-server update, installed mods put back what the update
+			// overwrote (scm_mod_game_update_hook; only when the server has mods installed).
+			'hooks' => scm_mod_game_update_hook($db, resolve_installation_hooks($server_xml, $home_info['mods'][$mod_id]), $home_info, (string)$server_xml->installer),
 			'exec_folder_path' => $exec_folder_path,
 			'exec_path' => clean_path($exec_folder_path . "/" . $server_xml->server_exec_name),
 		);

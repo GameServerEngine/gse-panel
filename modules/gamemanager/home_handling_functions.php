@@ -541,6 +541,7 @@ function exec_operation( $action, $home_id, $mod_id, $ip, $port, $override = fal
 	$game_run_dir = clean_path((string)$server_xml->exe_location);
 
 	require_once('includes/lib_remote.php');
+	require_once('includes/launch_profiles.php');
 	$remote = new RemoteLibrary($home_info['agent_ip'],$home_info['agent_port'],$home_info['encryption_key'],$home_info['timeout']);
 	$os = $remote->what_os();
 
@@ -579,10 +580,20 @@ function exec_operation( $action, $home_id, $mod_id, $ip, $port, $override = fal
 	}
 	elseif ( $action == "restart" )
 	{
+		$launch = launch_prepare($db, $remote, $server_xml, $home_info, launch_saved_choice($home_info));
+		if ($launch['profile'] === null) {
+			return exec_operation_fail($launch['error']);
+		}
+		$launch_locked = launch_locked_params($server_xml);
+		$locked_used = launch_extra_params_problem(launch_saved_extra($home_info, $mod_id), $launch_locked);
+		if ($locked_used !== '') {
+			return exec_operation_fail('The extra parameters set ' . $locked_used . ', which only GSE may set. Remove it on the start page.');
+		}
 		$start_cmd = get_start_cmd($remote,$server_xml,$home_info,$mod_id,$ip,$port,$db);
 		if ($start_cmd === false) {
 			return FALSE;
 		}
+		$start_cmd = launch_merge_args($start_cmd, $launch['profile']);
 		$replace_text_results = array();
 		// Do text replacements in cfg file
 		if( $server_xml->replace_texts )
@@ -614,6 +625,8 @@ function exec_operation( $action, $home_id, $mod_id, $ip, $port, $override = fal
 		}else{
 			$envVars = "";
 		}
+		$preStart = launch_merge_lines($preStart, $launch['profile']['pre_start']);
+		$envVars = launch_merge_lines($envVars, $launch['profile']['environment_variables']);
 
 		// Additional files to lock
 		$lockFiles = $remote->lock_files_text($server_xml);
@@ -636,7 +649,9 @@ function exec_operation( $action, $home_id, $mod_id, $ip, $port, $override = fal
 														$server_xml->game_key,
 														(isset( $server_xml->console_log ) ? $server_xml->console_log : ""),
 														'panel_restart',
-														$lifecycle_payload);
+														$lifecycle_payload,
+														launch_agent_value($launch['profile']),
+														implode(' ', $launch_locked));
 		if ( empty($restart_result['success']) )
 			return FALSE;
 		else
@@ -649,10 +664,20 @@ function exec_operation( $action, $home_id, $mod_id, $ip, $port, $override = fal
 	}
 	elseif ( $action == "start" AND ! $screen_running )
 	{
+		$launch = launch_prepare($db, $remote, $server_xml, $home_info, launch_saved_choice($home_info));
+		if ($launch['profile'] === null) {
+			return exec_operation_fail($launch['error']);
+		}
+		$launch_locked = launch_locked_params($server_xml);
+		$locked_used = launch_extra_params_problem(launch_saved_extra($home_info, $mod_id), $launch_locked);
+		if ($locked_used !== '') {
+			return exec_operation_fail('The extra parameters set ' . $locked_used . ', which only GSE may set. Remove it on the start page.');
+		}
 		$start_cmd = get_start_cmd($remote,$server_xml,$home_info,$mod_id,$ip,$port,$db);
 		if ($start_cmd === false) {
 			return FALSE;
 		}
+		$start_cmd = launch_merge_args($start_cmd, $launch['profile']);
 		$replace_text_results = array();
 		// Do text replacements in cfg file
 		if( $server_xml->replace_texts )
@@ -684,6 +709,8 @@ function exec_operation( $action, $home_id, $mod_id, $ip, $port, $override = fal
 		}else{
 			$envVars = "";
 		}
+		$preStart = launch_merge_lines($preStart, $launch['profile']['pre_start']);
+		$envVars = launch_merge_lines($envVars, $launch['profile']['environment_variables']);
 
 		// Additional files to lock
 		$lockFiles = $remote->lock_files_text($server_xml);
@@ -707,7 +734,9 @@ function exec_operation( $action, $home_id, $mod_id, $ip, $port, $override = fal
 												 $envVars,
 												 $server_xml->game_key,
 												 (isset( $server_xml->console_log ) ? $server_xml->console_log : ""),
-												 $lifecycle_payload
+												 $lifecycle_payload,
+												 launch_agent_value($launch['profile']),
+												 implode(' ', $launch_locked)
 												 );
 		$start_retval = isset($start_result['raw_response']) ? $start_result['raw_response'] : (!empty($start_result['success']) ? 1 : 0);
 		if( $start_retval == AGENT_ERROR_NOT_EXECUTABLE or $start_retval <= 0)

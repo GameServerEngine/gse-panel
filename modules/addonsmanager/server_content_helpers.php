@@ -235,6 +235,7 @@ function scm_seed_server_bot_catalog($db)
 function scm_get_install_methods()
 {
 	return array(
+		'mod'            => 'Mod (install, update and uninstall steps per OS)',
 		'rsync'          => 'Files Server Content (rsync)',
 		'download_zip'   => 'Downloadable Mod (legacy, use rsync)',
 		'config_edit'    => 'Configuration Package',
@@ -246,6 +247,7 @@ function scm_get_install_methods()
 function scm_get_install_method_help_text()
 {
 	return array(
+		'mod'            => 'A mod definition (XML): where to download it, the steps before and after install, after a game update and on uninstall, the files to keep, and the start option it adds. GSE backs up every game file it replaces or edits, so Uninstall puts the game back. Ready definitions are in modules/addonsmanager/mod_library.',
 		'rsync'          => 'Copy a folder from the files server over the game with rsync. A post script can unpack an archive or change base game files.',
 		'download_zip'   => 'Download and extract a ZIP, RAR, or archive file (legacy: keep the file on the files server and use rsync).',
 		'config_edit'    => 'Install configuration files, profiles, or templates.',
@@ -257,6 +259,7 @@ function scm_get_install_method_help_text()
 function scm_get_install_method_required_fields()
 {
 	return array(
+		'mod'            => array('mod_definition'),
 		'rsync'          => array('url'),
 		'download_zip'   => array('url'),
 		'post_script'    => array('post_script'),
@@ -268,6 +271,7 @@ function scm_get_install_method_required_fields()
 function scm_get_install_method_validation_errors()
 {
 	return array(
+		'mod'            => 'Please enter the mod definition.',
 		'rsync'          => 'Please enter the files server folder.',
 		'download_zip'   => 'Please enter a download URL.',
 		'config_edit'    => 'Please enter the config target and edit action.',
@@ -293,6 +297,7 @@ function scm_get_install_payload_keys()
 {
 	return array(
 		'url',
+		'mod_definition',
 		'path',
 		'workshop_item_id',
 		'workshop_app_id',
@@ -412,6 +417,12 @@ function scm_validate_install_method_payload($install_method, array $payload, &$
 		return false;
 	}
 
+	if ($install_method === 'mod') {
+		require_once(__DIR__ . '/server_content_mods.php');
+		$errors = scm_mod_definition_errors($payload['mod_definition'] ?? '');
+		$message = $errors ? 'The mod definition is not valid: ' . implode('; ', $errors) : '';
+		return !$errors;
+	}
 	if ($install_method === 'rsync') {
 		require_once(__DIR__ . '/server_content_rsync.php');
 		return scm_validate_rsync_content($payload, $message);
@@ -549,6 +560,7 @@ function scm_ensure_phase2_schema($db)
 		'bot_uninstall_script'  => "TEXT NULL",
 		'checksum_sha256'       => "VARCHAR(64) NULL",
 		'requires_addons'       => "VARCHAR(500) NOT NULL DEFAULT ''",   // names of other content of the same game that this one needs, separated by |
+		'mod_definition'        => "LONGTEXT NULL",   // install method "mod": the <mod> XML with its Linux and Windows parts (server_content_mods.php)
 	);
 	foreach ($new_columns as $col => $definition) {
 		$escaped_col   = $db->realEscapeSingle($col);
@@ -596,6 +608,7 @@ function scm_ensure_phase2_schema($db)
 		'bot_working_dir' => "VARCHAR(255) NULL AFTER `notes`",
 		'bot_executable'  => "VARCHAR(255) NULL AFTER `bot_working_dir`",
 		'bot_arguments'   => "TEXT NULL AFTER `bot_executable`",
+		'launch_profile_xml' => "TEXT NULL AFTER `bot_arguments`",   // the <profile> an installed mod adds to the start page
 	);
 	foreach ($manifest_columns as $col => $definition) {
 		$escaped_col = $db->realEscapeSingle($col);
@@ -768,15 +781,16 @@ function scm_upsert_manifest($db, $home_id, $addon_id, array $fields = array())
 	$bot_working_dir = $db->realEscapeSingle((string)(isset($fields['bot_working_dir']) ? $fields['bot_working_dir'] : ''));
 	$bot_executable  = $db->realEscapeSingle((string)(isset($fields['bot_executable']) ? $fields['bot_executable'] : ''));
 	$bot_arguments   = $db->realEscapeSingle((string)(isset($fields['bot_arguments']) ? $fields['bot_arguments'] : ''));
+	$launch_profile  = $db->realEscapeSingle((string)(isset($fields['launch_profile_xml']) ? $fields['launch_profile_xml'] : ''));
 	if ($installed_by !== 'NULL' && $installed_by <= 0) {
 		$installed_by = 'NULL';
 	}
 
 	return (bool)$db->query(
 		"INSERT INTO `".DB_PREFIX."server_content_manifest`
-		    (`home_id`,`addon_id`,`content_type`,`install_method`,`content_version`,`install_state`,`enabled`,`pending_action`,`install_path`,`source_url`,`checksum_sha256`,`installed_by`,`installed_at`,`updated_at`,`bot_working_dir`,`bot_executable`,`bot_arguments`)
+		    (`home_id`,`addon_id`,`content_type`,`install_method`,`content_version`,`install_state`,`enabled`,`pending_action`,`install_path`,`source_url`,`checksum_sha256`,`installed_by`,`installed_at`,`updated_at`,`bot_working_dir`,`bot_executable`,`bot_arguments`,`launch_profile_xml`)
 		 VALUES
-		    ({$home_id},{$addon_id},'{$content_type}','{$install_method}','{$content_version}','{$install_state}',{$enabled}," . ($pending_action === '' ? "NULL" : "'{$pending_action}'") . ",'{$install_path}','{$source_url}','{$checksum}',{$installed_by},NOW(),NOW(),'{$bot_working_dir}','{$bot_executable}','{$bot_arguments}')
+		    ({$home_id},{$addon_id},'{$content_type}','{$install_method}','{$content_version}','{$install_state}',{$enabled}," . ($pending_action === '' ? "NULL" : "'{$pending_action}'") . ",'{$install_path}','{$source_url}','{$checksum}',{$installed_by},NOW(),NOW(),'{$bot_working_dir}','{$bot_executable}','{$bot_arguments}','{$launch_profile}')
 		 ON DUPLICATE KEY UPDATE
 		    content_type    = VALUES(content_type),
 		    install_method  = VALUES(install_method),
@@ -790,6 +804,7 @@ function scm_upsert_manifest($db, $home_id, $addon_id, array $fields = array())
 		    bot_working_dir = VALUES(bot_working_dir),
 		    bot_executable  = VALUES(bot_executable),
 		    bot_arguments   = VALUES(bot_arguments),
+		    launch_profile_xml = VALUES(launch_profile_xml),
 		    installed_at    = NOW(),
 		    updated_at      = NOW()"
 	);
@@ -1234,6 +1249,14 @@ function scm_render_installed_content_table($db, array $home_info, $home_id, $mo
 			}
 			$out .= "<button type='submit' name='scm_manifest_action' value='update'>" . ($has_update ? 'Update' : 'Reinstall') . "</button> ";
 			$out .= "<button type='submit' name='scm_manifest_action' value='uninstall'>Uninstall</button>\n";
+			$out .= "</form>";
+		}
+		elseif (scm_mod_engine_handles((string)($row['addon_install_method'] ?? '')) && $state !== 'uninstalled') {
+			// Mods: Update runs the definition again (new files, customer files kept); Uninstall undoes it.
+			$out .= "<form action='?m=addonsmanager&amp;p=addons&amp;state=start&amp;addon_id=" . (int)$row['addon_id'] . "&amp;home_id=" . (int)$home_id .
+				"&amp;mod_id=" . (int)$mod_id . "&amp;ip=" . scm_h($ip) . "&amp;port=" . scm_h($port) . "' method='post' style='display:inline;'>\n";
+			$out .= "<button type='submit' name='mod_action' value='update'>" . ($has_update ? 'Update' : 'Reinstall') . "</button> ";
+			$out .= "<button type='submit' name='mod_action' value='uninstall' onclick=\"return confirm('Uninstall this mod and put the game files back?');\">Uninstall</button>\n";
 			$out .= "</form>";
 		}
 		elseif ($is_conversion && $state !== 'uninstalled') {

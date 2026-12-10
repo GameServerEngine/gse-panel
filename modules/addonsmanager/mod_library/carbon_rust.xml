@@ -1,0 +1,17 @@
+<!-- Carbon for Rust (production build: a moving release, so no checksum is pinned). Linux: carbon/tools/environment.sh sets the doorstop variables
+     before the normal start. Windows: winhttp.dll loads it. Do not install together with Oxide. -->
+<mod>
+  <linux>
+    <source type="download" url="https://github.com/CarbonCommunity/Carbon/releases/download/production_build/Carbon.Linux.Release.tar.gz" target="."/>
+    <after_install>
+      <chmod file="carbon.sh" mode="u+x"/>
+    </after_install>
+    <keep_on_update>carbon/configs/*</keep_on_update>
+    <profile key="carbon" name="With Carbon" mode="environment" file="carbon/tools/environment.sh" requires="carbon/managed/Carbon.Preloader.dll"/>
+  </linux>
+  <windows>
+    <source type="download" url="https://github.com/CarbonCommunity/Carbon/releases/download/production_build/Carbon.Windows.Release.zip" target="."/>
+    <keep_on_update>carbon/configs/*</keep_on_update>
+    <profile key="carbon" name="With Carbon" mode="normal" requires="winhttp.dll"/>
+  </windows>
+</mod>

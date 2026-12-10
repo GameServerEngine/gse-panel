@@ -145,6 +145,10 @@
           <desc>Making this number too large (more than about 80) may cause servers to run at poor framerates which will effect lag and play quality for clients.</desc>
         </field>
       </custom_fields>
+      <launch_profiles>
+        <profile key="bepinex" name="With BepInEx mods" mode="normal" requires="winhttp.dll BepInEx/core/BepInEx.Preloader.dll" />
+        <profile key="standard" name="Standard game" mode="normal" args="--doorstop-enabled false" />
+      </launch_profiles>
       <configuration_files>
         <file description="Server Configurations">serverconfig.xml</file>
         <file description="Admin Configurations">Saves/serveradmin.xml</file>
@@ -211,22 +215,28 @@
       <post_install>
 wget -q -O serverconfig.xml https://raw.githubusercontent.com/GameServerEngine/game-configs/main/7daystodie/serverconfig.xml
 </post_install>
-      <pre_start>
-# BepInEx mods: when the game folder holds BepInEx, start the game through its run script.
-if [ -f BepInEx/core/BepInEx.Preloader.dll ]; then
-  if [ -x run_bepinex.sh ]; then
-    GSE_LAUNCH_PREFIX="$GSE_LAUNCH_PREFIX ./run_bepinex.sh"
-  elif [ -f doorstop_libs/libdoorstop_x64.so ]; then
-    # Mod packs uploaded without run_bepinex.sh.
-    export DOORSTOP_ENABLED=1
-    export DOORSTOP_TARGET_ASSEMBLY="$PWD/BepInEx/core/BepInEx.Preloader.dll"
-    export LD_LIBRARY_PATH="$PWD/doorstop_libs:."
-    export LD_PRELOAD=libdoorstop_x64.so
-  fi
-  gse_mono=7DaysToDieServer_Data/MonoBleedingEdge/etc/mono/config
-  grep -q 'dll="dl"' "$gse_mono" || sed -i 's#&lt;/configuration&gt;#&lt;dllmap dll="dl" target="libdl.so.2"/&gt;\n&lt;/configuration&gt;#' "$gse_mono"
-fi
-      </pre_start>
+      <launch_profiles>
+        <profile key="bepinex" name="With BepInEx mods" mode="wrap" file="run_bepinex.sh" requires="BepInEx/core/BepInEx.Preloader.dll">
+          <pre_start>
+# The game's Mono needs libdl mapped for BepInEx on Linux (BepInEx and Undead Legacy server guides).
+gse_mono=7DaysToDieServer_Data/MonoBleedingEdge/etc/mono/config
+grep -q 'dll="dl"' "$gse_mono" || sed -i 's#&lt;/configuration&gt;#&lt;dllmap dll="dl" target="libdl.so.2"/&gt;\n&lt;/configuration&gt;#' "$gse_mono"
+          </pre_start>
+        </profile>
+        <profile key="bepinex_pack" name="With BepInEx mods (uploaded pack without run_bepinex.sh)" mode="normal" requires="BepInEx/core/BepInEx.Preloader.dll doorstop_libs/libdoorstop_x64.so">
+          <pre_start>
+gse_mono=7DaysToDieServer_Data/MonoBleedingEdge/etc/mono/config
+grep -q 'dll="dl"' "$gse_mono" || sed -i 's#&lt;/configuration&gt;#&lt;dllmap dll="dl" target="libdl.so.2"/&gt;\n&lt;/configuration&gt;#' "$gse_mono"
+          </pre_start>
+          <environment_variables>
+export DOORSTOP_ENABLED=1
+export DOORSTOP_TARGET_ASSEMBLY="$PWD/BepInEx/core/BepInEx.Preloader.dll"
+export LD_LIBRARY_PATH="$PWD/doorstop_libs:."
+export LD_PRELOAD=libdoorstop_x64.so
+          </environment_variables>
+        </profile>
+        <profile key="standard" name="Standard game" mode="normal" />
+      </launch_profiles>
       <environment_variables>
     export LD_LIBRARY_PATH=.
   </environment_variables>

@@ -110,6 +110,7 @@ require_once("protocol/lgsl/lgsl_protocol.php");
 require_once(dirname(__FILE__) . '/server_content_categories.php');
 require_once(dirname(__FILE__) . '/server_content_helpers.php');
 require_once(dirname(__FILE__) . '/server_content_rsync.php');
+require_once(dirname(__FILE__) . '/server_content_mods.php');
 
 function exec_module() {
 
@@ -169,7 +170,7 @@ function exec_module() {
     {
         $addon_id = (int)$_REQUEST['addon_id'];
 
-		$addons_rows = $db->resultQuery("SELECT url, path, post_script, addon_type, install_method, content_version, requires_stop, restart_after_install, workshop_item_id, workshop_app_id, target_path_template, optional_folder_name, config_edit_rule, launch_param_additions, name, bot_working_dir, bot_executable, bot_arguments, bot_install_folder, bot_os_support, bot_enable_default, bot_uninstall_script, checksum_sha256 FROM DB_PREFIXaddons WHERE addon_id=".$addon_id.$query_groups.$server_bot_os_filter);
+		$addons_rows = $db->resultQuery("SELECT url, path, post_script, addon_type, install_method, content_version, requires_stop, restart_after_install, workshop_item_id, workshop_app_id, target_path_template, optional_folder_name, config_edit_rule, launch_param_additions, name, bot_working_dir, bot_executable, bot_arguments, bot_install_folder, bot_os_support, bot_enable_default, bot_uninstall_script, checksum_sha256, mod_definition FROM DB_PREFIXaddons WHERE addon_id=".$addon_id.$query_groups.$server_bot_os_filter);
 		if (!is_array($addons_rows)) {
 			$addons_rows = [];
 		}
@@ -217,6 +218,16 @@ function exec_module() {
 		$post_script = scm_resolve_post_script($db, $home_info, $server_xml, $addon_info, $mod_id, $ip, $port);
 
 		#### end of replacements
+		// Mods, downloads and scripted installers run through the mod engine: it records every file it
+		// puts in and every game file it changes, so the item can be updated and uninstalled.
+		if ( scm_mod_engine_handles($install_method) AND $addon_id != "" AND ( $state == "start" OR $state == "refresh" ) ) {
+			$mod_links = array(
+				'back'    => "?m=addonsmanager&amp;p=user_addons&amp;home_id=$home_id&amp;mod_id=$mod_id&amp;ip=$ip&amp;port=$port",
+				'refresh' => "?m=addonsmanager&amp;p=addons&amp;state=refresh&amp;home_id=$home_id&amp;mod_id=$mod_id&amp;ip=$ip&amp;port=$port&amp;addon_id=$addon_id",
+			);
+			scm_mod_installer_page($db, $remote, $home_info, $server_xml, $addon_id, $addon_info, $post_script, $state, $user_id, $view, $mod_links);
+			return;
+		}
 		if ( $install_method === 'rsync' AND $addon_id != "" AND ( $state == "start" OR $state == "refresh" ) ) {
 			$rsync_links = array(
 				'back'    => "?m=addonsmanager&amp;p=user_addons&amp;home_id=$home_id&amp;mod_id=$mod_id&amp;ip=$ip&amp;port=$port",
