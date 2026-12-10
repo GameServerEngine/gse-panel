@@ -3,36 +3,34 @@
 <!-- Note: The Windows block uses Steam's Windows executable with the same start options; not yet tested on a GSE agent. -->
 <game_config>
   <game_key>scpsl</game_key>
+  <game_name>SCP: Secret Laboratory</game_name>
   <protocol>gameq</protocol>
   <gameq_query_name>source</gameq_query_name>
   <installer>steamcmd</installer>
-  <game_name>SCP: Secret Laboratory</game_name>
+  <cli_template>%PORT%</cli_template>
+  <cli_params>
+    <cli_param id="PORT" cli_string=""/>
+  </cli_params>
+  <max_user_amount>25</max_user_amount>
+  <mods>
+    <mod key="default">
+      <name>Default</name>
+      <installer_name>996560</installer_name>
+      <installer_login>anonymous</installer_login>
+    </mod>
+  </mods>
+  <server_params>
+    <param key="--acceptEULA" type="checkbox_key_value">
+      <caption>Accept the SCP: Secret Laboratory EULA</caption>
+      <desc>The server owner must accept the game's EULA before the server can start.</desc>
+    </param>
+  </server_params>
   <os>
     <windows arch="x64">
       <exe>LocalAdmin.exe</exe>
-      <cli_template>%PORT%</cli_template>
-      <cli_params>
-        <cli_param id="PORT" cli_string=""/>
-      </cli_params>
-      <server_params>
-        <param key="--acceptEULA" type="checkbox_key_value">
-          <caption>Accept the SCP: Secret Laboratory EULA</caption>
-          <desc>The server owner must accept the game's EULA before the server can start.</desc>
-        </param>
-      </server_params>
     </windows>
     <linux arch="x64">
       <exe>LocalAdmin</exe>
-      <cli_template>%PORT%</cli_template>
-      <cli_params>
-        <cli_param id="PORT" cli_string=""/>
-      </cli_params>
-      <server_params>
-        <param key="--acceptEULA" type="checkbox_key_value">
-          <caption>Accept the SCP: Secret Laboratory EULA</caption>
-          <desc>The server owner must accept the game's EULA before the server can start.</desc>
-        </param>
-      </server_params>
       <post_install><![CDATA[
 # steamclient.so for the Steam API (LinuxGSM fix_steamcmd.sh does the same).
 for bits in 64 32; do
@@ -47,12 +45,4 @@ echo "eula=true" > eula.txt
 ]]></post_install>
     </linux>
   </os>
-  <max_user_amount>25</max_user_amount>
-  <mods>
-    <mod key="default">
-      <name>Default</name>
-      <installer_name>996560</installer_name>
-      <installer_login>anonymous</installer_login>
-    </mod>
-  </mods>
 </game_config>

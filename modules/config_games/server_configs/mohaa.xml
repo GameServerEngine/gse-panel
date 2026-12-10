@@ -1,20 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>mohaa</game_key>
+  <game_name>Medal Of Honor: Allied Assault (Windows)</game_name>
   <protocol>lgsl</protocol>
   <lgsl_query_name>mohaa</lgsl_query_name>
   <installer>rsync</installer>
-  <game_name>Medal Of Honor: Allied Assault (Windows)</game_name>
-  <os>
-    <linux>
-      <exe>mohaa_lnxded</exe>
-      <environment_variables>
-export HOME={GAME_HOME_DIR}
-      </environment_variables>
-      <rsync_source>rsync://files.vpn.isaserver.net/repository/games/mohaa/linux/</rsync_source>
-      <console_log>.mohaa/main/qconsole.log</console_log>
-    </linux>
-  </os>
+  <rsync_source>rsync://files.vpn.isaserver.net/repository/games/mohaa/linux/</rsync_source>
   <query_port type="add">97</query_port>
   <cli_template>+set dedicated 1 +set sv_maxrate 5000 +set net_noipx 1 +exec server.cfg %IP% %PORT% %PLAYERS% %HOME_PATH% +set logfile 2</cli_template>
   <cli_params>
@@ -23,6 +14,7 @@ export HOME={GAME_HOME_DIR}
     <cli_param id="PORT" cli_string="+set net_port" options="s"/>
     <cli_param id="PLAYERS" cli_string="+set sv_maxclients" options="s"/>
   </cli_params>
+  <console_log>.mohaa/main/qconsole.log</console_log>
   <max_user_amount>64</max_user_amount>
   <mods>
     <mod key="1">
@@ -38,4 +30,12 @@ export HOME={GAME_HOME_DIR}
       <name>Objective</name>
     </mod>
   </mods>
+  <environment_variables>
+export HOME={GAME_HOME_DIR}
+      </environment_variables>
+  <os>
+    <linux>
+      <exe>mohaa_lnxded</exe>
+    </linux>
+  </os>
 </game_config>

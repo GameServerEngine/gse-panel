@@ -1,14 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>vbox</game_key>
+  <game_name>VirtualBox</game_name>
   <protocol>lgsl</protocol>
   <lgsl_query_name>vbox</lgsl_query_name>
-  <game_name>VirtualBox</game_name>
-  <os>
-    <linux arch="x86">
-      <exe>VBoxHeadless</exe>
-    </linux>
-  </os>
   <cli_template>%MAP% %IP% %PORT%</cli_template>
   <cli_params>
     <cli_param id="IP" cli_string="-e TCP/Address=" options="q"/>
@@ -31,4 +26,9 @@ VBoxManage storageattach "%home_name%" --storagectl "IDE Controller" --port 1 --
 echo "\"%home_name%\"" &gt;&gt; "%home_path%/vmslist.txt"
 ln -s /usr/bin/VBoxHeadless "%home_path%/VBoxHeadless"
 </post_install>
+  <os>
+    <linux arch="x86">
+      <exe>VBoxHeadless</exe>
+    </linux>
+  </os>
 </game_config>

@@ -4,19 +4,10 @@
 <!-- Note: This server reads its ports and name from its config file, not the command line; edit the config file so the ports match the ones the panel assigned. -->
 <game_config>
   <game_key>astroneer</game_key>
+  <game_name>ASTRONEER</game_name>
   <protocol>gameq</protocol>
   <gameq_query_name>source</gameq_query_name>
   <installer>steamcmd</installer>
-  <game_name>ASTRONEER</game_name>
-  <os>
-    <windows arch="x64">
-      <exe>AstroServer.exe</exe>
-      <configuration_files>
-        <file description="Server settings">Astro/Saved/Config/WindowsServer/AstroServerSettings.ini</file>
-        <file description="Port (Engine.ini [URL] Port=)">Astro/Saved/Config/WindowsServer/Engine.ini</file>
-      </configuration_files>
-    </windows>
-  </os>
   <max_user_amount>8</max_user_amount>
   <mods>
     <mod key="default">
@@ -25,4 +16,13 @@
       <installer_login>anonymous</installer_login>
     </mod>
   </mods>
+  <configuration_files>
+    <file description="Server settings">Astro/Saved/Config/WindowsServer/AstroServerSettings.ini</file>
+    <file description="Port (Engine.ini [URL] Port=)">Astro/Saved/Config/WindowsServer/Engine.ini</file>
+  </configuration_files>
+  <os>
+    <windows arch="x64">
+      <exe>AstroServer.exe</exe>
+    </windows>
+  </os>
 </game_config>

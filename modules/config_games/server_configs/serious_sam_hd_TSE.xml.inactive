@@ -1,16 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>serious_sam_hd_TSE</game_key>
+  <game_name>Serious Sam HD The Second Encounter</game_name>
   <protocol>gameq</protocol>
   <gameq_query_name>source</gameq_query_name>
   <installer>steamcmd</installer>
-  <game_name>Serious Sam HD The Second Encounter</game_name>
-  <os>
-    <windows>
-      <exe>SamHD_TSE_DedicatedServer.exe</exe>
-      <exe_location>Bin</exe_location>
-    </windows>
-  </os>
   <cli_template>%IP% %PORT% %PLAYERS% +logfile DedicatedServer</cli_template>
   <cli_params>
     <cli_param id="IP" cli_string="+ip" options="s"/>
@@ -48,4 +42,9 @@
       <desc>Password used to connect to the server via Telnet (telnet ip port).</desc>
     </param>
   </server_params>
+  <os>
+    <windows>
+      <exe>SamHD_TSE_DedicatedServer.exe</exe>
+    </windows>
+  </os>
 </game_config>

@@ -1,18 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>theforest</game_key>
+  <game_name>The Forest</game_name>
   <protocol>lgsl</protocol>
   <lgsl_query_name>theforest</lgsl_query_name>
   <installer>steamcmd</installer>
-  <game_name>The Forest</game_name>
-  <os>
-    <windows arch="x86">
-      <exe>TheForestDedicatedServer.exe</exe>
-      <configuration_files>
-        <file description="Server Configurations">Server.cfg</file>
-      </configuration_files>
-    </windows>
-  </os>
   <cli_template>-batchmode %IP% %PORT% %QUERY_PORT% %STEAM_PORT% %HOSTNAME% %PLAYERS% %CONTROL_PASSWORD% %IT% %SLOT% %SSA% %VAC% %SAVEINTERNAL% -configfilepath "%HOME_PATH%/Server.cfg" -savefolderpath "%HOME_PATH%/saves/" %LOG% -nographics</cli_template>
   <cli_params>
     <cli_param id="IP" cli_string="-serverip" options="s"/>
@@ -71,4 +63,12 @@
       <desc>Show event log.</desc>
     </param>
   </server_params>
+  <configuration_files>
+    <file description="Server Configurations">Server.cfg</file>
+  </configuration_files>
+  <os>
+    <windows arch="x86">
+      <exe>TheForestDedicatedServer.exe</exe>
+    </windows>
+  </os>
 </game_config>

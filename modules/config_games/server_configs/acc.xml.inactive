@@ -4,21 +4,11 @@
 <!-- Note: This server reads its ports and name from its config file, not the command line; edit the config file so the ports match the ones the panel assigned. -->
 <game_config>
   <game_key>acc</game_key>
+  <game_name>Assetto Corsa Competizione</game_name>
   <protocol>gameq</protocol>
   <gameq_query_name>source</gameq_query_name>
   <installer>steamcmd</installer>
-  <game_name>Assetto Corsa Competizione</game_name>
-  <os>
-    <windows arch="x64">
-      <exe>accServer.exe</exe>
-      <exe_location>server</exe_location>
-      <configuration_files>
-        <file description="Ports (tcpPort, udpPort)">server/cfg/configuration.json</file>
-        <file description="Server settings">server/cfg/settings.json</file>
-        <file description="Event">server/cfg/event.json</file>
-      </configuration_files>
-    </windows>
-  </os>
+  <exe_location>server</exe_location>
   <max_user_amount>30</max_user_amount>
   <mods>
     <mod key="default">
@@ -26,4 +16,14 @@
       <installer_name>1430110</installer_name>
     </mod>
   </mods>
+  <configuration_files>
+    <file description="Ports (tcpPort, udpPort)">server/cfg/configuration.json</file>
+    <file description="Server settings">server/cfg/settings.json</file>
+    <file description="Event">server/cfg/event.json</file>
+  </configuration_files>
+  <os>
+    <windows arch="x64">
+      <exe>accServer.exe</exe>
+    </windows>
+  </os>
 </game_config>

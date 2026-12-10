@@ -1,49 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>unturned</game_key>
+  <game_name>Unturned</game_name>
   <protocol>lgsl</protocol>
   <lgsl_query_name>unturned</lgsl_query_name>
   <installer>steamcmd</installer>
-  <game_name>Unturned</game_name>
-  <os>
-    <windows arch="x64">
-      <exe>Unturned.exe</exe>
-      <cli_template>-nographics -batchmode -logfile Logs/server.log +secureserver/Server</cli_template>
-      <mods>
-        <mod key="default">
-          <name>None</name>
-          <installer_name>1110390</installer_name>
-          <installer_login>anonymous</installer_login>
-        </mod>
-      </mods>
-    <configuration_files>
-      <file description="Server Configurations">Servers/Server/Server/Commands.dat</file>
-      <file description="Server Configurations">Servers/Server/Config.json</file>
-    </configuration_files>
-    </windows>
-    <linux arch="x64">
-      <exe>ServerHelper.sh</exe>
-      <cli_template>-logfile Logs/server.log +secureserver/Server</cli_template>
-      <mods>
-        <mod key="default">
-          <name>None</name>
-          <installer_name>1110390</installer_name>
-          <installer_login>anonymous</installer_login>
-        </mod>
-      </mods>
-      <environment_variables>
-    export LD_LIBRARY_PATH={GSP_HOME_DIR}/lib64
-  </environment_variables>
-    <configuration_files>
-      <file description="Server Configurations">Servers/Server/Server/Commands.dat</file>
-      <file description="Server Configurations">Servers/Server/Config.json</file>
-    </configuration_files>
-    </linux>
-  </os>
   <query_port type="add">1</query_port>
   <maps_location>Maps</maps_location>
   <console_log>Logs/server.log</console_log>
   <max_user_amount>48</max_user_amount>
+  <mods>
+    <mod key="default">
+      <name>None</name>
+      <installer_name>1110390</installer_name>
+      <installer_login>anonymous</installer_login>
+    </mod>
+  </mods>
   <replace_texts>
     <text key="ip">
       <default>Bind.*</default>
@@ -86,4 +58,21 @@
         mkdir -p Servers/Server/Server
     fi
   </post_install>
+  <configuration_files>
+    <file description="Server Configurations">Servers/Server/Server/Commands.dat</file>
+    <file description="Server Configurations">Servers/Server/Config.json</file>
+  </configuration_files>
+  <os>
+    <windows arch="x64">
+      <exe>Unturned.exe</exe>
+      <cli_template>-nographics -batchmode -logfile Logs/server.log +secureserver/Server</cli_template>
+    </windows>
+    <linux arch="x64">
+      <exe>ServerHelper.sh</exe>
+      <cli_template>-logfile Logs/server.log +secureserver/Server</cli_template>
+      <environment_variables>
+    export LD_LIBRARY_PATH={GSP_HOME_DIR}/lib64
+  </environment_variables>
+    </linux>
+  </os>
 </game_config>

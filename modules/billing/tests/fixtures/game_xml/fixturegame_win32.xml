@@ -1,12 +1,12 @@
+<?xml version="1.0"?>
 <game_config>
   <game_key>fixturegame_win32</game_key>
-  <installer>steamcmd</installer>
   <game_name>Fixture Game</game_name>
-  <server_exec_name>FixtureServer.exe</server_exec_name>
+  <installer>steamcmd</installer>
   <cli_template>%MAP%%PORT%%QUERY_PORT%</cli_template>
   <cli_params>
-    <cli_param id="MAP" cli_string="" />
-    <cli_param id="PORT" cli_string="-port=" />
+    <cli_param id="MAP" cli_string=""/>
+    <cli_param id="PORT" cli_string="-port="/>
   </cli_params>
   <reserve_ports>
     <port type="add" id="QUERY_PORT" cli_string="-queryport=">1</port>
@@ -34,12 +34,12 @@
       <desc>Bandwidth rate.</desc>
     </field>
   </custom_fields>
+  <configuration_files>
+    <file description="Main config">server.cfg</file>
+  </configuration_files>
   <os>
     <windows>
       <exe>FixtureServer.exe</exe>
-      <configuration_files>
-        <file description="Main config">server.cfg</file>
-      </configuration_files>
     </windows>
   </os>
 </game_config>

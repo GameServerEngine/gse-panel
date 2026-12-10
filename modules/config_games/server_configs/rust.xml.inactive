@@ -1,8 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>rust</game_key>
-  <installer>steamcmd</installer>
   <game_name>Rust</game_name>
+  <installer>steamcmd</installer>
+  <cli_params>
+    <cli_param id="IP" cli_string=""/>
+    <cli_param id="PORT" cli_string="+server.port" options="s"/>
+    <cli_param id="PLAYERS" cli_string="+server.maxplayers" options="s"/>
+    <cli_param id="HOSTNAME" cli_string="+server.hostname" options="sq"/>
+    <cli_param id="CONTROL_PASSWORD" cli_string="+rcon.password" options="sq"/>
+  </cli_params>
+  <console_log>output.txt</console_log>
+  <max_user_amount>500</max_user_amount>
+  <mods>
+    <mod key="default">
+      <name>None</name>
+      <installer_name>258550</installer_name>
+      <installer_login>anonymous</installer_login>
+    </mod>
+  </mods>
   <os>
     <windows arch="x64">
       <exe>RustDedicated</exe>
@@ -78,6 +94,8 @@
     </windows>
     <linux arch="x64">
       <exe>RustDedicated</exe>
+      <protocol>lgsl</protocol>
+      <lgsl_query_name>rust</lgsl_query_name>
       <cli_template>-batchmode +server.ip %IP% %PORT% %PLAYERS% %HOSTNAME% %IDENTITY% %WORLDSIZE% %SEED% %SALT% %TICKRATE% %MAP% %BCK% %SAVEINTERNAL% %SECURE% +rcon.ip %IP% %RCON_PORT% %RCONWEB% %CONTROL_PASSWORD% -swnet %QUERY_PORT% -logfile output.txt</cli_template>
       <reserve_ports>
         <port type="add" id="RCON_PORT" cli_string="+rcon.port" options="s">2</port>
@@ -139,27 +157,9 @@
           <desc>If set to enabled, use websocket RCON. If set to disabled, use legacy source engine RCON.</desc>
         </param>
       </server_params>
-      <protocol>lgsl</protocol>
-      <lgsl_query_name>rust</lgsl_query_name>
       <environment_variables>
     export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:{GSP_HOME_DIR}/RustDedicated_Data/Plugins/x86_64
   </environment_variables>
     </linux>
   </os>
-  <cli_params>
-    <cli_param id="IP" cli_string=""/>
-    <cli_param id="PORT" cli_string="+server.port" options="s"/>
-    <cli_param id="PLAYERS" cli_string="+server.maxplayers" options="s"/>
-    <cli_param id="HOSTNAME" cli_string="+server.hostname" options="sq"/>
-    <cli_param id="CONTROL_PASSWORD" cli_string="+rcon.password" options="sq"/>
-  </cli_params>
-  <console_log>output.txt</console_log>
-  <max_user_amount>500</max_user_amount>
-  <mods>
-    <mod key="default">
-      <name>None</name>
-      <installer_name>258550</installer_name>
-      <installer_login>anonymous</installer_login>
-    </mod>
-  </mods>
 </game_config>

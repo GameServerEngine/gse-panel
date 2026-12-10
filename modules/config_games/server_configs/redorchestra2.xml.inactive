@@ -1,16 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>redorchestra2</game_key>
+  <game_name>Red Orchestra 2</game_name>
   <protocol>lgsl</protocol>
   <lgsl_query_name>redorchestra2</lgsl_query_name>
   <installer>steamcmd</installer>
-  <game_name>Red Orchestra 2</game_name>
-  <os>
-    <windows arch="x86">
-      <exe>ROGame.exe</exe>
-      <exe_location>Binaries/Win32</exe_location>
-    </windows>
-  </os>
   <cli_template>TE-Apartments?%PORT%?%PLAYERS% -log=ServerLog.log %IP% -brewedloading</cli_template>
   <cli_params>
     <cli_param id="IP" cli_string="-multihome="/>
@@ -26,4 +20,9 @@
       <installer_name>212542</installer_name>
     </mod>
   </mods>
+  <os>
+    <windows arch="x86">
+      <exe>ROGame.exe</exe>
+    </windows>
+  </os>
 </game_config>

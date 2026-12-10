@@ -3,36 +3,35 @@
 <!-- Note: The Windows block uses Steam's Windows executable with the same start options; not yet tested on a GSE agent. -->
 <game_config>
   <game_key>stickybots</game_key>
+  <game_name>StickyBots</game_name>
   <protocol>gameq</protocol>
   <gameq_query_name>source</gameq_query_name>
   <installer>steamcmd</installer>
-  <game_name>StickyBots</game_name>
+  <cli_template>-MultiHome=%IP% -Port=%PORT% -QueryPort=%QUERYPORT% -startup_map StationKappa -server_name '%HOSTNAME%'</cli_template>
+  <cli_params>
+    <cli_param id="IP" cli_string=""/>
+    <cli_param id="PORT" cli_string=""/>
+    <cli_param id="HOSTNAME" cli_string=""/>
+  </cli_params>
+  <reserve_ports>
+    <port type="add" id="QUERYPORT" cli_string="">15</port>
+  </reserve_ports>
+  <max_user_amount>8</max_user_amount>
+  <mods>
+    <mod key="default">
+      <name>Default</name>
+      <installer_name>974130</installer_name>
+      <installer_login>anonymous</installer_login>
+    </mod>
+  </mods>
   <os>
     <windows arch="x64">
       <exe>blank1Server-Win64-Shipping.exe</exe>
       <exe_location>blank1/Binaries/Win64</exe_location>
-      <cli_template>-MultiHome=%IP% -Port=%PORT% -QueryPort=%QUERYPORT% -startup_map StationKappa -server_name '%HOSTNAME%'</cli_template>
-      <cli_params>
-        <cli_param id="IP" cli_string=""/>
-        <cli_param id="PORT" cli_string=""/>
-        <cli_param id="HOSTNAME" cli_string=""/>
-      </cli_params>
-      <reserve_ports>
-        <port type="add" id="QUERYPORT" cli_string="">15</port>
-      </reserve_ports>
     </windows>
     <linux arch="x64">
       <exe>blank1Server-Linux-Shipping</exe>
       <exe_location>blank1/Binaries/Linux</exe_location>
-      <cli_template>-MultiHome=%IP% -Port=%PORT% -QueryPort=%QUERYPORT% -startup_map StationKappa -server_name '%HOSTNAME%'</cli_template>
-      <cli_params>
-        <cli_param id="IP" cli_string=""/>
-        <cli_param id="PORT" cli_string=""/>
-        <cli_param id="HOSTNAME" cli_string=""/>
-      </cli_params>
-      <reserve_ports>
-        <port type="add" id="QUERYPORT" cli_string="">15</port>
-      </reserve_ports>
       <post_install><![CDATA[
 # steamclient.so for the Steam API (LinuxGSM fix_steamcmd.sh does the same).
 for bits in 64 32; do
@@ -46,12 +45,4 @@ done
 ]]></post_install>
     </linux>
   </os>
-  <max_user_amount>8</max_user_amount>
-  <mods>
-    <mod key="default">
-      <name>Default</name>
-      <installer_name>974130</installer_name>
-      <installer_login>anonymous</installer_login>
-    </mod>
-  </mods>
 </game_config>

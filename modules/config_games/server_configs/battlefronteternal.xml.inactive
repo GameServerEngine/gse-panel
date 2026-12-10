@@ -3,20 +3,24 @@
 <!-- Note: Needs a Steam account that owns Star Wars Battlefront (Classic, 2004); set it in the panel's Steam settings. -->
 <game_config>
   <game_key>battlefronteternal</game_key>
+  <game_name>Battlefront Eternal</game_name>
   <protocol>gameq</protocol>
   <gameq_query_name>source</gameq_query_name>
   <installer>steamcmd</installer>
-  <game_name>Battlefront Eternal</game_name>
-  <os>
-    <linux arch="x64">
-      <exe>gse_start.sh</exe>
-      <exe_location>node/bin</exe_location>
-      <cli_template>env BFE_STATE_DIR=%HOME_PATH%/bfe-state BFE_ENGINE_DIR=%HOME_PATH%/bfe/host-runtime/engine BFE_DATA_DIR=%HOME_PATH%/bfe-data PORT=%PORT% ./node %HOME_PATH%/bfe/host-runtime/server/src/main.js --serve</cli_template>
-      <cli_params>
-        <cli_param id="HOME_PATH" cli_string=""/>
-        <cli_param id="PORT" cli_string=""/>
-      </cli_params>
-      <post_install><![CDATA[
+  <cli_template>env BFE_STATE_DIR=%HOME_PATH%/bfe-state BFE_ENGINE_DIR=%HOME_PATH%/bfe/host-runtime/engine BFE_DATA_DIR=%HOME_PATH%/bfe-data PORT=%PORT% ./node %HOME_PATH%/bfe/host-runtime/server/src/main.js --serve</cli_template>
+  <cli_params>
+    <cli_param id="HOME_PATH" cli_string=""/>
+    <cli_param id="PORT" cli_string=""/>
+  </cli_params>
+  <exe_location>node/bin</exe_location>
+  <max_user_amount>16</max_user_amount>
+  <mods>
+    <mod key="default">
+      <name>Default</name>
+      <installer_name>1058020</installer_name>
+    </mod>
+  </mods>
+  <post_install><![CDATA[
 unpack() {
   if unzip -tq "$1" > /dev/null 2>&1; then unzip -oq "$1"; else tar -xf "$1"; fi
   rm -f "$1"
@@ -47,16 +51,12 @@ done
 printf '#!/bin/sh\nexec "$@"\n' > "node/bin/gse_start.sh"
 chmod +x "node/bin/gse_start.sh"
 ]]></post_install>
-      <configuration_files>
-        <file description="Server config">bfe-state/config.json</file>
-      </configuration_files>
+  <configuration_files>
+    <file description="Server config">bfe-state/config.json</file>
+  </configuration_files>
+  <os>
+    <linux arch="x64">
+      <exe>gse_start.sh</exe>
     </linux>
   </os>
-  <max_user_amount>16</max_user_amount>
-  <mods>
-    <mod key="default">
-      <name>Default</name>
-      <installer_name>1058020</installer_name>
-    </mod>
-  </mods>
 </game_config>

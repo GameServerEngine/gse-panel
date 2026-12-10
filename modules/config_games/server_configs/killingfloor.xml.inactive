@@ -1,19 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>killingfloor</game_key>
+  <game_name>Killing Floor</game_name>
   <protocol>lgsl</protocol>
   <lgsl_query_name>killingfloor</lgsl_query_name>
   <installer>steamcmd</installer>
-  <game_name>Killing Floor</game_name>
+  <query_port type="add">1</query_port>
+  <cli_template>server %MAP%.rom%GAME_TYPE%%PLAYERS%%IP%%PORT%%VAC% %INI% log=server.log -nohomedir</cli_template>
+  <cli_params>
+    <cli_param id="MAP" cli_string=""/>
+    <cli_param id="IP" cli_string="?multihome="/>
+    <cli_param id="PORT" cli_string="?port="/>
+    <cli_param id="PLAYERS" cli_string="?MaxPlayers="/>
+    <cli_param id="GAME_TYPE" cli_string="?game="/>
+  </cli_params>
+  <maps_location>Maps</maps_location>
+  <exe_location>System</exe_location>
+  <max_user_amount>32</max_user_amount>
+  <mods>
+    <mod key="KFmod.KFGameType">
+      <name>none</name>
+      <installer_name>215360</installer_name>
+    </mod>
+  </mods>
+  <replace_texts>
+    <text key="true">
+      <default>bRestartServerOnPortSwap=.*</default>
+      <var>bRestartServerOnPortSwap=false</var>
+      <filepath>System/KillingFloor.ini</filepath>
+      <options/>
+    </text>
+  </replace_texts>
   <os>
     <windows>
       <exe>UCC.exe</exe>
-      <mods>
-        <mod key="KFmod.KFGameType">
-          <name>none</name>
-          <installer_name>215360</installer_name>
-        </mod>
-      </mods>
       <server_params>
         <param id="VAC" key="?VACSecured=" type="checkbox">
           <default>true</default>
@@ -27,16 +47,9 @@
           <options>ns</options>
         </param>
       </server_params>
-      <exe_location>System</exe_location>
     </windows>
     <linux>
       <exe>ucc-bin</exe>
-      <mods>
-        <mod key="KFmod.KFGameType">
-          <name>none</name>
-          <installer_name>215360</installer_name>
-        </mod>
-      </mods>
       <server_params>
         <param id="VAC" key="?VACSecured=" type="checkbox">
           <default>true</default>
@@ -57,27 +70,6 @@ rm maps/KFintro.rom
       <configuration_files>
         <file description="Server settings">system/server.ini</file>
       </configuration_files>
-      <exe_location>System</exe_location>
     </linux>
   </os>
-  <query_port type="add">1</query_port>
-  <cli_template>server %MAP%.rom%GAME_TYPE%%PLAYERS%%IP%%PORT%%VAC% %INI% log=server.log -nohomedir</cli_template>
-  <cli_params>
-    <cli_param id="MAP" cli_string=""/>
-    <cli_param id="IP" cli_string="?multihome="/>
-    <cli_param id="PORT" cli_string="?port="/>
-    <cli_param id="PLAYERS" cli_string="?MaxPlayers="/>
-    <cli_param id="GAME_TYPE" cli_string="?game="/>
-  </cli_params>
-  <maps_location>Maps</maps_location>
-  <exe_location>System</exe_location>
-  <max_user_amount>32</max_user_amount>
-  <replace_texts>
-    <text key="true">
-      <default>bRestartServerOnPortSwap=.*</default>
-      <var>bRestartServerOnPortSwap=false</var>
-      <filepath>System/KillingFloor.ini</filepath>
-      <options/>
-    </text>
-  </replace_texts>
 </game_config>

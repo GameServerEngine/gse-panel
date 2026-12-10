@@ -3,25 +3,30 @@
 <!-- Note: The Windows block uses Steam's Windows executable with the same start options; not yet tested on a GSE agent. -->
 <game_config>
   <game_key>rs_dragonwilds</game_key>
+  <game_name>RuneScape: Dragonwilds</game_name>
   <protocol>gameq</protocol>
   <gameq_query_name>source</gameq_query_name>
   <installer>steamcmd</installer>
-  <game_name>RuneScape: Dragonwilds</game_name>
+  <cli_template>-Port=%PORT% -log</cli_template>
+  <cli_params>
+    <cli_param id="PORT" cli_string=""/>
+  </cli_params>
+  <max_user_amount>6</max_user_amount>
+  <mods>
+    <mod key="default">
+      <name>Default</name>
+      <installer_name>4019830</installer_name>
+      <installer_login>anonymous</installer_login>
+    </mod>
+  </mods>
   <os>
     <windows arch="x64">
       <exe>RSDragonwildsServer.exe</exe>
-      <cli_template>-Port=%PORT% -log</cli_template>
-      <cli_params>
-        <cli_param id="PORT" cli_string=""/>
-      </cli_params>
     </windows>
     <linux arch="x64">
       <exe>RSDragonwildsServer-Linux-Shipping</exe>
+      <console_log>RSDragonwilds/Saved/Logs/RSDragonwilds.log</console_log>
       <exe_location>RSDragonwilds/Binaries/Linux</exe_location>
-      <cli_template>-Port=%PORT% -log</cli_template>
-      <cli_params>
-        <cli_param id="PORT" cli_string=""/>
-      </cli_params>
       <post_install><![CDATA[
 # steamclient.so for the Steam API (LinuxGSM fix_steamcmd.sh does the same).
 for bits in 64 32; do
@@ -36,16 +41,6 @@ done
       <configuration_files>
         <file description="Server config">RSDragonwilds/Saved/Config/LinuxServer/DedicatedServer.ini</file>
       </configuration_files>
-    
-      <console_log>RSDragonwilds/Saved/Logs/RSDragonwilds.log</console_log>
     </linux>
   </os>
-  <max_user_amount>6</max_user_amount>
-  <mods>
-    <mod key="default">
-      <name>Default</name>
-      <installer_name>4019830</installer_name>
-      <installer_login>anonymous</installer_login>
-    </mod>
-  </mods>
 </game_config>

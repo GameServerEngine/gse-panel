@@ -4,10 +4,18 @@
 <!-- Note: LinuxGSM starts this server without a port option; the port is read from serversettings.xml. Set it there to the port the panel assigned. -->
 <game_config>
   <game_key>barotrauma</game_key>
+  <game_name>Barotrauma</game_name>
   <protocol>gameq</protocol>
   <gameq_query_name>source</gameq_query_name>
   <installer>steamcmd</installer>
-  <game_name>Barotrauma</game_name>
+  <max_user_amount>16</max_user_amount>
+  <mods>
+    <mod key="default">
+      <name>Default</name>
+      <installer_name>1026340</installer_name>
+      <installer_login>anonymous</installer_login>
+    </mod>
+  </mods>
   <os>
     <windows arch="x64">
       <exe>DedicatedServer.exe</exe>
@@ -32,12 +40,4 @@ mkdir -p "$HOME/.local/share/Daedalic Entertainment GmbH/Barotrauma"
       </configuration_files>
     </linux>
   </os>
-  <max_user_amount>16</max_user_amount>
-  <mods>
-    <mod key="default">
-      <name>Default</name>
-      <installer_name>1026340</installer_name>
-      <installer_login>anonymous</installer_login>
-    </mod>
-  </mods>
 </game_config>

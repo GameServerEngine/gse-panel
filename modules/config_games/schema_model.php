@@ -251,7 +251,10 @@ function config_games_sort_children(DOMElement $parent, array $children, array $
     return true;
 }
 
-/** Builds the starting tag for a type: the required attributes and the required child tags, all empty. */
+/**
+ * Builds the starting tag for a type: the required attributes and the required child tags, empty.
+ * A required attribute whose type does not accept an empty value starts with its documented example.
+ */
 function config_games_skeleton_element(DOMDocument $doc, string $name, string $typeName): DOMElement
 {
     $element = $doc->createElement($name);
@@ -259,9 +262,11 @@ function config_games_skeleton_element(DOMDocument $doc, string $name, string $t
     if ($type === null || $type['k'] !== 'complex') {
         return $element;
     }
+    $hints = function_exists('config_games_hints') ? config_games_hints() : array();
     foreach ($type['a'] as $attribute) {
         if ($attribute['req']) {
-            $element->setAttribute($attribute['n'], '');
+            $example = $hints[$name . '@' . $attribute['n']]['example'] ?? '';
+            $element->setAttribute($attribute['n'], $example);
         }
     }
     foreach ($type['c'] as $child) {

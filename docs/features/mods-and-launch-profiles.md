@@ -83,6 +83,40 @@ The admin form offers them, and copies one OS part to the other.
 Tests: modules/addonsmanager/tests/mod_engine_test.sh (24 checks), tests/mod_library_test.php,
 includes/tests/launch_profiles_test.php, agents' tests/launch_profile_test.pl.
 
-## 3. Every XML setting inside an OS block
+## 3. Shared settings and OS overrides (game XML layout)
 
-See the design doc, part 3 (migration of the 94 game XMLs, schema tightening, editor Copy-to-OS).
+A game XML has, in this order: `game_key`, `game_name`, the settings every OS shares, then `<os>` with
+one section per OS the game supports. An OS section holds `exe` and only what differs for that OS.
+
+```xml
+<game_config>
+  <game_key>7daystodie</game_key>
+  <game_name>7 Days to Die</game_name>
+  <protocol>lgsl</protocol>
+  ...shared: ports, mods, replace_texts, custom_fields, configuration_files...
+  <os>
+    <windows><exe>7DaysToDieServer.exe</exe><cli_template>...</cli_template><launch_profiles>...</launch_profiles></windows>
+    <linux><exe>7DaysToDieServer.x86_64</exe><cli_template>...</cli_template><post_install>...</post_install></linux>
+  </os>
+</game_config>
+```
+
+Rules (schema + `config_os_layout_problems()` in server_config_parser.php, run by the editor and the
+Raw XML save; the panel's normal loading stays lenient):
+
+- A tag is either shared or set in OS sections, never both. An override replaces the whole tag.
+- A tag set in one OS section only is allowed: the other OS does not use it (a Linux-only post_install).
+- `exe` is always per OS. `server_exec_name` no longer exists in files (the merge still produces it).
+- After the merge every OS must have its `<mods>`.
+- Shell scripts (pre_start, post_install, environment_variables) belong in the OS section they are written
+  for: the Windows agent runs Windows ones with cmd.
+
+Editor: the General / Install / Start tabs show the shared settings, each with **Override per OS** (copies
+it into every OS section and removes the shared one); the Windows / Linux tabs show the overrides, each
+with **Use one shared value** (that OS's value becomes the shared one). Shared tabs list which settings
+are set per OS.
+
+All 224 game XMLs (94 live, 130 .inactive) were rewritten with `tools/xml_shared_overrides.php`, which
+proves every file loads the same for each OS before and after and refuses any file that would change.
+Files without an OS section (old style, `server_exec_name` at the top) become Linux games with that exe.
+Readers that look into the raw file (billing reference, gamedig) use `game_xml_merged_view()`.

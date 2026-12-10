@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>minecraft</game_key>
+  <game_name>Minecraft</game_name>
   <protocol>gameq</protocol>
   <gameq_query_name>minecraft</gameq_query_name>
-  <game_name>Minecraft</game_name>
+  <console_log>logs/latest.log</console_log>
+  <max_user_amount>250</max_user_amount>
   <os>
     <windows arch="x64">
       <exe>minecraft_server.jar</exe>
@@ -96,8 +98,15 @@
     </windows>
     <linux arch="x64">
       <exe>start_minecraft.sh</exe>
+      <installer>steamcmd</installer>
       <query_port type="add">0</query_port>
       <cli_template>-Xms512M -Xms%PLAYERS%00M </cli_template>
+      <cli_params>
+        <cli_param id="PLAYERS" cli_string=""/>
+      </cli_params>
+      <reserve_ports>
+        <port type="add" id="RCONPORT">1</port>
+      </reserve_ports>
       <mods>
         <mod key="default">
           <name>none</name>
@@ -169,13 +178,6 @@
           <desc>Enables remote access to the server console.</desc>
         </field>
       </custom_fields>
-      <installer>steamcmd</installer>
-      <cli_params>
-        <cli_param id="PLAYERS" cli_string=""/>
-      </cli_params>
-      <reserve_ports>
-        <port type="add" id="RCONPORT">1</port>
-      </reserve_ports>
       <post_install>
 wget https://piston-data.mojang.com/v1/objects/84194a2f286ef7c14ed7ce0090dba59902951553/server.jar
 chmod +x server.jar
@@ -190,6 +192,4 @@ mkdir mods
       </configuration_files>
     </linux>
   </os>
-  <console_log>logs/latest.log</console_log>
-  <max_user_amount>250</max_user_amount>
 </game_config>

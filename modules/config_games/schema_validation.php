@@ -286,6 +286,11 @@ function config_games_check_settings(string $path, array $text, array $xml): arr
     }
     $problems = config_games_schema_problems($dom);
     if (!$problems) {
+        foreach (config_os_layout_problems($dom) as $message) {
+            // "<post_install> is set for all OS and again for Linux" belongs to that OS's setting
+            $path = preg_match('/\A<([a-z_]+)> is set for all OS and again for (Windows|Linux)/', $message, $m) ? 'os/' . strtolower($m[2]) . '/' . $m[1] : '';
+            $problems[] = array('message' => $message, 'path' => $path, 'node' => '', 'attr' => '', 'line' => 0);
+        }
         foreach (config_games_installation_errors($dom) as $message) {
             $problems[] = array('message' => $message, 'path' => config_games_installation_error_path($message), 'node' => '', 'attr' => '', 'line' => 0);
         }

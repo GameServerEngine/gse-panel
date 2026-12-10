@@ -1,10 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>arma-reforger</game_key>
+  <game_name>Arma Reforger</game_name>
   <protocol>gameq</protocol>
   <gameq_query_name>source</gameq_query_name>
   <installer>steamcmd</installer>
-  <game_name>Arma Reforger</game_name>
+  <cli_template>%IP% %PORT% %PLAYERS%</cli_template>
+  <cli_params>
+    <cli_param cli_string="-ip=" id="IP"/>
+    <cli_param cli_string="-port=" id="PORT"/>
+    <cli_param cli_string="-maxplayers=" id="PLAYERS"/>
+  </cli_params>
+  <cli_allow_chars>@</cli_allow_chars>
+  <max_user_amount>32</max_user_amount>
+  <control_protocol>rcon</control_protocol>
+  <mods>
+    <mod key="ArmaReforger">
+      <name>none</name>
+      <installer_name>1874900</installer_name>
+      <installer_login>anonymous</installer_login>
+    </mod>
+  </mods>
+  <post_install>
+#    wget http://files.iaregamer.com/installers/armareforger/armareforger.tar
+#    tar -xvf arma3linux.tar
+#    chmod +x setup_db.sh
+#    ./setup_db.sh
+#    rm setup_db.sh
+#    rm arma3.tar
+  </post_install>
+  <pre_start>
+  </pre_start>
   <os>
     <windows arch="x64">
       <exe>ArmaReforgerServer.exe</exe>
@@ -67,30 +93,4 @@
   </lock_files>
     </linux>
   </os>
-  <cli_template>%IP% %PORT% %PLAYERS%</cli_template>
-  <cli_params>
-    <cli_param cli_string="-ip=" id="IP"/>
-    <cli_param cli_string="-port=" id="PORT"/>
-    <cli_param cli_string="-maxplayers=" id="PLAYERS"/>
-  </cli_params>
-  <cli_allow_chars>@</cli_allow_chars>
-  <max_user_amount>32</max_user_amount>
-  <control_protocol>rcon</control_protocol>
-  <mods>
-    <mod key="ArmaReforger">
-      <name>none</name>
-      <installer_name>1874900</installer_name>
-      <installer_login>anonymous</installer_login>
-    </mod>
-  </mods>
-  <post_install>
-#    wget http://files.iaregamer.com/installers/armareforger/armareforger.tar
-#    tar -xvf arma3linux.tar
-#    chmod +x setup_db.sh
-#    ./setup_db.sh
-#    rm setup_db.sh
-#    rm arma3.tar
-  </post_install>
-  <pre_start>
-  </pre_start>
 </game_config>

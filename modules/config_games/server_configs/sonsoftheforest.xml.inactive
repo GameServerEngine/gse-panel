@@ -3,27 +3,22 @@
 <!-- Note: Starting point written from the game's documented server options; not yet tested on a GSE agent. -->
 <game_config>
   <game_key>sonsoftheforest</game_key>
+  <game_name>Sons Of The Forest</game_name>
   <protocol>gameq</protocol>
   <gameq_query_name>source</gameq_query_name>
   <installer>steamcmd</installer>
-  <game_name>Sons Of The Forest</game_name>
-  <os>
-    <windows arch="x64">
-      <exe>SonsOfTheForestDS.exe</exe>
-      <cli_template>-userdatapath &quot;%HOME_PATH%/userdata&quot; -dedicatedserver.IpAddress %IP% -dedicatedserver.GamePort %PORT% -dedicatedserver.QueryPort %QUERYPORT% -dedicatedserver.BlobSyncPort %BLOBSYNCPORT% -dedicatedserver.MaxPlayers %PLAYERS% -dedicatedserver.ServerName &quot;%HOSTNAME%&quot;</cli_template>
-      <cli_params>
-        <cli_param id="IP" cli_string=""/>
-        <cli_param id="PORT" cli_string=""/>
-        <cli_param id="PLAYERS" cli_string=""/>
-        <cli_param id="HOSTNAME" cli_string=""/>
-        <cli_param id="HOME_PATH" cli_string=""/>
-      </cli_params>
-      <reserve_ports>
-        <port type="add" id="QUERYPORT" cli_string="">1</port>
-        <port type="add" id="BLOBSYNCPORT" cli_string="">2</port>
-      </reserve_ports>
-    </windows>
-  </os>
+  <cli_template>-userdatapath "%HOME_PATH%/userdata" -dedicatedserver.IpAddress %IP% -dedicatedserver.GamePort %PORT% -dedicatedserver.QueryPort %QUERYPORT% -dedicatedserver.BlobSyncPort %BLOBSYNCPORT% -dedicatedserver.MaxPlayers %PLAYERS% -dedicatedserver.ServerName "%HOSTNAME%"</cli_template>
+  <cli_params>
+    <cli_param id="IP" cli_string=""/>
+    <cli_param id="PORT" cli_string=""/>
+    <cli_param id="PLAYERS" cli_string=""/>
+    <cli_param id="HOSTNAME" cli_string=""/>
+    <cli_param id="HOME_PATH" cli_string=""/>
+  </cli_params>
+  <reserve_ports>
+    <port type="add" id="QUERYPORT" cli_string="">1</port>
+    <port type="add" id="BLOBSYNCPORT" cli_string="">2</port>
+  </reserve_ports>
   <max_user_amount>8</max_user_amount>
   <mods>
     <mod key="default">
@@ -32,4 +27,9 @@
       <installer_login>anonymous</installer_login>
     </mod>
   </mods>
+  <os>
+    <windows arch="x64">
+      <exe>SonsOfTheForestDS.exe</exe>
+    </windows>
+  </os>
 </game_config>

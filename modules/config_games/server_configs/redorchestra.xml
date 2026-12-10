@@ -3,19 +3,24 @@
 <!-- Note: LinuxGSM starts this server without a port option; the port is read from system/default.ini. Set it there to the port the panel assigned. -->
 <game_config>
   <game_key>redorchestra</game_key>
+  <game_name>Red Orchestra: Ostfront 41-45</game_name>
   <protocol>gameq</protocol>
   <gameq_query_name>redorchestraostfront</gameq_query_name>
   <installer>steamcmd</installer>
-  <game_name>Red Orchestra: Ostfront 41-45</game_name>
-  <os>
-    <linux arch="x64">
-      <exe>ucc-bin</exe>
-      <exe_location>system</exe_location>
-      <cli_template>server RO-Arad.rom?game=ROGame.ROTeamGame?VACSecured=true -nohomedir ini=default.ini log=%HOME_PATH%/logs/server/gse-game.log</cli_template>
-      <cli_params>
-        <cli_param id="HOME_PATH" cli_string=""/>
-      </cli_params>
-      <post_install><![CDATA[
+  <cli_template>server RO-Arad.rom?game=ROGame.ROTeamGame?VACSecured=true -nohomedir ini=default.ini log=%HOME_PATH%/logs/server/gse-game.log</cli_template>
+  <cli_params>
+    <cli_param id="HOME_PATH" cli_string=""/>
+  </cli_params>
+  <console_log>logs/server/gse-game.log</console_log>
+  <exe_location>system</exe_location>
+  <max_user_amount>64</max_user_amount>
+  <mods>
+    <mod key="default">
+      <name>Default</name>
+      <installer_name>223250</installer_name>
+    </mod>
+  </mods>
+  <post_install><![CDATA[
 # Folders the server writes its log into.
 mkdir -p logs/server
 
@@ -29,18 +34,12 @@ for bits in 64 32; do
   fi
 done
 ]]></post_install>
-      <configuration_files>
-        <file description="Server config">system/default.ini</file>
-      </configuration_files>
-    
-      <console_log>logs/server/gse-game.log</console_log>
+  <configuration_files>
+    <file description="Server config">system/default.ini</file>
+  </configuration_files>
+  <os>
+    <linux arch="x64">
+      <exe>ucc-bin</exe>
     </linux>
   </os>
-  <max_user_amount>64</max_user_amount>
-  <mods>
-    <mod key="default">
-      <name>Default</name>
-      <installer_name>223250</installer_name>
-    </mod>
-  </mods>
 </game_config>

@@ -1,20 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>ets2</game_key>
+  <game_name>Euro Truck Simulator 2</game_name>
   <protocol>gameq</protocol>
   <gameq_query_name>source</gameq_query_name>
   <installer>steamcmd</installer>
-  <game_name>Euro Truck Simulator 2</game_name>
-  <os>
-    <linux arch="x64">
-      <exe>eurotrucks2_server</exe>
-      <exe_location>bin/linux_x64</exe_location>
-      <configuration_files>
-        <file description="configure server">Euro Truck Simulator 2/server_config.sii</file>
-        <file description="Advanced Modifications">Euro Truck Simulator 2/server_packages.sii </file>
-      </configuration_files>
-    </linux>
-  </os>
   <query_port type="add">1</query_port>
   <cli_template>-nosingle</cli_template>
   <exe_location>bin/linux_x64</exe_location>
@@ -74,4 +64,13 @@
 LD_LIBRARY_PATH='$ORIGIN/../../linux64'
 export XDG_DATA_HOME=${XDG_DATA_HOME:="{GSP_HOME_DIR}"}
 </environment_variables>
+  <configuration_files>
+    <file description="configure server">Euro Truck Simulator 2/server_config.sii</file>
+    <file description="Advanced Modifications">Euro Truck Simulator 2/server_packages.sii </file>
+  </configuration_files>
+  <os>
+    <linux arch="x64">
+      <exe>eurotrucks2_server</exe>
+    </linux>
+  </os>
 </game_config>

@@ -1,16 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>natural_selection_2</game_key>
+  <game_name>Natural Selection 2</game_name>
   <protocol>lgsl</protocol>
   <lgsl_query_name>ns2</lgsl_query_name>
   <installer>steamcmd</installer>
-  <game_name>Natural Selection 2</game_name>
-  <os>
-    <linux arch="x86">
-      <exe>server_linux</exe>
-      <exe_location>x64</exe_location>
-    </linux>
-  </os>
   <query_port type="add">1</query_port>
   <cli_template>%GAME_TYPE% %IP% %PORT% %MAP% %PLAYERS% %HOSTNAME% %HOME_PATH% %BASE_PATH%</cli_template>
   <cli_params>
@@ -24,6 +18,7 @@
     <cli_param id="HOME_PATH" cli_string="-config_path" options="sq"/>
   </cli_params>
   <maps_location>ns2/maps/</maps_location>
+  <exe_location>x64</exe_location>
   <max_user_amount>24</max_user_amount>
   <mods>
     <mod key="ns2">
@@ -50,4 +45,9 @@
       <desc>Will start the server without Valve Anti-Cheat technology.</desc>
     </param>
   </server_params>
+  <os>
+    <linux arch="x86">
+      <exe>server_linux</exe>
+    </linux>
+  </os>
 </game_config>

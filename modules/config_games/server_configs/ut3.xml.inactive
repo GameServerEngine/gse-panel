@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>ut3</game_key>
+  <game_name>Unreal Tournament 3</game_name>
   <protocol>lgsl</protocol>
   <lgsl_query_name>ut3</lgsl_query_name>
-  <game_name>Unreal Tournament 3</game_name>
+  <maps_location>UTGame/CookedPC/Maps</maps_location>
+  <exe_location>Binaries</exe_location>
+  <max_user_amount>32</max_user_amount>
   <os>
     <windows>
       <exe>ut3.exe</exe>
@@ -128,10 +131,11 @@
           <desc>Players must know this password to connect.</desc>
         </param>
       </server_params>
-      <exe_location>Binaries</exe_location>
     </windows>
     <linux>
       <exe>ut3</exe>
+      <installer>steamcmd</installer>
+      <query_port type="add">1</query_port>
       <cli_template>server %MAP%%MOD%%PLAYERS%?mutator=%MUTATOR1%%MUTATOR2%%MUTATOR3%%MUTATOR4%%MUTATOR5%%MUTATOR6%%MUTATOR7%%MUTATOR8%%MUTATOR9%%MUTATOR10%%MUTATOR11%%MUTATOR12%%ADMINPASS%%SVRPASS%?bIsDedicated=True %IP% %PORT% %QUERY_PORT%  -log=../ut3.log -nohomedir %LOGIN% %PASSWORD% -unattended</cli_template>
       <cli_params>
         <cli_param id="MAP" cli_string=""/>
@@ -140,6 +144,9 @@
         <cli_param id="QUERY_PORT" cli_string="-QueryPort="/>
         <cli_param id="PLAYERS" cli_string="?MaxPlayers="/>
       </cli_params>
+      <reserve_ports>
+        <port type="add" id="WEB_ADMIN_PORT" cli_string="-WebAdminPort=">2</port>
+      </reserve_ports>
       <mods>
         <mod key="default">
           <name>None</name>
@@ -238,18 +245,9 @@
           <desc>Players must know this password to connect.</desc>
         </param>
       </server_params>
-      <installer>steamcmd</installer>
-      <query_port type="add">1</query_port>
-      <reserve_ports>
-        <port type="add" id="WEB_ADMIN_PORT" cli_string="-WebAdminPort=">2</port>
-      </reserve_ports>
       <post_install>
 wget -r -np -nH --cut-dirs=2  -R "index.html*" http://files.iaregamer.com/rsync/ut3/
  </post_install>
-      <exe_location>Binaries</exe_location>
     </linux>
   </os>
-  <maps_location>UTGame/CookedPC/Maps</maps_location>
-  <exe_location>Binaries</exe_location>
-  <max_user_amount>32</max_user_amount>
 </game_config>

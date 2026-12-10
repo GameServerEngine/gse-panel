@@ -36,15 +36,14 @@ function config_games_normalize_newlines($text)
     return preg_replace("/\\r\\n?/", "\\n", (string)$text);
 }
 
-// Tags of the game_config root in the order the schema declares them, each with whether the editor
-// treats it as required. Read from the schema (schema_model.php); the editor also keeps
-// server_exec_name and mods, which the schema allows to be missing, from being removed.
-// configuration_files is not here: it exists only inside the <os> platform blocks.
+// Tags of the game_config root (the settings every OS shares) in the order the schema declares
+// them, each with whether the schema requires it. Read from the schema (schema_model.php). That
+// every OS ends up with its mods is checked after the merge by config_os_layout_problems().
 function config_games_schema_order(): array
 {
     $order = [];
     foreach (config_games_schema_type(config_games_schema_root_type())['c'] as $child) {
-        $order[$child['n']] = $child['min'] > 0 || in_array($child['n'], ['server_exec_name', 'mods'], true);
+        $order[$child['n']] = $child['min'] > 0;
     }
     return $order;
 }
@@ -77,7 +76,7 @@ function config_games_validate_xml_file(string $config_file): array
             return $problem['message'] . ($problem['line'] > 0 ? ' (line ' . $problem['line'] . ')' : '');
         }, $problems);
     }
-    return config_games_installation_errors($dom);
+    return array_merge(config_os_layout_problems($dom), config_games_installation_errors($dom));
 }
 
 /**
@@ -265,7 +264,7 @@ function config_games_find_setting(DOMElement $root, array $parts): ?DOMElement
  * Creates the setting, and the os block and platform block it needs, at the end of where it goes.
  * Where it ends up in the file is not decided here: config_games_edit_dom puts every tag in the
  * schema's order once all edits are applied. A new platform block starts with an <exe> copied from
- * server_exec_name, because the schema requires one.
+ * the other platform (to be changed), because the schema requires one.
  */
 function config_games_create_setting(DOMDocument $dom, array $parts): DOMElement
 {
@@ -280,7 +279,12 @@ function config_games_create_setting(DOMDocument $dom, array $parts): DOMElement
     $platform = config_games_child_element($os, $parts[1]);
     if ($platform === null) {
         $platform = $os->appendChild($dom->createElement($parts[1]));
-        $exec = config_games_child_element($root, 'server_exec_name');
+        $exec = null;
+        foreach ($os->childNodes as $other) {
+            if ($other instanceof DOMElement && $other !== $platform && ($exec = config_games_child_element($other, 'exe'))) {
+                break;
+            }
+        }
         $platform->appendChild($dom->createElement('exe'))->appendChild($dom->createTextNode($exec ? trim($exec->textContent) : ''));
     }
     if (count($parts) === 2) {
@@ -368,11 +372,60 @@ function config_games_remove_setting(DOMDocument $dom, string $path): string
 }
 
 /**
+ * Moves a setting between the shared part and the OS sections. "override:TAG" copies the shared
+ * value into every OS section (to be changed there) and removes the shared one; "share:OS:TAG"
+ * makes that OS's value the shared one and removes TAG from every OS section. Returns an error or ''.
+ */
+function config_games_move_setting(DOMDocument $dom, string $move): string
+{
+    $root = $dom->documentElement;
+    $os = config_games_child_element($root, 'os');
+    $platforms = array();
+    foreach ($os ? $os->childNodes : array() as $p) {
+        if ($p instanceof DOMElement) {
+            $platforms[$p->tagName] = $p;
+        }
+    }
+    $parts = explode(':', $move);
+    if ($parts[0] === 'override' && count($parts) === 2) {
+        $shared = config_games_child_element($root, $parts[1]);
+        if ($shared === null || in_array($parts[1], array('game_key', 'game_name', 'os'), true) || !$platforms) {
+            return 'This setting cannot be set per OS: ' . $parts[1];
+        }
+        foreach ($platforms as $p) {
+            if (config_games_child_element($p, $parts[1]) === null) {
+                $p->appendChild($shared->cloneNode(true));
+            }
+        }
+        $root->removeChild($shared);
+        return '';
+    }
+    if ($parts[0] === 'share' && count($parts) === 3 && isset($platforms[$parts[1]]) && $parts[2] !== 'exe') {
+        $value = config_games_child_element($platforms[$parts[1]], $parts[2]);
+        if ($value === null) {
+            return 'Setting not found: os/' . $parts[1] . '/' . $parts[2];
+        }
+        $value = $value->cloneNode(true);
+        foreach ($platforms as $p) {
+            if ($own = config_games_child_element($p, $parts[2])) {
+                $p->removeChild($own);
+            }
+        }
+        if ($old = config_games_child_element($root, $parts[2])) {
+            $root->removeChild($old);
+        }
+        $root->insertBefore($value, $os); // config_games_edit_dom puts it in schema order
+        return '';
+    }
+    return 'Unknown move: ' . $move;
+}
+
+/**
  * Applies what the editor form posted to the XML at $path, in memory, and puts every tag in the
  * order the schema declares, whatever order the settings were added or filled in. Returns
  * array(DOMDocument, errors); the document is null when something could not be applied.
  */
-function config_games_edit_dom(string $path, array $text, array $xml, string $remove = '', string $addPlatform = ''): array
+function config_games_edit_dom(string $path, array $text, array $xml, string $remove = '', string $addPlatform = '', string $move = ''): array
 {
     $dom = new DOMDocument();
     $dom->preserveWhiteSpace = true;
@@ -399,6 +452,9 @@ function config_games_edit_dom(string $path, array $text, array $xml, string $re
         if ($remove !== '') {
             $errors[] = config_games_remove_setting($dom, $remove);
         }
+        if ($move !== '') {
+            $errors[] = config_games_move_setting($dom, $move);
+        }
     } catch (DOMException $e) {
         $errors[] = 'Invalid tag name in the submitted settings.';
     }
@@ -413,9 +469,9 @@ function config_games_edit_dom(string $path, array $text, array $xml, string $re
  * Validate (and with $write also save and import) the posted editor settings. Nothing is written
  * unless the whole file passes the schema. Returns array(ok, errors).
  */
-function config_games_save_settings($db, string $path, array $text, array $xml, string $remove, string $addPlatform, bool $write): array
+function config_games_save_settings($db, string $path, array $text, array $xml, string $remove, string $addPlatform, bool $write, string $move = ''): array
 {
-    list($dom, $errors) = config_games_edit_dom($path, $text, $xml, $remove, $addPlatform);
+    list($dom, $errors) = config_games_edit_dom($path, $text, $xml, $remove, $addPlatform, $move);
     if ($dom === null) {
         return array(false, $errors);
     }
@@ -530,7 +586,7 @@ function config_games_handle_admin_post($db): void
 /** Save / validate / remove / add-platform from the guided editor, and the raw XML save. */
 function config_games_handle_editor_post($db, ?array $target): void
 {
-    $guided = isset($_POST['save_settings']) || isset($_POST['validate_settings']) || isset($_POST['remove_setting']) || isset($_POST['add_platform']);
+    $guided = isset($_POST['save_settings']) || isset($_POST['validate_settings']) || isset($_POST['remove_setting']) || isset($_POST['add_platform']) || isset($_POST['move_setting']);
     if (!$guided && !isset($_POST['raw_xml_content'])) {
         return;
     }
@@ -546,7 +602,7 @@ function config_games_handle_editor_post($db, ?array $target): void
     $validateOnly = isset($_POST['validate_settings']);
     list($ok, $errors) = config_games_save_settings($db, $target['path'],
         (array)($_POST['setting_text'] ?? array()), (array)($_POST['setting_xml'] ?? array()),
-        (string)($_POST['remove_setting'] ?? ''), (string)($_POST['add_platform'] ?? ''), !$validateOnly);
+        (string)($_POST['remove_setting'] ?? ''), (string)($_POST['add_platform'] ?? ''), !$validateOnly, (string)($_POST['move_setting'] ?? ''));
     if (!$ok) {
         config_games_print_errors($validateOnly ? 'Validation failed:' : 'Not saved:', $errors);
     } elseif ($validateOnly) {

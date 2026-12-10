@@ -4,40 +4,11 @@
      uninstalling moves it back to hldm. The game key must stay hldm_mod_actionhalflife (base key + _mod_ + files-server folder). -->
 <game_config>
   <game_key>hldm_mod_actionhalflife</game_key>
+  <game_name>Half Life: Death Match - Action Half-Life</game_name>
   <protocol>lgsl</protocol>
   <lgsl_query_name>halflife</lgsl_query_name>
   <installer>steamcmd</installer>
-  <game_name>Half Life: Death Match - Action Half-Life</game_name>
-  <os>
-    <linux arch="x86">
-      <exe>hlds_run</exe>
-      <reserve_ports>
-        <port type="add" id="CLIENTPORT" cli_string="+clientport" options="s">10</port>
-      </reserve_ports>
-      <cli_template>%GAME_TYPE% %HOSTNAME% %PID_FILE% %MAP% %IP% %PORT% %PLAYERS% -strictportbind -norestart %CLIENTPORT%</cli_template>
-      <server_params>
-        <param key="-autoupdate -steam_dir {GSP_STEAM_CMD_DIR} -steamcmd_script {STEAMCMD_INSTALL_FILE}" type="checkbox_key_value">
-          <caption>Auto-Update</caption>
-          <desc>The server will automatically download official updates as they are released.</desc>
-        </param>
-        <param key="-insecure" type="checkbox_key_value">
-          <caption>Disable Valve Anti-Cheat</caption>
-          <desc>Will start the server without Valve Anti-Cheat technology.</desc>
-        </param>
-        <param key="-nohltv" type="checkbox_key_value">
-          <caption>Half-life TV</caption>
-          <desc>Will start the server without Half-life TV.</desc>
-        </param>
-        <param key="-norestart" type="checkbox_key_value">
-          <caption>No Restart</caption>
-          <desc>Won't attempt to restart failed servers.</desc>
-        </param>
-        <param key="-nomaster" type="checkbox_key_value">
-          <caption>Disable master server communication</caption>
-        </param>
-      </server_params>
-    </linux>
-  </os>
+  <cli_template>%GAME_TYPE% %HOSTNAME% %PID_FILE% %MAP% %IP% %PORT% %PLAYERS% -strictportbind -norestart %CLIENTPORT%</cli_template>
   <cli_params>
     <cli_param id="PID_FILE" cli_string="-pidfile" options="s"/>
     <cli_param id="MAP" cli_string="+map" options="s"/>
@@ -47,6 +18,9 @@
     <cli_param id="GAME_TYPE" cli_string="-game" options="s"/>
     <cli_param id="HOSTNAME" cli_string="+hostname" options="sq"/>
   </cli_params>
+  <reserve_ports>
+    <port type="add" id="CLIENTPORT" cli_string="+clientport" options="s">10</port>
+  </reserve_ports>
   <maps_location>ahl/maps/</maps_location>
   <map_list>ahl/mapcycle.txt</map_list>
   <max_user_amount>32</max_user_amount>
@@ -72,6 +46,27 @@
       <options>sq</options>
     </text>
   </replace_texts>
+  <server_params>
+    <param key="-autoupdate -steam_dir {GSP_STEAM_CMD_DIR} -steamcmd_script {STEAMCMD_INSTALL_FILE}" type="checkbox_key_value">
+      <caption>Auto-Update</caption>
+      <desc>The server will automatically download official updates as they are released.</desc>
+    </param>
+    <param key="-insecure" type="checkbox_key_value">
+      <caption>Disable Valve Anti-Cheat</caption>
+      <desc>Will start the server without Valve Anti-Cheat technology.</desc>
+    </param>
+    <param key="-nohltv" type="checkbox_key_value">
+      <caption>Half-life TV</caption>
+      <desc>Will start the server without Half-life TV.</desc>
+    </param>
+    <param key="-norestart" type="checkbox_key_value">
+      <caption>No Restart</caption>
+      <desc>Won't attempt to restart failed servers.</desc>
+    </param>
+    <param key="-nomaster" type="checkbox_key_value">
+      <caption>Disable master server communication</caption>
+    </param>
+  </server_params>
   <custom_fields>
     <field key="sv_maxrate" type="text">
       <default>sv_maxrate.*</default>
@@ -131,4 +126,9 @@
       <string>amx_nick "%Name%" "%input%"</string>
     </command>
   </player_commands>
+  <os>
+    <linux arch="x86">
+      <exe>hlds_run</exe>
+    </linux>
+  </os>
 </game_config>

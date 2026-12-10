@@ -4,18 +4,25 @@
 <!-- Note: LinuxGSM starts this server without a port option; the port is read from ServerSetting.ini. Set it there to the port the panel assigned. -->
 <game_config>
   <game_key>craftopia</game_key>
+  <game_name>Craftopia</game_name>
   <protocol>gameq</protocol>
   <gameq_query_name>source</gameq_query_name>
   <installer>steamcmd</installer>
-  <game_name>Craftopia</game_name>
+  <cli_template>-batchmode -showlogs</cli_template>
+  <max_user_amount>8</max_user_amount>
+  <mods>
+    <mod key="default">
+      <name>Default</name>
+      <installer_name>1670340</installer_name>
+      <installer_login>anonymous</installer_login>
+    </mod>
+  </mods>
   <os>
     <windows arch="x64">
       <exe>Craftopia.exe</exe>
-      <cli_template>-batchmode -showlogs</cli_template>
     </windows>
     <linux arch="x64">
       <exe>Craftopia.x86_64</exe>
-      <cli_template>-batchmode -showlogs</cli_template>
       <post_install><![CDATA[
 # steamclient.so for the Steam API (LinuxGSM fix_steamcmd.sh does the same).
 for bits in 64 32; do
@@ -32,12 +39,4 @@ done
       </configuration_files>
     </linux>
   </os>
-  <max_user_amount>8</max_user_amount>
-  <mods>
-    <mod key="default">
-      <name>Default</name>
-      <installer_name>1670340</installer_name>
-      <installer_login>anonymous</installer_login>
-    </mod>
-  </mods>
 </game_config>

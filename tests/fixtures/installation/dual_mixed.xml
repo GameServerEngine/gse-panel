@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>fixture_mixed</game_key>
-  <installer>rsync</installer>
-  <rsync_source>rsync://files.vpn.isaserver.net/repository/games/fixture_mixed/linux/</rsync_source>
   <game_name>Fixture Mixed Game</game_name>
+  <rsync_source>rsync://files.vpn.isaserver.net/repository/games/fixture_mixed/linux/</rsync_source>
   <os>
     <windows arch="x64">
       <exe>mixed.exe</exe>
@@ -18,11 +17,12 @@
     </windows>
     <linux arch="x64">
       <exe>mixed_linux</exe>
+      <installer>rsync</installer>
+      <mods>
+        <mod key="default">
+          <name>Default</name>
+        </mod>
+      </mods>
     </linux>
   </os>
-  <mods>
-    <mod key="default">
-      <name>Default</name>
-    </mod>
-  </mods>
 </game_config>

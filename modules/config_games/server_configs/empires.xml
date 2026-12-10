@@ -3,55 +3,45 @@
 <!-- Note: The Windows block uses Steam's Windows executable with the same start options; not yet tested on a GSE agent. -->
 <game_config>
   <game_key>empires</game_key>
+  <game_name>Empires Mod</game_name>
   <protocol>lgsl</protocol>
   <lgsl_query_name>source</lgsl_query_name>
   <installer>steamcmd</installer>
-  <game_name>Empires Mod</game_name>
+  <cli_params>
+    <cli_param id="IP" cli_string=""/>
+    <cli_param id="PORT" cli_string=""/>
+    <cli_param id="MAP" cli_string=""/>
+    <cli_param id="PLAYERS" cli_string=""/>
+  </cli_params>
+  <reserve_ports>
+    <port type="add" id="CLIENTPORT" cli_string="">10</port>
+    <port type="add" id="SOURCETVPORT" cli_string="">5</port>
+  </reserve_ports>
+  <maps_location>empires/maps/</maps_location>
+  <max_user_amount>62</max_user_amount>
+  <mods>
+    <mod key="default">
+      <name>Default</name>
+      <installer_name>460040</installer_name>
+      <installer_login>anonymous</installer_login>
+    </mod>
+  </mods>
+  <server_params>
+    <param id="GSLT" key="+sv_setsteamaccount" type="text">
+      <default/>
+      <caption>Steam Game Server Login Token</caption>
+      <options>s</options>
+    </param>
+  </server_params>
   <os>
     <windows arch="x64">
       <exe>srcds.exe</exe>
       <cli_template>-game empires -strictportbind -ip %IP% -port %PORT% +clientport %CLIENTPORT% +tv_port %SOURCETVPORT% %GSLT% +map %MAP% +servercfgfile server.cfg -maxplayers %PLAYERS%</cli_template>
-      <cli_params>
-        <cli_param id="IP" cli_string=""/>
-        <cli_param id="PORT" cli_string=""/>
-        <cli_param id="MAP" cli_string=""/>
-        <cli_param id="PLAYERS" cli_string=""/>
-      </cli_params>
-      <reserve_ports>
-        <port type="add" id="CLIENTPORT" cli_string="">10</port>
-        <port type="add" id="SOURCETVPORT" cli_string="">5</port>
-      </reserve_ports>
-      <maps_location>empires/maps/</maps_location>
-      <server_params>
-        <param id="GSLT" key="+sv_setsteamaccount" type="text">
-          <default/>
-          <caption>Steam Game Server Login Token</caption>
-          <options>s</options>
-        </param>
-      </server_params>
     </windows>
     <linux arch="x64">
       <exe>srcds_run</exe>
-      <console_log>empires/console.log</console_log>
       <cli_template>-game empires -strictportbind -ip %IP% -port %PORT% +clientport %CLIENTPORT% +tv_port %SOURCETVPORT% %GSLT% +map %MAP% +servercfgfile server.cfg -maxplayers %PLAYERS% -condebug</cli_template>
-      <cli_params>
-        <cli_param id="IP" cli_string=""/>
-        <cli_param id="PORT" cli_string=""/>
-        <cli_param id="MAP" cli_string=""/>
-        <cli_param id="PLAYERS" cli_string=""/>
-      </cli_params>
-      <reserve_ports>
-        <port type="add" id="CLIENTPORT" cli_string="">10</port>
-        <port type="add" id="SOURCETVPORT" cli_string="">5</port>
-      </reserve_ports>
-      <maps_location>empires/maps/</maps_location>
-      <server_params>
-        <param id="GSLT" key="+sv_setsteamaccount" type="text">
-          <default/>
-          <caption>Steam Game Server Login Token</caption>
-          <options>s</options>
-        </param>
-      </server_params>
+      <console_log>empires/console.log</console_log>
       <post_install><![CDATA[
 # steamclient.so for the Steam API (LinuxGSM fix_steamcmd.sh does the same).
 for bits in 64 32; do
@@ -68,12 +58,4 @@ done
       </configuration_files>
     </linux>
   </os>
-  <max_user_amount>62</max_user_amount>
-  <mods>
-    <mod key="default">
-      <name>Default</name>
-      <installer_name>460040</installer_name>
-      <installer_login>anonymous</installer_login>
-    </mod>
-  </mods>
 </game_config>

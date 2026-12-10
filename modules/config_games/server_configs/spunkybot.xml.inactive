@@ -1,19 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>spunkybot</game_key>
+  <game_name>SpunkyBot</game_name>
   <protocol>gameq</protocol>
   <gameq_query_name>source</gameq_query_name>
   <installer>steamcmd</installer>
-  <game_name>SpunkyBot</game_name>
-  <os>
-    <linux arch="x64">
-      <exe>spunky.py</exe>
-      <configuration_files>
-        <file description="Rules">conf/rules.conf</file>
-        <file description="Settings">conf/settings.conf</file>
-      </configuration_files>
-    </linux>
-  </os>
   <console_log>devel.log</console_log>
   <mods>
     <mod key="spunkybot">
@@ -36,4 +27,13 @@ rm spunkybot.tar.gz
 </post_install>
   <pre_start>
 </pre_start>
+  <configuration_files>
+    <file description="Rules">conf/rules.conf</file>
+    <file description="Settings">conf/settings.conf</file>
+  </configuration_files>
+  <os>
+    <linux arch="x64">
+      <exe>spunky.py</exe>
+    </linux>
+  </os>
 </game_config>

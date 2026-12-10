@@ -95,7 +95,8 @@ function exec_module() {
 	}
 	$template = "
 	<game_config>
-	<game_key>$key_name"."_"."$os$arch</game_key>";
+	<game_key>$key_name"."_"."$os$arch</game_key>
+	<game_name>$game_name</game_name>";
 	if($protocol != "" )
 	{
 		$template .= "
@@ -116,9 +117,6 @@ function exec_module() {
 	<rsync_protect>".htmlspecialchars(implode("\n", rsync_protect_paths($rsync_protect)), ENT_QUOTES, 'UTF-8')."</rsync_protect>";
 		}
 	}
-	$template .= "
-	<game_name>$game_name</game_name>
-	<server_exec_name>$server_exec_name</server_exec_name>";
 	if($query_diff != "" )
 	{
 		$template .= "
@@ -213,7 +211,14 @@ function exec_module() {
 		$template .= "
 	</server_params>";
 	}
+	// The executable is set per OS: the shared settings above, then this game's one OS section.
+	$platform = (strpos((string)$os, 'win') === 0) ? 'windows' : 'linux';
 	$template .= "
+	<os>
+	 <$platform>
+	  <exe>$server_exec_name</exe>
+	 </$platform>
+	</os>
 	</game_config>
 	";
 	$myXML = "modules/config_games/server_configs/".$key_name."_".$os.$arch.".xml";

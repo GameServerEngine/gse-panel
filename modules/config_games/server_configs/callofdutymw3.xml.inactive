@@ -1,15 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>callofdutymw3</game_key>
+  <game_name>Call of Duty: Modern Warfare 3</game_name>
   <protocol>lgsl</protocol>
   <lgsl_query_name>callofdutymw3</lgsl_query_name>
   <installer>steamcmd</installer>
-  <game_name>Call of Duty: Modern Warfare 3</game_name>
-  <os>
-    <windows arch="x86">
-      <exe>iw5mp_server.exe</exe>
-    </windows>
-  </os>
   <cli_template>+set dedicated 2 %IP% %PORT% %QUERY_PORT% %AUTH_PORT% %EXEC% %CONTROL_PASSWORD% %PLAYERS% +start_map_rotate</cli_template>
   <cli_params>
     <cli_param id="IP" cli_string="+set net_ip" options="s"/>
@@ -35,4 +30,9 @@
       <desc>Set the name of your server configuration file.</desc>
     </param>
   </server_params>
+  <os>
+    <windows arch="x86">
+      <exe>iw5mp_server.exe</exe>
+    </windows>
+  </os>
 </game_config>

@@ -1,14 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>jediknight2</game_key>
+  <game_name>Jedi Knight 2</game_name>
   <protocol>lgsl</protocol>
   <lgsl_query_name>jediknight2</lgsl_query_name>
-  <game_name>Jedi Knight 2</game_name>
-  <os>
-    <linux>
-      <exe>jk2ded</exe>
-    </linux>
-  </os>
   <cli_template>+set dedicated 2 +exec server.cfg %GAME_TYPE% %MAP% %IP% %PORT% %PLAYERS%</cli_template>
   <cli_params>
     <cli_param id="MAP" cli_string="+map" options="s"/>
@@ -38,4 +33,9 @@
       <name>JediMod</name>
     </mod>
   </mods>
+  <os>
+    <linux>
+      <exe>jk2ded</exe>
+    </linux>
+  </os>
 </game_config>

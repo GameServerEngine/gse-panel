@@ -3,25 +3,28 @@
 <!-- Note: The server owner must accept the Minecraft EULA (eula=true in eula.txt) before the first start. -->
 <game_config>
   <game_key>papermc</game_key>
+  <game_name>PaperMC (Minecraft)</game_name>
   <protocol>gameq</protocol>
   <gameq_query_name>minecraft</gameq_query_name>
-  <game_name>PaperMC (Minecraft)</game_name>
-  <os>
-    <linux arch="x64">
-      <exe>gse_start.sh</exe>
-      <cli_template>java %JAVARAM% -jar ./paper.jar nogui --port %PORT%</cli_template>
-      <cli_params>
-        <cli_param id="PORT" cli_string=""/>
-      </cli_params>
-      <server_params>
-        <param id="JAVARAM" key="-Xmx" type="text">
-          <default>1024M</default>
-          <caption>Java memory</caption>
-          <desc>Maximum Java heap, for example 2048M</desc>
-          <options>ns</options>
-        </param>
-      </server_params>
-      <post_install><![CDATA[
+  <cli_template>java %JAVARAM% -jar ./paper.jar nogui --port %PORT%</cli_template>
+  <cli_params>
+    <cli_param id="PORT" cli_string=""/>
+  </cli_params>
+  <max_user_amount>16</max_user_amount>
+  <mods>
+    <mod key="default">
+      <name>Default</name>
+    </mod>
+  </mods>
+  <server_params>
+    <param id="JAVARAM" key="-Xmx" type="text">
+      <default>1024M</default>
+      <caption>Java memory</caption>
+      <desc>Maximum Java heap, for example 2048M</desc>
+      <options>ns</options>
+    </param>
+  </server_params>
+  <post_install><![CDATA[
 api="https://fill.papermc.io/v3/projects/paper"
 version="$(curl -fsSL "$api" | python3 -c 'import json, sys; groups = json.load(sys.stdin)["versions"]; print(next(iter(groups.values()))[0])')"
 build="$(curl -fsSL "$api/versions/$version" | python3 -c 'import json, sys; print(json.load(sys.stdin)["builds"][0])')"
@@ -32,15 +35,12 @@ curl -fL --retry 3 -o paper.jar "$url"
 printf '#!/bin/sh\nexec "$@"\n' > "./gse_start.sh"
 chmod +x "./gse_start.sh"
 ]]></post_install>
-      <configuration_files>
-        <file description="Server config">server.properties</file>
-      </configuration_files>
+  <configuration_files>
+    <file description="Server config">server.properties</file>
+  </configuration_files>
+  <os>
+    <linux arch="x64">
+      <exe>gse_start.sh</exe>
     </linux>
   </os>
-  <max_user_amount>16</max_user_amount>
-  <mods>
-    <mod key="default">
-      <name>Default</name>
-    </mod>
-  </mods>
 </game_config>

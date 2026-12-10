@@ -1,21 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>reignofkings</game_key>
+  <game_name>Reign of Kings</game_name>
   <protocol>lgsl</protocol>
   <lgsl_query_name>reignofkings</lgsl_query_name>
   <installer>steamcmd</installer>
-  <game_name>Reign of Kings</game_name>
-  <os>
-    <windows arch="x64">
-      <exe>Server.exe</exe>
-      <configuration_files>
-        <file description="Server Configurations">Configuration/ServerSettings.cfg</file>
-        <file description="Console Configurations">Configuration/ConsoleSettings.cfg</file>
-        <file description="User Configurations">Configuration/Users.cfg</file>
-        <file description="Whitelist Configurations">Configuration/Whitelist.cfg</file>
-      </configuration_files>
-    </windows>
-  </os>
   <query_port type="add">19665</query_port>
   <cli_template>-batchmode -nographics -silent-crashes</cli_template>
   <max_user_amount>64</max_user_amount>
@@ -94,4 +83,15 @@
       <desc>Defines the map of the server.</desc>
     </field>
   </custom_fields>
+  <configuration_files>
+    <file description="Server Configurations">Configuration/ServerSettings.cfg</file>
+    <file description="Console Configurations">Configuration/ConsoleSettings.cfg</file>
+    <file description="User Configurations">Configuration/Users.cfg</file>
+    <file description="Whitelist Configurations">Configuration/Whitelist.cfg</file>
+  </configuration_files>
+  <os>
+    <windows arch="x64">
+      <exe>Server.exe</exe>
+    </windows>
+  </os>
 </game_config>

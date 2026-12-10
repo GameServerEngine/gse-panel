@@ -1,8 +1,57 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>garrysmod</game_key>
-  <installer>steamcmd</installer>
   <game_name>Garrys Mod</game_name>
+  <installer>steamcmd</installer>
+  <console_log>garrysmod/console.log</console_log>
+  <max_user_amount>128</max_user_amount>
+  <control_protocol>rcon2</control_protocol>
+  <mods>
+    <mod key="garrysmod">
+      <name>none</name>
+      <installer_name>4020</installer_name>
+      <installer_login>anonymous</installer_login>
+    </mod>
+  </mods>
+  <replace_texts>
+    <text key="control_password">
+      <default>rcon_password.*</default>
+      <var>rcon_password</var>
+      <filepath>garrysmod/cfg/server.cfg</filepath>
+      <options>sq</options>
+    </text>
+    <text key="home_name">
+      <default>hostname.*</default>
+      <var>hostname</var>
+      <filepath>garrysmod/cfg/server.cfg</filepath>
+      <options>sq</options>
+    </text>
+  </replace_texts>
+  <list_players_command>status</list_players_command>
+  <player_info_regex>#\#\s*(\d*)\s*\"(.*)\".*#</player_info_regex>
+  <player_info>
+    <index key="1">userid</index>
+    <index key="2">Name</index>
+  </player_info>
+  <player_commands>
+    <command key="Kick" type="hidden">
+      <string>kick "%Name%"</string>
+    </command>
+    <command key="Ban" type="select">
+      <option value="0">Permanent</option>
+      <option value="15">15m</option>
+      <option value="30">30m</option>
+      <option value="60">1h</option>
+      <option value="1440">1D</option>
+      <option value="10080">1W</option>
+      <option value="43200">30D</option>
+      <string>banid %input% %userid% kick</string>
+    </command>
+    <command key="Change Nick" type="text">
+      <default>new nick</default>
+      <string>sm_rename #%userid% "%input%"</string>
+    </command>
+  </player_commands>
   <os>
     <windows>
       <exe>srcds.exe</exe>
@@ -15,7 +64,6 @@
         <cli_param id="GAME_TYPE" cli_string="-game" options="s"/>
         <cli_param id="HOSTNAME" cli_string="+hostname" options="sq"/>
       </cli_params>
-      <console_log>garrysmod/console.log</console_log>
       <server_params>
         <param id="MAP" key="+map" type="combo">
           <default>gm_flatgrass</default>
@@ -115,11 +163,8 @@
     </windows>
     <linux>
       <exe>srcds_run</exe>
-      <console_log>garrysmod/console.log</console_log>
-      <reserve_ports>
-        <port type="add" id="CLIENTPORT" cli_string="+clientport" options="s">10</port>
-        <port type="add" id="TVPORT" cli_string="+tv_port" options="s">5</port>
-      </reserve_ports>
+      <protocol>lgsl</protocol>
+      <lgsl_query_name>source</lgsl_query_name>
       <cli_template>%GAME_TYPE% %PID_FILE% %MAP% %IP% %PORT% %PLAYERS% -strictportbind -norestart %CLIENTPORT% %TVPORT% -condebug</cli_template>
       <cli_params>
         <cli_param id="PID_FILE" cli_string="-pidfile" options="s"/>
@@ -128,6 +173,10 @@
         <cli_param id="PLAYERS" cli_string="+maxplayers" options="s"/>
         <cli_param id="GAME_TYPE" cli_string="-game" options="s"/>
       </cli_params>
+      <reserve_ports>
+        <port type="add" id="CLIENTPORT" cli_string="+clientport" options="s">10</port>
+        <port type="add" id="TVPORT" cli_string="+tv_port" options="s">5</port>
+      </reserve_ports>
       <server_params>
         <param id="MAP" key="+map" type="combo">
           <default>gm_construct</default>
@@ -172,8 +221,6 @@
           <desc>Disables SourceTV and closes its port.</desc>
         </param>
       </server_params>
-      <protocol>lgsl</protocol>
-      <lgsl_query_name>source</lgsl_query_name>
       <post_install>
 </post_install>
       <pre_start>
@@ -187,52 +234,4 @@
       </configuration_files>
     </linux>
   </os>
-  <max_user_amount>128</max_user_amount>
-  <control_protocol>rcon2</control_protocol>
-  <mods>
-    <mod key="garrysmod">
-      <name>none</name>
-      <installer_name>4020</installer_name>
-      <installer_login>anonymous</installer_login>
-    </mod>
-  </mods>
-  <replace_texts>
-    <text key="control_password">
-      <default>rcon_password.*</default>
-      <var>rcon_password</var>
-      <filepath>garrysmod/cfg/server.cfg</filepath>
-      <options>sq</options>
-    </text>
-    <text key="home_name">
-      <default>hostname.*</default>
-      <var>hostname</var>
-      <filepath>garrysmod/cfg/server.cfg</filepath>
-      <options>sq</options>
-    </text>
-  </replace_texts>
-  <list_players_command>status</list_players_command>
-  <player_info_regex>#\#\s*(\d*)\s*\"(.*)\".*#</player_info_regex>
-  <player_info>
-    <index key="1">userid</index>
-    <index key="2">Name</index>
-  </player_info>
-  <player_commands>
-    <command key="Kick" type="hidden">
-      <string>kick "%Name%"</string>
-    </command>
-    <command key="Ban" type="select">
-      <option value="0">Permanent</option>
-      <option value="15">15m</option>
-      <option value="30">30m</option>
-      <option value="60">1h</option>
-      <option value="1440">1D</option>
-      <option value="10080">1W</option>
-      <option value="43200">30D</option>
-      <string>banid %input% %userid% kick</string>
-    </command>
-    <command key="Change Nick" type="text">
-      <default>new nick</default>
-      <string>sm_rename #%userid% "%input%"</string>
-    </command>
-  </player_commands>
 </game_config>

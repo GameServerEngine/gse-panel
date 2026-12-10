@@ -2,6 +2,7 @@
 // Tests that <reserve_ports> ids work as replace_texts keys (reserved_port_values) and that the
 // 7 Days to Die XML keeps every port it opens inside the server's 100-port block.
 require_once __DIR__ . '/../includes/game_query_port.php';
+require_once __DIR__ . '/../modules/config_games/server_config_parser.php';
 $failures = 0;
 function rpk_check($ok, $name) { global $failures; echo ($ok ? 'ok' : 'FAIL') . " - $name\n"; if (!$ok) $failures++; }
 
@@ -21,7 +22,8 @@ $fixture = <<<'CFG'
 </ServerSettings>
 CFG;
 foreach (array('windows', 'linux') as $os) {
-	$section = $x->os->$os;
+	// The ports and text rules may be shared or set per OS: read the file as this OS sees it.
+	$section = game_xml_merged_view(__DIR__ . '/../modules/config_games/server_configs/7daystodie.xml', $os);
 	$ports = reserved_port_values($section, 2000);
 	$offsets = array();
 	foreach ($ports as $id => $p) { $offsets[$id] = $p - 2000; }

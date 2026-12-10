@@ -4,10 +4,19 @@
 <!-- Note: LinuxGSM starts this server without a port option; the port is read from server.properties. Set it there to the port the panel assigned. -->
 <game_config>
   <game_key>risingworld</game_key>
+  <game_name>Rising World</game_name>
   <protocol>gameq</protocol>
   <gameq_query_name>source</gameq_query_name>
   <installer>steamcmd</installer>
-  <game_name>Rising World</game_name>
+  <max_user_amount>64</max_user_amount>
+  <mods>
+    <mod key="default">
+      <name>Default</name>
+      <installer_name>339010</installer_name>
+      <installer_login>anonymous</installer_login>
+      <betaname>unity</betaname>
+    </mod>
+  </mods>
   <os>
     <windows arch="x64">
       <exe>RisingWorldServer.exe</exe>
@@ -34,13 +43,4 @@ export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:{GAME_HOME_DIR}:{GAME_HOME_DIR}/linux64
       </configuration_files>
     </linux>
   </os>
-  <max_user_amount>64</max_user_amount>
-  <mods>
-    <mod key="default">
-      <name>Default</name>
-      <installer_name>339010</installer_name>
-      <installer_login>anonymous</installer_login>
-      <betaname>unity</betaname>
-    </mod>
-  </mods>
 </game_config>

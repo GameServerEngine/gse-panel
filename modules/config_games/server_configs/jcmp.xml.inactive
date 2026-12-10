@@ -1,19 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>jcmp</game_key>
+  <game_name>Just Cause 2 Multiplayer (Windows)</game_name>
   <protocol>gameq</protocol>
   <gameq_query_name>justcause2</gameq_query_name>
   <installer>steamcmd</installer>
-  <game_name>Just Cause 2 Multiplayer (Windows)</game_name>
-  <os>
-    <windows arch="x86">
-      <exe>JcmpServer.exe</exe>
-    </windows>
-    <linux>
-      <exe>Jcmp-Server</exe>
-      <control_protocol>lcon</control_protocol>
-    </linux>
-  </os>
   <cli_template>%IP% %PORT% %PLAYERS%</cli_template>
   <cli_params>
     <cli_param id="IP" cli_string="BindIP" options="s"/>
@@ -54,4 +45,13 @@
       <options>sc</options>
     </text>
   </replace_texts>
+  <os>
+    <windows arch="x86">
+      <exe>JcmpServer.exe</exe>
+    </windows>
+    <linux>
+      <exe>Jcmp-Server</exe>
+      <control_protocol>lcon</control_protocol>
+    </linux>
+  </os>
 </game_config>

@@ -1,19 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>miscreated</game_key>
+  <game_name>Miscreated</game_name>
   <protocol>lgsl</protocol>
   <lgsl_query_name>miscreated</lgsl_query_name>
   <installer>steamcmd</installer>
-  <game_name>Miscreated</game_name>
-  <os>
-    <windows arch="x64">
-      <exe>MiscreatedServer.exe</exe>
-      <exe_location>Bin64_dedicated</exe_location>
-      <configuration_files>
-        <file description="Server Configuration">hosting.cfg</file>
-      </configuration_files>
-    </windows>
-  </os>
   <cli_template>%IP% %PORT% %HOSTNAME% %PLAYERS% +map islands %GAMESERVERID% %WHITELIST% %HTTPSERVER%</cli_template>
   <cli_params>
     <cli_param cli_string="-sv_port" id="PORT" options="s"/>
@@ -58,4 +49,12 @@
       <desc>Game Server ID</desc>
     </param>
   </server_params>
+  <configuration_files>
+    <file description="Server Configuration">hosting.cfg</file>
+  </configuration_files>
+  <os>
+    <windows arch="x64">
+      <exe>MiscreatedServer.exe</exe>
+    </windows>
+  </os>
 </game_config>

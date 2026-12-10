@@ -1,17 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>callofduty4mw</game_key>
+  <game_name>Call of Duty 4: Modern Warfare</game_name>
   <protocol>lgsl</protocol>
   <lgsl_query_name>callofduty4mw</lgsl_query_name>
-  <game_name>Call of Duty 4: Modern Warfare</game_name>
-  <os>
-    <windows arch="x86">
-      <exe>iw3mp.exe</exe>
-    </windows>
-    <linux arch="x86">
-      <exe>cod4_lnxded</exe>
-    </linux>
-  </os>
   <cli_template>+set dedicated 2 %IP% %PORT% %BASE_PATH% %HOME_PATH% %SAVE_PATH% %FS_GAME% %PB% %EXEC% %CONTROL_PASSWORD% %PLAYERS% +map_rotate</cli_template>
   <cli_params>
     <cli_param id="IP" cli_string="+set net_ip" options="s"/>
@@ -47,4 +39,12 @@
       <desc>Set the name of your server configuration file.</desc>
     </param>
   </server_params>
+  <os>
+    <windows arch="x86">
+      <exe>iw3mp.exe</exe>
+    </windows>
+    <linux arch="x86">
+      <exe>cod4_lnxded</exe>
+    </linux>
+  </os>
 </game_config>

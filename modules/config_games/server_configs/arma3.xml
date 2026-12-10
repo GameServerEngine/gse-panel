@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>arma3</game_key>
+  <game_name>Arma 3</game_name>
   <protocol>lgsl</protocol>
   <lgsl_query_name>arma3</lgsl_query_name>
   <installer>steamcmd</installer>
-  <game_name>Arma 3</game_name>
   <workshop_support>
     <enabled>1</enabled>
     <provider>steam</provider>
@@ -21,6 +21,15 @@
       <target_path>{SERVER_ROOT}/keys</target_path>
     </copy_keys>
   </workshop_support>
+  <max_user_amount>64</max_user_amount>
+  <mods>
+    <mod key="Arma3">
+      <name>none</name>
+      <installer_name>233780</installer_name>
+    </mod>
+  </mods>
+  <pre_start>
+</pre_start>
   <os>
     <windows arch="x64">
       <exe>arma3server.exe</exe>
@@ -213,6 +222,7 @@ Arma3Server_x64.exe
         <cli_param cli_string="-maxplayers=" id="PLAYERS"/>
       </cli_params>
       <cli_allow_chars>@</cli_allow_chars>
+      <control_protocol>rcon</control_protocol>
       <replace_texts>
         <text key="home_name">
           <default>(hostname\s*=\s*")(.*)(";)</default>
@@ -285,6 +295,8 @@ Arma3Server_x64.exe
           <desc>Server config file (server.cfg) must contain "Persistent=1;", if it's 0 autoInit skips</desc>
         </param>
       </server_params>
+      <pre_install>
+  </pre_install>
       <post_install><![CDATA[
     wget http://files.iaregamer.com/installers/arma3linux/arma3linux.tar
     tar -xvf arma3linux.tar
@@ -332,18 +344,6 @@ EOF_BASIC_CFG
         <file description="Server settings">profile/server.cfg</file>
         <file description="Basic Network settings">profile/basic.cfg</file>
       </configuration_files>
-      <control_protocol>rcon</control_protocol>
-      <pre_install>
-  </pre_install>
     </linux>
   </os>
-  <max_user_amount>64</max_user_amount>
-  <mods>
-    <mod key="Arma3">
-      <name>none</name>
-      <installer_name>233780</installer_name>
-    </mod>
-  </mods>
-  <pre_start>
-</pre_start>
 </game_config>

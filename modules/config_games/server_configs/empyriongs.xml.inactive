@@ -1,19 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>empyriongs</game_key>
+  <game_name>Empyrion</game_name>
   <protocol>lgsl</protocol>
   <lgsl_query_name>empyriongs</lgsl_query_name>
   <installer>steamcmd</installer>
-  <game_name>Empyrion</game_name>
-  <os>
-    <windows arch="x64">
-      <exe>EmpyrionDedicated_NoGraphics.cmd</exe>
-      <configuration_files>
-        <file description="Server Configurations">dedicated.yaml</file>
-        <file description="Admin Configurations">Saves/adminconfig.example.yaml</file>
-      </configuration_files>
-    </windows>
-  </os>
   <cli_template>-dedicated dedicated.yaml</cli_template>
   <console_log>Logs/Dedicated.log</console_log>
   <max_user_amount>32</max_user_amount>
@@ -113,4 +104,13 @@
       <desc>The seed determines how the world is procedurally generated - the same seed means the same world. Can be any 7 digit or below number, but negative numbers and 0 (zero) cannot be used.</desc>
     </field>
   </custom_fields>
+  <configuration_files>
+    <file description="Server Configurations">dedicated.yaml</file>
+    <file description="Admin Configurations">Saves/adminconfig.example.yaml</file>
+  </configuration_files>
+  <os>
+    <windows arch="x64">
+      <exe>EmpyrionDedicated_NoGraphics.cmd</exe>
+    </windows>
+  </os>
 </game_config>

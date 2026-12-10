@@ -1,16 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>insurgencymic</game_key>
+  <game_name>Insurgency: Modern Infantry Combat</game_name>
   <protocol>lgsl</protocol>
   <lgsl_query_name>source</lgsl_query_name>
   <installer>steamcmd</installer>
-  <game_name>Insurgency: Modern Infantry Combat</game_name>
-  <os>
-    <windows arch="x86">
-      <exe>srcds.exe</exe>
-      <console_log>insurgency/console.log</console_log>
-    </windows>
-  </os>
   <cli_template>%GAME_TYPE% %PID_FILE% %MAP% %IP% %PORT% %PLAYERS% -condebug</cli_template>
   <cli_params>
     <cli_param id="PID_FILE" cli_string="-pidfile" options="s"/>
@@ -22,6 +16,7 @@
   </cli_params>
   <maps_location>insurgency/maps</maps_location>
   <map_list>insurgency/maplist.txt</map_list>
+  <console_log>insurgency/console.log</console_log>
   <max_user_amount>32</max_user_amount>
   <control_protocol>rcon2</control_protocol>
   <mods>
@@ -58,4 +53,9 @@
       <desc>Do not attempt to restart failed servers.</desc>
     </param>
   </server_params>
+  <os>
+    <windows arch="x86">
+      <exe>srcds.exe</exe>
+    </windows>
+  </os>
 </game_config>

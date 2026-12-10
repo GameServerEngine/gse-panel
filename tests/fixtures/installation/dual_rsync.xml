@@ -1,12 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>fixture_rsync</game_key>
+  <game_name>Fixture Rsync Game</game_name>
   <installer>rsync</installer>
   <rsync_protect>
 server.cfg
 saves/
   </rsync_protect>
-  <game_name>Fixture Rsync Game</game_name>
+  <mods>
+    <mod key="default">
+      <name>Default</name>
+      <installer_name>not-a-steam-id</installer_name>
+    </mod>
+  </mods>
+  <post_install>chmod +x fixture_server</post_install>
   <os>
     <windows arch="x64">
       <exe>fixture_server.exe</exe>
@@ -17,11 +24,4 @@ saves/
       <rsync_source>rsync://files.vpn.isaserver.net/repository/games/fixture_repo/linux/</rsync_source>
     </linux>
   </os>
-  <mods>
-    <mod key="default">
-      <name>Default</name>
-      <installer_name>not-a-steam-id</installer_name>
-    </mod>
-  </mods>
-  <post_install>chmod +x fixture_server</post_install>
 </game_config>

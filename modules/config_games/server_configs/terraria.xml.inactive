@@ -1,14 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>terraria</game_key>
+  <game_name>Terraria</game_name>
   <protocol>gameq</protocol>
   <gameq_query_name>terraria</gameq_query_name>
   <installer>steamcmd</installer>
-  <game_name>Terraria</game_name>
+  <cli_params>
+    <cli_param id="IP" cli_string="-ip" options="s"/>
+    <cli_param id="PORT" cli_string="-port" options="s"/>
+    <cli_param id="PLAYERS" cli_string="-maxplayers" options="s"/>
+    <cli_param id="CONTROL_PASSWORD" cli_string="-password" options="s"/>
+    <cli_param id="HOME_PATH" cli_string="" options="s"/>
+    <cli_param id="HOSTNAME" cli_string=""/>
+  </cli_params>
   <os>
     <windows arch="x64">
       <exe>TerrariaServer.exe</exe>
-      <gameq_query_name>terraria</gameq_query_name>
       <query_port type="add">101</query_port>
       <cli_template>%IP% %PORT% %PLAYERS% %CONTROL_PASSWORD% -world%HOME_PATH%\Save\Worlds\%HOSTNAME%.wld %AUTOCREATE% -worldname %HOSTNAME% %SEED% -secure -worldpath%HOME_PATH%\Save\Worlds\ -banlist%HOME_PATH%\banlist.txt -savedirectory%HOME_PATH%\Save</cli_template>
       <console_log>ServerLog.txt</console_log>
@@ -110,12 +117,4 @@ rm terraria.tar.gz
       </configuration_files>
     </linux>
   </os>
-  <cli_params>
-    <cli_param id="IP" cli_string="-ip" options="s"/>
-    <cli_param id="PORT" cli_string="-port" options="s"/>
-    <cli_param id="PLAYERS" cli_string="-maxplayers" options="s"/>
-    <cli_param id="CONTROL_PASSWORD" cli_string="-password" options="s"/>
-    <cli_param id="HOME_PATH" cli_string="" options="s"/>
-    <cli_param id="HOSTNAME" cli_string=""/>
-  </cli_params>
 </game_config>

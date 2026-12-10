@@ -1,9 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>ror</game_key>
+  <game_name>Rigs of Rods</game_name>
   <protocol>lgsl</protocol>
   <lgsl_query_name>ror</lgsl_query_name>
-  <game_name>Rigs of Rods</game_name>
+  <map_list>terrainlist.txt</map_list>
+  <max_user_amount>10</max_user_amount>
+  <mods>
+    <mod key="ror">
+      <name>None</name>
+    </mod>
+  </mods>
   <os>
     <windows>
       <exe>rorserver.exe</exe>
@@ -61,11 +68,4 @@
       </server_params>
     </linux>
   </os>
-  <map_list>terrainlist.txt</map_list>
-  <max_user_amount>10</max_user_amount>
-  <mods>
-    <mod key="ror">
-      <name>None</name>
-    </mod>
-  </mods>
 </game_config>

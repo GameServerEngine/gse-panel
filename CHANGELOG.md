@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.54.0 (2026-12-10)
+- Change: game XMLs now hold every setting once for all OS, and the Windows and Linux sections hold only what differs (always the executable; often the command line, install scripts and start options). All 224 game files were converted and each was checked to load exactly as before on Windows and on Linux.
+- New: in the game XML editor, a shared setting has "Override per OS" (copies it into each OS section to change there) and an OS setting has "Use one shared value". A setting can no longer be set both shared and per OS; the editor says so in plain words and does not save.
+- New: configuration files and start options can now be shared by all OS instead of being repeated per OS.
+- Fix: 7 Days to Die on Linux did not set the server name in serverconfig.xml and had none of the custom settings (EAC, world, seed, size ...) that Windows had. Both are now shared, so Linux servers get them too.
+- Fix: Linux shell commands that ran before start on Windows servers too (Urban Terror chmod; OpenTTD and Day of Infamy in progress) are now set for Linux only.
+- Change: the old "Create XML" wizard writes the new layout (executable in the OS section).
+
 ## 2.53.0 (2026-12-10)
 - New: "Start with" on the start page. A game can offer several ways to start (for example plain, or with BepInEx mods), and installed mods add their own. The page shows the full command line before starting, greys out options whose files are missing, and remembers the choice for restarts. "Automatic" picks the first option that is ready.
 - New: IP and port can no longer be changed through the extra start parameters. The panel refuses them, and the agent checks the final command line again before it starts the game.

@@ -380,19 +380,21 @@
   </xs:complexType>
 
   <!-- The main of the template -->
+  <!-- The game: its key and name, then the settings every OS shares, then <os> with one section per OS
+  the game supports. An OS section holds exe and only the settings that differ for that OS; a setting
+  that differs lives in each OS section and not in the shared part (checked by config_os_layout_problems()
+  in server_config_parser.php, which also checks the required tags per OS after the merge). -->
   <xs:complexType name="server_config_type">
     <xs:sequence>
       <xs:element name="game_key" type="nonEmptyString" />
+      <xs:element name="game_name" type="nonEmptyString" />
       <xs:element name="protocol" type="nonEmptyString" minOccurs="0"/>
       <xs:element name="lgsl_query_name" type="nonEmptyString" minOccurs="0" />
       <xs:element name="gameq_query_name" type="nonEmptyString" minOccurs="0" />
       <xs:element name="installer" type="nonEmptyString" minOccurs="0" />
       <xs:element name="rsync_source" type="nonEmptyString" minOccurs="0" />
       <xs:element name="rsync_protect" type="nonEmptyString" minOccurs="0" />
-      <xs:element name="game_name" type="nonEmptyString" />
       <xs:element name="workshop_support" type="workshop_support_type" minOccurs="0" />
-      <xs:element name="server_exec_name" type="nonEmptyString" minOccurs="0" />
-      <xs:element name="os" type="os_type" minOccurs="0" />
       <xs:element name="query_port" type="query_port_type" minOccurs="0" />
       <xs:element name="cli_template" type="nonEmptyString" minOccurs="0" />
       <xs:element name="cli_params" type="cli_params_type" minOccurs="0" />
@@ -419,6 +421,10 @@
       <xs:element name="post_start" type="nonEmptyString" minOccurs="0" />
       <xs:element name="environment_variables" type="nonEmptyString" minOccurs="0" />
       <xs:element name="lock_files" type="nonEmptyString" minOccurs="0" />
+      <xs:element name="configuration_files" type="configuration_files_type" minOccurs="0" />
+      <xs:element name="launch_profiles" type="launch_profiles_type" minOccurs="0" />
+      <xs:element name="locked_params" type="nonEmptyString" minOccurs="0" />
+      <xs:element name="os" type="os_type" />
     </xs:sequence>
   </xs:complexType>
   <xs:simpleType name="os_arch_type">
@@ -427,8 +433,8 @@
       <xs:enumeration value="x64" />
     </xs:restriction>
   </xs:simpleType>
-  <!-- One block per operating system the game can run on. A child is present only when the game
-  supports that OS. exe is required; the other children are optional and add more options as needed. -->
+  <!-- One section per operating system the game can run on; present only when the game supports that
+  OS. exe is required. Every other tag here overrides the shared tag of the same name for this OS. -->
   <xs:complexType name="os_platform_type">
     <xs:all>
       <xs:element name="exe" type="nonEmptyString" />

@@ -1,22 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>unreal_tournament</game_key>
+  <game_name>Unreal Tournament</game_name>
   <protocol>lgsl</protocol>
   <lgsl_query_name>ut</lgsl_query_name>
   <installer>rsync</installer>
-  <game_name>Unreal Tournament</game_name>
-  <os>
-    <linux arch="x86">
-      <exe>ucc-bin</exe>
-      <rsync_source>rsync://files.vpn.isaserver.net/repository/games/unreal_tournament_99/linux/</rsync_source>
-      <rsync_protect>
+  <rsync_source>rsync://files.vpn.isaserver.net/repository/games/unreal_tournament_99/linux/</rsync_source>
+  <rsync_protect>
 System/UnrealTournament.ini
 System/User.ini
 ut.log
       </rsync_protect>
-      <exe_location>System</exe_location>
-    </linux>
-  </os>
   <cli_template>server %MAP%%GAME%%PLAYERS%%MUTATOR% %IP% %PORT% -log=../ut.log -nohomedir</cli_template>
   <cli_params>
     <cli_param id="MAP" cli_string=""/>
@@ -47,4 +41,9 @@ ut.log
       <desc>Set any game mutators you want.</desc>
     </param>
   </server_params>
+  <os>
+    <linux arch="x86">
+      <exe>ucc-bin</exe>
+    </linux>
+  </os>
 </game_config>

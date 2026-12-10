@@ -4,21 +4,13 @@
 <!-- Note: This server reads its ports and name from its config file, not the command line; edit the config file so the ports match the ones the panel assigned. -->
 <game_config>
   <game_key>enshrouded</game_key>
+  <game_name>Enshrouded</game_name>
   <protocol>gameq</protocol>
   <gameq_query_name>source</gameq_query_name>
   <installer>steamcmd</installer>
-  <game_name>Enshrouded</game_name>
-  <os>
-    <windows arch="x64">
-      <exe>enshrouded_server.exe</exe>
-      <reserve_ports>
-        <port type="add" id="QUERYPORT" cli_string="">1</port>
-      </reserve_ports>
-      <configuration_files>
-        <file description="Server settings">enshrouded_server.json</file>
-      </configuration_files>
-    </windows>
-  </os>
+  <reserve_ports>
+    <port type="add" id="QUERYPORT" cli_string="">1</port>
+  </reserve_ports>
   <max_user_amount>16</max_user_amount>
   <mods>
     <mod key="default">
@@ -27,4 +19,12 @@
       <installer_login>anonymous</installer_login>
     </mod>
   </mods>
+  <configuration_files>
+    <file description="Server settings">enshrouded_server.json</file>
+  </configuration_files>
+  <os>
+    <windows arch="x64">
+      <exe>enshrouded_server.exe</exe>
+    </windows>
+  </os>
 </game_config>

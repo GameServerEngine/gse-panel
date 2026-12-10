@@ -1,21 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>arma2</game_key>
+  <game_name>Arma2</game_name>
   <protocol>lgsl</protocol>
   <lgsl_query_name>source</lgsl_query_name>
   <installer>steamcmd</installer>
-  <game_name>Arma2</game_name>
-  <os>
-    <windows arch="x86">
-      <exe>arma2server.exe</exe>
-      <configuration_files>
-        <file description="Server settings">cfg\server.cfg</file>
-        <file description="Basic Network settings">cfg\basic.cfg</file>
-        <file description="Difficulty Settings">cfg\users\player\player.arma2oaprofile</file>
-        <file description="BEC Scheduler">bec\config\scheduler.xml</file>
-      </configuration_files>
-    </windows>
-  </os>
   <cli_template>%MODLIST% -cfg=cfg\basic.cfg -config=cfg\server.cfg -name=player -profiles=cfg %IP% %PORT%</cli_template>
   <cli_params>
     <cli_param id="PORT" cli_string="-port="/>
@@ -92,4 +81,15 @@ find . -type f -name '*.rpt' -delete
 find . -type f -name '*.RPT' -delete
 find . -type f -name 'BEServer_active*' -delete
 </pre_start>
+  <configuration_files>
+    <file description="Server settings">cfg\server.cfg</file>
+    <file description="Basic Network settings">cfg\basic.cfg</file>
+    <file description="Difficulty Settings">cfg\users\player\player.arma2oaprofile</file>
+    <file description="BEC Scheduler">bec\config\scheduler.xml</file>
+  </configuration_files>
+  <os>
+    <windows arch="x86">
+      <exe>arma2server.exe</exe>
+    </windows>
+  </os>
 </game_config>

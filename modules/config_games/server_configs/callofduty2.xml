@@ -1,17 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>callofduty2</game_key>
+  <game_name>Call of Duty 2</game_name>
   <protocol>lgsl</protocol>
   <lgsl_query_name>callofduty2</lgsl_query_name>
   <installer>rsync</installer>
-  <game_name>Call of Duty 2</game_name>
-  <os>
-    <linux arch="x86">
-      <exe>cod2_lnxded</exe>
-      <rsync_source>rsync://files.vpn.isaserver.net/repository/games/callofduty2/linux/</rsync_source>
-      <console_log>main/console_mp_server.log</console_log>
-    </linux>
-  </os>
+  <rsync_source>rsync://files.vpn.isaserver.net/repository/games/callofduty2/linux/</rsync_source>
   <cli_template>+set dedicated 2 %IP% %PORT% %BASE_PATH% %HOME_PATH% %OUTPUT_PATH% %USER_PATH% %FS_GAME% %PB% +set sv_mapRotation gametype tdm map mp_breakout %EXEC% %CONTROL_PASSWORD% %PLAYERS% +map_rotate +set logfile 2</cli_template>
   <cli_params>
     <cli_param id="IP" cli_string="+set net_ip" options="s"/>
@@ -23,6 +17,7 @@
     <cli_param id="CONTROL_PASSWORD" cli_string="+set rcon_password" options="s"/>
     <cli_param id="PLAYERS" cli_string="+set sv_maxclients" options="s"/>
   </cli_params>
+  <console_log>main/console_mp_server.log</console_log>
   <max_user_amount>64</max_user_amount>
   <control_protocol>rcon</control_protocol>
   <control_protocol_type>old</control_protocol_type>
@@ -48,4 +43,9 @@
       <desc>Set the name of your server configuration file.</desc>
     </param>
   </server_params>
+  <os>
+    <linux arch="x86">
+      <exe>cod2_lnxded</exe>
+    </linux>
+  </os>
 </game_config>

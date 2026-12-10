@@ -3,33 +3,20 @@
 <!-- Note: Starting point written from the game's documented server options; not yet tested on a GSE agent. -->
 <game_config>
   <game_key>abioticfactor</game_key>
+  <game_name>Abiotic Factor</game_name>
   <protocol>gameq</protocol>
   <gameq_query_name>source</gameq_query_name>
   <installer>steamcmd</installer>
-  <game_name>Abiotic Factor</game_name>
-  <os>
-    <windows arch="x64">
-      <exe>AbioticFactorServer.exe</exe>
-      <cli_template>-log -newconsole -useperfthreads -NoAsyncLoadingThread -MaxServerPlayers=%PLAYERS% -PORT=%PORT% -QueryPort=%QUERYPORT% -SteamServerName=&quot;%HOSTNAME%&quot; -AdminPassword=%CONTROL_PASSWORD% %SERVERPASSWORD%</cli_template>
-      <cli_params>
-        <cli_param id="PORT" cli_string=""/>
-        <cli_param id="PLAYERS" cli_string=""/>
-        <cli_param id="HOSTNAME" cli_string=""/>
-        <cli_param id="CONTROL_PASSWORD" cli_string=""/>
-      </cli_params>
-      <reserve_ports>
-        <port type="add" id="QUERYPORT" cli_string="">1</port>
-      </reserve_ports>
-      <server_params>
-        <param id="SERVERPASSWORD" key="-ServerPassword=" type="text">
-          <default/>
-          <caption>Join password</caption>
-          <desc>Players need this to join. Leave empty for no password.</desc>
-          <options>ns</options>
-        </param>
-      </server_params>
-    </windows>
-  </os>
+  <cli_template>-log -newconsole -useperfthreads -NoAsyncLoadingThread -MaxServerPlayers=%PLAYERS% -PORT=%PORT% -QueryPort=%QUERYPORT% -SteamServerName="%HOSTNAME%" -AdminPassword=%CONTROL_PASSWORD% %SERVERPASSWORD%</cli_template>
+  <cli_params>
+    <cli_param id="PORT" cli_string=""/>
+    <cli_param id="PLAYERS" cli_string=""/>
+    <cli_param id="HOSTNAME" cli_string=""/>
+    <cli_param id="CONTROL_PASSWORD" cli_string=""/>
+  </cli_params>
+  <reserve_ports>
+    <port type="add" id="QUERYPORT" cli_string="">1</port>
+  </reserve_ports>
   <max_user_amount>6</max_user_amount>
   <mods>
     <mod key="default">
@@ -38,4 +25,17 @@
       <installer_login>anonymous</installer_login>
     </mod>
   </mods>
+  <server_params>
+    <param id="SERVERPASSWORD" key="-ServerPassword=" type="text">
+      <default/>
+      <caption>Join password</caption>
+      <desc>Players need this to join. Leave empty for no password.</desc>
+      <options>ns</options>
+    </param>
+  </server_params>
+  <os>
+    <windows arch="x64">
+      <exe>AbioticFactorServer.exe</exe>
+    </windows>
+  </os>
 </game_config>

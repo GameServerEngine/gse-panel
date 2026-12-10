@@ -7,6 +7,7 @@
  */
 
 require_once __DIR__ . '/../../../includes/game_installation.php';
+require_once __DIR__ . '/../../config_games/server_config_parser.php';
 
 // Platform suffixes recognized in <game_key>, longest/most specific first.
 const GAME_REFERENCE_PLATFORM_SUFFIXES = ['_win32', '_win64', '_linux32', '_linux64', '_win', '_linux'];
@@ -42,17 +43,22 @@ function game_reference_attrs_to_array(SimpleXMLElement $node): array {
 }
 
 /**
- * The configuration files the panel can edit. They exist only inside the <os> platform blocks: the
- * block of this entry's platform, or every block (without repeats) when the platform is generic.
+ * The configuration files the panel can edit: for each OS of this entry (every OS the game supports
+ * when the entry is generic, without repeats) its own list, or else the list shared by every OS.
  */
 function game_reference_config_files(SimpleXMLElement $xml, string $platform): array {
     $os = str_starts_with($platform, 'win') ? 'windows' : (str_starts_with($platform, 'linux') ? 'linux' : null);
     $configFiles = [];
     foreach (['windows', 'linux'] as $name) {
-        if (($os !== null && $os !== $name) || !isset($xml->os->$name->configuration_files)) {
+            if (($os !== null && $os !== $name) || (isset($xml->os) && !isset($xml->os->$name))) {
             continue;
         }
-        foreach ($xml->os->$name->configuration_files->file as $f) {
+        // An OS section's own list wins; otherwise the list shared by every OS applies.
+        $list = isset($xml->os->$name->configuration_files) ? $xml->os->$name->configuration_files : $xml->configuration_files;
+        if (!isset($list->file)) {
+            continue;
+        }
+        foreach ($list->file as $f) {
             $path = trim((string)$f);
             $configFiles[$path] ??= [
                 'path' => $path,
@@ -161,6 +167,15 @@ function game_reference_parse_xml(string $path, array &$problems): ?array {
         game_reference_add_problem($problems, $filename, 'missing game_key');
         return null;
     }
+    // Settings that differ per OS live in the OS sections: read the file as this entry's OS sees it
+    // (the game's default OS for a generic entry). The <os> sections stay for the per-OS readers below.
+    $entryPlatform = game_reference_split_platform($gameKey)[1];
+    $entryOs = str_starts_with($entryPlatform, 'win') ? 'windows' : (str_starts_with($entryPlatform, 'linux') ? 'linux' : null);
+    $raw = $xml; // as written: shared settings and OS sections apart
+    $merged = game_xml_merged_view($path, $entryOs);
+    if ($merged !== false) {
+        $xml = $merged;
+    }
 
     $cliParams = [];
     if (isset($xml->cli_params)) {
@@ -209,7 +224,7 @@ function game_reference_parse_xml(string $path, array &$problems): ?array {
     }
 
     [$baseKey, $platform] = game_reference_split_platform($gameKey);
-    $configFiles = game_reference_config_files($xml, $platform);
+    $configFiles = game_reference_config_files($raw, $platform);
 
     $customFields = [];
     if (isset($xml->custom_fields)) {
@@ -247,7 +262,7 @@ function game_reference_parse_xml(string $path, array &$problems): ?array {
         'platform' => $platform,
         'game_name' => game_reference_text_or_null($xml->game_name),
         'installer' => game_reference_text_or_null($xml->installer),
-        'installation' => game_reference_installation($xml),
+        'installation' => game_reference_installation($raw), // per OS: each section over the shared settings
         'protocol' => game_reference_text_or_null($xml->protocol),
         'server_exec_name' => game_reference_text_or_null($xml->server_exec_name),
         'exe_location' => game_reference_text_or_null($xml->exe_location),

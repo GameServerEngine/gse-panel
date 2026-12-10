@@ -1,16 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>dontstarvetogether</game_key>
+  <game_name>Dont Starve Together</game_name>
   <protocol>gameq</protocol>
   <gameq_query_name>source</gameq_query_name>
   <installer>steamcmd</installer>
-  <game_name>Dont Starve Together</game_name>
-  <os>
-    <linux arch="x86">
-      <exe>dontstarve_dedicated_server_nullrenderer</exe>
-      <exe_location>bin</exe_location>
-    </linux>
-  </os>
   <cli_template>%IP% %PORT% -persistent_storage_root {GSP_HOME_DIR} -conf_dir config -cluster Server</cli_template>
   <cli_params>
     <cli_param id="IP" cli_string="-bind_ip" options="s"/>
@@ -156,4 +150,9 @@ echo "If you want to reset your server to initial state, delete the folder confi
 echo
 echo "\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\   R E A D    T H I S   ////////////////"
   </post_install>
+  <os>
+    <linux arch="x86">
+      <exe>dontstarve_dedicated_server_nullrenderer</exe>
+    </linux>
+  </os>
 </game_config>

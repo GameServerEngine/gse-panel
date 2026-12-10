@@ -1,17 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>bf2</game_key>
+  <game_name>Battlefield 2</game_name>
   <protocol>gameq</protocol>
   <gameq_query_name>bf2</gameq_query_name>
-  <game_name>Battlefield 2</game_name>
-  <os>
-    <windows>
-      <exe>bf2_w32ded.exe</exe>
-    </windows>
-    <linux>
-      <exe>start.sh</exe>
-    </linux>
-  </os>
   <query_port type="add">13333</query_port>
   <cli_template>+dedicated %GAME_TYPE% %IP% %PORT% %PLAYERS%</cli_template>
   <cli_params>
@@ -88,4 +80,12 @@
       <options>sq</options>
     </text>
   </replace_texts>
+  <os>
+    <windows>
+      <exe>bf2_w32ded.exe</exe>
+    </windows>
+    <linux>
+      <exe>start.sh</exe>
+    </linux>
+  </os>
 </game_config>

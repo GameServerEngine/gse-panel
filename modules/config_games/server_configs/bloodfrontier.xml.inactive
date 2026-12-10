@@ -1,15 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>bloodfrontier</game_key>
+  <game_name>Blood Frontier</game_name>
   <protocol>lgsl</protocol>
   <lgsl_query_name>cube</lgsl_query_name>
-  <game_name>Blood Frontier</game_name>
-  <os>
-    <linux>
-      <exe>bfserver_linux</exe>
-      <exe_location>bin</exe_location>
-    </linux>
-  </os>
   <query_port type="add">1</query_port>
   <cli_template>-ss3 %MAP% %IP% %PORT% %QUERY_PORT% %PLAYERS% -sm127.0.0.1</cli_template>
   <cli_params>
@@ -27,4 +21,9 @@
       <name>none</name>
     </mod>
   </mods>
+  <os>
+    <linux>
+      <exe>bfserver_linux</exe>
+    </linux>
+  </os>
 </game_config>

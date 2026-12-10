@@ -1,14 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>mohspdemo</game_key>
+  <game_name>Medal Of Honor: Spearhead Demo Server (Windows)</game_name>
   <protocol>lgsl</protocol>
   <lgsl_query_name>mohaa</lgsl_query_name>
-  <game_name>Medal Of Honor: Spearhead Demo Server (Windows)</game_name>
-  <os>
-    <windows>
-      <exe>moh_spearhead_demo.exe</exe>
-    </windows>
-  </os>
   <query_port type="add">97</query_port>
   <cli_template>+set dedicated 1 +set net_noipx 1 +exec server.cfg %IP% %PORT% %PLAYERS%</cli_template>
   <cli_params>
@@ -31,4 +26,9 @@
       <name>Objective</name>
     </mod>
   </mods>
+  <os>
+    <windows>
+      <exe>moh_spearhead_demo.exe</exe>
+    </windows>
+  </os>
 </game_config>

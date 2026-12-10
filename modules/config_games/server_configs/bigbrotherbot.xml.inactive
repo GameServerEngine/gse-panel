@@ -2,6 +2,12 @@
 <game_config>
   <game_key>bigbrotherbot</game_key>
   <game_name>Big Brother Bot</game_name>
+  <console_log>b3.log</console_log>
+  <mods>
+    <mod key="b3">
+      <name>None</name>
+    </mod>
+  </mods>
   <os>
     <windows arch="x86">
       <exe>b3_run.exe</exe>
@@ -90,6 +96,7 @@
     </windows>
     <linux arch="x86">
       <exe>startb3.sh</exe>
+      <installer>steamcmd</installer>
       <custom_fields>
         <field key="rcon_password" type="text">
           <default>set</default>
@@ -164,7 +171,6 @@
           <desc>Ingame messages are prefixed with this code, you can use colorcodes.</desc>
         </field>
       </custom_fields>
-      <installer>steamcmd</installer>
       <post_install>
 wget files.iaregamer.com/base/files/installers/bigbrotherbot/b3_install.tar.gz
 tar -xzvf b3_install.tar.gz
@@ -175,10 +181,4 @@ touch startb3.sh
 </post_install>
     </linux>
   </os>
-  <console_log>b3.log</console_log>
-  <mods>
-    <mod key="b3">
-      <name>None</name>
-    </mod>
-  </mods>
 </game_config>

@@ -1,14 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>bfbc2</game_key>
+  <game_name>Battlefield Bad Company 2</game_name>
   <protocol>gameq</protocol>
   <gameq_query_name>bfbc2</gameq_query_name>
-  <game_name>Battlefield Bad Company 2</game_name>
-  <os>
-    <windows arch="x86">
-      <exe>Frost.Game.Main_Win32_Final.exe</exe>
-    </windows>
-  </os>
   <query_port type="add">29321</query_port>
   <cli_template>-serverInstancePath "Instance/" -mapPack2Enabled 1 %PORT% %QUERY_PORT% %PLAYERS% -region EU -runtimeLog 0 -displayErrors 0 -displayAsserts 0 -crashDumpAsserts 0 -serverAdminLogs 1 -plasmaServerLog 1 -revisionLevel 8 -revisionKey 7C0A303E-F4D2-985E-763D-E7C41B1E06A3 %GAMEMODEID%</cli_template>
   <cli_params>
@@ -53,4 +48,9 @@
       <desc>PunkBuster is auto-enabled in ranked mode. Startup.txt overwrite this checkbox.</desc>
     </param>
   </server_params>
+  <os>
+    <windows arch="x86">
+      <exe>Frost.Game.Main_Win32_Final.exe</exe>
+    </windows>
+  </os>
 </game_config>

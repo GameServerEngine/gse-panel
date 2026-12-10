@@ -1,17 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>nexuiz</game_key>
+  <game_name>Nexuiz</game_name>
   <protocol>lgsl</protocol>
   <lgsl_query_name>nexuiz</lgsl_query_name>
-  <game_name>Nexuiz</game_name>
-  <os>
-    <windows>
-      <exe>nexuiz-dedicated.exe</exe>
-    </windows>
-    <linux arch="x64">
-      <exe>nexuiz-linux-x86_64-dedicated</exe>
-    </linux>
-  </os>
   <cli_template>server +set dedicated 2 %IP% %PORT% %PLAYERS%</cli_template>
   <cli_params>
     <cli_param id="IP" cli_string="+set net_address" options="s"/>
@@ -91,4 +83,12 @@
       <string>sv_cmd kickban # %userid% %input% 4 Banned</string>
     </command>
   </player_commands>
+  <os>
+    <windows>
+      <exe>nexuiz-dedicated.exe</exe>
+    </windows>
+    <linux arch="x64">
+      <exe>nexuiz-linux-x86_64-dedicated</exe>
+    </linux>
+  </os>
 </game_config>

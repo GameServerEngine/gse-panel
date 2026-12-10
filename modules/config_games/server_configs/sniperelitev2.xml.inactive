@@ -1,19 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>sniperelitev2</game_key>
+  <game_name>Sniper Elite V2</game_name>
   <protocol>lgsl</protocol>
   <lgsl_query_name>sniperelitev2</lgsl_query_name>
   <installer>steamcmd</installer>
-  <game_name>Sniper Elite V2</game_name>
-  <os>
-    <windows arch="x86">
-      <exe>SniperEliteV2CLI.exe</exe>
-      <exe_location>bin</exe_location>
-      <configuration_files>
-        <file description="Server Configurations">default.cfg</file>
-      </configuration_files>
-    </windows>
-  </os>
   <query_port type="add">1</query_port>
   <cli_template>%IP%</cli_template>
   <cli_params>
@@ -100,4 +91,12 @@
         echo Server.Host&gt;&gt; $config
     fi
   </post_install>
+  <configuration_files>
+    <file description="Server Configurations">default.cfg</file>
+  </configuration_files>
+  <os>
+    <windows arch="x86">
+      <exe>SniperEliteV2CLI.exe</exe>
+    </windows>
+  </os>
 </game_config>

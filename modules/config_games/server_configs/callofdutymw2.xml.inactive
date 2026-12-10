@@ -1,14 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>callofdutymw2</game_key>
+  <game_name>Call of Duty: Modern Warfare 2 (IW4x)</game_name>
   <protocol>lgsl</protocol>
   <lgsl_query_name>callofdutymw2</lgsl_query_name>
-  <game_name>Call of Duty: Modern Warfare 2 (IW4x)</game_name>
-  <os>
-    <windows arch="x86">
-      <exe>iw4x.exe</exe>
-    </windows>
-  </os>
   <cli_template>-dedicated -stdout %IP% %PORT% %FS_GAME% %EXEC% %CONTROL_PASSWORD% %PLAYERS% +set party_enable 0 +map_rotate</cli_template>
   <cli_params>
     <cli_param id="IP" cli_string="+set net_ip" options="s"/>
@@ -36,4 +31,9 @@
       <desc>Set the name of your server configuration file.</desc>
     </param>
   </server_params>
+  <os>
+    <windows arch="x86">
+      <exe>iw4x.exe</exe>
+    </windows>
+  </os>
 </game_config>

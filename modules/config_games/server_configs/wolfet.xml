@@ -1,20 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>wolfet</game_key>
+  <game_name>Wolfenstein: Enemy Territory</game_name>
   <protocol>lgsl</protocol>
   <lgsl_query_name>wolfet</lgsl_query_name>
   <installer>rsync</installer>
-  <game_name>Wolfenstein: Enemy Territory</game_name>
-  <os>
-    <linux>
-      <exe>etded</exe>
-      <rsync_source>rsync://files.vpn.isaserver.net/repository/games/wolfet/linux/</rsync_source>
-      <environment_variables>
-export HOME={GAME_HOME_DIR}
-      </environment_variables>
-      <console_log>.etwolf/etmain/etconsole.log</console_log>
-    </linux>
-  </os>
+  <rsync_source>rsync://files.vpn.isaserver.net/repository/games/wolfet/linux/</rsync_source>
   <cli_template>+set dedicated 2 %GAME_TYPE% %IP% %PORT% %PLAYERS% +map oasis %MAP% +set logfile 2</cli_template>
   <cli_params>
     <cli_param id="MAP" cli_string="+map" options="s"/>
@@ -23,6 +14,7 @@ export HOME={GAME_HOME_DIR}
     <cli_param id="PLAYERS" cli_string="+set sv_maxclients" options="s"/>
     <cli_param id="GAME_TYPE" cli_string="+set fs_game" options="s"/>
   </cli_params>
+  <console_log>.etwolf/etmain/etconsole.log</console_log>
   <max_user_amount>64</max_user_amount>
   <mods>
     <mod key="etmain">
@@ -67,4 +59,12 @@ export HOME={GAME_HOME_DIR}
       <desc>Exec server.cfg on start.</desc>
     </param>
   </server_params>
+  <environment_variables>
+export HOME={GAME_HOME_DIR}
+      </environment_variables>
+  <os>
+    <linux>
+      <exe>etded</exe>
+    </linux>
+  </os>
 </game_config>

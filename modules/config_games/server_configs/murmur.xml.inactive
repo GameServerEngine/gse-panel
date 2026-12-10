@@ -1,87 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>murmur</game_key>
+  <game_name>Murmur [Mumble server]</game_name>
   <protocol>lgsl</protocol>
   <lgsl_query_name>murmur</lgsl_query_name>
-  <game_name>Murmur [Mumble server]</game_name>
-  <os>
-    <windows>
-      <exe>murmur.bat</exe>
-      <console_log>murmur.log</console_log>
-      <post_install>
-REM;cmd &lt;&lt;EOF
-echo @echo off&gt;murmur.bat
-echo IF EXIST gtmurmur-static.exe (&gt;&gt;murmur.bat
-echo START /B cmd /Q /C gtmurmur-static.exe&gt;&gt;murmur.bat
-echo ) else (&gt;&gt;murmur.bat
-echo echo gtmurmur-static.exe: file not found.^&gt;^&gt;murmur.log&gt;&gt;murmur.bat
-echo echo Unable to query the server, to enable queries:^&gt;^&gt;murmur.log&gt;&gt;murmur.bat
-echo echo - Download GTmurmur Plugin from:^&gt;^&gt;murmur.log&gt;&gt;murmur.bat
-echo echo https://www.gametracker.com/downloads/gtmurmurplugin.php^&gt;^&gt;murmur.log&gt;&gt;murmur.bat
-echo echo - Extract it, and copy gtmurmur-static.exe in the base folder of this server and restart.^&gt;^&gt;murmur.log&gt;&gt;murmur.bat
-echo )&gt;&gt;murmur.bat
-echo IF EXIST murmur.exe (&gt;&gt;murmur.bat
-echo cmd /Q /C murmur.exe -fg -v&gt;&gt;murmur.bat
-echo ) else (&gt;&gt;murmur.bat
-echo echo murmur.exe: file not found.^&gt;^&gt;murmur.log&gt;&gt;murmur.bat
-echo echo - Download latest mumble MSI installer from:^&gt;^&gt;murmur.log&gt;&gt;murmur.bat
-echo echo http://sourceforge.net/projects/mumble/files/Mumble/^&gt;^&gt;murmur.log&gt;&gt;murmur.bat
-echo echo - Run the installer, select server files only.^&gt;^&gt;murmur.log&gt;&gt;murmur.bat
-echo echo Once the installation is complete copy all files from^&gt;^&gt;murmur.log&gt;&gt;murmur.bat
-echo echo C:\Program Files\Mumble\ to the base folder of this server.^&gt;^&gt;murmur.log&gt;&gt;murmur.bat
-echo )&gt;&gt;murmur.bat
-exit
-EOF
-  </post_install>
-    </windows>
-    <linux>
-      <exe>murmur.sh</exe>
-      <post_install>rm -f murmur-static_x86*.tar.bz2
-for entry in `ls -1`; do 
-    if test -d $entry; then 
-        if test -e "$entry"/murmur.x86; then
-            cp -Rf "$entry"/* .
-            rm -Rf "$entry"
-        fi
-    fi
-done
-echo '#!/bin/bash
-CLIP=$*
-if test -e murmur.x86; then
-    chmod +x murmur.x86
-    ./murmur.x86 $CLIP &amp;
-    echo $! &gt; murmur.pid
-    trap bashtrap EXIT
-    clear
-    bashtrap()
-    {
-        kill $(cat murmur.pid)
-    }
-    if test -e gtmurmur-static; then
-        chmod +x gtmurmur-static
-        ./gtmurmur-static
-    else
-        echo "gtmurmur-static: file not found."
-        echo "Unable to query the server, to enable queries:"
-        echo "- Download GTmurmur Plugin from:"
-        echo "https://www.gametracker.com/downloads/gtmurmurplugin.php"
-        echo "- Extract gtmurmur-static in the base folder of this server and restart it."
-        wait $(cat murmur.pid)
-    fi
-else
-    echo "murmur.x86: file not found."
-    echo "ERROR: The server binary does not exists, please install it:"
-    echo "- Visit http://sourceforge.net/projects/mumble/files/Mumble/ and change to the folder of the latest version."
-    echo "- Get the download URL for murmur-static_x86-x.x.x.tar.bz2, where x.x.x is the version of the package."
-    echo "- Go to Game Monitor and click on [Install / Update manually], paste the package URL there, and click [Update server], "
-    echo "  once the installation finishes, run the server again."
-fi' &gt; murmur.sh
-chmod +x murmur.sh
-  </post_install>
-      <installer>rsync</installer>
-      <cli_template>-fg -v</cli_template>
-    </linux>
-  </os>
   <max_user_amount>1000</max_user_amount>
   <mods>
     <mod key="murmur">
@@ -150,4 +72,82 @@ chmod +x murmur.sh
       <options/>
     </text>
   </replace_texts>
+  <os>
+    <windows>
+      <exe>murmur.bat</exe>
+      <console_log>murmur.log</console_log>
+      <post_install>
+REM;cmd &lt;&lt;EOF
+echo @echo off&gt;murmur.bat
+echo IF EXIST gtmurmur-static.exe (&gt;&gt;murmur.bat
+echo START /B cmd /Q /C gtmurmur-static.exe&gt;&gt;murmur.bat
+echo ) else (&gt;&gt;murmur.bat
+echo echo gtmurmur-static.exe: file not found.^&gt;^&gt;murmur.log&gt;&gt;murmur.bat
+echo echo Unable to query the server, to enable queries:^&gt;^&gt;murmur.log&gt;&gt;murmur.bat
+echo echo - Download GTmurmur Plugin from:^&gt;^&gt;murmur.log&gt;&gt;murmur.bat
+echo echo https://www.gametracker.com/downloads/gtmurmurplugin.php^&gt;^&gt;murmur.log&gt;&gt;murmur.bat
+echo echo - Extract it, and copy gtmurmur-static.exe in the base folder of this server and restart.^&gt;^&gt;murmur.log&gt;&gt;murmur.bat
+echo )&gt;&gt;murmur.bat
+echo IF EXIST murmur.exe (&gt;&gt;murmur.bat
+echo cmd /Q /C murmur.exe -fg -v&gt;&gt;murmur.bat
+echo ) else (&gt;&gt;murmur.bat
+echo echo murmur.exe: file not found.^&gt;^&gt;murmur.log&gt;&gt;murmur.bat
+echo echo - Download latest mumble MSI installer from:^&gt;^&gt;murmur.log&gt;&gt;murmur.bat
+echo echo http://sourceforge.net/projects/mumble/files/Mumble/^&gt;^&gt;murmur.log&gt;&gt;murmur.bat
+echo echo - Run the installer, select server files only.^&gt;^&gt;murmur.log&gt;&gt;murmur.bat
+echo echo Once the installation is complete copy all files from^&gt;^&gt;murmur.log&gt;&gt;murmur.bat
+echo echo C:\Program Files\Mumble\ to the base folder of this server.^&gt;^&gt;murmur.log&gt;&gt;murmur.bat
+echo )&gt;&gt;murmur.bat
+exit
+EOF
+  </post_install>
+    </windows>
+    <linux>
+      <exe>murmur.sh</exe>
+      <installer>rsync</installer>
+      <cli_template>-fg -v</cli_template>
+      <post_install>rm -f murmur-static_x86*.tar.bz2
+for entry in `ls -1`; do 
+    if test -d $entry; then 
+        if test -e "$entry"/murmur.x86; then
+            cp -Rf "$entry"/* .
+            rm -Rf "$entry"
+        fi
+    fi
+done
+echo '#!/bin/bash
+CLIP=$*
+if test -e murmur.x86; then
+    chmod +x murmur.x86
+    ./murmur.x86 $CLIP &amp;
+    echo $! &gt; murmur.pid
+    trap bashtrap EXIT
+    clear
+    bashtrap()
+    {
+        kill $(cat murmur.pid)
+    }
+    if test -e gtmurmur-static; then
+        chmod +x gtmurmur-static
+        ./gtmurmur-static
+    else
+        echo "gtmurmur-static: file not found."
+        echo "Unable to query the server, to enable queries:"
+        echo "- Download GTmurmur Plugin from:"
+        echo "https://www.gametracker.com/downloads/gtmurmurplugin.php"
+        echo "- Extract gtmurmur-static in the base folder of this server and restart it."
+        wait $(cat murmur.pid)
+    fi
+else
+    echo "murmur.x86: file not found."
+    echo "ERROR: The server binary does not exists, please install it:"
+    echo "- Visit http://sourceforge.net/projects/mumble/files/Mumble/ and change to the folder of the latest version."
+    echo "- Get the download URL for murmur-static_x86-x.x.x.tar.bz2, where x.x.x is the version of the package."
+    echo "- Go to Game Monitor and click on [Install / Update manually], paste the package URL there, and click [Update server], "
+    echo "  once the installation finishes, run the server again."
+fi' &gt; murmur.sh
+chmod +x murmur.sh
+  </post_install>
+    </linux>
+  </os>
 </game_config>

@@ -1,10 +1,41 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>starbound</game_key>
+  <game_name>Starbound</game_name>
   <protocol>gameq</protocol>
   <gameq_query_name>starbound</gameq_query_name>
   <installer>steamcmd</installer>
-  <game_name>Starbound</game_name>
+  <console_log>storage/starbound_server.log</console_log>
+  <max_user_amount>16</max_user_amount>
+  <mods>
+    <mod key="default">
+      <name>None</name>
+      <installer_name>211820</installer_name>
+    </mod>
+  </mods>
+  <custom_fields>
+    <field key="RCON Enabled" type="select">
+      <option value="false">False</option>
+      <option value="true">True</option>
+      <default>"runRconServer" : [\w\-\s]*</default>
+      <default_value>false</default_value>
+      <var>"runRconServer" :</var>
+      <filepath>storage/starbound_server.config</filepath>
+      <options>s</options>
+      <desc>Enable/Disable RCON.</desc>
+    </field>
+    <field key="RCON Port" type="text">
+      <default>"rconServerPort" : [\w\-\s]*</default>
+      <default_value>21026</default_value>
+      <var>"rconServerPort" :</var>
+      <filepath>storage/starbound_server.config</filepath>
+      <options>s</options>
+      <desc>Port of RCON.</desc>
+    </field>
+  </custom_fields>
+  <configuration_files>
+    <file description="Server Configurations">storage/starbound_server.config</file>
+  </configuration_files>
   <os>
     <windows arch="x64">
       <exe>starbound_server.exe</exe>
@@ -76,9 +107,6 @@
         wget https://pastebin.com/raw/ZDczT5mw -O storage/$config
     fi
   </post_install>
-    <configuration_files>
-      <file description="Server Configurations">storage/starbound_server.config</file>
-    </configuration_files>
     </windows>
     <linux arch="x64">
       <exe>starbound_server</exe>
@@ -150,37 +178,6 @@
         wget https://pastebin.com/raw/VR97tUn1 -O storage/$config
     fi
   </post_install>
-    <configuration_files>
-      <file description="Server Configurations">storage/starbound_server.config</file>
-    </configuration_files>
     </linux>
   </os>
-  <console_log>storage/starbound_server.log</console_log>
-  <max_user_amount>16</max_user_amount>
-  <mods>
-    <mod key="default">
-      <name>None</name>
-      <installer_name>211820</installer_name>
-    </mod>
-  </mods>
-  <custom_fields>
-    <field key="RCON Enabled" type="select">
-      <option value="false">False</option>
-      <option value="true">True</option>
-      <default>"runRconServer" : [\w\-\s]*</default>
-      <default_value>false</default_value>
-      <var>"runRconServer" :</var>
-      <filepath>storage/starbound_server.config</filepath>
-      <options>s</options>
-      <desc>Enable/Disable RCON.</desc>
-    </field>
-    <field key="RCON Port" type="text">
-      <default>"rconServerPort" : [\w\-\s]*</default>
-      <default_value>21026</default_value>
-      <var>"rconServerPort" :</var>
-      <filepath>storage/starbound_server.config</filepath>
-      <options>s</options>
-      <desc>Port of RCON.</desc>
-    </field>
-  </custom_fields>
 </game_config>

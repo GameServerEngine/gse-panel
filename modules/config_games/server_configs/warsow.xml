@@ -1,17 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>warsow</game_key>
+  <game_name>Warsow</game_name>
   <protocol>lgsl</protocol>
   <lgsl_query_name>warsow</lgsl_query_name>
   <installer>rsync</installer>
-  <game_name>Warsow</game_name>
-  <os>
-    <linux arch="x64">
-      <exe>wsw_server.x86_64</exe>
-      <rsync_source>rsync://files.vpn.isaserver.net/repository/games/warsow/linux/</rsync_source>
-      <console_log>basewsw/console.log</console_log>
-    </linux>
-  </os>
+  <rsync_source>rsync://files.vpn.isaserver.net/repository/games/warsow/linux/</rsync_source>
   <cli_template>%IP% %PORT% %PLAYERS% +set fs_usehomedir 0 %BASE_PATH% +set logconsole console.log +set logconsole_flush 1</cli_template>
   <cli_params>
     <cli_param id="IP" cli_string="+set sv_ip" options="s"/>
@@ -19,6 +13,7 @@
     <cli_param id="PLAYERS" cli_string="+set sv_maxclients" options="s"/>
     <cli_param id="BASE_PATH" cli_string="+set fs_basepath" options="s"/>
   </cli_params>
+  <console_log>basewsw/console.log</console_log>
   <max_user_amount>32</max_user_amount>
   <control_protocol>rcon</control_protocol>
   <control_protocol_type>old</control_protocol_type>
@@ -83,4 +78,9 @@
       <string>kick %id%</string>
     </command>
   </player_commands>
+  <os>
+    <linux arch="x64">
+      <exe>wsw_server.x86_64</exe>
+    </linux>
+  </os>
 </game_config>

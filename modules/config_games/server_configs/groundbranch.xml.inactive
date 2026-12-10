@@ -3,24 +3,19 @@
 <!-- Note: Starting point written from the game's documented server options; not yet tested on a GSE agent. -->
 <game_config>
   <game_key>groundbranch</game_key>
+  <game_name>GROUND BRANCH</game_name>
   <protocol>gameq</protocol>
   <gameq_query_name>source</gameq_query_name>
   <installer>steamcmd</installer>
-  <game_name>GROUND BRANCH</game_name>
-  <os>
-    <windows arch="x64">
-      <exe>GroundBranchServer-Win64-Shipping.exe</exe>
-      <exe_location>GroundBranch/Binaries/Win64</exe_location>
-      <cli_template>-log -MultiHome=%IP% -Port=%PORT% -QueryPort=%QUERYPORT%</cli_template>
-      <cli_params>
-        <cli_param id="IP" cli_string=""/>
-        <cli_param id="PORT" cli_string=""/>
-      </cli_params>
-      <reserve_ports>
-        <port type="add" id="QUERYPORT" cli_string="">1</port>
-      </reserve_ports>
-    </windows>
-  </os>
+  <cli_template>-log -MultiHome=%IP% -Port=%PORT% -QueryPort=%QUERYPORT%</cli_template>
+  <cli_params>
+    <cli_param id="IP" cli_string=""/>
+    <cli_param id="PORT" cli_string=""/>
+  </cli_params>
+  <reserve_ports>
+    <port type="add" id="QUERYPORT" cli_string="">1</port>
+  </reserve_ports>
+  <exe_location>GroundBranch/Binaries/Win64</exe_location>
   <max_user_amount>16</max_user_amount>
   <mods>
     <mod key="default">
@@ -29,4 +24,9 @@
       <installer_login>anonymous</installer_login>
     </mod>
   </mods>
+  <os>
+    <windows arch="x64">
+      <exe>GroundBranchServer-Win64-Shipping.exe</exe>
+    </windows>
+  </os>
 </game_config>

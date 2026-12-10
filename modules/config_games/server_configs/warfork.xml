@@ -3,32 +3,32 @@
 <!-- Note: The Windows block uses Steam's Windows executable with the same start options; not yet tested on a GSE agent. -->
 <game_config>
   <game_key>warfork</game_key>
+  <game_name>Warfork</game_name>
   <protocol>gameq</protocol>
   <gameq_query_name>source</gameq_query_name>
   <installer>steamcmd</installer>
-  <game_name>Warfork</game_name>
+  <cli_template>+exec server.cfg +sv_http_ip %IP% +set sv_http_port %HTTPPORT% +sv_ip %IP% +sv_port %PORT%</cli_template>
+  <cli_params>
+    <cli_param id="IP" cli_string=""/>
+    <cli_param id="PORT" cli_string=""/>
+  </cli_params>
+  <reserve_ports>
+    <port type="add" id="HTTPPORT" cli_string="">44</port>
+  </reserve_ports>
+  <max_user_amount>16</max_user_amount>
+  <mods>
+    <mod key="default">
+      <name>Default</name>
+      <installer_name>1136510</installer_name>
+      <installer_login>anonymous</installer_login>
+    </mod>
+  </mods>
   <os>
     <windows arch="x64">
       <exe>wf_server_x64.exe</exe>
-      <cli_template>+exec server.cfg +sv_http_ip %IP% +set sv_http_port %HTTPPORT% +sv_ip %IP% +sv_port %PORT%</cli_template>
-      <cli_params>
-        <cli_param id="IP" cli_string=""/>
-        <cli_param id="PORT" cli_string=""/>
-      </cli_params>
-      <reserve_ports>
-        <port type="add" id="HTTPPORT" cli_string="">44</port>
-      </reserve_ports>
     </windows>
     <linux arch="x64">
       <exe>wf_server.x86_64</exe>
-      <cli_template>+exec server.cfg +sv_http_ip %IP% +set sv_http_port %HTTPPORT% +sv_ip %IP% +sv_port %PORT%</cli_template>
-      <cli_params>
-        <cli_param id="IP" cli_string=""/>
-        <cli_param id="PORT" cli_string=""/>
-      </cli_params>
-      <reserve_ports>
-        <port type="add" id="HTTPPORT" cli_string="">44</port>
-      </reserve_ports>
       <post_install><![CDATA[
 # steamclient.so for the Steam API (LinuxGSM fix_steamcmd.sh does the same).
 for bits in 64 32; do
@@ -45,12 +45,4 @@ done
       </configuration_files>
     </linux>
   </os>
-  <max_user_amount>16</max_user_amount>
-  <mods>
-    <mod key="default">
-      <name>Default</name>
-      <installer_name>1136510</installer_name>
-      <installer_login>anonymous</installer_login>
-    </mod>
-  </mods>
 </game_config>

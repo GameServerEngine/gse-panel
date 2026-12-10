@@ -9,6 +9,7 @@ if (PHP_SAPI !== 'cli') {
 	exit(1);
 }
 require_once __DIR__ . '/../protocol/gamedig/gamedig_lib.php';
+require_once __DIR__ . '/../modules/config_games/server_config_parser.php';
 
 $o = getopt('', array('type:', 'game:', 'host:', 'port:', 'players', 'timeout:', 'coverage', 'list'));
 function out_json($data, $code)
@@ -29,7 +30,7 @@ $dir = __DIR__ . '/../modules/config_games/server_configs/';
 if (isset($o['coverage'])) {
 	$rows = array();
 	foreach (glob($dir . '*.xml*') as $file) {
-		$xml = @simplexml_load_file($file);
+		$xml = game_xml_merged_view($file); // query names may be set per OS
 		if (!$xml) {
 			continue;
 		}
@@ -53,7 +54,7 @@ if ($type === '' && isset($o['game'])) {
 	if (!is_file($file)) {
 		$file .= '.inactive';
 	}
-	$xml = is_file($file) ? @simplexml_load_file($file) : false;
+	$xml = game_xml_merged_view($file);
 	if (!$xml) {
 		out_json(array('success' => false, 'error' => 'Unknown game key: ' . $o['game']), 2);
 	}

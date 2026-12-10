@@ -4,38 +4,38 @@
 <!-- Note: LinuxGSM starts this server without a port option; the port is read from mods/bf1942/settings/serversettings.con. Set it there to the port the panel assigned. -->
 <game_config>
   <game_key>bf1942</game_key>
+  <game_name>Battlefield 1942</game_name>
   <protocol>lgsl</protocol>
   <lgsl_query_name>bf1942</lgsl_query_name>
   <installer>rsync</installer>
-  <game_name>Battlefield 1942</game_name>
-  <os>
-    <linux arch="x64">
-      <exe>start.sh</exe>
-      <cli_template>+hostServer 1 +dedicated 1 %PORT%</cli_template>
-      <cli_params>
-        <cli_param id="PORT" cli_string="+game.serverPort"/>
-      </cli_params>
-      <rsync_source>rsync://files.vpn.isaserver.net/repository/games/bf1942/linux/</rsync_source>
-      <rsync_protect>
+  <rsync_source>rsync://files.vpn.isaserver.net/repository/games/bf1942/linux/</rsync_source>
+  <rsync_protect>
 mods/bf1942/settings/serversettings.con
 mods/bf1942/settings/maplist.con
       </rsync_protect>
-      <environment_variables>
-export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:{GAME_HOME_DIR}
-      </environment_variables>
-      <configuration_files>
-        <file description="Server config">mods/bf1942/settings/serversettings.con</file>
-      </configuration_files>
-      <post_install>
-[ -f mods/bf1942/settings/serversettings.con ] || printf 'game.serverName "BF1942 Server"\ngame.maxPlayers 16\n' &gt; mods/bf1942/settings/serversettings.con
-      </post_install>
-      <console_log>mods/bf1942/logs/bflog_*.log</console_log>
-    </linux>
-  </os>
+  <cli_template>+hostServer 1 +dedicated 1 %PORT%</cli_template>
+  <cli_params>
+    <cli_param id="PORT" cli_string="+game.serverPort"/>
+  </cli_params>
+  <console_log>mods/bf1942/logs/bflog_*.log</console_log>
   <max_user_amount>64</max_user_amount>
   <mods>
     <mod key="default">
       <name>Default</name>
     </mod>
   </mods>
+  <post_install>
+[ -f mods/bf1942/settings/serversettings.con ] || printf 'game.serverName "BF1942 Server"\ngame.maxPlayers 16\n' &gt; mods/bf1942/settings/serversettings.con
+      </post_install>
+  <environment_variables>
+export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:{GAME_HOME_DIR}
+      </environment_variables>
+  <configuration_files>
+    <file description="Server config">mods/bf1942/settings/serversettings.con</file>
+  </configuration_files>
+  <os>
+    <linux arch="x64">
+      <exe>start.sh</exe>
+    </linux>
+  </os>
 </game_config>

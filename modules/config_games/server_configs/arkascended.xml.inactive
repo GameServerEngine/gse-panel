@@ -3,26 +3,21 @@
 <!-- Note: Starting point written from the game's documented server options; not yet tested on a GSE agent. -->
 <game_config>
   <game_key>arkascended</game_key>
+  <game_name>ARK: Survival Ascended</game_name>
   <protocol>gameq</protocol>
   <gameq_query_name>source</gameq_query_name>
   <installer>steamcmd</installer>
-  <game_name>ARK: Survival Ascended</game_name>
-  <os>
-    <windows arch="x64">
-      <exe>ArkAscendedServer.exe</exe>
-      <exe_location>ShooterGame/Binaries/Win64</exe_location>
-      <cli_template>TheIsland_WP?listen?SessionName=&quot;%HOSTNAME%&quot;?Port=%PORT%?MaxPlayers=%PLAYERS%?ServerAdminPassword=%CONTROL_PASSWORD%?RCONEnabled=True?RCONPort=%RCONPORT% -WinLiveMaxPlayers=%PLAYERS% -log</cli_template>
-      <cli_params>
-        <cli_param id="PORT" cli_string=""/>
-        <cli_param id="PLAYERS" cli_string=""/>
-        <cli_param id="HOSTNAME" cli_string=""/>
-        <cli_param id="CONTROL_PASSWORD" cli_string=""/>
-      </cli_params>
-      <reserve_ports>
-        <port type="add" id="RCONPORT" cli_string="">2</port>
-      </reserve_ports>
-    </windows>
-  </os>
+  <cli_template>TheIsland_WP?listen?SessionName="%HOSTNAME%"?Port=%PORT%?MaxPlayers=%PLAYERS%?ServerAdminPassword=%CONTROL_PASSWORD%?RCONEnabled=True?RCONPort=%RCONPORT% -WinLiveMaxPlayers=%PLAYERS% -log</cli_template>
+  <cli_params>
+    <cli_param id="PORT" cli_string=""/>
+    <cli_param id="PLAYERS" cli_string=""/>
+    <cli_param id="HOSTNAME" cli_string=""/>
+    <cli_param id="CONTROL_PASSWORD" cli_string=""/>
+  </cli_params>
+  <reserve_ports>
+    <port type="add" id="RCONPORT" cli_string="">2</port>
+  </reserve_ports>
+  <exe_location>ShooterGame/Binaries/Win64</exe_location>
   <max_user_amount>70</max_user_amount>
   <mods>
     <mod key="default">
@@ -31,4 +26,9 @@
       <installer_login>anonymous</installer_login>
     </mod>
   </mods>
+  <os>
+    <windows arch="x64">
+      <exe>ArkAscendedServer.exe</exe>
+    </windows>
+  </os>
 </game_config>

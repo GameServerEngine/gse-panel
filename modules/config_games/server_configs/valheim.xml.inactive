@@ -1,15 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>valheim</game_key>
+  <game_name>Valheim</game_name>
   <protocol>lgsl</protocol>
   <lgsl_query_name>valheim</lgsl_query_name>
   <installer>steamcmd</installer>
-  <game_name>Valheim</game_name>
-  <os>
-    <linux arch="x64">
-      <exe>valheim_server.x86_64</exe>
-    </linux>
-  </os>
   <cli_template>%HOSTNAME% %PORT% %HOME_PATH% %WORLD% %PASSWORD% %PUBLIC%</cli_template>
   <cli_params>
     <cli_param id="HOME_PATH" cli_string="-savedir " options="sq"/>
@@ -53,4 +48,9 @@ export LD_PRELOAD=libdoorstop_x64.so:$LD_PRELOAD
 export LD_LIBRARY_PATH=./linux64:$LD_LIBRARY_PATH
 export SteamAppId=892970
 </environment_variables>
+  <os>
+    <linux arch="x64">
+      <exe>valheim_server.x86_64</exe>
+    </linux>
+  </os>
 </game_config>

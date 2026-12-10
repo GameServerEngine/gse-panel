@@ -1,17 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>feedthebeast</game_key>
+  <game_name>Feed The Beast Server</game_name>
   <protocol>gameq</protocol>
   <gameq_query_name>minecraft</gameq_query_name>
-  <game_name>Feed The Beast Server</game_name>
-  <os>
-    <windows>
-      <exe>ServerStart.bat</exe>
-    </windows>
-    <linux>
-      <exe>ServerStart.sh</exe>
-    </linux>
-  </os>
   <console_log>logs/latest.log</console_log>
   <max_user_amount>32</max_user_amount>
   <mods>
@@ -69,4 +61,12 @@
       <options/>
     </text>
   </replace_texts>
+  <os>
+    <windows>
+      <exe>ServerStart.bat</exe>
+    </windows>
+    <linux>
+      <exe>ServerStart.sh</exe>
+    </linux>
+  </os>
 </game_config>

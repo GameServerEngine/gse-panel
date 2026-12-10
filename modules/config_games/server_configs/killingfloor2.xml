@@ -1,89 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>killingfloor2</game_key>
+  <game_name>Killing Floor 2</game_name>
   <protocol>lgsl</protocol>
   <lgsl_query_name>killingfloor2</lgsl_query_name>
   <installer>steamcmd</installer>
-  <game_name>Killing Floor 2</game_name>
-  <os>
-    <windows arch="x64">
-      <exe>KFServer.exe</exe>
-      <console_log>KFGame/Logs/Launch.log</console_log>
-      <post_install>
-		maplist="maplist.txt"
-		if [ -s "$maplist" ]
-		then
-		echo "File $maplist found. OK!"
-		else
-		echo "File $maplist not found"
-		echo "Generating new maplist file in $maplist"
-		touch maplist.txt
-		echo KF-Airship &gt; maplist.txt
-		echo KF-BioticsLab &gt;&gt; maplist.txt
-		echo KF-BlackForest &gt;&gt; maplist.txt
-		echo KF-BurningParis &gt;&gt; maplist.txt
-		echo KF-Catacombs &gt;&gt; maplist.txt
-		echo KF-ContainmentStation &gt;&gt; maplist.txt
-		echo KF-EvacuationPoint &gt;&gt; maplist.txt
-		echo KF-Farmhouse &gt;&gt; maplist.txt
-		echo KF-HostileGrounds &gt;&gt; maplist.txt
-		echo KF-InfernalRealm &gt;&gt; maplist.txt
-		echo KF-KrampusLair &gt;&gt; maplist.txt
-		echo KF-Lockdown &gt;&gt; maplist.txt
-		echo KF-MonsterBall &gt;&gt; maplist.txt
-		echo KF-Nightmare &gt;&gt; maplist.txt
-		echo KF-Nuked &gt;&gt; maplist.txt
-		echo KF-Outpost &gt;&gt; maplist.txt
-		echo KF-PowerCore_Holdout &gt;&gt; maplist.txt
-		echo KF-Prison &gt;&gt; maplist.txt
-		echo KF-SantasWorkshop &gt;&gt; maplist.txt
-		echo KF-ShoppingSpree &gt;&gt; maplist.txt
-		echo KF-TheDescent &gt;&gt; maplist.txt
-		echo KF-TragicKingdom &gt;&gt; maplist.txt
-		echo KF-VolterManor &gt;&gt; maplist.txt
-		echo KF-ZedLanding &gt;&gt; maplist.txt
-		fi
-	</post_install>
-      <exe_location>Binaries/Win64</exe_location>
-    </windows>
-    <linux arch="x64">
-      <exe>KFGameSteamServer.bin.x86_64</exe>
-      <post_install>
-		maplist="maplist.txt"
-		if [ -s "$maplist" ]
-		then
-		echo "File $maplist found. OK!"
-		else
-		echo "File $maplist not found"
-		echo "Generating new maplist file in $maplist"
-		touch maplist.txt
-		echo KF-Airship &gt; maplist.txt
-		echo KF-BioticsLab &gt;&gt; maplist.txt
-		echo KF-BlackForest &gt;&gt; maplist.txt
-		echo KF-BurningParis &gt;&gt; maplist.txt
-		echo KF-Catacombs &gt;&gt; maplist.txt
-		echo KF-ContainmentStation &gt;&gt; maplist.txt
-		echo KF-EvacuationPoint &gt;&gt; maplist.txt
-		echo KF-Farmhouse &gt;&gt; maplist.txt
-		echo KF-HostileGrounds &gt;&gt; maplist.txt
-		echo KF-InfernalRealm &gt;&gt; maplist.txt
-		echo KF-KrampusLair &gt;&gt; maplist.txt
-		echo KF-Lockdown &gt;&gt; maplist.txt
-		echo KF-MonsterBall &gt;&gt; maplist.txt
-		echo KF-Nightmare &gt;&gt; maplist.txt
-		echo KF-Nuked &gt;&gt; maplist.txt
-		echo KF-Outpost &gt;&gt; maplist.txt
-		echo KF-PowerCore_Holdout &gt;&gt; maplist.txt
-		echo KF-Prison &gt;&gt; maplist.txt
-		echo KF-TheDescent &gt;&gt; maplist.txt
-		echo KF-TragicKingdom &gt;&gt; maplist.txt
-		echo KF-VolterManor &gt;&gt; maplist.txt
-		echo KF-ZedLanding &gt;&gt; maplist.txt
-		fi
-	</post_install>
-      <exe_location>Binaries/Win64</exe_location>
-    </linux>
-  </os>
   <cli_template>%MAP%%GAMEMODE%%DIFFICULTY%%GAMELENGTH%%PLAYERS% %PORT% %IP% %WEB_ADMIN_PORT% %QUERY_PORT%</cli_template>
   <cli_params>
     <cli_param id="MAP" cli_string=""/>
@@ -132,4 +53,81 @@
       <desc>Leave empty to run the normal game mode.&lt;br&gt;To run your server with official Versus Survival mode use this:&lt;br&gt;&lt;br&gt;KFGameContent.KFGameInfo_VersusSurvival&lt;br&gt;&lt;br&gt;You can use any other gametype if you installed any other mod from Steam Workshop</desc>
     </param>
   </server_params>
+  <os>
+    <windows arch="x64">
+      <exe>KFServer.exe</exe>
+      <console_log>KFGame/Logs/Launch.log</console_log>
+      <post_install>
+		maplist="maplist.txt"
+		if [ -s "$maplist" ]
+		then
+		echo "File $maplist found. OK!"
+		else
+		echo "File $maplist not found"
+		echo "Generating new maplist file in $maplist"
+		touch maplist.txt
+		echo KF-Airship &gt; maplist.txt
+		echo KF-BioticsLab &gt;&gt; maplist.txt
+		echo KF-BlackForest &gt;&gt; maplist.txt
+		echo KF-BurningParis &gt;&gt; maplist.txt
+		echo KF-Catacombs &gt;&gt; maplist.txt
+		echo KF-ContainmentStation &gt;&gt; maplist.txt
+		echo KF-EvacuationPoint &gt;&gt; maplist.txt
+		echo KF-Farmhouse &gt;&gt; maplist.txt
+		echo KF-HostileGrounds &gt;&gt; maplist.txt
+		echo KF-InfernalRealm &gt;&gt; maplist.txt
+		echo KF-KrampusLair &gt;&gt; maplist.txt
+		echo KF-Lockdown &gt;&gt; maplist.txt
+		echo KF-MonsterBall &gt;&gt; maplist.txt
+		echo KF-Nightmare &gt;&gt; maplist.txt
+		echo KF-Nuked &gt;&gt; maplist.txt
+		echo KF-Outpost &gt;&gt; maplist.txt
+		echo KF-PowerCore_Holdout &gt;&gt; maplist.txt
+		echo KF-Prison &gt;&gt; maplist.txt
+		echo KF-SantasWorkshop &gt;&gt; maplist.txt
+		echo KF-ShoppingSpree &gt;&gt; maplist.txt
+		echo KF-TheDescent &gt;&gt; maplist.txt
+		echo KF-TragicKingdom &gt;&gt; maplist.txt
+		echo KF-VolterManor &gt;&gt; maplist.txt
+		echo KF-ZedLanding &gt;&gt; maplist.txt
+		fi
+	</post_install>
+    </windows>
+    <linux arch="x64">
+      <exe>KFGameSteamServer.bin.x86_64</exe>
+      <post_install>
+		maplist="maplist.txt"
+		if [ -s "$maplist" ]
+		then
+		echo "File $maplist found. OK!"
+		else
+		echo "File $maplist not found"
+		echo "Generating new maplist file in $maplist"
+		touch maplist.txt
+		echo KF-Airship &gt; maplist.txt
+		echo KF-BioticsLab &gt;&gt; maplist.txt
+		echo KF-BlackForest &gt;&gt; maplist.txt
+		echo KF-BurningParis &gt;&gt; maplist.txt
+		echo KF-Catacombs &gt;&gt; maplist.txt
+		echo KF-ContainmentStation &gt;&gt; maplist.txt
+		echo KF-EvacuationPoint &gt;&gt; maplist.txt
+		echo KF-Farmhouse &gt;&gt; maplist.txt
+		echo KF-HostileGrounds &gt;&gt; maplist.txt
+		echo KF-InfernalRealm &gt;&gt; maplist.txt
+		echo KF-KrampusLair &gt;&gt; maplist.txt
+		echo KF-Lockdown &gt;&gt; maplist.txt
+		echo KF-MonsterBall &gt;&gt; maplist.txt
+		echo KF-Nightmare &gt;&gt; maplist.txt
+		echo KF-Nuked &gt;&gt; maplist.txt
+		echo KF-Outpost &gt;&gt; maplist.txt
+		echo KF-PowerCore_Holdout &gt;&gt; maplist.txt
+		echo KF-Prison &gt;&gt; maplist.txt
+		echo KF-TheDescent &gt;&gt; maplist.txt
+		echo KF-TragicKingdom &gt;&gt; maplist.txt
+		echo KF-VolterManor &gt;&gt; maplist.txt
+		echo KF-ZedLanding &gt;&gt; maplist.txt
+		fi
+	</post_install>
+    </linux>
+  </os>
 </game_config>

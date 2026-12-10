@@ -3,38 +3,35 @@
 <!-- Note: The Windows block uses Steam's Windows executable with the same start options; not yet tested on a GSE agent. -->
 <game_config>
   <game_key>svencoop</game_key>
+  <game_name>Sven Co-op</game_name>
   <protocol>lgsl</protocol>
   <lgsl_query_name>halflife</lgsl_query_name>
   <installer>steamcmd</installer>
-  <game_name>Sven Co-op</game_name>
+  <cli_template>-game svencoop -strictportbind +ip %IP% -port %PORT% +clientport %CLIENTPORT% +map %MAP% +servercfgfile server.cfg +maxplayers %PLAYERS%</cli_template>
+  <cli_params>
+    <cli_param id="IP" cli_string=""/>
+    <cli_param id="PORT" cli_string=""/>
+    <cli_param id="MAP" cli_string=""/>
+    <cli_param id="PLAYERS" cli_string=""/>
+  </cli_params>
+  <reserve_ports>
+    <port type="add" id="CLIENTPORT" cli_string="">10</port>
+  </reserve_ports>
+  <maps_location>svencoop/maps/</maps_location>
+  <max_user_amount>32</max_user_amount>
+  <mods>
+    <mod key="default">
+      <name>Default</name>
+      <installer_name>276060</installer_name>
+      <installer_login>anonymous</installer_login>
+    </mod>
+  </mods>
   <os>
     <windows arch="x64">
       <exe>svends.exe</exe>
-      <cli_template>-game svencoop -strictportbind +ip %IP% -port %PORT% +clientport %CLIENTPORT% +map %MAP% +servercfgfile server.cfg +maxplayers %PLAYERS%</cli_template>
-      <cli_params>
-        <cli_param id="IP" cli_string=""/>
-        <cli_param id="PORT" cli_string=""/>
-        <cli_param id="MAP" cli_string=""/>
-        <cli_param id="PLAYERS" cli_string=""/>
-      </cli_params>
-      <reserve_ports>
-        <port type="add" id="CLIENTPORT" cli_string="">10</port>
-      </reserve_ports>
-      <maps_location>svencoop/maps/</maps_location>
     </windows>
     <linux arch="x64">
       <exe>svends_run</exe>
-      <cli_template>-game svencoop -strictportbind +ip %IP% -port %PORT% +clientport %CLIENTPORT% +map %MAP% +servercfgfile server.cfg +maxplayers %PLAYERS%</cli_template>
-      <cli_params>
-        <cli_param id="IP" cli_string=""/>
-        <cli_param id="PORT" cli_string=""/>
-        <cli_param id="MAP" cli_string=""/>
-        <cli_param id="PLAYERS" cli_string=""/>
-      </cli_params>
-      <reserve_ports>
-        <port type="add" id="CLIENTPORT" cli_string="">10</port>
-      </reserve_ports>
-      <maps_location>svencoop/maps/</maps_location>
       <post_install><![CDATA[
 # steamclient.so for the Steam API (LinuxGSM fix_steamcmd.sh does the same).
 for bits in 64 32; do
@@ -51,12 +48,4 @@ done
       </configuration_files>
     </linux>
   </os>
-  <max_user_amount>32</max_user_amount>
-  <mods>
-    <mod key="default">
-      <name>Default</name>
-      <installer_name>276060</installer_name>
-      <installer_login>anonymous</installer_login>
-    </mod>
-  </mods>
 </game_config>

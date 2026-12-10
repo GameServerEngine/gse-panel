@@ -216,6 +216,70 @@ function apply_os_block(DOMDocument $dom, $os)
 	}
 }
 
+/**
+ * Problems with the shared + OS override layout that the schema cannot express (empty when fine):
+ * a tag is either shared (top level) or set in OS sections, never both; and after the merge every
+ * OS the game supports must have its mods. A tag set in only one OS section is allowed: the other
+ * OS simply does not use it (a Linux-only post_install, for example).
+ */
+function config_os_layout_problems(DOMDocument $dom): array
+{
+	$root = $dom->documentElement;
+	$shared = array();
+	$os = null;
+	foreach ($root->childNodes as $c) {
+		if ($c->nodeType !== XML_ELEMENT_NODE) {
+			continue;
+		}
+		if ($c->nodeName === 'os') {
+			$os = $c;
+		} else {
+			$shared[$c->nodeName] = true;
+		}
+	}
+	$problems = array();
+	foreach ($os ? $os->childNodes : array() as $platform) {
+		if ($platform->nodeType !== XML_ELEMENT_NODE) {
+			continue;
+		}
+		$name = ucfirst($platform->nodeName);
+		$has = array();
+		foreach ($platform->childNodes as $c) {
+			if ($c->nodeType === XML_ELEMENT_NODE) {
+				$has[$c->nodeName] = true;
+			}
+		}
+		foreach (array_keys($has) as $tag) {
+			if ($tag !== 'exe' && isset($shared[$tag])) {
+				$problems[] = "<$tag> is set for all OS and again for $name. Keep one: the shared value, or a value in each OS section (Override per OS / Use one shared value).";
+			}
+		}
+		if (!isset($shared['mods']) && !isset($has['mods'])) {
+			$problems[] = "$name has no <mods>. Set the mods once for all OS, or in each OS section.";
+		}
+	}
+	return $problems;
+}
+
+/**
+ * A game XML as one OS sees it (its OS section merged over the shared settings; the <os> element
+ * stays), without the schema check. For readers that only look things up, such as the billing
+ * reference and the gamedig status script. $os null means the game's default OS. False when the
+ * file cannot be read.
+ */
+function game_xml_merged_view(string $path, $os = null)
+{
+	$dom = new DOMDocument();
+	$previous = libxml_use_internal_errors(true);
+	$loaded = is_readable($path) && $dom->load($path, LIBXML_NONET) && $dom->doctype === null;
+	libxml_use_internal_errors($previous);
+	if (!$loaded) {
+		return false;
+	}
+	apply_os_block($dom, resolve_config_os($dom, $os));
+	return simplexml_import_dom($dom);
+}
+
 /* OS of the agent a game is installed on. Returns 'unknown' when it cannot be determined, so the
  * read fails visibly instead of loading the wrong block. */
 function os_for_install_row($row)

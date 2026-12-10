@@ -115,8 +115,23 @@ $edit = $dir . 'edit.xml.inactive';
 file_put_contents($edit, file_get_contents($fixtures = 'tests/fixtures/installation/dual_rsync.xml'));
 list($ok, $errors) = config_games_save_settings(null, $edit, array('game_name' => 'Renamed & Fixed'), array(), '', '', true);
 check('an .inactive file can be edited and saved', $ok && strpos(file_get_contents($edit), '<game_name>Renamed &amp; Fixed</game_name>') !== false && !is_file($dir . 'edit.xml'));
-list($ok, $errors) = config_games_save_settings(null, $edit, array('os/linux/post_install' => "echo a < b\nexit 0"), array(), '', '', true);
+list($ok, $errors) = config_games_save_settings(null, $edit, array('post_install' => "echo a < b\nexit 0"), array(), '', '', true);
 check('a script setting is stored as CDATA', $ok && strpos(file_get_contents($edit), "<![CDATA[echo a < b\nexit 0]]>") !== false);
+// Shared settings and OS overrides: a tag is shared or set per OS, never both.
+list($ok, $errors) = config_games_save_settings(null, $edit, array('os/linux/post_install' => 'echo linux'), array(), '', '', false);
+check('setting a shared tag again in one OS section is refused with a plain message', !$ok && strpos(implode(' ', $errors), '<post_install> is set for all OS and again for Linux') !== false);
+list($ok, $errors) = config_games_save_settings(null, $edit, array(), array(), '', '', true, 'override:post_install');
+$moved = new DOMDocument(); $moved->load($edit);
+$sharedLeft = false;
+foreach ($moved->documentElement->childNodes as $c) { if ($c instanceof DOMElement && $c->tagName === 'post_install') { $sharedLeft = true; } }
+check('Override per OS copies the shared value into every OS section and removes the shared one', $ok && !$sharedLeft && $moved->getElementsByTagName('post_install')->length === 2);
+list($ok, $errors) = config_games_save_settings(null, $edit, array('os/windows/post_install' => 'echo windows'), array(), '', '', true);
+check('each OS section can then hold its own value', $ok && strpos(file_get_contents($edit), 'echo windows') !== false && strpos(file_get_contents($edit), 'echo a < b') !== false);
+list($ok, $errors) = config_games_save_settings(null, $edit, array(), array(), '', '', true, 'share:linux:post_install');
+$moved->load($edit);
+check('Use one shared value keeps that OS value once, for every OS', $ok && $moved->getElementsByTagName('post_install')->length === 1
+    && $moved->getElementsByTagName('post_install')->item(0)->parentNode->tagName === 'game_config' && strpos(file_get_contents($edit), 'echo windows') === false);
+check('the exe cannot be shared', !config_games_save_settings(null, $edit, array(), array(), '', '', false, 'share:linux:exe')[0]);
 list($ok, $errors) = config_games_save_settings(null, $edit, array(), array('os/linux/configuration_files' => '<configuration_files><file description="Main">server.cfg</file></configuration_files>'), '', '', true);
 check('a per-OS configuration_files setting is added inside the OS block', $ok && strpos(file_get_contents($edit), '<configuration_files>') !== false);
 $dom = new DOMDocument(); $dom->load($edit);
@@ -138,7 +153,7 @@ list($ok, $errors) = config_games_save_raw_xml(null, $edit, '<game_config><broke
 check('raw XML that is not valid is rejected', !$ok && strpos(file_get_contents($edit), 'Raw Saved') !== false);
 
 // Adding a platform block.
-file_put_contents($edit, '<game_config><game_key>x</game_key><game_name>X</game_name><server_exec_name>x.sh</server_exec_name><os><linux><exe>x.sh</exe></linux></os><mods><mod key="default"><name>Default</name></mod></mods></game_config>');
+file_put_contents($edit, '<game_config><game_key>x</game_key><game_name>X</game_name><mods><mod key="default"><name>Default</name></mod></mods><os><linux><exe>x.sh</exe></linux></os></game_config>');
 list($ok, $errors) = config_games_save_settings(null, $edit, array(), array(), '', 'windows', true);
 $dom = new DOMDocument(); $dom->load($edit);
 $names = array();

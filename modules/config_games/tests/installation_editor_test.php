@@ -29,7 +29,7 @@ check('editor order list lists only schema elements', array_diff($editor, $seque
 check('editor order list keeps the schema order', array_values(array_intersect($sequence, $editor)) === $editor);
 check('editor knows both rsync tags as optional', config_games_schema_order()['rsync_source'] === false && config_games_schema_order()['rsync_protect'] === false);
 check('rsync tags sit right after installer', array_slice($editor, array_search('installer', $editor), 3) === array('installer', 'rsync_source', 'rsync_protect'));
-check('the os block is a known optional section', config_games_schema_order()['os'] === false);
+check('the os block is required: every game names the OS sections it supports', config_games_schema_order()['os'] === true);
 check('both rsync tags are in the schema at root and platform level', count($xsd->query("//xs:complexType[@name='server_config_type' or @name='os_platform_type']/*/xs:element[@name='rsync_source' or @name='rsync_protect']")) === 4);
 
 // Tag documentation.
@@ -69,7 +69,7 @@ foreach ($root->childNodes as $child) {
 	if ($child instanceof DOMElement) { $names[] = $child->tagName; }
 }
 $pos = array_flip($names);
-check('new rsync_protect goes after installer and before game_name', $pos['rsync_protect'] > $pos['installer'] && $pos['rsync_protect'] < $pos['game_name']);
+check('new rsync_protect goes after installer and before the OS sections', $pos['rsync_protect'] > $pos['installer'] && $pos['rsync_protect'] < $pos['os']);
 check('unknown tags are kept', in_array('future_unknown_tag', $names, true) && $root->getElementsByTagName('future_unknown_tag')->item(0)->textContent === 'keep me');
 check('os block with both platforms is kept', $root->getElementsByTagName('linux')->length === 1 && $root->getElementsByTagName('windows')->length === 1);
 $root->appendChild($dom->createElement('rsync_source', $base . 'x/linux/'));
@@ -90,5 +90,5 @@ list($ok, $errors) = config_games_save_settings(null, $mixed, array(), array('rs
 check('setting update with the wrong platform folder is refused', !$ok && $errors !== array());
 list($ok, $errors) = config_games_save_settings(null, $mixed, array('rsync_protect' => '/etc'), array(), '', '', false);
 check('setting update with an absolute protect path is refused', !$ok);
-check('configuration_files is per-OS only: not at game level, listed as an OS-only tag', !array_key_exists('configuration_files', config_games_schema_order()) && in_array('configuration_files', config_games_os_only_tags(), true));
+check('configuration_files can be shared or set per OS; only exe is OS-only', array_key_exists('configuration_files', config_games_schema_order()) && in_array('configuration_files', config_games_platform_tags(), true) && config_games_os_only_tags() === array('exe'));
 exit($fail ? 1 : 0);

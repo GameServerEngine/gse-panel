@@ -175,10 +175,10 @@ function config_games_tag_descriptions(): array
             'desc'    => 'Files the agent makes read-only after installing (for example the server executable). They are unlocked briefly during an install or update. Paths are relative to the server installation directory. Customer data that an update must not replace belongs in rsync_protect instead.',
         ],
         'configuration_files' => [
-            'desc'    => 'Per-OS only: set inside <os><windows> and/or <os><linux>, never at the top level of the game XML. Lists the server configuration files the panel can display and edit via the config-file editor on that platform.',
+            'desc'    => 'The server configuration files the panel can show and edit in the config-file editor. Set once for all OS, or in each OS section when the files differ.',
         ],
         'os' => [
-            'desc'    => 'One block per operating system the game runs on (windows and linux). Settings inside a block replace the same setting at game level for that OS.',
+            'desc'    => 'One section per operating system the game runs on (windows and linux). A section holds the executable and only the settings that differ for that OS; everything else is shared.',
         ],
         'windows' => [
             'desc'    => 'Settings for the Windows version of the game. The executable (exe) is required.',
@@ -470,6 +470,41 @@ function config_games_tag_descriptions(): array
         ],
         'post_install_action' => [
             'desc'    => 'Name of an extra action to run after an item is installed.',
+        ],
+        'launch_profiles' => [
+            'desc'    => 'Start options shown as "Start with" on the start page, for example plain or with BepInEx mods. Automatic picks the first one whose files exist.',
+            'example' => '<profile key="bepinex" name="With BepInEx mods" mode="wrap" file="run_bepinex.sh" requires="BepInEx/core/BepInEx.Preloader.dll"/>',
+        ],
+        'profile' => [
+            'desc'    => 'One start option: a key, the name customers see, how it starts (mode) and the files it needs.',
+        ],
+        'profile@key' => [
+            'desc'    => 'Identifier of the start option: lowercase letters, digits and _ (saved per server).',
+            'example' => 'standard',
+        ],
+        'profile@name' => [
+            'desc'    => 'Name of the start option on the start page.',
+            'example' => 'Standard game',
+        ],
+        '@mode' => [
+            'desc'    => 'How the option starts: normal (the game), wrap (file starts the game), environment (file is loaded first), replace (file instead of the game).',
+            'options' => ['normal' => 'start the game itself', 'wrap' => 'start file, which starts the game', 'environment' => 'load file, then start the game', 'replace' => 'start file instead of the game'],
+        ],
+        '@file' => [
+            'desc'    => 'The start script or file, relative to the game folder. Links and paths outside the game folder are refused.',
+            'example' => 'run_bepinex.sh',
+        ],
+        '@requires' => [
+            'desc'    => 'Files that must exist for this option to be offered, separated by spaces.',
+            'example' => 'BepInEx/core/BepInEx.Preloader.dll',
+        ],
+        '@args' => [
+            'desc'    => 'Extra parameters added to the command line for this option.',
+            'example' => '--doorstop-enabled false',
+        ],
+        'locked_params' => [
+            'desc'    => 'Parameters only GSE may set (besides the IP and port ones it always locks). Customers cannot add them to the start parameters.',
+            'example' => '-telnetport',
         ],
         '@arch' => [
             'desc'    => 'Whether the server files are for 64-bit (x64) or 32-bit (x86) systems.',

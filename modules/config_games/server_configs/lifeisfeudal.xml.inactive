@@ -1,15 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>lifeisfeudal</game_key>
+  <game_name>Life is Feudal</game_name>
   <protocol>lgsl</protocol>
   <lgsl_query_name>lifeisfeudal</lgsl_query_name>
   <installer>steamcmd</installer>
-  <game_name>Life is Feudal</game_name>
-  <os>
-    <windows arch="x86">
-      <exe>ddctd_cm_yo_server.exe</exe>
-    </windows>
-  </os>
   <cli_template>-worldID 1</cli_template>
   <max_user_amount>64</max_user_amount>
   <mods>
@@ -41,4 +36,9 @@
       <options>tags</options>
     </text>
   </replace_texts>
+  <os>
+    <windows arch="x86">
+      <exe>ddctd_cm_yo_server.exe</exe>
+    </windows>
+  </os>
 </game_config>

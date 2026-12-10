@@ -3,34 +3,34 @@
 <!-- The port comes from the panel: sv_port is given as a console command after server.cfg. -->
 <game_config>
   <game_key>teeworlds</game_key>
+  <game_name>Teeworlds</game_name>
   <protocol>gameq</protocol>
   <gameq_query_name>teeworlds</gameq_query_name>
   <installer>rsync</installer>
-  <game_name>Teeworlds</game_name>
-  <os>
-    <linux arch="x64">
-      <exe>teeworlds_srv</exe>
-      <environment_variables>
-export HOME={GAME_HOME_DIR}
-      </environment_variables>
-      <rsync_source>rsync://files.vpn.isaserver.net/repository/games/teeworlds/linux/</rsync_source>
-      <console_log>.local/share/teeworlds/dumps/teeworlds.log.txt</console_log>
-      <rsync_protect>
+  <rsync_source>rsync://files.vpn.isaserver.net/repository/games/teeworlds/linux/</rsync_source>
+  <rsync_protect>
 tw/server.cfg
       </rsync_protect>
-      <cli_template>-f server.cfg "%PORT%" "logfile teeworlds.log"</cli_template>
-      <cli_params>
-        <cli_param id="PORT" cli_string="sv_port" options="s"/>
-      </cli_params>
-      <configuration_files>
-        <file description="Server config">tw/server.cfg</file>
-      </configuration_files>
-    </linux>
-  </os>
+  <cli_template>-f server.cfg "%PORT%" "logfile teeworlds.log"</cli_template>
+  <cli_params>
+    <cli_param id="PORT" cli_string="sv_port" options="s"/>
+  </cli_params>
+  <console_log>.local/share/teeworlds/dumps/teeworlds.log.txt</console_log>
   <max_user_amount>16</max_user_amount>
   <mods>
     <mod key="default">
       <name>Default</name>
     </mod>
   </mods>
+  <environment_variables>
+export HOME={GAME_HOME_DIR}
+      </environment_variables>
+  <configuration_files>
+    <file description="Server config">tw/server.cfg</file>
+  </configuration_files>
+  <os>
+    <linux arch="x64">
+      <exe>teeworlds_srv</exe>
+    </linux>
+  </os>
 </game_config>

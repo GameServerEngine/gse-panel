@@ -1,18 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>aliensvspredator</game_key>
+  <game_name>Aliens vs Predator</game_name>
   <protocol>lgsl</protocol>
   <lgsl_query_name>aliensvspredator</lgsl_query_name>
   <installer>steamcmd</installer>
-  <game_name>Aliens vs Predator</game_name>
-  <os>
-    <windows arch="x86">
-      <exe>AvP_CLI.exe</exe>
-      <configuration_files>
-        <file description="Server Configurations">default.cfg</file>
-      </configuration_files>
-    </windows>
-  </os>
   <query_port type="add">1</query_port>
   <cli_template>%IP%</cli_template>
   <cli_params>
@@ -98,4 +90,12 @@
         echo host&gt;&gt; $config
     fi
   </post_install>
+  <configuration_files>
+    <file description="Server Configurations">default.cfg</file>
+  </configuration_files>
+  <os>
+    <windows arch="x86">
+      <exe>AvP_CLI.exe</exe>
+    </windows>
+  </os>
 </game_config>

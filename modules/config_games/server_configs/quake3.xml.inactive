@@ -1,17 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>quake3</game_key>
+  <game_name>Quake 3</game_name>
   <protocol>lgsl</protocol>
   <lgsl_query_name>quake3</lgsl_query_name>
   <installer>rsync</installer>
-  <game_name>Quake 3</game_name>
-  <os>
-    <linux>
-      <exe>q3ded</exe>
-      <rsync_source>rsync://files.vpn.isaserver.net/repository/games/quake3/linux/</rsync_source>
-      <console_log>baseq3/qconsole.log</console_log>
-    </linux>
-  </os>
+  <rsync_source>rsync://files.vpn.isaserver.net/repository/games/quake3/linux/</rsync_source>
   <cli_template>%PUNKBUSTER% %BASE_PATH% %HOME_PATH% %MASTER% %FSGAME% %IP% %PORT% %PLAYERS% %EXEC% +set logfile 2</cli_template>
   <cli_params>
     <cli_param id="IP" cli_string="+set net_ip" options="s"/>
@@ -20,6 +14,7 @@
     <cli_param id="HOME_PATH" cli_string="+set fs_homepath" options="s"/>
     <cli_param id="PLAYERS" cli_string="+set sv_maxclients" options="s"/>
   </cli_params>
+  <console_log>baseq3/qconsole.log</console_log>
   <max_user_amount>32</max_user_amount>
   <control_protocol>rcon</control_protocol>
   <control_protocol_type>old</control_protocol_type>
@@ -52,4 +47,9 @@
       <desc>Mod folder (if any).</desc>
     </param>
   </server_params>
+  <os>
+    <linux>
+      <exe>q3ded</exe>
+    </linux>
+  </os>
 </game_config>

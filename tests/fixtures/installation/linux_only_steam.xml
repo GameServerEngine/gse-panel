@@ -1,14 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>fixture_steam</game_key>
+  <game_name>Fixture Steam Game</game_name>
   <installer>steamcmd</installer>
   <rsync_source>this is inherited garbage and must be ignored</rsync_source>
-  <game_name>Fixture Steam Game</game_name>
-  <os>
-    <linux arch="x64">
-      <exe>steam_server</exe>
-    </linux>
-  </os>
   <mods>
     <mod key="default">
       <name>Default</name>
@@ -18,4 +13,9 @@
       <betapwd>hunter2-fixture</betapwd>
     </mod>
   </mods>
+  <os>
+    <linux arch="x64">
+      <exe>steam_server</exe>
+    </linux>
+  </os>
 </game_config>

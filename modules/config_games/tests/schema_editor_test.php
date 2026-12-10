@@ -64,9 +64,9 @@ mkdir($tmp);
 $configs = glob('modules/config_games/server_configs/*.xml');
 
 // ---- the model is the schema ----
-check('schema order of the root is read from the schema', array_keys(config_games_schema_order())[0] === 'game_key' && array_keys(config_games_schema_order())[7] === 'game_name');
-check('game_key, game_name are required; os is optional; mods and server_exec_name stay required in the editor',
-    config_games_schema_order()['game_key'] && config_games_schema_order()['game_name'] && !config_games_schema_order()['os'] && config_games_schema_order()['mods'] && config_games_schema_order()['server_exec_name']);
+check('schema order of the root is read from the schema', array_keys(config_games_schema_order())[0] === 'game_key' && array_keys(config_games_schema_order())[1] === 'game_name');
+check('game_key, game_name and os are required; mods may be shared or per OS (checked after the merge); no server_exec_name',
+    config_games_schema_order()['game_key'] && config_games_schema_order()['game_name'] && config_games_schema_order()['os'] && !config_games_schema_order()['mods'] && !isset(config_games_schema_order()['server_exec_name']));
 check('platform tags come from the schema and start with exe', config_games_platform_tags()[0] === 'exe' && in_array('configuration_files', config_games_platform_tags(), true));
 check('sequence, all and choice are recognised', config_games_schema_type('mod_type')['o'] === 'sequence' && config_games_schema_type('os_platform_type')['o'] === 'all' && config_games_schema_type('replace_texts_type')['o'] === 'choice');
 check('limits are read: minimum 1, unbounded, enumeration, attribute', config_games_schema_child('mods_type', 'mod')['max'] === null && config_games_schema_child('mods_type', 'mod')['min'] === 1
@@ -93,13 +93,13 @@ foreach ($configs as $file) {
 }
 check("$checked shipped games shuffled at every level (root, os blocks, mods, nested tags) come out ordered and schema-valid", $checked > 50 && $moved > 25);
 
-$base = '<game_config><game_key>t</game_key><game_name>T</game_name><server_exec_name>t.sh</server_exec_name><os><linux><exe>t.sh</exe></linux></os><mods><mod key="default"><name>Default</name></mod></mods></game_config>';
+$base = '<game_config><game_key>t</game_key><game_name>T</game_name><os><linux><exe>t.sh</exe></linux></os><mods><mod key="default"><name>Default</name></mod></mods></game_config>';
 $path = $tmp . '/order.xml.inactive';
 file_put_contents($path, $base);
 // Settings added in the opposite of schema order, game level and per OS, all in one save.
 $text = array(
     'lock_files' => 'server.exe', 'map_list' => 'maps.txt', 'maps_location' => 'maps', 'cli_template' => '-p %port%', 'installer' => 'steamcmd',
-    'protocol' => 'lgsl', 'os/linux/post_install' => 'echo done', 'os/linux/map_list' => 'm.txt', 'os/linux/cli_template' => '-x', 'os/linux/console_log' => 'log.txt',
+    'protocol' => 'lgsl', 'os/linux/post_install' => 'echo done', 'os/linux/exe_location' => 'bin', 'os/linux/console_log' => 'log.txt',
 );
 $xml = array(
     'cli_params' => '<cli_params><cli_param id="PORT" cli_string="-port"/></cli_params>',
@@ -111,16 +111,16 @@ list($ok, $errors) = config_games_save_settings(null, $path, $text, $xml, '', 'w
 $saved = load_xml($path);
 check('settings added in reverse order save as valid XML', $ok && schema_valid($saved));
 check('root children follow the schema order', whole_tree_ordered($saved->documentElement, config_games_schema_root_type())
-    && names($saved->documentElement) === array('game_key', 'protocol', 'installer', 'game_name', 'workshop_support', 'server_exec_name', 'os', 'query_port', 'cli_template', 'cli_params', 'maps_location', 'map_list', 'mods', 'lock_files'));
+    && names($saved->documentElement) === array('game_key', 'game_name', 'protocol', 'installer', 'workshop_support', 'query_port', 'cli_template', 'cli_params', 'maps_location', 'map_list', 'mods', 'lock_files', 'os'));
 $os = $saved->getElementsByTagName('os')->item(0);
 check('windows block goes before linux', names($os) === array('windows', 'linux'));
-check('per-OS tags follow the schema order', names($os->getElementsByTagName('linux')->item(0)) === array('exe', 'cli_template', 'reserve_ports', 'map_list', 'console_log', 'post_install'));
+check('per-OS tags follow the schema order', names($os->getElementsByTagName('linux')->item(0)) === array('exe', 'reserve_ports', 'console_log', 'exe_location', 'post_install'));
 check('nested tags are in schema order (workshop_support: enabled before install_strategy)', names($saved->getElementsByTagName('workshop_support')->item(0)) === array('enabled', 'install_strategy'));
 $again = load_xml($path);
 check('ordering a second time moves nothing', !config_games_normalize_order($again));
 
 // Nested sequence typed in the wrong order inside a repeated row, and an element of a choice type left as the user arranged it.
-$mixed = '<game_config><game_key>t</game_key><game_name>T</game_name><server_exec_name>t.sh</server_exec_name><os><linux><exe>t.sh</exe></linux></os><mods>'
+$mixed = '<game_config><game_key>t</game_key><game_name>T</game_name><os><linux><exe>t.sh</exe></linux></os><mods>'
     . '<mod key="a"><steam_bitness>64</steam_bitness><installer_name>740</installer_name><name>A</name></mod><mod key="b"><name>B</name></mod></mods>'
     . '<replace_texts><text key="two"><var>b</var><default>y</default></text><alltext key="g"><text key="x"><var>c</var></text></alltext><text key="one"><default>z</default><var>a</var></text></replace_texts></game_config>';
 file_put_contents($path, $mixed);
@@ -192,8 +192,9 @@ check('main tags have a hint and an example or choices' . ($noExample ? ' (missi
 check('control_protocol choices match the schema', array_keys(config_games_tag_descriptions()['control_protocol']['options']) === config_games_schema_type('control_protocol_type')['enum']);
 
 // ---- 3. validation in plain language ----
-$bad = '<game_config><game_key>t</game_key><game_name>T</game_name><server_exec_name>t.sh</server_exec_name><os><linux><exe>t.sh</exe><cli_params><cli_param id="PORT"/><cli_param id="NOPE"/></cli_params></linux></os>'
-    . '<max_user_amount>abc</max_user_amount><control_protocol>telnet</control_protocol><mods><mod key="a"><name>A</name><colour>red</colour></mod></mods><made_up>x</made_up></game_config>';
+$bad = '<game_config><game_key>t</game_key><game_name>T</game_name>'
+    . '<max_user_amount>abc</max_user_amount><control_protocol>telnet</control_protocol><mods><mod key="a"><name>A</name><colour>red</colour></mod></mods>'
+    . '<os><linux><exe>t.sh</exe><cli_params><cli_param id="PORT"/><cli_param id="NOPE"/></cli_params></linux></os><made_up>x</made_up></game_config>';
 file_put_contents($path, $bad);
 $dom = load_xml($path);
 $problems = config_games_schema_problems($dom); // typed on one line: each tag is still told apart

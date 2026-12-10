@@ -28,9 +28,9 @@ function config_games_tag_tab(string $tag): string
 {
     $tabs = array(
         'install' => array('installer', 'rsync_source', 'rsync_protect', 'pre_install', 'post_install'),
-        'start' => array('server_exec_name', 'exe_location', 'cli_template', 'cli_params', 'cli_allow_chars', 'server_params',
+        'start' => array('exe_location', 'cli_template', 'cli_params', 'cli_allow_chars', 'server_params',
             'reserve_ports', 'query_port', 'maps_location', 'map_list', 'replace_texts', 'environment_variables',
-            'pre_start', 'post_start', 'lock_files'),
+            'pre_start', 'post_start', 'lock_files', 'launch_profiles', 'locked_params'),
         'mods' => array('mods'),
     );
     foreach ($tabs as $tab => $tags) {
@@ -50,7 +50,7 @@ function config_games_os_only_tags(): array
 function config_games_tag_label(string $tag): string
 {
     $labels = array(
-        'game_key' => 'Game key', 'game_name' => 'Game name', 'server_exec_name' => 'Server executable name', 'exe' => 'Executable',
+        'game_key' => 'Game key', 'game_name' => 'Game name', 'exe' => 'Executable', 'launch_profiles' => 'Start options', 'locked_params' => 'Parameters only GSE sets',
         'cli_template' => 'Command line template', 'cli_params' => 'Command line parameters', 'server_params' => 'Server settings shown in the panel',
         'lgsl_query_name' => 'LGSL query name', 'gameq_query_name' => 'GameQ query name', 'rsync_source' => 'rsync source',
         'rsync_protect' => 'rsync protected files', 'pre_install' => 'Before install (script)', 'post_install' => 'After install (script)',
@@ -85,15 +85,49 @@ function config_games_child_element(DOMElement $parent, string $name): ?DOMEleme
     return null;
 }
 
+/** Tags set in at least one OS section, and the OS sections that set them: tag => list of OS names. */
+function config_games_per_os_tags(DOMElement $root): array
+{
+    $tags = array();
+    $os = config_games_child_element($root, 'os');
+    foreach ($os ? $os->childNodes : array() as $platform) {
+        if (!$platform instanceof DOMElement) {
+            continue;
+        }
+        foreach ($platform->childNodes as $child) {
+            if ($child instanceof DOMElement && $child->tagName !== 'exe') {
+                $tags[$child->tagName][] = $platform->tagName;
+            }
+        }
+    }
+    return $tags;
+}
+
+/** The OS sections the game has, in file order. */
+function config_games_platform_names(DOMElement $root): array
+{
+    $names = array();
+    $os = config_games_child_element($root, 'os');
+    foreach ($os ? $os->childNodes : array() as $platform) {
+        if ($platform instanceof DOMElement) {
+            $names[] = $platform->tagName;
+        }
+    }
+    return $names;
+}
+
 /**
  * The settings of one tab. Each is array(path, tag, node or null, required). "set" settings are in
  * the file; "unset" ones are offered through Add setting. A platform tab with no block returns
- * null for "block".
+ * null for "block". A tag lives either in the shared part or in OS sections, so a shared tab does
+ * not offer tags set per OS ("per_os": tag => OS names), and an OS tab does not offer shared tags
+ * (they are moved there with Override per OS).
  */
 function config_games_tab_settings(DOMElement $root, string $tab): array
 {
-    $result = array('set' => array(), 'unset' => array(), 'block' => null);
+    $result = array('set' => array(), 'unset' => array(), 'block' => null, 'per_os' => array());
     $schema = config_games_schema_order();
+    $perOs = config_games_per_os_tags($root);
     if ($tab === 'windows' || $tab === 'linux') {
         $os = config_games_child_element($root, 'os');
         $block = $os ? config_games_child_element($os, $tab) : null;
@@ -109,6 +143,9 @@ function config_games_tab_settings(DOMElement $root, string $tab): array
         }
         $known = array_merge($order, array_diff(array_keys($present), $order));
         foreach ($known as $tag) {
+            if (!isset($present[$tag]) && config_games_child_element($root, $tag) !== null) {
+                continue; // shared: Override per OS on its card moves it here
+            }
             $row = array('os/' . $tab . '/' . $tag, $tag, $present[$tag] ?? null, $tag === 'exe');
             $result[isset($present[$tag]) ? 'set' : 'unset'][] = $row;
         }
@@ -124,6 +161,10 @@ function config_games_tab_settings(DOMElement $root, string $tab): array
     $names = array_merge($order, array_diff(array_keys($present), $order));
     foreach ($names as $tag) {
         if ($tag === 'os' || config_games_tag_tab($tag) !== $tab) {
+            continue;
+        }
+        if (!isset($present[$tag]) && isset($perOs[$tag])) {
+            $result['per_os'][$tag] = $perOs[$tag];
             continue;
         }
         $row = array($tag, $tag, $present[$tag] ?? null, ($schema[$tag] ?? false) === true);
@@ -185,7 +226,7 @@ function config_games_render_field(string $path, string $tag, ?DOMElement $node,
  * One setting card. A card for a setting that is not in the file is hidden with its fields
  * disabled until "Add setting" shows it; only then is it posted.
  */
-function config_games_render_card(string $path, string $tag, ?DOMElement $node, bool $required, string $scope): string
+function config_games_render_card(string $path, string $tag, ?DOMElement $node, bool $required, string $scope, array $platforms = array()): string
 {
     $id = config_games_dom_id($path);
     $helpId = $id . '-help';
@@ -201,6 +242,14 @@ function config_games_render_card(string $path, string $tag, ?DOMElement $node, 
         $html .= "<span class='cg-badge cg-badge--os'>" . htmlspecialchars(ucfirst($scope), ENT_QUOTES, 'UTF-8') . " only</span>";
     } elseif (in_array($tag, config_games_os_only_tags(), true)) {
         $html .= "<span class='cg-badge cg-badge--os'>per-OS</span>";
+    }
+    if (!$isNew && $scope === '' && $platforms && !in_array($tag, array('game_key', 'game_name'), true)) {
+        $html .= "<button type='submit' form='cg-form' class='cg-card__move' name='move_setting' value='override:" . htmlspecialchars($tag, ENT_QUOTES, 'UTF-8')
+            . "' title='Copies this value into every OS section, where each can be changed' onclick=\"return confirm('Set this per OS? The value is copied into every OS section, where you can change it.');\">Override per OS</button>";
+    }
+    if (!$isNew && $scope !== '' && $tag !== 'exe') {
+        $html .= "<button type='submit' form='cg-form' class='cg-card__move' name='move_setting' value='share:" . htmlspecialchars($scope . ':' . $tag, ENT_QUOTES, 'UTF-8')
+            . "' title='Makes this value the one every OS uses' onclick=\"return confirm('Use this " . ucfirst($scope) . " value for every OS? The value set in the other OS sections is removed.');\">Use one shared value</button>";
     }
     if (!$required) {
         $html .= "<button type='submit' form='cg-form' class='cg-card__remove' name='remove_setting' value='" . htmlspecialchars($path, ENT_QUOTES, 'UTF-8')
@@ -243,20 +292,31 @@ function config_games_render_tab(DOMElement $root, string $tab): string
     $labels = config_games_tabs();
     $settings = config_games_tab_settings($root, $tab);
     $scope = ($tab === 'windows' || $tab === 'linux') ? $tab : '';
+    $platforms = config_games_platform_names($root);
     $html = "<section class='cg-panel' id='cg-tab-{$tab}' role='tabpanel' aria-labelledby='cg-tabbtn-{$tab}'>";
     $html .= "<h3>" . htmlspecialchars($labels[$tab], ENT_QUOTES, 'UTF-8') . "</h3>";
     if ($scope !== '') {
-        $html .= "<p class='cg-muted'>These settings apply only to " . ucfirst($scope) . " servers and replace the General value of the same name. "
-            . "The executable and the configuration files are set only here, per OS.</p>";
+        $html .= "<p class='cg-muted'>Only what differs on " . ucfirst($scope) . " is set here; everything else comes from the shared settings in the other tabs. "
+            . "The executable is always set here. A setting set per OS is set in each OS section that uses it, not in the shared part; "
+            . "use Override per OS on a shared setting to move it here, or Use one shared value to move it back.</p>";
         if ($settings['block'] === null) {
             return $html . "<p>This game has no " . ucfirst($scope) . " block, so it is not offered on " . ucfirst($scope) . ".</p>"
                 . "<button type='submit' form='cg-form' class='xml-btn' name='add_platform' value='{$scope}'>Add " . ucfirst($scope) . " block</button></section>";
         }
-    } elseif ($tab === 'install' || $tab === 'start') {
-        $html .= "<p class='cg-muted'>Values set in the Windows or Linux tab replace these for that OS.</p>";
+    } else {
+        $html .= "<p class='cg-muted'>Shared settings: every OS uses these unless the setting is set per OS.</p>";
+        if ($settings['per_os']) {
+            $html .= "<p class='cg-muted'>Set per OS (see those tabs): ";
+            $items = array();
+            foreach ($settings['per_os'] as $tag => $oses) {
+                $items[] = htmlspecialchars(config_games_tag_label($tag), ENT_QUOTES, 'UTF-8') . ' <code>&lt;' . htmlspecialchars($tag, ENT_QUOTES, 'UTF-8') . '&gt;</code> ('
+                    . htmlspecialchars(implode(', ', array_map('ucfirst', $oses)) . (count($oses) < count($platforms) ? ' only' : ''), ENT_QUOTES, 'UTF-8') . ')';
+            }
+            $html .= implode('; ', $items) . "</p>";
+        }
     }
     foreach ($settings['set'] as $row) {
-        $html .= config_games_render_card($row[0], $row[1], $row[2], $row[3], $scope);
+        $html .= config_games_render_card($row[0], $row[1], $row[2], $row[3], $scope, $platforms);
     }
     if (!$settings['set']) {
         $html .= "<p class='cg-muted'>Nothing is set here yet.</p>";
@@ -463,7 +523,8 @@ function config_games_print_editor_css(): void
 .cg-card__head{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .cg-card__head label{font-weight:600;color:#f5f5f5}
 .cg-card__tag{color:#8aa;font-size:.8rem}
-.cg-card__remove{margin-left:auto;background:none;border:0;color:#ff9a9a;cursor:pointer;text-decoration:underline}
+.cg-card__move,.cg-card__remove{margin-left:auto;background:none;border:0;color:#ff9a9a;cursor:pointer;text-decoration:underline}
+.cg-card__move{color:#8ab4ff}.cg-card__move+.cg-card__move,.cg-card__move+.cg-card__remove{margin-left:.8em}
 .cg-card__help{margin:4px 0 8px;color:#c8c8c8;font-size:.88rem}
 .cg-card__more,.cg-card__example{font-size:.85rem;color:#b0b0b0;margin:0 0 8px}
 .cg-card__value input,.cg-card__value select,.cg-card__value textarea,.cg-raw textarea{width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #3a3a3a;border-radius:4px;background:#101010;color:#f0f0f0;font-family:monospace;font-size:.93rem}

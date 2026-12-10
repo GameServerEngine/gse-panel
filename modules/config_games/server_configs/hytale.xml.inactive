@@ -4,15 +4,18 @@
 <game_config>
   <game_key>hytale</game_key>
   <game_name>Hytale</game_name>
-  <os>
-    <linux arch="x64">
-      <exe>start.sh</exe>
-      <cli_template>--bind %IP%:%PORT%</cli_template>
-      <cli_params>
-        <cli_param id="IP" cli_string=""/>
-        <cli_param id="PORT" cli_string=""/>
-      </cli_params>
-      <post_install><![CDATA[
+  <cli_template>--bind %IP%:%PORT%</cli_template>
+  <cli_params>
+    <cli_param id="IP" cli_string=""/>
+    <cli_param id="PORT" cli_string=""/>
+  </cli_params>
+  <max_user_amount>100</max_user_amount>
+  <mods>
+    <mod key="default">
+      <name>Default</name>
+    </mod>
+  </mods>
+  <post_install><![CDATA[
 unpack() {
   if unzip -tq "$1" > /dev/null 2>&1; then unzip -oq "$1"; else tar -xf "$1"; fi
   rm -f "$1"
@@ -25,15 +28,12 @@ rm -f hytale-downloader.zip
 chmod +x hytale-downloader-linux-amd64
 echo "Hytale: run ./hytale-downloader-linux-amd64 once in this folder and sign in to download the server files."
 ]]></post_install>
-      <configuration_files>
-        <file description="Server config">Server/config.json</file>
-      </configuration_files>
+  <configuration_files>
+    <file description="Server config">Server/config.json</file>
+  </configuration_files>
+  <os>
+    <linux arch="x64">
+      <exe>start.sh</exe>
     </linux>
   </os>
-  <max_user_amount>100</max_user_amount>
-  <mods>
-    <mod key="default">
-      <name>Default</name>
-    </mod>
-  </mods>
 </game_config>

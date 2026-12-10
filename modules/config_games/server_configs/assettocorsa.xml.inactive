@@ -1,30 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>assettocorsa</game_key>
+  <game_name>Assetto Corsa</game_name>
   <protocol>gameq</protocol>
   <gameq_query_name>source</gameq_query_name>
   <installer>steamcmd</installer>
-  <game_name>Assetto Corsa</game_name>
-  <os>
-    <windows arch="x86">
-      <exe>acServer.exe</exe>
-      <console_log>logs/session/output.log</console_log>
-      <post_install>
-echo "acserver.exe &gt; logs/session/output.log 2&gt; logs/error/error.log" &gt; acserver.bat
-</post_install>
-      <configuration_files>
-        <file description="Server Configurations">/cfg/server_cfg.ini</file>
-        <file description="More Server Configurations">/cfg/entry_list.ini</file>
-      </configuration_files>
-    </windows>
-    <linux arch="x86">
-      <exe>acServer</exe>
-      <configuration_files>
-        <file description="Server Configurations">/cfg/server_cfg.ini</file>
-        <file description="More Server Configurations">/cfg/entry_list.ini</file>
-      </configuration_files>
-    </linux>
-  </os>
   <max_user_amount>22</max_user_amount>
   <mods>
     <mod key="assettocorsa">
@@ -77,4 +57,20 @@ echo "acserver.exe &gt; logs/session/output.log 2&gt; logs/error/error.log" &gt;
       <desc>Refresh rate of packet sending by the server. 10Hz = ~100ms. Higher number = higher MP quality = higher bandwidth resources needed. Really high values can create connection issues.</desc>
     </field>
   </custom_fields>
+  <configuration_files>
+    <file description="Server Configurations">/cfg/server_cfg.ini</file>
+    <file description="More Server Configurations">/cfg/entry_list.ini</file>
+  </configuration_files>
+  <os>
+    <windows arch="x86">
+      <exe>acServer.exe</exe>
+      <console_log>logs/session/output.log</console_log>
+      <post_install>
+echo "acserver.exe &gt; logs/session/output.log 2&gt; logs/error/error.log" &gt; acserver.bat
+</post_install>
+    </windows>
+    <linux arch="x86">
+      <exe>acServer</exe>
+    </linux>
+  </os>
 </game_config>

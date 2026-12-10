@@ -1,18 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>sinusbot</game_key>
+  <game_name>SinusBot for TS 3 and Discord</game_name>
   <protocol>lgsl</protocol>
   <lgsl_query_name>sinusbot</lgsl_query_name>
   <installer>steamcmd</installer>
-  <game_name>SinusBot for TS 3 and Discord</game_name>
-  <os>
-    <linux arch="x64">
-      <exe>sinusbot</exe>
-      <configuration_files>
-        <file description="Main Config File">config.ini</file>
-      </configuration_files>
-    </linux>
-  </os>
   <cli_template>%CONTROL_PASSWORD%</cli_template>
   <cli_params>
     <cli_param id="CONTROL_PASSWORD" cli_string="--override-password="/>
@@ -112,4 +104,12 @@ echo
   <lock_files>
 	teamspeak3-client/ts3client_linux_amd64
   </lock_files>
+  <configuration_files>
+    <file description="Main Config File">config.ini</file>
+  </configuration_files>
+  <os>
+    <linux arch="x64">
+      <exe>sinusbot</exe>
+    </linux>
+  </os>
 </game_config>

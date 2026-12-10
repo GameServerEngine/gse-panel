@@ -1,15 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>mount-and-blade_warband</game_key>
+  <game_name>Mount and Blade Warband</game_name>
   <protocol>gameq</protocol>
   <gameq_query_name>source</gameq_query_name>
   <installer>steamcmd</installer>
-  <game_name>Mount and Blade Warband</game_name>
-  <os>
-    <windows arch="x86">
-      <exe>mb_warband_dedicated.exe</exe>
-    </windows>
-  </os>
   <cli_template>-r Default.txt %MAP%</cli_template>
   <cli_params>
     <cli_param id="MAP" cli_string="-m" options="s"/>
@@ -48,4 +43,9 @@
       <options>key-regex</options>
     </text>
   </replace_texts>
+  <os>
+    <windows arch="x86">
+      <exe>mb_warband_dedicated.exe</exe>
+    </windows>
+  </os>
 </game_config>

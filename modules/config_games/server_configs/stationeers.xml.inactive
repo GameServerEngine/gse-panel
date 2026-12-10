@@ -1,18 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>stationeers</game_key>
+  <game_name>Stationeers</game_name>
   <protocol>lgsl</protocol>
   <lgsl_query_name>stationeers</lgsl_query_name>
   <installer>steamcmd</installer>
-  <game_name>Stationeers</game_name>
-  <os>
-    <linux arch="x64">
-      <exe>rocketstation_DedicatedServer.x86_64</exe>
-      <configuration_files>
-        <file description="Server Configurations">default.ini</file>
-      </configuration_files>
-    </linux>
-  </os>
   <cli_template>-autostart -batchmode -nographics %HOSTNAME% %PORT% %QUERY_PORT% %WORLDNAME% %LOADNAME% %SAVEINTERVAL% %PLAYERRETAIN% %MAP% -logfile output.txt </cli_template>
   <cli_params>
     <cli_param id="IP" cli_string=""/>
@@ -81,4 +73,12 @@
         echo RCONPASSWORD=stationeers&gt;&gt; $defaultini
     fi    
   </post_install>
+  <configuration_files>
+    <file description="Server Configurations">default.ini</file>
+  </configuration_files>
+  <os>
+    <linux arch="x64">
+      <exe>rocketstation_DedicatedServer.x86_64</exe>
+    </linux>
+  </os>
 </game_config>

@@ -3,32 +3,33 @@
 <!-- Note: The Windows block uses Steam's Windows executable with the same start options; not yet tested on a GSE agent. -->
 <game_config>
   <game_key>squad44</game_key>
+  <game_name>Squad 44</game_name>
   <protocol>gameq</protocol>
   <gameq_query_name>source</gameq_query_name>
   <installer>steamcmd</installer>
-  <game_name>Squad 44</game_name>
+  <cli_template>-MultiHome=%IP% -Port=%PORT% -QueryPort=%QUERYPORT% -log</cli_template>
+  <cli_params>
+    <cli_param id="IP" cli_string=""/>
+    <cli_param id="PORT" cli_string=""/>
+  </cli_params>
+  <reserve_ports>
+    <port type="add" id="QUERYPORT" cli_string="">10</port>
+  </reserve_ports>
+  <max_user_amount>80</max_user_amount>
+  <mods>
+    <mod key="default">
+      <name>Default</name>
+      <installer_name>746200</installer_name>
+      <installer_login>anonymous</installer_login>
+    </mod>
+  </mods>
   <os>
     <windows arch="x64">
       <exe>PostScriptumServer.exe</exe>
-      <cli_template>-MultiHome=%IP% -Port=%PORT% -QueryPort=%QUERYPORT% -log</cli_template>
-      <cli_params>
-        <cli_param id="IP" cli_string=""/>
-        <cli_param id="PORT" cli_string=""/>
-      </cli_params>
-      <reserve_ports>
-        <port type="add" id="QUERYPORT" cli_string="">10</port>
-      </reserve_ports>
     </windows>
     <linux arch="x64">
       <exe>PostScriptumServer.sh</exe>
-      <cli_template>-MultiHome=%IP% -Port=%PORT% -QueryPort=%QUERYPORT% -log</cli_template>
-      <cli_params>
-        <cli_param id="IP" cli_string=""/>
-        <cli_param id="PORT" cli_string=""/>
-      </cli_params>
-      <reserve_ports>
-        <port type="add" id="QUERYPORT" cli_string="">10</port>
-      </reserve_ports>
+      <console_log>PostScriptum/Saved/Logs/PostScriptum.log</console_log>
       <post_install><![CDATA[
 # steamclient.so for the Steam API (LinuxGSM fix_steamcmd.sh does the same).
 for bits in 64 32; do
@@ -43,16 +44,6 @@ done
       <configuration_files>
         <file description="Server config">PostScriptum/ServerConfig/Server.cfg</file>
       </configuration_files>
-    
-      <console_log>PostScriptum/Saved/Logs/PostScriptum.log</console_log>
     </linux>
   </os>
-  <max_user_amount>80</max_user_amount>
-  <mods>
-    <mod key="default">
-      <name>Default</name>
-      <installer_name>746200</installer_name>
-      <installer_login>anonymous</installer_login>
-    </mod>
-  </mods>
 </game_config>

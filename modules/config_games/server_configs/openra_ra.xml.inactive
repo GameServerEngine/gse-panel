@@ -3,17 +3,20 @@
 <game_config>
   <game_key>openra_ra</game_key>
   <game_name>OpenRA: Red Alert</game_name>
-  <os>
-    <linux arch="x64">
-      <exe>AppRun</exe>
-      <exe_location>openra</exe_location>
-      <cli_template>--server Server.Name=&quot;%HOSTNAME%&quot; Server.Password=&quot;&quot; Server.ListenPort=%PORT% Server.AdvertiseOnline=True Server.AdvertiseOnLocalNetwork=True Server.EnableSingleplayer=True Server.RecordReplays=False Engine.SupportDir=&quot;%HOME_PATH%/data/gse&quot;</cli_template>
-      <cli_params>
-        <cli_param id="HOSTNAME" cli_string=""/>
-        <cli_param id="PORT" cli_string=""/>
-        <cli_param id="HOME_PATH" cli_string=""/>
-      </cli_params>
-      <post_install><![CDATA[
+  <cli_template>--server Server.Name="%HOSTNAME%" Server.Password="" Server.ListenPort=%PORT% Server.AdvertiseOnline=True Server.AdvertiseOnLocalNetwork=True Server.EnableSingleplayer=True Server.RecordReplays=False Engine.SupportDir="%HOME_PATH%/data/gse"</cli_template>
+  <cli_params>
+    <cli_param id="HOSTNAME" cli_string=""/>
+    <cli_param id="PORT" cli_string=""/>
+    <cli_param id="HOME_PATH" cli_string=""/>
+  </cli_params>
+  <exe_location>openra</exe_location>
+  <max_user_amount>16</max_user_amount>
+  <mods>
+    <mod key="default">
+      <name>Default</name>
+    </mod>
+  </mods>
+  <post_install><![CDATA[
 github_asset() {
   curl -fsSL "https://api.github.com/repos/$1/releases/latest" | python3 -c '
 import json, sys
@@ -32,12 +35,9 @@ rm -rf openra
 mv squashfs-root openra
 rm -f openra.AppImage
 ]]></post_install>
+  <os>
+    <linux arch="x64">
+      <exe>AppRun</exe>
     </linux>
   </os>
-  <max_user_amount>16</max_user_amount>
-  <mods>
-    <mod key="default">
-      <name>Default</name>
-    </mod>
-  </mods>
 </game_config>

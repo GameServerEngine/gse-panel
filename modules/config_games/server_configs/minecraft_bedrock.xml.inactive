@@ -3,13 +3,16 @@
 <!-- Note: LinuxGSM starts this server without a port option; the port is read from server.properties. Set it there to the port the panel assigned. -->
 <game_config>
   <game_key>minecraft_bedrock</game_key>
+  <game_name>Minecraft Bedrock</game_name>
   <protocol>gameq</protocol>
   <gameq_query_name>minecraftpe</gameq_query_name>
-  <game_name>Minecraft Bedrock</game_name>
-  <os>
-    <linux arch="x64">
-      <exe>bedrock_server</exe>
-      <post_install><![CDATA[
+  <max_user_amount>16</max_user_amount>
+  <mods>
+    <mod key="default">
+      <name>Default</name>
+    </mod>
+  </mods>
+  <post_install><![CDATA[
 unpack() {
   if unzip -tq "$1" > /dev/null 2>&1; then unzip -oq "$1"; else tar -xf "$1"; fi
   rm -f "$1"
@@ -30,18 +33,15 @@ unpack gse-download
 cp gse-keep/* . 2> /dev/null || true
 rm -rf gse-keep
 ]]></post_install>
-      <environment_variables>
+  <environment_variables>
 export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:{GAME_HOME_DIR}
       </environment_variables>
-      <configuration_files>
-        <file description="Server config">server.properties</file>
-      </configuration_files>
+  <configuration_files>
+    <file description="Server config">server.properties</file>
+  </configuration_files>
+  <os>
+    <linux arch="x64">
+      <exe>bedrock_server</exe>
     </linux>
   </os>
-  <max_user_amount>16</max_user_amount>
-  <mods>
-    <mod key="default">
-      <name>Default</name>
-    </mod>
-  </mods>
 </game_config>

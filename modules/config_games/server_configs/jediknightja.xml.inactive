@@ -1,14 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>jediknightja</game_key>
+  <game_name>Jedi Knight: Jedi Academy</game_name>
   <protocol>lgsl</protocol>
   <lgsl_query_name>jediknightja</lgsl_query_name>
-  <game_name>Jedi Knight: Jedi Academy</game_name>
-  <os>
-    <linux>
-      <exe>linuxjampded</exe>
-    </linux>
-  </os>
   <cli_template>+set dedicated 2 %GAME_TYPE% %IP% %PORT% %PLAYERS% %SVPURE% +exec server.cfg</cli_template>
   <cli_params>
     <cli_param id="IP" cli_string="+set net_ip" options="s"/>
@@ -156,4 +151,9 @@
       <desc>Forces all clients on the server to use content that matches what is on the server.</desc>
     </param>
   </server_params>
+  <os>
+    <linux>
+      <exe>linuxjampded</exe>
+    </linux>
+  </os>
 </game_config>

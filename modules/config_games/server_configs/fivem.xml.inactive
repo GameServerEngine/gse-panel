@@ -1,9 +1,61 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>fivem</game_key>
+  <game_name>FiveM</game_name>
   <protocol>lgsl</protocol>
   <lgsl_query_name>fivem</lgsl_query_name>
-  <game_name>FiveM</game_name>
+  <cli_template>+exec server.cfg</cli_template>
+  <max_user_amount>48</max_user_amount>
+  <mods>
+    <mod key="default">
+      <name>None</name>
+    </mod>
+  </mods>
+  <replace_texts>
+    <text key="home_name">
+      <default>sv_hostname.*</default>
+      <var>sv_hostname</var>
+      <filepath>server.cfg</filepath>
+      <options>sq</options>
+    </text>
+    <text key="control_password">
+      <default>rcon_password.*</default>
+      <var>rcon_password</var>
+      <filepath>server.cfg</filepath>
+      <options>sq</options>
+    </text>
+    <text key="max_players">
+      <default>sv_maxclients.*</default>
+      <var>sv_maxclients</var>
+      <filepath>server.cfg</filepath>
+      <options>s</options>
+    </text>
+    <text key="ip_port">
+      <default>endpoint_add_tcp.*</default>
+      <var>endpoint_add_tcp</var>
+      <filepath>server.cfg</filepath>
+      <options>sq</options>
+    </text>
+    <text key="ip_port">
+      <default>endpoint_add_udp.*</default>
+      <var>endpoint_add_udp</var>
+      <filepath>server.cfg</filepath>
+      <options>sq</options>
+    </text>
+  </replace_texts>
+  <custom_fields>
+    <field key="sv_licenseKey" type="text">
+      <default>sv_licenseKey.*</default>
+      <default_value/>
+      <var>sv_licenseKey</var>
+      <filepath>server.cfg</filepath>
+      <options>s</options>
+      <desc>Sets the license key. A license can be generated at: &lt;a href="https://keymaster.fivem.net/"&gt;https://keymaster.fivem.net/&lt;/a&gt;</desc>
+    </field>
+  </custom_fields>
+  <configuration_files>
+    <file description="Main Config File">server.cfg</file>
+  </configuration_files>
   <os>
     <windows arch="x86">
       <exe>run.cmd</exe>
@@ -80,12 +132,10 @@ END
 rm tmp server.zip cfx-server-data.zip
 rm -rf $PWD/server-data
   </post_install>
-      <configuration_files>
-        <file description="Main Config File">server.cfg</file>
-      </configuration_files>
     </windows>
     <linux arch="x86">
       <exe>run.sh</exe>
+      <installer>steamcmd</installer>
       <post_install>
 
 wget files.iareserver.com/postinstall/fivem/update.sh
@@ -94,59 +144,6 @@ chmod +x update.sh
 
 wget files.iareserver.com/postinstall/fivem/server.cfg
   </post_install>
-      <installer>steamcmd</installer>
-      <configuration_files>
-        <file description="Main Config File">server.cfg</file>
-      </configuration_files>
     </linux>
   </os>
-  <cli_template>+exec server.cfg</cli_template>
-  <max_user_amount>48</max_user_amount>
-  <mods>
-    <mod key="default">
-      <name>None</name>
-    </mod>
-  </mods>
-  <replace_texts>
-    <text key="home_name">
-      <default>sv_hostname.*</default>
-      <var>sv_hostname</var>
-      <filepath>server.cfg</filepath>
-      <options>sq</options>
-    </text>
-    <text key="control_password">
-      <default>rcon_password.*</default>
-      <var>rcon_password</var>
-      <filepath>server.cfg</filepath>
-      <options>sq</options>
-    </text>
-    <text key="max_players">
-      <default>sv_maxclients.*</default>
-      <var>sv_maxclients</var>
-      <filepath>server.cfg</filepath>
-      <options>s</options>
-    </text>
-    <text key="ip_port">
-      <default>endpoint_add_tcp.*</default>
-      <var>endpoint_add_tcp</var>
-      <filepath>server.cfg</filepath>
-      <options>sq</options>
-    </text>
-    <text key="ip_port">
-      <default>endpoint_add_udp.*</default>
-      <var>endpoint_add_udp</var>
-      <filepath>server.cfg</filepath>
-      <options>sq</options>
-    </text>
-  </replace_texts>
-  <custom_fields>
-    <field key="sv_licenseKey" type="text">
-      <default>sv_licenseKey.*</default>
-      <default_value/>
-      <var>sv_licenseKey</var>
-      <filepath>server.cfg</filepath>
-      <options>s</options>
-      <desc>Sets the license key. A license can be generated at: &lt;a href="https://keymaster.fivem.net/"&gt;https://keymaster.fivem.net/&lt;/a&gt;</desc>
-    </field>
-  </custom_fields>
 </game_config>

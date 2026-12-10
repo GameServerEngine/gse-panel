@@ -2,14 +2,6 @@
 <game_config>
   <game_key>shootmania_storm</game_key>
   <game_name>ShootMania Storm</game_name>
-  <os>
-    <windows arch="x86">
-      <exe>ManiaPlanetServer.exe</exe>
-    </windows>
-    <linux arch="x86">
-      <exe>ManiaPlanetServer</exe>
-    </linux>
-  </os>
   <cli_template> /dedicated_cfg=dedicated_cfg.txt %MAP%.txt %IP%%PORT% %PLAYERS% /nodaemon</cli_template>
   <cli_params>
     <cli_param id="IP" cli_string="/bindip="/>
@@ -53,4 +45,12 @@
       <desc>Local Area Network server without internet connection.</desc>
     </param>
   </server_params>
+  <os>
+    <windows arch="x86">
+      <exe>ManiaPlanetServer.exe</exe>
+    </windows>
+    <linux arch="x86">
+      <exe>ManiaPlanetServer</exe>
+    </linux>
+  </os>
 </game_config>

@@ -1,16 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>risingstrorm2</game_key>
+  <game_name>Rising Storm 2: Vietnam</game_name>
   <protocol>lgsl</protocol>
   <lgsl_query_name>risingstorm2</lgsl_query_name>
   <installer>steamcmd</installer>
-  <game_name>Rising Storm 2: Vietnam</game_name>
-  <os>
-    <windows arch="x64">
-      <exe>VNGame.exe</exe>
-      <exe_location>Binaries/Win64</exe_location>
-    </windows>
-  </os>
   <cli_template>%MAP%%PORT%%PLAYERS%%CONTROL_PASSWORD%?EnableWebAdmin=true%WEB_ADMIN_PORT% -log=ServerLog.log %IP% %QUERY_PORT% -UNATTENDED</cli_template>
   <cli_params>
     <cli_param id="MAP" cli_string=""/>
@@ -56,4 +50,9 @@
 		echo VNSU-SongBe &gt;&gt; maplist.txt
 		fi
 	</post_install>
+  <os>
+    <windows arch="x64">
+      <exe>VNGame.exe</exe>
+    </windows>
+  </os>
 </game_config>

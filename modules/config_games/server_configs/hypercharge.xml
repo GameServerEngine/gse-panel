@@ -3,36 +3,36 @@
 <!-- Note: The Windows block uses Steam's Windows executable with the same start options; not yet tested on a GSE agent. -->
 <game_config>
   <game_key>hypercharge</game_key>
+  <game_name>HYPERCHARGE: Unboxed</game_name>
   <protocol>gameq</protocol>
   <gameq_query_name>source</gameq_query_name>
   <installer>steamcmd</installer>
-  <game_name>HYPERCHARGE: Unboxed</game_name>
+  <cli_template>KidsBedroom?MaxPlayers=%PLAYERS% -ServerName='%HOSTNAME%' -Port=%PORT% -QueryPort=%QUERYPORT%</cli_template>
+  <cli_params>
+    <cli_param id="PLAYERS" cli_string=""/>
+    <cli_param id="HOSTNAME" cli_string=""/>
+    <cli_param id="PORT" cli_string=""/>
+  </cli_params>
+  <reserve_ports>
+    <port type="add" id="QUERYPORT" cli_string="">15</port>
+  </reserve_ports>
+  <max_user_amount>8</max_user_amount>
+  <mods>
+    <mod key="default">
+      <name>Default</name>
+      <installer_name>1045940</installer_name>
+      <installer_login>anonymous</installer_login>
+    </mod>
+  </mods>
   <os>
     <windows arch="x64">
       <exe>UnboxedServer-Win64-Shipping.exe</exe>
       <exe_location>Unboxed/Binaries/Win64</exe_location>
-      <cli_template>KidsBedroom?MaxPlayers=%PLAYERS% -ServerName='%HOSTNAME%' -Port=%PORT% -QueryPort=%QUERYPORT%</cli_template>
-      <cli_params>
-        <cli_param id="PLAYERS" cli_string=""/>
-        <cli_param id="HOSTNAME" cli_string=""/>
-        <cli_param id="PORT" cli_string=""/>
-      </cli_params>
-      <reserve_ports>
-        <port type="add" id="QUERYPORT" cli_string="">15</port>
-      </reserve_ports>
     </windows>
     <linux arch="x64">
       <exe>UnboxedServer-Linux-Shipping</exe>
+      <console_log>Unboxed/Saved/Logs/Unboxed.log</console_log>
       <exe_location>Unboxed/Binaries/Linux</exe_location>
-      <cli_template>KidsBedroom?MaxPlayers=%PLAYERS% -ServerName='%HOSTNAME%' -Port=%PORT% -QueryPort=%QUERYPORT%</cli_template>
-      <cli_params>
-        <cli_param id="PLAYERS" cli_string=""/>
-        <cli_param id="HOSTNAME" cli_string=""/>
-        <cli_param id="PORT" cli_string=""/>
-      </cli_params>
-      <reserve_ports>
-        <port type="add" id="QUERYPORT" cli_string="">15</port>
-      </reserve_ports>
       <post_install><![CDATA[
 # steamclient.so for the Steam API (LinuxGSM fix_steamcmd.sh does the same).
 for bits in 64 32; do
@@ -47,16 +47,6 @@ done
       <configuration_files>
         <file description="Server config">Unboxed/Saved/Config/LinuxServer/GameUserSettings.ini</file>
       </configuration_files>
-    
-      <console_log>Unboxed/Saved/Logs/Unboxed.log</console_log>
     </linux>
   </os>
-  <max_user_amount>8</max_user_amount>
-  <mods>
-    <mod key="default">
-      <name>Default</name>
-      <installer_name>1045940</installer_name>
-      <installer_login>anonymous</installer_login>
-    </mod>
-  </mods>
 </game_config>

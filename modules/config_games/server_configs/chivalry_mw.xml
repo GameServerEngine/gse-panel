@@ -3,36 +3,35 @@
 <!-- Note: The Windows block uses Steam's Windows executable with the same start options; not yet tested on a GSE agent. -->
 <game_config>
   <game_key>chivalry_mw</game_key>
+  <game_name>Chivalry: Medieval Warfare</game_name>
   <protocol>gameq</protocol>
   <gameq_query_name>source</gameq_query_name>
   <installer>steamcmd</installer>
-  <game_name>Chivalry: Medieval Warfare</game_name>
+  <cli_template>AOCTD-Frigid_p?steamsockets -multihome=%IP% -Port=%PORT% -QueryPort=%QUERYPORT% -seekfreeloadingserver -configsubdir=gse -log=%HOME_PATH%/Saved/Logs/gse-game.log</cli_template>
+  <cli_params>
+    <cli_param id="IP" cli_string=""/>
+    <cli_param id="PORT" cli_string=""/>
+    <cli_param id="HOME_PATH" cli_string=""/>
+  </cli_params>
+  <reserve_ports>
+    <port type="add" id="QUERYPORT" cli_string="">2</port>
+  </reserve_ports>
+  <max_user_amount>64</max_user_amount>
+  <mods>
+    <mod key="default">
+      <name>Default</name>
+      <installer_name>220070</installer_name>
+      <installer_login>anonymous</installer_login>
+    </mod>
+  </mods>
   <os>
     <windows arch="x64">
       <exe>UDK.exe</exe>
       <exe_location>Binaries/Win32</exe_location>
-      <cli_template>AOCTD-Frigid_p?steamsockets -multihome=%IP% -Port=%PORT% -QueryPort=%QUERYPORT% -seekfreeloadingserver -configsubdir=gse -log=%HOME_PATH%/Saved/Logs/gse-game.log</cli_template>
-      <cli_params>
-        <cli_param id="IP" cli_string=""/>
-        <cli_param id="PORT" cli_string=""/>
-        <cli_param id="HOME_PATH" cli_string=""/>
-      </cli_params>
-      <reserve_ports>
-        <port type="add" id="QUERYPORT" cli_string="">2</port>
-      </reserve_ports>
     </windows>
     <linux arch="x64">
       <exe>UDKGameServer-Linux</exe>
       <exe_location>Binaries/Linux</exe_location>
-      <cli_template>AOCTD-Frigid_p?steamsockets -multihome=%IP% -Port=%PORT% -QueryPort=%QUERYPORT% -seekfreeloadingserver -configsubdir=gse -log=%HOME_PATH%/Saved/Logs/gse-game.log</cli_template>
-      <cli_params>
-        <cli_param id="IP" cli_string=""/>
-        <cli_param id="PORT" cli_string=""/>
-        <cli_param id="HOME_PATH" cli_string=""/>
-      </cli_params>
-      <reserve_ports>
-        <port type="add" id="QUERYPORT" cli_string="">2</port>
-      </reserve_ports>
       <post_install><![CDATA[
 # Folders the server writes its log into.
 mkdir -p Saved/Logs
@@ -56,12 +55,4 @@ echo 219640 > Binaries/Linux/steam_appid.txt
       </configuration_files>
     </linux>
   </os>
-  <max_user_amount>64</max_user_amount>
-  <mods>
-    <mod key="default">
-      <name>Default</name>
-      <installer_name>220070</installer_name>
-      <installer_login>anonymous</installer_login>
-    </mod>
-  </mods>
 </game_config>

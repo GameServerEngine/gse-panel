@@ -13,7 +13,7 @@ class LifecycleWrapperFakeRemote extends RemoteLibrary
 
 	public function remote_restart_server_result($home_id, $server_ip, $server_port,
 			$control_protocol, $control_password, $control_type,
-			$home_path, $server_exe, $run_dir, $cmd, $cpu, $nice, $preStart, $envVars, $game_key, $console_log = "", $restart_reason = "", $lifecycle_payload = null)
+			$home_path, $server_exe, $run_dir, $cmd, $cpu, $nice, $preStart, $envVars, $game_key, $console_log = "", $restart_reason = "", $lifecycle_payload = null, $launch = "", $locked = "")
 	{
 		return $this->restartResult;
 	}

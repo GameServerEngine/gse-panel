@@ -1,15 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>factorio</game_key>
+  <game_name>factorio</game_name>
   <protocol>gameq</protocol>
   <gameq_query_name>source</gameq_query_name>
   <installer>rsync</installer>
-  <game_name>factorio</game_name>
-  <os>
-    <linux arch="x64">
-      <exe>./bin/x64/factorio</exe>
-      <rsync_source>rsync://files.vpn.isaserver.net/repository/games/factorio/linux/</rsync_source>
-      <rsync_protect>
+  <rsync_source>rsync://files.vpn.isaserver.net/repository/games/factorio/linux/</rsync_source>
+  <rsync_protect>
 data/server-settings.json
 data/server-whitelist.json
 data/server-adminlist.json
@@ -22,19 +19,6 @@ config/
 script-output/
 player-data.json
       </rsync_protect>
-      <post_install>
-mkdir -p saves
-[ -f data/server-settings.json ] || sed -e 's/"public": *true/"public": false/' -e 's/"require_user_verification": *true/"require_user_verification": false/' data/server-settings.example.json > data/server-settings.json
-[ -f saves/save.zip ] || ./bin/x64/factorio --create saves/save.zip
-      </post_install>
-      <configuration_files>
-        <file description="Server settings (use SERVER SETTINGS to edit this file">data/server-settings.json</file>
-        <file description="Whitelist File">data/server-whitelist.json</file>
-        <file description="Adminlist File">data/server-adminlist.json</file>
-        <file description="Banlist File">data/server-banlist.json</file>
-      </configuration_files>
-    </linux>
-  </os>
   <cli_template>%SAVES% --server-settings ./data/server-settings.json %WL% %PORT%</cli_template>
   <cli_params>
     <cli_param id="PORT" cli_string="--port "/>
@@ -101,11 +85,19 @@ mkdir -p saves
     </field>
   </custom_fields>
   <post_install>
-# The game files come from the repository (rsync). Create the customer's files only once.
-mkdir -p saves mods config
-[ -f data/server-settings.json ] || cp data/server-settings.example.json data/server-settings.json
-[ -f data/server-whitelist.json ] || cp data/server-whitelist.example.json data/server-whitelist.json
-[ -f data/server-adminlist.json ] || echo '[]' > data/server-adminlist.json
-[ -f data/server-banlist.json ] || echo '[]' > data/server-banlist.json
-</post_install>
+mkdir -p saves
+[ -f data/server-settings.json ] || sed -e 's/"public": *true/"public": false/' -e 's/"require_user_verification": *true/"require_user_verification": false/' data/server-settings.example.json &gt; data/server-settings.json
+[ -f saves/save.zip ] || ./bin/x64/factorio --create saves/save.zip
+      </post_install>
+  <configuration_files>
+    <file description="Server settings (use SERVER SETTINGS to edit this file">data/server-settings.json</file>
+    <file description="Whitelist File">data/server-whitelist.json</file>
+    <file description="Adminlist File">data/server-adminlist.json</file>
+    <file description="Banlist File">data/server-banlist.json</file>
+  </configuration_files>
+  <os>
+    <linux arch="x64">
+      <exe>./bin/x64/factorio</exe>
+    </linux>
+  </os>
 </game_config>

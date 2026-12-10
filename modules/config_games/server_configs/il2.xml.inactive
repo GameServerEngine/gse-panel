@@ -1,14 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>il2</game_key>
+  <game_name>IL-2 Sturmovik</game_name>
   <protocol>lgsl</protocol>
   <lgsl_query_name>il2</lgsl_query_name>
-  <game_name>IL-2 Sturmovik</game_name>
-  <os>
-    <windows arch="x86">
-      <exe>il2server.exe</exe>
-    </windows>
-  </os>
   <max_user_amount>64</max_user_amount>
   <mods>
     <mod key="none">
@@ -41,4 +36,9 @@
       <options/>
     </text>
   </replace_texts>
+  <os>
+    <windows arch="x86">
+      <exe>il2server.exe</exe>
+    </windows>
+  </os>
 </game_config>

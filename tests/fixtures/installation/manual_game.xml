@@ -1,14 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>fixture_manual</game_key>
-
   <game_name>Fixture fixture_manual</game_name>
-  <server_exec_name>fixture_server</server_exec_name>
   <mods>
     <mod key="default">
       <name>Default</name>
-
     </mod>
   </mods>
-
+  <os>
+    <windows arch="x64">
+      <exe>fixture_server.exe</exe>
+    </windows>
+    <linux>
+      <exe>fixture_server</exe>
+    </linux>
+  </os>
 </game_config>

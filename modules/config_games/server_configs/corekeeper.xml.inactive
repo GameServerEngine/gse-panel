@@ -3,21 +3,26 @@
 <!-- Note: Needs xvfb-run on the host (Ubuntu package xvfb). -->
 <game_config>
   <game_key>corekeeper</game_key>
+  <game_name>Core Keeper</game_name>
   <protocol>gameq</protocol>
   <gameq_query_name>source</gameq_query_name>
   <installer>steamcmd</installer>
-  <game_name>Core Keeper</game_name>
-  <os>
-    <linux arch="x64">
-      <exe>gse_start.sh</exe>
-      <console_log>logs/gse-game.log</console_log>
-      <cli_template>xvfb-run -a ./CoreKeeperServer -batchmode -ip %IP% -port %PORT% -datapath %HOME_PATH%/gamedata/gse -logfile %HOME_PATH%/logs/gse-game.log</cli_template>
-      <cli_params>
-        <cli_param id="IP" cli_string=""/>
-        <cli_param id="PORT" cli_string=""/>
-        <cli_param id="HOME_PATH" cli_string=""/>
-      </cli_params>
-      <post_install><![CDATA[
+  <cli_template>xvfb-run -a ./CoreKeeperServer -batchmode -ip %IP% -port %PORT% -datapath %HOME_PATH%/gamedata/gse -logfile %HOME_PATH%/logs/gse-game.log</cli_template>
+  <cli_params>
+    <cli_param id="IP" cli_string=""/>
+    <cli_param id="PORT" cli_string=""/>
+    <cli_param id="HOME_PATH" cli_string=""/>
+  </cli_params>
+  <console_log>logs/gse-game.log</console_log>
+  <max_user_amount>100</max_user_amount>
+  <mods>
+    <mod key="default">
+      <name>Default</name>
+      <installer_name>1963720</installer_name>
+      <installer_login>anonymous</installer_login>
+    </mod>
+  </mods>
+  <post_install><![CDATA[
 # Folders the server writes its log into.
 mkdir -p logs
 
@@ -35,17 +40,12 @@ done
 printf '#!/bin/sh\nexec "$@"\n' > "./gse_start.sh"
 chmod +x "./gse_start.sh"
 ]]></post_install>
-      <configuration_files>
-        <file description="Server config">gamedata/gse/ServerConfig.json</file>
-      </configuration_files>
+  <configuration_files>
+    <file description="Server config">gamedata/gse/ServerConfig.json</file>
+  </configuration_files>
+  <os>
+    <linux arch="x64">
+      <exe>gse_start.sh</exe>
     </linux>
   </os>
-  <max_user_amount>100</max_user_amount>
-  <mods>
-    <mod key="default">
-      <name>Default</name>
-      <installer_name>1963720</installer_name>
-      <installer_login>anonymous</installer_login>
-    </mod>
-  </mods>
 </game_config>

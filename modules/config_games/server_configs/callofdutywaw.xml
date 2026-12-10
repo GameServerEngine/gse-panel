@@ -1,16 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>callofdutywaw</game_key>
+  <game_name>Call of Duty: World at War</game_name>
   <protocol>lgsl</protocol>
   <lgsl_query_name>callofdutywaw</lgsl_query_name>
   <installer>rsync</installer>
-  <game_name>Call of Duty: World at War</game_name>
-  <os>
-    <linux arch="x86">
-      <exe>codwaw_lnxded</exe>
-      <rsync_source>rsync://files.vpn.isaserver.net/repository/games/callofdutywaw/linux/</rsync_source>
-    </linux>
-  </os>
+  <rsync_source>rsync://files.vpn.isaserver.net/repository/games/callofdutywaw/linux/</rsync_source>
   <cli_template>+set dedicated 2 %IP% %PORT% %BASE_PATH% %HOME_PATH% %SAVE_PATH% %FS_GAME% %PB% %EXEC% %CONTROL_PASSWORD% %PLAYERS% +set logfile 2 +map_rotate</cli_template>
   <cli_params>
     <cli_param id="IP" cli_string="+set net_ip" options="s"/>
@@ -47,4 +42,9 @@
       <desc>Set the name of your server configuration file.</desc>
     </param>
   </server_params>
+  <os>
+    <linux arch="x86">
+      <exe>codwaw_lnxded</exe>
+    </linux>
+  </os>
 </game_config>

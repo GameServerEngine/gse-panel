@@ -1,18 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>smokin_guns</game_key>
+  <game_name>Smokin Guns</game_name>
   <protocol>lgsl</protocol>
   <lgsl_query_name>quake3</lgsl_query_name>
-  <game_name>Smokin Guns</game_name>
-  <os>
-    <windows>
-      <exe>smokinguns_dedicated.exe</exe>
-    </windows>
-    <linux>
-      <exe>smokinguns_dedicated.i386</exe>
-      <installer>smokinguns</installer>
-    </linux>
-  </os>
   <cli_template>server +set dedicated 2 +exec server.cfg +set ttycon 0 %IP% %PORT% %PLAYERS%</cli_template>
   <cli_params>
     <cli_param id="IP" cli_string="+set net_ip" options="s"/>
@@ -74,4 +65,13 @@
       <string>kick "%Name%"</string>
     </command>
   </player_commands>
+  <os>
+    <windows>
+      <exe>smokinguns_dedicated.exe</exe>
+    </windows>
+    <linux>
+      <exe>smokinguns_dedicated.i386</exe>
+      <installer>smokinguns</installer>
+    </linux>
+  </os>
 </game_config>

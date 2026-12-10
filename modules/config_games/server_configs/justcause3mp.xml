@@ -4,16 +4,25 @@
 <!-- Note: LinuxGSM starts this server without a port option; the port is read from config.json. Set it there to the port the panel assigned. -->
 <game_config>
   <game_key>justcause3mp</game_key>
+  <game_name>Just Cause 3 Multiplayer</game_name>
   <protocol>gameq</protocol>
   <gameq_query_name>source</gameq_query_name>
   <installer>steamcmd</installer>
-  <game_name>Just Cause 3 Multiplayer</game_name>
+  <max_user_amount>32</max_user_amount>
+  <mods>
+    <mod key="default">
+      <name>Default</name>
+      <installer_name>619960</installer_name>
+      <installer_login>anonymous</installer_login>
+    </mod>
+  </mods>
   <os>
     <windows arch="x64">
       <exe>Server.exe</exe>
     </windows>
     <linux arch="x64">
       <exe>Server</exe>
+      <console_log>logs/jcmp.log</console_log>
       <post_install><![CDATA[
 # steamclient.so for the Steam API (LinuxGSM fix_steamcmd.sh does the same).
 for bits in 64 32; do
@@ -28,16 +37,6 @@ done
       <configuration_files>
         <file description="Server config">config.json</file>
       </configuration_files>
-    
-      <console_log>logs/jcmp.log</console_log>
     </linux>
   </os>
-  <max_user_amount>32</max_user_amount>
-  <mods>
-    <mod key="default">
-      <name>Default</name>
-      <installer_name>619960</installer_name>
-      <installer_login>anonymous</installer_login>
-    </mod>
-  </mods>
 </game_config>

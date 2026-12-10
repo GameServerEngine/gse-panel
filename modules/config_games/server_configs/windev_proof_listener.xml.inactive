@@ -2,11 +2,6 @@
 <game_config>
   <game_key>windev_proof_listener</game_key>
   <game_name>WinDev Proof Listener (test only)</game_name>
-  <os>
-    <linux>
-      <exe>windev_proof_listener.bat</exe>
-    </linux>
-  </os>
   <cli_template>%PORT%</cli_template>
   <cli_params>
     <cli_param id="PORT" cli_string="" options="s"/>
@@ -16,4 +11,9 @@
       <name>Server</name>
     </mod>
   </mods>
+  <os>
+    <linux>
+      <exe>windev_proof_listener.bat</exe>
+    </linux>
+  </os>
 </game_config>

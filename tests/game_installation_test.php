@@ -13,9 +13,9 @@ function resolve($xml, $os, $mod = 'default') { return resolve_game_installation
 function xml_with($installer, $extra, $mod = '<installer_name>740</installer_name>', $tail = '')
 {
 	$file = tempnam(sys_get_temp_dir(), 'gsei_') . '.xml';
-	file_put_contents($file, '<?xml version="1.0"?><game_config><game_key>t_game</game_key>'
+	file_put_contents($file, '<?xml version="1.0"?><game_config><game_key>t_game</game_key><game_name>T</game_name>'
 		. ($installer === '' ? '' : "<installer>$installer</installer>") . $extra
-		. "<game_name>T</game_name><server_exec_name>t</server_exec_name><mods><mod key=\"default\"><name>D</name>$mod</mod></mods>$tail</game_config>");
+		. "<mods><mod key=\"default\"><name>D</name>$mod</mod></mods>$tail<os><linux><exe>t</exe></linux></os></game_config>");
 	$xml = read_server_config($file, null);
 	unlink($file);
 	return $xml;

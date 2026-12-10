@@ -1,14 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>fixture_steam_old</game_key>
-  <installer>steamcmd</installer>
   <game_name>Fixture fixture_steam_old</game_name>
-  <server_exec_name>fixture_server</server_exec_name>
+  <installer>steamcmd</installer>
   <mods>
     <mod key="default">
       <name>Default</name>
-
     </mod>
   </mods>
-
+  <os>
+    <linux>
+      <exe>fixture_server</exe>
+    </linux>
+  </os>
 </game_config>

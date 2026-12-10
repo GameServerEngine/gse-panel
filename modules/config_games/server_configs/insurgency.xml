@@ -1,21 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <game_config>
   <game_key>insurgency</game_key>
+  <game_name>Insurgency</game_name>
   <protocol>lgsl</protocol>
   <lgsl_query_name>source</lgsl_query_name>
   <installer>steamcmd</installer>
-  <game_name>Insurgency</game_name>
+  <cli_params>
+    <cli_param id="PID_FILE" cli_string="-pidfile" options="s"/>
+    <cli_param id="MAP" cli_string="+map" options="s"/>
+    <cli_param id="IP" cli_string="+ip" options="s"/>
+    <cli_param id="PORT" cli_string="+port" options="s"/>
+    <cli_param id="PLAYERS" cli_string="-maxplayers" options="s"/>
+    <cli_param id="GAME_TYPE" cli_string="-game" options="s"/>
+  </cli_params>
+  <maps_location>insurgency/maps</maps_location>
+  <map_list>insurgency/maplist.txt</map_list>
+  <max_user_amount>32</max_user_amount>
+  <control_protocol>rcon2</control_protocol>
+  <mods>
+    <mod key="insurgency">
+      <name>none</name>
+      <installer_name>237410</installer_name>
+      <installer_login>anonymous</installer_login>
+    </mod>
+  </mods>
   <os>
     <windows arch="x86">
       <exe>srcds.exe</exe>
       <cli_template>%GAME_TYPE% %PID_FILE% %MAP% %IP% %PORT% %PLAYERS%</cli_template>
-      <mods>
-        <mod key="insurgency">
-          <name>none</name>
-          <installer_name>237410</installer_name>
-          <installer_login>anonymous</installer_login>
-        </mod>
-      </mods>
       <server_params>
         <param key="-insecure" type="checkbox_key_value">
           <caption>Disable Valve Anti-Cheat</caption>
@@ -46,18 +58,12 @@
     </windows>
     <linux>
       <exe>srcds_linux</exe>
+      <cli_template>-nohltv %GAME_TYPE% %PID_FILE% %MAP% %IP% %PORT% %PLAYERS% -strictportbind %CLIENTPORT% %TVPORT%</cli_template>
       <reserve_ports>
         <port type="add" id="CLIENTPORT" cli_string="+clientport" options="s">10</port>
         <port type="add" id="TVPORT" cli_string="+tv_port" options="s">5</port>
       </reserve_ports>
-      <cli_template>-nohltv %GAME_TYPE% %PID_FILE% %MAP% %IP% %PORT% %PLAYERS% -strictportbind %CLIENTPORT% %TVPORT%</cli_template>
-      <mods>
-        <mod key="insurgency">
-          <name>none</name>
-          <installer_name>237410</installer_name>
-          <installer_login>anonymous</installer_login>
-        </mod>
-      </mods>
+      <console_log>dbg_crashhandler_engine.log</console_log>
       <server_params>
         <param key="-insecure" type="checkbox_key_value">
           <caption>Disable Valve Anti-Cheat</caption>
@@ -83,20 +89,6 @@ mv insurgency/mapcycle.txt.example insurgency/mapcycle.txt
         <file description="Server settings">insurgency/cfg/server.cfg</file>
         <file description="Map Cycle">insurgency/mapcycle.txt</file>
       </configuration_files>
-    
-      <console_log>dbg_crashhandler_engine.log</console_log>
     </linux>
   </os>
-  <cli_params>
-    <cli_param id="PID_FILE" cli_string="-pidfile" options="s"/>
-    <cli_param id="MAP" cli_string="+map" options="s"/>
-    <cli_param id="IP" cli_string="+ip" options="s"/>
-    <cli_param id="PORT" cli_string="+port" options="s"/>
-    <cli_param id="PLAYERS" cli_string="-maxplayers" options="s"/>
-    <cli_param id="GAME_TYPE" cli_string="-game" options="s"/>
-  </cli_params>
-  <maps_location>insurgency/maps</maps_location>
-  <map_list>insurgency/maplist.txt</map_list>
-  <max_user_amount>32</max_user_amount>
-  <control_protocol>rcon2</control_protocol>
 </game_config>
