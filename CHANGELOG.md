@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.54.1 (2026-12-10)
+- Fix: "Back" on the Update page (the game version list, and the messages for a running server or a version that could not be saved) showed "invalid subpage given". Cause: it linked to the game manager without a page. It now goes back to that server's monitor, like the page's other Back links.
+
 ## 2.54.0 (2026-12-10)
 - Change: game XMLs now hold every setting once for all OS, and the Windows and Linux sections hold only what differs (always the executable; often the command line, install scripts and start options). All 224 game files were converted and each was checked to load exactly as before on Windows and on Linux.
 - New: in the game XML editor, a shared setting has "Override per OS" (copies it into each OS section to change there) and an OS setting has "Use one shared value". A setting can no longer be set both shared and per OS; the editor says so in plain words and does not save.

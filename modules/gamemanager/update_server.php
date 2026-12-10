@@ -98,6 +98,8 @@ function exec_module() {
 
 	$home_id = isset($_REQUEST['home_id']) ? $_REQUEST['home_id'] : "";
 	$mod_id = isset($_REQUEST['mod_id']) ? $_REQUEST['mod_id'] : "";
+	// Every way out of this page goes back to this server's monitor (the module has no page of its own).
+	$back = "<table class='center'><tr><td><a href='?m=gamemanager&amp;p=game_monitor&amp;home_id=" . (int)$home_id . "'>&lt;&lt; " . get_lang("back") . "</a></td></tr></table>";
 
 	$isAdmin = $db->isAdmin( $_SESSION['user_id'] );
 	if($isAdmin)
@@ -108,7 +110,7 @@ function exec_module() {
 	if ( $home_info === FALSE || preg_match("/u/",$home_info['access_rights']) != 1 )
 	{
 		print_failure( get_lang("no_rights") );
-		echo "<table class='center'><tr><td><a href='?m=gamemanager&amp;p=game_monitor&amp;home_id=".$home_info['home_id']."'><< ". get_lang("back") ."</a></td></tr></table>";
+		echo $back;
 		return;
 	}
 
@@ -140,7 +142,7 @@ function exec_module() {
 	if ( $remote->is_screen_running(SCREEN_TYPE_HOME,$home_id) == 1 )
 	{
 		print_failure( get_lang("server_running_cant_update") );
-		echo create_back_button("gamemanager");
+		echo $back;
 		return;
 	}
 
@@ -169,14 +171,14 @@ function exec_module() {
 			{
 				$selected = steam_branch_selected($home_info['mods'][$mod_id], isset($mod_xml->betaname) ? (string)$mod_xml->betaname : '');
 				update_screen_version_form($options, $selected === '' ? 'public' : $selected, $home_id, $mod_id);
-				echo create_back_button("gamemanager");
+				echo $back;
 				return;
 			}
 			$branch = steam_branch_requested($options, $_GET['steam_branch'], $_GET['steam_branch_other'] ?? '');
 			if ($branch === '' || !$db->setGameModSteamBranch($mod_id, $home_id, $branch))
 			{
 				print_failure(get_lang('game_version_not_saved'));
-				echo create_back_button("gamemanager");
+				echo $back;
 				return;
 			}
 			$home_info['mods'][$mod_id]['steam_branch'] = $branch;
@@ -237,7 +239,7 @@ function exec_module() {
 		{
 			$view->refresh("{CURRENT_PAGE}", 60);
 			update_screen_outcome($state);
-			echo "<table class='center'><tr><td><a href='?m=gamemanager&amp;p=game_monitor&amp;home_id=".$home_info['home_id']."'><< ". get_lang("back") ."</a></td></tr></table>";
+			echo $back;
 		}
 		if ($status['found'] && isset($status['record']['log_tail']))
 			$log_txt = (string)$status['record']['log_tail'];
