@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.52.2 (2026-12-09)
+- Fix: 7 Days to Die did not load the official BepInEx download. A server whose game folder holds run_bepinex.sh now starts the game through it, as the BepInEx install instructions say.
+
 ## 2.52.1 (2026-12-09)
 - Fix: 7 Days to Die mods that need BepInEx (such as Undead Legacy) were not loaded, because the panel started the plain game. A server whose game folder holds BepInEx now loads it at start. Servers without it start as before.
 
