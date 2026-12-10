@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.52.1 (2026-12-09)
+- Fix: 7 Days to Die mods that need BepInEx (such as Undead Legacy) were not loaded, because the panel started the plain game. A server whose game folder holds BepInEx now loads it at start. Servers without it start as before.
+
 ## 2.52.0 (2026-12-09)
 - New: choose a game version when updating a Steam game. Games with more than one version show a "Game version" list before the update starts, and the server stays on that version for later updates. The same screen takes a typed version name and can verify all game files.
 
