@@ -117,56 +117,9 @@
           <desc>Won't attempt to restart failed servers.</desc>
         </param>
       </server_params>
-      <custom_fields>
-        <field key="sv_maxrate" type="text">
-          <default>sv_maxrate.*</default>
-          <default_value>0</default_value>
-          <var>sv_maxrate</var>
-          <filepath>tf/cfg/server.cfg</filepath>
-          <options>s</options>
-          <desc>Max bandwidth rate allowed on server ( bytes per second ), 0 == unlimited.</desc>
-        </field>
-        <field key="sv_minrate" type="text">
-          <default>sv_minrate.*</default>
-          <default_value>5000</default_value>
-          <var>sv_minrate</var>
-          <filepath>tf/cfg/server.cfg</filepath>
-          <options>s</options>
-          <desc>Min bandwidth rate allowed on server ( bytes per second ), 0 == unlimited.</desc>
-        </field>
-        <field key="sv_maxcmdrate" type="text">
-          <default>sv_maxcmdrate.*</default>
-          <default_value>66</default_value>
-          <var>sv_maxcmdrate</var>
-          <filepath>tf/cfg/server.cfg</filepath>
-          <options>s</options>
-          <desc>If sv_mincmdrate is &gt; 0, this sets the maximum value for cl_cmdrate.</desc>
-        </field>
-        <field key="sv_mincmdrate" type="text">
-          <default>sv_mincmdrate.*</default>
-          <default_value>67</default_value>
-          <var>sv_mincmdrate</var>
-          <filepath>tf/cfg/server.cfg</filepath>
-          <options>s</options>
-          <desc>This sets the minimum value for cl_cmdrate. 0 == unlimited.</desc>
-        </field>
-        <field key="sv_maxupdaterate" type="text">
-          <default>sv_maxupdaterate.*</default>
-          <default_value>66</default_value>
-          <var>sv_maxupdaterate</var>
-          <filepath>tf/cfg/server.cfg</filepath>
-          <options>s</options>
-          <desc>Maximum updates per second that the server will allow.</desc>
-        </field>
-        <field key="sv_minupdaterate" type="text">
-          <default>sv_minupdaterate.*</default>
-          <default_value>67</default_value>
-          <var>sv_minupdaterate</var>
-          <filepath>tf/cfg/server.cfg</filepath>
-          <options>s</options>
-          <desc>Minimum updates per second that the server will allow.</desc>
-        </field>
-      </custom_fields>
+      <configuration_files>
+        <file description="The Main config file">tf/cfg/server.cfg</file>
+      </configuration_files>
     </windows>
     <linux>
       <exe>srcds_run_64</exe>

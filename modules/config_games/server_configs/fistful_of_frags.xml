@@ -60,56 +60,9 @@
           <caption>Disable master server communication</caption>
         </param>
       </server_params>
-      <custom_fields>
-        <field key="sv_maxrate" type="text">
-          <default>sv_Maxrate.*</default>
-          <default_value>50000</default_value>
-          <var>sv_Maxrate</var>
-          <filepath>fof/cfg/server.cfg</filepath>
-          <options>s</options>
-          <desc>Max bandwidth rate allowed on server ( bytes per second ), 0 == unlimited.</desc>
-        </field>
-        <field key="sv_minrate" type="text">
-          <default>sv_Minrate.*</default>
-          <default_value>50000</default_value>
-          <var>sv_Minrate</var>
-          <filepath>fof/cfg/server.cfg</filepath>
-          <options>s</options>
-          <desc>Min bandwidth rate allowed on server ( bytes per second ), 0 == unlimited.</desc>
-        </field>
-        <field key="sv_maxcmdrate" type="text">
-          <default>sv_Maxcmdrate.*</default>
-          <default_value>100</default_value>
-          <var>sv_Maxcmdrate</var>
-          <filepath>fof/cfg/server.cfg</filepath>
-          <options>s</options>
-          <desc>If sv_mincmdrate is &gt; 0, this sets the maximum value for cl_cmdrate.</desc>
-        </field>
-        <field key="sv_mincmdrate" type="text">
-          <default>sv_Mincmdrate.*</default>
-          <default_value>33</default_value>
-          <var>sv_Mincmdrate</var>
-          <filepath>fof/cfg/server.cfg</filepath>
-          <options>s</options>
-          <desc>This sets the minimum value for cl_cmdrate. 0 == unlimited.</desc>
-        </field>
-        <field key="sv_maxupdaterate" type="text">
-          <default>sv_Maxupdaterate.*</default>
-          <default_value>100</default_value>
-          <var>sv_Maxupdaterate</var>
-          <filepath>fof/cfg/server.cfg</filepath>
-          <options>s</options>
-          <desc>Maximum updates per second that the server will allow.</desc>
-        </field>
-        <field key="sv_minupdaterate" type="text">
-          <default>sv_Minupdaterate.*</default>
-          <default_value>33</default_value>
-          <var>sv_Minupdaterate</var>
-          <filepath>fof/cfg/server.cfg</filepath>
-          <options>s</options>
-          <desc>Minimum updates per second that the server will allow.</desc>
-        </field>
-      </custom_fields>
+      <configuration_files>
+        <file description="The Main config file">fof/cfg/server.cfg</file>
+      </configuration_files>
     </windows>
     <linux>
       <exe>srcds_run</exe>

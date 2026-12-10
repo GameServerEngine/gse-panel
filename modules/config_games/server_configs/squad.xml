@@ -74,16 +74,6 @@
           <filepath>SquadGame/ServerConfig/Rcon.cfg</filepath>
         </text>
       </replace_texts>
-      <custom_fields>
-        <field key="RCON Port" type="text">
-          <default>Port=.*</default>
-          <default_value>21114</default_value>
-          <var>Port=</var>
-          <filepath>SquadGame/ServerConfig/Rcon.cfg</filepath>
-          <access>admin</access>
-          <desc>Sets the port to RCON.</desc>
-        </field>
-      </custom_fields>
     </windows>
     <linux arch="x64">
       <exe>SquadGameServer.sh</exe>
@@ -113,16 +103,6 @@
           <filepath>SquadGame/ServerConfig/Rcon.cfg</filepath>
         </text>
       </replace_texts>
-      <custom_fields>
-        <field key="RCON_PORT" type="text">
-          <default>Port=.*</default>
-          <default_value/>
-          <var>Port=</var>
-          <filepath>SquadGame/ServerConfig/Rcon.cfg</filepath>
-          <access>admin</access>
-          <desc>Sets the port to RCON.</desc>
-        </field>
-      </custom_fields>
     </linux>
   </os>
 </game_config>

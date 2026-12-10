@@ -74,16 +74,6 @@
       <desc>Should the server use steam for networking and authenticating users</desc>
     </param>
   </server_params>
-  <custom_fields>
-    <field key="description" type="text">
-      <default>description.*</default>
-      <default_value>An Avorion Server</default_value>
-      <var>description=</var>
-      <filepath>galaxy/main/server.ini</filepath>
-      <options/>
-      <desc>Server description name</desc>
-    </field>
-  </custom_fields>
   <post_install>
 cp linux64/steamclient.so ./steamclient.so
 echo '#!/bin/bash
@@ -93,6 +83,9 @@ chmod +x avorion_ogpstarter.sh
   <lock_files>
 bin/AvorionServer
  </lock_files>
+  <configuration_files>
+    <file description="Server settings">galaxy/main/server.ini</file>
+  </configuration_files>
   <os>
     <linux arch="x64">
       <exe>avorion_ogpstarter.sh</exe>

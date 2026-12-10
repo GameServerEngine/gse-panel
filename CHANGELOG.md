@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.54.3 (2026-12-10)
+- Fix: a game setting written with "tagValueByName" (for example the 7 Days to Die world in serverconfig.xml) swallowed a quoted XML comment after the value, which corrupted the file. Only the attribute value is replaced now.
+- Fix: a server with no saved custom fields no longer has every XML default value written into its config files on each start, which overwrote the owner's own edits. Custom fields are applied only when the server has saved some (behaviour with saved fields is unchanged).
+- Removed custom fields from every game XML; the files they wrote are listed under Edit Configuration Files.
+- Change: 7 Days to Die no longer writes the server name or any custom setting (EAC, world, seed, size ...) at start. Owners edit serverconfig.xml themselves; GSE writes only port, max players, Telnet/web ports, passwords and the data folder.
+
 ## 2.54.2 (2026-12-10)
 - Fix: starting a server with no saved custom fields failed with "array_key_exists(): Argument #2 must be of type array, null given" (PHP 8) in cfg_text_replace.php. The same unchecked read on the user games custom fields page is fixed too.
 - Change: the "Start with" list now shows the command that runs (for example "./run_bepinex.sh 7DaysToDieServer.x86_64" or "LD_PRELOAD=libdoorstop_x64.so 7DaysToDieServer.x86_64") instead of the option's description. "Automatic" shows the command of the option it would pick. Options that would read the same get the option name added.

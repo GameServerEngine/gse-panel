@@ -1,3 +1,5 @@
+Done (2026-12-10, Claude, branch `working`): 2.54.3 config text replace fixes (tagValueByName no longer eats trailing XML comments; custom fields only applied when the server has saved some). Not committed, pushed or deployed. Next action: deploy, then repair the corrupted live 7DTD serverconfig.xml.
+
 Done (2026-12-10, Claude, branch `working`): 2.54.2 custom fields null fix on start, and the "Start with" list shows the real command. Committed, pushed and deployed 2026-12-10. Next action: start server 957 from the start page.
 
 Done (2026-12-09, Claude, branch `working`): [Game XML editor schema templates, automatic order, live validation](features/config-games-schema-editor.md) (2.50.0). Local commit, not pushed or deployed. Next action: check ?m=config_games&home_cfg_id=13 in a real browser, including the live check (type=cleared AJAX).

@@ -42,48 +42,6 @@ player-data.json
       <desc/>
     </param>
   </server_params>
-  <custom_fields>
-    <field key="Username" type="text">
-      <default>"username":.*</default>
-      <default_value/>
-      <var>"username":</var>
-      <filepath>data/server-settings.json</filepath>
-      <options>sqc</options>
-      <desc>Username from Factorio.com</desc>
-    </field>
-    <field key="Password" type="text">
-      <default>"password":.*</default>
-      <default_value/>
-      <var>"password":</var>
-      <filepath>data/server-settings.json</filepath>
-      <options>sqc</options>
-      <desc>Password from Factorio.com</desc>
-    </field>
-    <field key="Game Name" type="text">
-      <default>"name":.*</default>
-      <default_value>I Are Gamer</default_value>
-      <var>"name":</var>
-      <filepath>data/server-settings.json</filepath>
-      <options>sqc</options>
-      <desc>Name of server as shown in server browser</desc>
-    </field>
-    <field key="Game Description" type="text">
-      <default>"description":.*</default>
-      <default_value>Bestest Server Ever</default_value>
-      <var>"description":</var>
-      <filepath>data/server-settings.json</filepath>
-      <options>sqc</options>
-      <desc>DESCRIPTION of server as shown in server browser</desc>
-    </field>
-    <field key="Game Password" type="text">
-      <default>"game_password":.*</default>
-      <default_value/>
-      <var>"game_password":</var>
-      <filepath>data/server-settings.json</filepath>
-      <options>sqc</options>
-      <desc>Player must enter this password to join the server</desc>
-    </field>
-  </custom_fields>
   <post_install>
 mkdir -p saves
 [ -f data/server-settings.json ] || sed -e 's/"public": *true/"public": false/' -e 's/"require_user_verification": *true/"require_user_verification": false/' data/server-settings.example.json &gt; data/server-settings.json

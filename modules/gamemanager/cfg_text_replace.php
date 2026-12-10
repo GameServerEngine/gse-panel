@@ -118,7 +118,7 @@ if($replace_texts)
 
 $custom_fields = (array)json_decode($db->getCustomFields($server_home["home_id"]), True);
 $fields = $server_xml->custom_fields->field;
-if($fields)
+if($fields && !empty($custom_fields))
 {
 	foreach ($fields as $array )
 	{
@@ -232,9 +232,9 @@ foreach ((array)$file_replacements as $filepath => $replacements)
 			}
 			elseif ($options == "tagValueByName"){
 				if($occurrence !== false){
-					$file_content = preg_replace_nth('/('.$default.'.*name="'.$var.'".*value=)(".*")/m', '${1}"' . str_replace('"', '\"', $info_param) . '"', $file_content, $occurrence);
+					$file_content = preg_replace_nth('/('.$default.'.*name="'.$var.'".*value=)("[^"]*")/m', '${1}"' . str_replace('"', '\"', $info_param) . '"', $file_content, $occurrence);
 				}else{
-					$file_content = preg_replace('/('.$default.'.*name="'.$var.'".*value=)(".*")/m', '${1}"' . str_replace('"', '\"', $info_param) . '"', $file_content, 1);
+					$file_content = preg_replace('/('.$default.'.*name="'.$var.'".*value=)("[^"]*")/m', '${1}"' . str_replace('"', '\"', $info_param) . '"', $file_content, 1);
 				}
 			}
 			elseif($options == "s"){//separated

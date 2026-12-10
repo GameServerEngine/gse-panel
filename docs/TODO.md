@@ -1,6 +1,8 @@
 # Work Tracking
 | Type | Item | Status | Owner | GitLab |
 | --- | --- | --- | --- | --- |
+| done | 7 Days to Die XML (2026-12-10, Claude, 2.54.3): removed custom_fields and the home_name (ServerName) replace_text so start no longer touches the owner's serverconfig.xml beyond ports, max players, passwords and home_path. Not committed or deployed | done | Claude | |
+| done | Start fix 2.54.3 (2026-12-10, Claude): cfg_text_replace.php tagValueByName matched value=".*" greedily and ate a trailing XML comment with quotes (7DTD serverconfig.xml corrupted); custom fields were applied (XML defaults overwrote file edits) when a server had none saved, now only when saved fields exist. Test includes/tests/cfg_text_replace_test.php. Not committed or deployed | done (code), open: repair the corrupted live serverconfig.xml | Claude | |
 | done | Start fix: json_decode of empty custom_fields gave null and crashed array_key_exists on PHP 8 (cfg_text_replace.php, user_games/custom_fields.php); "Start with" list shows the real command via launch_option_labels() (2026-12-10, Claude, 2.54.2). Not committed or deployed | done (code, includes/tests/launch_profiles_test.php 15 new checks ok) | Claude | |
 | done | 7 Days to Die: load BepInEx at start when the game folder holds it (2026-12-09, Claude, 2.52.1) | done | Claude | |
 | need | Steam "Verify files" checkbox is ignored by both agents; when it works it must keep the customer's game config files | open | Claude | |
