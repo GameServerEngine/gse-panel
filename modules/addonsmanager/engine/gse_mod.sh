@@ -24,6 +24,8 @@ ACTION="$2"
 cd "$JOB" || exit 1
 JOB="$(pwd)"
 . "$JOB/mod.env" || exit 1
+# Windows: cp -p fails on a C:/ path ("preserving permissions ... Not supported"), so use the Cygwin form.
+if command -v cygpath >/dev/null 2>&1; then GAME_ROOT="$(cygpath -u "$GAME_ROOT")"; fi
 TAB=$'\t'
 
 gse_log() { echo "$(date '+%Y-%m-%d %H:%M:%S') $*" >> "$JOB/log.txt"; }

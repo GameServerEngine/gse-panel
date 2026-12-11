@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.55.1 (2026-12-10)
+- Fix: installing a Server Content mod that copies files failed on Windows (`cp -p` rejects a `C:/` game path).
+
 ## 2.55.0 (2026-12-10)
 - Change: start options belong to each server. Every server has a file `gse_launch_options.xml` in its management folder with its extra start options (the same `<profile>` format: mode, file, requires, args, pre_start, environment_variables, cli_template). The start page lists the normal game executable first, then the entries of that file, each shown as the real command. "Automatic" is gone: a saved "auto", empty or unknown choice starts the normal executable.
 - Change: installing a Server Content mod that declares a `<profile>` adds its entry to the server's file, uninstalling removes it. A mod may also declare `<standard args="..."/>` to change the normal option while it is installed (BepInEx on Windows: `--doorstop-enabled false`). Servers without the file get it from the mods already installed (content record).
