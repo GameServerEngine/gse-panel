@@ -30,6 +30,7 @@ require_once("modules/config_games/server_config_parser.php");
 
 require_once("includes/refreshed.php");
 require_once('includes/lib_remote.php');
+require_once('includes/path_privacy.php');
 
 if (!defined('WEBSITE_DOCS_BASE_URL')) {
 	define('WEBSITE_DOCS_BASE_URL', 'https://order.gameserverengine.com/docs/');
@@ -129,7 +130,15 @@ function renderParam($param, $last_param, $param_access_enabled, $home_id)
 				}else{
 					$selectedString = "";
 				}
-				$inputElementString .= '<option value="' . $home["home_path"] . '" ' . $selectedString . '>' . $home["home_path"] . '</option>';
+				if($isAdmin){
+					$optionValue = $home["home_path"];
+					$optionText = $home["home_path"];
+				}else{
+					// Users get the server name and an id token. The path is looked up on the server when saving.
+					$optionValue = path_privacy_token($home["home_id"]);
+					$optionText = $home["home_name"];
+				}
+				$inputElementString .= '<option value="' . htmlspecialchars($optionValue, ENT_QUOTES) . '" ' . $selectedString . '>' . htmlspecialchars($optionText, ENT_QUOTES) . '</option>';
 			}
 		}
 		$inputElementString .="</select>";

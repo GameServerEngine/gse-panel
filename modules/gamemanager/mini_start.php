@@ -1,5 +1,6 @@
 <?php
 require_once(__DIR__ . '/../../includes/game_query_port.php');
+require_once(__DIR__ . '/../../includes/path_privacy.php');
 if (!function_exists('agent_start_failure_text')) {
 function agent_start_failure_text($code)
 {
@@ -257,13 +258,13 @@ if( !isset( $_POST['start_server'] ) )
 		}
 	}
 
-	// Launch profile: how the server starts (includes/launch_profiles.php).
+	// Start options of this server: the normal executable and the entries of its launch options file (includes/launch_profiles.php).
 	require_once('includes/launch_profiles.php');
-	$launch_profiles = launch_profiles_check_files($remote, launch_game_dir($server_xml, $server_home), launch_profiles_for_home($db, $server_xml, $server_home['home_id']));
-	$launch_choice = launch_saved_choice($server_home);
+	$launch_profiles = launch_profiles_check_files($remote, launch_game_dir($server_xml, $server_home), launch_profiles_for_home($db, $remote, $server_xml, $server_home));
+	list($launch_selected) = launch_profile_choose($launch_profiles, launch_saved_choice($server_home));
+	$launch_choice = $launch_selected === null ? 'standard' : $launch_selected['key'];
 	echo "<tr><td class='right'>Start with:</td><td class='left'><select name='launch_profile'>";
 	$launch_labels = launch_option_labels($launch_profiles, (string)$server_xml->server_exec_name);
-	echo "<option value='auto'" . ($launch_choice === 'auto' ? ' selected' : '') . ">" . htmlentities($launch_labels['auto']) . "</option>";
 	foreach ($launch_profiles as $profile) {
 		echo "<option value='" . htmlentities($profile['key']) . "'" . ($profile['available'] ? '' : ' disabled')
 			. ($launch_choice === $profile['key'] ? ' selected' : '') . ">" . htmlentities($launch_labels[$profile['key']]) . "</option>";
@@ -448,8 +449,9 @@ elseif($server_home['home_id'] == $_POST['home_id'])
 
 	// Launch profile and locked parameters (includes/launch_profiles.php).
 	require_once('includes/launch_profiles.php');
-	$launch_choice = isset($_POST['launch_profile']) ? (string)$_POST['launch_profile'] : launch_saved_choice($server_home);
+	$launch_choice = isset($_POST['launch_profile']) ? (string)$_POST['launch_profile'] : null;
 	$launch = launch_prepare($db, $remote, $server_xml, $server_home, $launch_choice);
+	$launch_choice = $launch['profile']['key'] ?? 'standard';   // the saved choice is always a real key
 	if ($launch['profile'] === null) {
 		print_failure(htmlentities($launch['error']));
 		return;
@@ -535,7 +537,14 @@ elseif($server_home['home_id'] == $_POST['home_id'])
 						$dependsKey = str_replace("{DEPENDS:", "", $dependsSection);
 						$dependsKey = str_replace("}", "", $dependsKey);
 						$_POST['params'][$paramKey] = $_POST['params'][$postKey];
-						if($dependsKey == "other_game_server_path_additional" and isset($_POST['params'][$dependsKey]))
+						if(!$isAdmin)
+						{
+							// Users post a token (or an old saved path); only servers they can access are allowed.
+							$_POST['params'][$paramKey] = path_privacy_allowed_path($_POST['params'][$paramKey], $db->getHomesFor("user_and_group", $_SESSION['user_id']));
+							if($_POST['params'][$paramKey] === '')
+								unset($_POST['params'][$paramKey]);
+						}
+						if(isset($_POST['params'][$paramKey]) and $dependsKey == "other_game_server_path_additional" and isset($_POST['params'][$dependsKey]))
 							$_POST['params'][$paramKey] .= ltrim($_POST['params'][$dependsKey],'/');
 					}
 				}
@@ -653,8 +662,9 @@ elseif($server_home['home_id'] == $_POST['home_id'])
 	echo "<table class='server-starting'>";
 	echo "<tr><td class='right'>". get_lang("agent_ip") .
 		":</td><td class='left'>".checkDisplayPublicIP($server_home['display_public_ip'], $server_home['ip'])."</td></tr>\n";
-	echo "<tr><td class='right'>". get_lang("game_home") .
-		":</td><td class='left'>".$server_home['game_root']."</td></tr>";
+	if($isAdmin)
+		echo "<tr><td class='right'>". get_lang("game_home") .
+			":</td><td class='left'>".$server_home['game_root']."</td></tr>";
 	echo "<tr><td class='right'>". get_lang("startup_cpu") .
 		":</td><td class='left'>".$server_home['cpu_affinity']."</td></tr>\n";
 	echo "<tr><td class='right'>". 'CPU Priority' .
@@ -693,7 +703,7 @@ elseif($server_home['home_id'] == $_POST['home_id'])
 		$lockedFilesStatus = $remote->lock_additional_home_files($server_home['game_root'], $lockFiles, "lock");
 	}
 
-	$lifecycle_payload = lifecycle_start_payload($db, $remote, $server_home, $server_xml, $server_home['mod_id'], $ip, $port, $start_cmd, $preStart, $envVars, $replace_text_results);
+	$lifecycle_payload = lifecycle_start_payload($db, $remote, $server_home, $server_xml, $server_home['mod_id'], $ip, $port, $start_cmd, $preStart, $envVars, $replace_text_results, '', launch_agent_value($launch['profile']));
 	if (isset($lifecycle_payload['error'])) {
 		print_failure(htmlentities($lifecycle_payload['error']));
 		return;

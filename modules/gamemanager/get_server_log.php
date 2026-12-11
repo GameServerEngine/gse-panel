@@ -116,6 +116,7 @@ if (!function_exists('get_server_log_response')) {
 			if (!function_exists('read_server_config')) {
 				require_once($panel_root . '/modules/config_games/server_config_parser.php');
 			}
+			require_once($panel_root . '/includes/path_privacy.php');
 			if (!function_exists('with_game_root')) {
 				require_once($panel_root . '/includes/game_path_helpers.php');
 			}
@@ -180,6 +181,7 @@ if (!function_exists('get_server_log_response')) {
 
 		$lines = explode("\n", (string)$home_log);
 		$home_log = implode("\n", array_slice($lines, -40));
+		$home_log = path_privacy_for_user($home_log, $home_info['home_path'], $is_admin);
 
 		if (is_numeric($log_retval) && (int)$log_retval > 0) {
 			return get_server_log_pre($home_log, 200);

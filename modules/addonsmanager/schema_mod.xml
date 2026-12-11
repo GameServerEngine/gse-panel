@@ -110,7 +110,8 @@
     </xs:choice>
   </xs:complexType>
 
-  <!-- The launch profile the mod adds to the server's start page (same as <profile> in a game XML). -->
+  <!-- The start option the mod adds to the server's start page: the panel puts this <profile> in the server's
+       gse_launch_options.xml on install and takes it out on uninstall. -->
   <xs:complexType name="profile_type">
     <xs:all>
       <xs:element name="cli_template" type="text_type" minOccurs="0" />
@@ -135,6 +136,12 @@
     <xs:attribute name="args" type="xs:string" use="optional" />
   </xs:complexType>
 
+  <!-- Changes the server's normal start (the "Standard game" option) while the mod is installed, for a mod that
+       needs it, such as BepInEx on Windows: args are added to the normal command line. -->
+  <xs:complexType name="standard_type">
+    <xs:attribute name="args" type="xs:string" use="required" />
+  </xs:complexType>
+
   <xs:complexType name="mod_os_type">
     <xs:all>
       <xs:element name="source" type="source_type" minOccurs="0" />
@@ -149,6 +156,7 @@
            per line (BepInEx). Uninstall removes them too; the uninstall button lists them first. -->
       <xs:element name="remove_on_uninstall" type="xs:string" minOccurs="0" />
       <xs:element name="profile" type="profile_type" minOccurs="0" />
+      <xs:element name="standard" type="standard_type" minOccurs="0" />
     </xs:all>
   </xs:complexType>
 

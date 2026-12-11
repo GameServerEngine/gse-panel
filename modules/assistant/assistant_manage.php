@@ -198,7 +198,7 @@ function assistant_reset_ftp_password($db, $user_id, $home_id, $panel_root)
 	if ($remote->ftp_login_exists($login)) {
 		$done = $remote->ftp_mgr('passwd', $login, $password) !== 0;
 	} else {
-		$done = $remote->ftp_mgr('useradd', $login, $password, $home['home_path']) !== 0;
+		$done = $remote->ftp_add_game_login($login, $password, $home['home_path']) !== 0;
 	}
 	if (!$done) {
 		return array('ok' => false, 'message' => 'The machine refused the change, so nothing was changed.', 'password' => '');

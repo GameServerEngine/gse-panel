@@ -1,5 +1,5 @@
 <!-- BepInEx 5.4.23.6, the official build (docs.bepinex.dev, installation guide). Written for 7 Days to Die:
-     change %EXE% nowhere, it is the game's executable from the game XML. -->
+     change %EXE% nowhere, it is the game's executable from the game XML. The Linux pre_start paths are 7 Days to Die's. -->
 <mod>
   <linux>
     <source type="download" url="https://github.com/BepInEx/BepInEx/releases/download/v5.4.23.6/BepInEx_linux_x64_5.4.23.6.zip" sha256="f8ac87a97fb1ef85451c04ace1fddb7dd7eb0b079c179b989d6bc462c98bd365" target="."/>
@@ -10,12 +10,20 @@
     </after_install>
     <keep_on_update>BepInEx/config/*</keep_on_update>
     <remove_on_uninstall>BepInEx</remove_on_uninstall>
-    <profile key="bepinex" name="With BepInEx mods" mode="wrap" file="run_bepinex.sh" requires="BepInEx/core/BepInEx.Preloader.dll"/>
+    <profile key="bepinex" name="With BepInEx mods" mode="wrap" file="run_bepinex.sh" requires="BepInEx/core/BepInEx.Preloader.dll">
+      <pre_start>
+# The game's Mono needs libdl mapped for BepInEx on Linux (BepInEx and Undead Legacy server guides).
+gse_mono=7DaysToDieServer_Data/MonoBleedingEdge/etc/mono/config
+grep -q 'dll="dl"' "$gse_mono" || sed -i 's#&lt;/configuration&gt;#&lt;dllmap dll="dl" target="libdl.so.2"/&gt;\n&lt;/configuration&gt;#' "$gse_mono"
+      </pre_start>
+    </profile>
   </linux>
   <windows>
     <source type="download" url="https://github.com/BepInEx/BepInEx/releases/download/v5.4.23.6/BepInEx_win_x64_5.4.23.6.zip" sha256="6c57a714a892efb4e9e1fef63d608a3391f30ec984031c465404e4ee381a0755" target="."/>
     <keep_on_update>BepInEx/config/*</keep_on_update>
     <remove_on_uninstall>BepInEx</remove_on_uninstall>
     <profile key="bepinex" name="With BepInEx mods" mode="normal" requires="winhttp.dll BepInEx/core/BepInEx.Preloader.dll"/>
+    <!-- winhttp.dll loads BepInEx on every start, so the normal start must switch it off. -->
+    <standard args="--doorstop-enabled false"/>
   </windows>
 </mod>

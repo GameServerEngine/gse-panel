@@ -147,7 +147,7 @@ function exec_module()
 
 					if ($change_login_delete_old !== 0)
 					{
-						$change_login_add_new = $remote->ftp_mgr("useradd", $post_ftp_login, $home_info['ftp_password'], $home_info['home_path']);
+						$change_login_add_new = $remote->ftp_add_game_login($post_ftp_login, $home_info['ftp_password'], $home_info['home_path']);
 					}
 
 					if (isset($change_login_add_new) and $change_login_add_new !== 0)
@@ -224,7 +224,7 @@ function exec_module()
 				{
 					if(!$login_exists)
 					{
-						if($remote->ftp_mgr("useradd", $current_login, $ftp_password, $home_info['home_path']) !== 0)
+						if($remote->ftp_add_game_login($current_login, $ftp_password, $home_info['home_path']) !== 0)
 						{
 							$db->changeFtpPassword($home_id,clean_path($ftp_password));
 							echo json_encode(array('result' => 'success', 'info' => get_lang("successfully_changed_game_server")));
@@ -293,7 +293,7 @@ function exec_module()
 			}
 
 			if($success){
-				if ($remote->ftp_mgr("useradd", $login, $home_info['ftp_password'], $home_info['home_path']) === 0)
+				if ($remote->ftp_add_game_login($login, $home_info['ftp_password'], $home_info['home_path']) === 0)
 				{
 					$result = get_lang("error_ocurred_on_remote_server") ." ". get_lang("ftp_can_not_be_switched_on");
 					$type = "failure";
@@ -413,7 +413,7 @@ function exec_module()
 							$delte_old_ftp_account = $remote->ftp_mgr("userdel", $login);
 							if ($delte_old_ftp_account !== 0)
 							{
-								$create_new_ftp_account = $remote->ftp_mgr("useradd", $login, $home_info['ftp_password'], $home_path);
+								$create_new_ftp_account = $remote->ftp_add_game_login($login, $home_info['ftp_password'], $home_path);
 							}
 
 							if (isset($create_new_ftp_account) and $create_new_ftp_account !== 0)

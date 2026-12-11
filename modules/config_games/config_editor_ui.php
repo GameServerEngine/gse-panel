@@ -30,7 +30,7 @@ function config_games_tag_tab(string $tag): string
         'install' => array('installer', 'rsync_source', 'rsync_protect', 'pre_install', 'post_install'),
         'start' => array('exe_location', 'cli_template', 'cli_params', 'cli_allow_chars', 'server_params',
             'reserve_ports', 'query_port', 'maps_location', 'map_list', 'replace_texts', 'environment_variables',
-            'pre_start', 'post_start', 'lock_files', 'launch_profiles', 'locked_params'),
+            'pre_start', 'post_start', 'lock_files', 'locked_params'),
         'mods' => array('mods'),
     );
     foreach ($tabs as $tab => $tags) {
@@ -50,7 +50,7 @@ function config_games_os_only_tags(): array
 function config_games_tag_label(string $tag): string
 {
     $labels = array(
-        'game_key' => 'Game key', 'game_name' => 'Game name', 'exe' => 'Executable', 'launch_profiles' => 'Start options', 'locked_params' => 'Parameters only GSE sets',
+        'game_key' => 'Game key', 'game_name' => 'Game name', 'exe' => 'Executable', 'locked_params' => 'Parameters only GSE sets',
         'cli_template' => 'Command line template', 'cli_params' => 'Command line parameters', 'server_params' => 'Server settings shown in the panel',
         'lgsl_query_name' => 'LGSL query name', 'gameq_query_name' => 'GameQ query name', 'rsync_source' => 'rsync source',
         'rsync_protect' => 'rsync protected files', 'pre_install' => 'Before install (script)', 'post_install' => 'After install (script)',

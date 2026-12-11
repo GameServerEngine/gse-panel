@@ -23,6 +23,7 @@
  */
 
 require_once('home_handling_functions.php');
+require_once('includes/path_privacy.php');
 require_once("modules/config_games/server_config_parser.php");
 
 function exec_module() {
@@ -109,6 +110,7 @@ function exec_module() {
 			}
 
 			$home_log = getLastLines($home_log, 40);
+			$home_log = path_privacy_for_user($home_log, $home_info['home_path'], $isAdmin);
 
 			if (is_numeric($log_retval) && $log_retval > 0)
 			{
@@ -181,6 +183,12 @@ function exec_module() {
 			$control_type = isset($server_xml->control_protocol_type) ? $server_xml->control_protocol_type : "";
 			$run_dir = clean_path(isset($server_xml->exe_location) ? (string)$server_xml->exe_location : "");
 
+			require_once('includes/launch_profiles.php');
+			$launch = launch_prepare_saved($db, $remote, $server_xml, $home_info, $mod_id);
+			if ($launch['profile'] === null) {
+				print_failure(htmlentities($launch['error']));
+				return;
+			}
 			$start_cmd = get_start_cmd($remote, $server_xml, $home_info, $mod_id, $ip, $port, $db);
 			if ($start_cmd === false) {
 				print_failure('Invalid game directory for this server.');
@@ -200,6 +208,7 @@ function exec_module() {
 			}else{
 				$envVars = "";
 			}
+			launch_apply_to_start($launch['profile'], $start_cmd, $preStart, $envVars);
 
 			// Additional files to lock
 			$lockFiles = $remote->lock_files_text($server_xml);
@@ -207,7 +216,7 @@ function exec_module() {
 				$lockedFilesStatus = $remote->lock_additional_home_files($home_info['game_root'], $lockFiles, "lock");
 			}
 
-			$lifecycle_payload = lifecycle_start_payload($db, $remote, $home_info, $server_xml, $mod_id, $ip, $port, $start_cmd, $preStart, $envVars, $replace_text_results, 'panel_restart');
+			$lifecycle_payload = lifecycle_start_payload($db, $remote, $home_info, $server_xml, $mod_id, $ip, $port, $start_cmd, $preStart, $envVars, $replace_text_results, 'panel_restart', launch_agent_value($launch['profile']));
 			if (isset($lifecycle_payload['error'])) {
 				print_failure(htmlentities($lifecycle_payload['error']));
 				return;
@@ -219,7 +228,9 @@ function exec_module() {
 															$home_info['cpu_affinity'],$home_info['nice'],$preStart,$envVars, $server_xml->game_key,
 															(isset( $server_xml->console_log ) ? $server_xml->console_log : ""),
 															'panel_restart',
-															$lifecycle_payload);
+															$lifecycle_payload,
+															launch_agent_value($launch['profile']),
+															$launch['locked']);
 			if (isset($restart_result['status']) && $restart_result['status'] === 'invalid_port')
 			{
 				print_failure(htmlentities($restart_result['message']));

@@ -471,37 +471,6 @@ function config_games_tag_descriptions(): array
         'post_install_action' => [
             'desc'    => 'Name of an extra action to run after an item is installed.',
         ],
-        'launch_profiles' => [
-            'desc'    => 'Start options shown as "Start with" on the start page, for example plain or with BepInEx mods. Automatic picks the first one whose files exist.',
-            'example' => '<profile key="bepinex" name="With BepInEx mods" mode="wrap" file="run_bepinex.sh" requires="BepInEx/core/BepInEx.Preloader.dll"/>',
-        ],
-        'profile' => [
-            'desc'    => 'One start option: a key, the name customers see, how it starts (mode) and the files it needs.',
-        ],
-        'profile@key' => [
-            'desc'    => 'Identifier of the start option: lowercase letters, digits and _ (saved per server).',
-            'example' => 'standard',
-        ],
-        'profile@name' => [
-            'desc'    => 'Name of the start option on the start page.',
-            'example' => 'Standard game',
-        ],
-        '@mode' => [
-            'desc'    => 'How the option starts: normal (the game), wrap (file starts the game), environment (file is loaded first), replace (file instead of the game).',
-            'options' => ['normal' => 'start the game itself', 'wrap' => 'start file, which starts the game', 'environment' => 'load file, then start the game', 'replace' => 'start file instead of the game'],
-        ],
-        '@file' => [
-            'desc'    => 'The start script or file, relative to the game folder. Links and paths outside the game folder are refused.',
-            'example' => 'run_bepinex.sh',
-        ],
-        '@requires' => [
-            'desc'    => 'Files that must exist for this option to be offered, separated by spaces.',
-            'example' => 'BepInEx/core/BepInEx.Preloader.dll',
-        ],
-        '@args' => [
-            'desc'    => 'Extra parameters added to the command line for this option.',
-            'example' => '--doorstop-enabled false',
-        ],
         'locked_params' => [
             'desc'    => 'Parameters only GSE may set (besides the IP and port ones it always locks). Customers cannot add them to the start parameters.',
             'example' => '-telnetport',

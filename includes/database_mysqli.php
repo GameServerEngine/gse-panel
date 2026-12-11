@@ -2791,7 +2791,7 @@ class DatabaseMySQL extends Database
 		$out = "";
 		foreach ((array)$rows as $row)
 		{
-			$out .= $row['ftp_login'] . "\t" . rtrim($row['home_path'], "/\\") . "\\gamefiles\n";
+			$out .= $row['ftp_login'] . "\t" . rtrim($row['home_path'], "/\\") . "/gamefiles\n";
 		}
 		return $out;
 	}

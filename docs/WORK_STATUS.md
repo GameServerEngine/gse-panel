@@ -1,3 +1,7 @@
+Done, not committed or deployed (2026-12-10, Claude, branch `working`): [launch options per server](features/launch-options-per-server.md) (2.55.0) with the DayZ DZSALModServer mod. Not tested on a real agent or in a browser.
+
+Done (2026-12-10, Claude, branch `working`): [FTP login in gamefiles and no real paths for non-admins](features/ftp-gamefiles-and-path-privacy.md) (2.54.4). Not committed, pushed or deployed. Next action: deploy, re-create existing game server FTP logins, check on a real agent.
+
 Done (2026-12-10, Claude, branch `working`): 2.54.3 config text replace fixes (tagValueByName no longer eats trailing XML comments; custom fields only applied when the server has saved some). Not committed, pushed or deployed. Next action: deploy, then repair the corrupted live 7DTD serverconfig.xml.
 
 Done (2026-12-10, Claude, branch `working`): 2.54.2 custom fields null fix on start, and the "Start with" list shows the real command. Committed, pushed and deployed 2026-12-10. Next action: start server 957 from the start page.

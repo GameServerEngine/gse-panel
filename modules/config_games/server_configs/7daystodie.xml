@@ -82,10 +82,6 @@
       <exe>7DaysToDieServer.exe</exe>
       <cli_template>-logfile 7DaysToDieServer_Data/output_log.txt -quit -batchmode -nographics -configfile=serverconfig.xml -dedicated</cli_template>
       <console_log>7DaysToDieServer_Data/output_log.txt</console_log>
-      <launch_profiles>
-        <profile key="bepinex" name="With BepInEx mods" mode="normal" requires="winhttp.dll BepInEx/core/BepInEx.Preloader.dll"/>
-        <profile key="standard" name="Standard game" mode="normal" args="--doorstop-enabled false"/>
-      </launch_profiles>
     </windows>
     <linux arch="x64">
       <exe>7DaysToDieServer.x86_64</exe>
@@ -100,28 +96,6 @@ wget -q -O serverconfig.xml https://raw.githubusercontent.com/GameServerEngine/g
       <lock_files>
  7DaysToDieServer.x86_64
   </lock_files>
-      <launch_profiles>
-        <profile key="bepinex" name="With BepInEx mods" mode="wrap" file="run_bepinex.sh" requires="BepInEx/core/BepInEx.Preloader.dll">
-          <pre_start>
-# The game's Mono needs libdl mapped for BepInEx on Linux (BepInEx and Undead Legacy server guides).
-gse_mono=7DaysToDieServer_Data/MonoBleedingEdge/etc/mono/config
-grep -q 'dll="dl"' "$gse_mono" || sed -i 's#&lt;/configuration&gt;#&lt;dllmap dll="dl" target="libdl.so.2"/&gt;\n&lt;/configuration&gt;#' "$gse_mono"
-          </pre_start>
-        </profile>
-        <profile key="bepinex_pack" name="With BepInEx mods (uploaded pack without run_bepinex.sh)" mode="normal" requires="BepInEx/core/BepInEx.Preloader.dll doorstop_libs/libdoorstop_x64.so">
-          <pre_start>
-gse_mono=7DaysToDieServer_Data/MonoBleedingEdge/etc/mono/config
-grep -q 'dll="dl"' "$gse_mono" || sed -i 's#&lt;/configuration&gt;#&lt;dllmap dll="dl" target="libdl.so.2"/&gt;\n&lt;/configuration&gt;#' "$gse_mono"
-          </pre_start>
-          <environment_variables>
-export DOORSTOP_ENABLED=1
-export DOORSTOP_TARGET_ASSEMBLY="$PWD/BepInEx/core/BepInEx.Preloader.dll"
-export LD_LIBRARY_PATH="$PWD/doorstop_libs:."
-export LD_PRELOAD=libdoorstop_x64.so
-          </environment_variables>
-        </profile>
-        <profile key="standard" name="Standard game" mode="normal"/>
-      </launch_profiles>
     </linux>
   </os>
 </game_config>

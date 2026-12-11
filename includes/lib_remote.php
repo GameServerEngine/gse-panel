@@ -1210,6 +1210,22 @@ class RemoteLibrary
 	// The reason the agent gave for the last ftp_mgr() call that returned 0.
 	public $ftp_error = '';
 
+	// The folder a game server's FTP login is placed in: <management home>/gamefiles.
+	// The management home itself holds start scripts and status files, so FTP must never see it.
+	public static function ftp_game_folder($home_path)
+	{
+		return rtrim((string)$home_path, "/\\") . '/gamefiles';
+	}
+
+	// Creates the FTP login of a game server. Takes the management home_path, makes sure
+	// <home_path>/gamefiles exists, and puts the login there. Returns what ftp_mgr() returns.
+	public function ftp_add_game_login($login, $password, $home_path)
+	{
+		$game_folder = self::ftp_game_folder($home_path);
+		$this->exec("mkdir -p " . escapeshellarg($game_folder));
+		return $this->ftp_mgr("useradd", $login, $password, $game_folder);
+	}
+
 	public function ftp_mgr($action, $login = "", $password = "", $home_path = "")
 	{
 		if ($action === "useradd" or $action === "usermod")

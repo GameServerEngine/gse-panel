@@ -1,0 +1,9 @@
+<!-- DZSALModServer.exe for DayZ on Windows: the community launcher that runs DayZServer_x64.exe. It is one file,
+     not an archive; the engine copies a download it does not unpack as it is. The start option runs it with exactly
+     the same parameters as the normal executable ("replace" mode). Uninstall removes the file and the start option. -->
+<mod>
+  <windows>
+    <source type="download" url="https://files.isaserver.net/downloads/mods/dayz/DZSALModServer.exe" sha256="6e2985c3101dd6c40ea80f1f92998fd34f643ca990c3ee26d40a68e8049f2ec6" target="."/>
+    <profile key="dzsal" name="DZSALModServer" mode="replace" file="DZSALModServer.exe"/>
+  </windows>
+</mod>

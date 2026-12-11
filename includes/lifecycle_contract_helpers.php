@@ -155,7 +155,7 @@ function lifecycle_sync_bot_definition($remote, array $home_info, $bot_definitio
 /**
  * Builds the structured lifecycle payload appended to Start/Restart RPCs.
  */
-function lifecycle_start_payload($db, $remote, array $home_info, $server_xml, $mod_id, $server_ip, $server_port, $startup_cmd, $preStart, $envVars, $replace_text_results = array(), $restart_reason = '')
+function lifecycle_start_payload($db, $remote, array $home_info, $server_xml, $mod_id, $server_ip, $server_port, $startup_cmd, $preStart, $envVars, $replace_text_results = array(), $restart_reason = '', $launch = '')
 {
 	// Every start and restart comes through here, so this is where a game is kept off a VPN or LAN address.
 	if (!game_ip_allowed($server_ip, isset($home_info['use_nat']) ? $home_info['use_nat'] : 0)) {
@@ -171,7 +171,9 @@ function lifecycle_start_payload($db, $remote, array $home_info, $server_xml, $m
 		'management_home' => $home_info['management_home'],
 		'game_key' => $home_info['game_key'],
 		'game_root' => $home_info['game_root'],
-		'executable' => isset($server_xml->server_exec_name) ? (string)$server_xml->server_exec_name : '',
+		// $launch is "mode|file" (includes/launch_profiles.php); "replace" runs another executable.
+		'executable' => strpos((string)$launch, 'replace|') === 0 ? substr((string)$launch, 8) : (isset($server_xml->server_exec_name) ? (string)$server_xml->server_exec_name : ''),
+		'launch' => (string)$launch,
 		'run_directory' => $run_dir,
 		'absolute_run_directory' => $absolute_run_dir,
 		'arguments' => (string)$startup_cmd,

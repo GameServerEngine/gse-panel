@@ -242,7 +242,39 @@ function scm_mod_job_state($remote, array $home_info, $addon_id)
 	return array('status' => trim($parts[0]), 'log' => isset($parts[1]) ? trim($parts[1]) : '');
 }
 
-/** Launch profiles of the mods installed on a server, for includes/launch_profiles.php. */
+/** The start options a mod part adds, as <profile> elements: its <profile>, and a "standard" one made from its <standard>. */
+function scm_mod_launch_elements($part)
+{
+	$elements = array();
+	if (isset($part->profile)) {
+		$elements[] = $part->profile;
+	}
+	if (isset($part->standard)) {
+		$args = htmlspecialchars((string)$part->standard['args'], ENT_QUOTES);
+		$elements[] = simplexml_load_string('<profile key="standard" name="Standard game" mode="normal" args="' . $args . '"/>');
+	}
+	return $elements;
+}
+
+/**
+ * Puts the mod's start options in the server's launch options file (install) or takes them out
+ * (uninstall). Returns true when there was nothing to do or the file was written.
+ */
+function scm_mod_update_launch_options($db, $remote, array $home_info, $server_xml, $part, $installed)
+{
+	$elements = scm_mod_launch_elements($part);
+	if (!$elements) {
+		return true;
+	}
+	require_once __DIR__ . '/../../includes/launch_profiles.php';
+	$keys = array();
+	foreach ($elements as $element) {
+		$keys[] = (string)$element['key'];
+	}
+	return launch_options_edit($db, $remote, $server_xml, $home_info, $keys, $installed ? $elements : array());
+}
+
+/** Launch profiles of mods installed before the launch options file existed (the old content record), used to make that file. */
 function scm_installed_launch_profiles($db, $home_id)
 {
 	if (!$db) {
@@ -374,8 +406,10 @@ function scm_mod_installer_page($db, $remote, array $home_info, $server_xml, $ad
 			'source_url' => (string)($part->source['url'] ?? ''),
 			'installed_by' => $user_id,
 			'install_path' => clean_path($home_info['game_root'] . '/' . (string)($part->source['target'] ?? '.')),
-			'launch_profile_xml' => ($installed && isset($part->profile)) ? $part->profile->asXML() : '',
 		));
+		if (!scm_mod_update_launch_options($db, $remote, $home_info, $server_xml, $part, $installed)) {
+			print_failure('The start options of this mod could not be saved in the server\'s ' . LAUNCH_OPTIONS_FILE . '.');
+		}
 		scm_log_content_install_action(array('addon_id' => (int)$addon_id, 'addon_name' => (string)$addon_info['name'], 'content_type' => 'mod',
 			'home_id' => (int)$home_info['home_id'], 'home_cfg_id' => (int)$home_info['home_cfg_id'], 'action' => 'succeeded'));
 		print_success($installed ? (string)$addon_info['name'] . ' is installed.' : (string)$addon_info['name'] . ' was uninstalled.');

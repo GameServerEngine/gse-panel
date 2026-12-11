@@ -563,7 +563,7 @@ function api_user_games()
 
 		if($enable_ftp == "1")
 		{
-			$remote->ftp_mgr("useradd", $home_id, $ftp_password, $game_path);
+			$remote->ftp_add_game_login($home_id, $ftp_password, $game_path);
 			$db->changeFtpStatus('enabled',$home_id);
 		}
 
@@ -658,7 +658,7 @@ function api_user_games()
 
 		if($enable_ftp == "1")
 		{
-			$remote->ftp_mgr("useradd", $clone_home_id, $ftp_password, $game_path);
+			$remote->ftp_add_game_login($clone_home_id, $ftp_password, $game_path);
 			$db->changeFtpStatus('enabled', $clone_home_id);
 		}
 
@@ -998,6 +998,14 @@ function api_gamemanager()
 
 	$os = $remote->what_os();
 
+	if($request[0] == "start" || $request[0] == "restart")
+	{
+		require_once('includes/launch_profiles.php');
+		$launch = launch_prepare_saved($db, $remote, $server_xml, $home_info, $mod_id);
+		if ($launch['profile'] === null)
+			return array("status" => '331', "message" => $launch['error']);
+	}
+
 	if($request[0] == "start")
 	{
 		$start_cmd = get_start_cmd($user_info,$remote,$server_xml,$home_info,$mod_id,$ip,$port,$db);
@@ -1036,6 +1044,7 @@ function api_gamemanager()
 		}else{
 			$envVars = "";
 		}
+		launch_apply_to_start($launch['profile'], $start_cmd, $preStart, $envVars);
 
 		// Additional files to lock
 		$lockFiles = $remote->lock_files_text($server_xml);
@@ -1043,7 +1052,7 @@ function api_gamemanager()
 			$lockedFilesStatus = $remote->lock_additional_home_files($home_info['game_root'], $lockFiles, "lock");
 		}
 
-		$lifecycle_payload = lifecycle_start_payload($db, $remote, $home_info, $server_xml, $mod_id, $ip, $port, $start_cmd, $preStart, $envVars, $replace_text_results);
+		$lifecycle_payload = lifecycle_start_payload($db, $remote, $home_info, $server_xml, $mod_id, $ip, $port, $start_cmd, $preStart, $envVars, $replace_text_results, '', launch_agent_value($launch['profile']));
 		if (isset($lifecycle_payload['error']))
 			return array("status" => '331', "message" => $lifecycle_payload['error']);
 
@@ -1058,7 +1067,9 @@ function api_gamemanager()
 												 $envVars,
 												 $server_xml->game_key,
 												 (isset( $server_xml->console_log ) ? $server_xml->console_log : ""),
-												 $lifecycle_payload
+												 $lifecycle_payload,
+												 launch_agent_value($launch['profile']),
+												 $launch['locked']
 												 );
 		$start_retval = isset($start_result['raw_response']) ? $start_result['raw_response'] : (!empty($start_result['success']) ? 1 : 0);
 
@@ -1156,6 +1167,7 @@ function api_gamemanager()
 		}else{
 			$envVars = "";
 		}
+		launch_apply_to_start($launch['profile'], $start_cmd, $preStart, $envVars);
 
 		// Additional files to lock
 		$lockFiles = $remote->lock_files_text($server_xml);
@@ -1163,7 +1175,7 @@ function api_gamemanager()
 			$lockedFilesStatus = $remote->lock_additional_home_files($home_info['game_root'], $lockFiles, "lock");
 		}
 
-		$lifecycle_payload = lifecycle_start_payload($db, $remote, $home_info, $server_xml, $mod_id, $ip, $port, $start_cmd, $preStart, $envVars, $replace_text_results, $restart_reason);
+		$lifecycle_payload = lifecycle_start_payload($db, $remote, $home_info, $server_xml, $mod_id, $ip, $port, $start_cmd, $preStart, $envVars, $replace_text_results, $restart_reason, launch_agent_value($launch['profile']));
 		if (isset($lifecycle_payload['error']))
 			return array("status" => '333', "message" => $lifecycle_payload['error']);
 
@@ -1177,7 +1189,9 @@ function api_gamemanager()
 														$server_xml->game_key,
 														(isset( $server_xml->console_log ) ? $server_xml->console_log : ""),
 														$restart_reason,
-														$lifecycle_payload);
+														$lifecycle_payload,
+														launch_agent_value($launch['profile']),
+														$launch['locked']);
 		$remote_retval = isset($restart_result['raw_response']) ? $restart_result['raw_response'] : (!empty($restart_result['success']) ? 1 : 0);
 
 		if(empty($restart_result['success']))

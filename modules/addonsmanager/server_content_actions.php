@@ -276,12 +276,18 @@ function server_content_restart_home($home_id, $options = array())
 	$port = (int)$ip_ports[0]['port'];
 
 	$mod_id = key($home_info['mods']);
+	require_once("includes/launch_profiles.php");
+	$launch = launch_prepare_saved($db, $remote, $server_xml, $home_info, $mod_id);
+	if ($launch['profile'] === null) {
+		return server_content_result('restart_required', 'Update completed but automatic restart failed: ' . $launch['error']);
+	}
 	$start_cmd = get_start_cmd($user_info, $remote, $server_xml, $home_info, $mod_id, $ip, $port, $db);
 	if ($start_cmd === false) {
 		return server_content_result('failed', 'Invalid game directory for restart.');
 	}
 	$preStart = isset($server_xml->pre_start) ? trim((string)$server_xml->pre_start) : "";
 	$envVars = isset($server_xml->environment_variables) ? trim((string)$server_xml->environment_variables) : "";
+	launch_apply_to_start($launch['profile'], $start_cmd, $preStart, $envVars);
 	$replace_text_results = array();
 
 	$delay = isset($options['restart_delay_seconds']) ? (int)$options['restart_delay_seconds'] : 0;
@@ -293,7 +299,7 @@ function server_content_restart_home($home_id, $options = array())
 	}
 	$restart_reason = (isset($options['triggered_by']) && $options['triggered_by'] === 'scheduler') ? 'scheduled_restart' : 'panel_restart';
 
-	$lifecycle_payload = lifecycle_start_payload($db, $remote, $home_info, $server_xml, $mod_id, $ip, $port, $start_cmd, $preStart, $envVars, $replace_text_results, $restart_reason);
+	$lifecycle_payload = lifecycle_start_payload($db, $remote, $home_info, $server_xml, $mod_id, $ip, $port, $start_cmd, $preStart, $envVars, $replace_text_results, $restart_reason, launch_agent_value($launch['profile']));
 	if (isset($lifecycle_payload['error'])) {
 		return server_content_result('restart_required', 'Update completed but automatic restart failed: ' . $lifecycle_payload['error']);
 	}
@@ -316,7 +322,9 @@ function server_content_restart_home($home_id, $options = array())
 		$server_xml->game_key,
 		(isset($server_xml->console_log) ? $server_xml->console_log : ""),
 		$restart_reason,
-		$lifecycle_payload
+		$lifecycle_payload,
+		launch_agent_value($launch['profile']),
+		$launch['locked']
 	);
 	$remote_retval = isset($restart_result['raw_response']) ? $restart_result['raw_response'] : (!empty($restart_result['success']) ? 1 : 0);
 	if (empty($restart_result['success'])) {

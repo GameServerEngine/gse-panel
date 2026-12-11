@@ -144,7 +144,7 @@ function exec_module()
 						$host_stat = $remote->status_chk();
 						if( $host_stat === 1)
 						{
-							$remote->ftp_mgr("useradd", $home_info['home_id'], $home_info['ftp_password'], $home_info['home_path']);
+							$remote->ftp_add_game_login($home_info['home_id'], $home_info['ftp_password'], $home_info['home_path']);
 							$db->changeFtpStatus('enabled',$home_info['home_id']);
 						}
 					}

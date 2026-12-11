@@ -339,46 +339,6 @@
     </xs:sequence>
   </xs:complexType>
   
-  <!-- Launch profiles: named ways to start a server (game XML and installed Server Content).
-  The first profile whose file is present is used when the customer picks "Automatic". -->
-  <xs:simpleType name="launch_mode_type">
-    <xs:restriction base="xs:string">
-      <xs:enumeration value="normal" />
-      <xs:enumeration value="wrap" />
-      <xs:enumeration value="environment" />
-      <xs:enumeration value="replace" />
-    </xs:restriction>
-  </xs:simpleType>
-  <xs:simpleType name="launch_key_type">
-    <xs:restriction base="xs:string">
-      <xs:pattern value="[a-z0-9_]{1,32}" />
-    </xs:restriction>
-  </xs:simpleType>
-  <!-- A file inside the game folder: letters, digits, dot, dash, underscore and slashes, never "..". -->
-  <xs:simpleType name="launch_file_type">
-    <xs:restriction base="xs:string">
-      <xs:pattern value="[A-Za-z0-9_\-]+(\.[A-Za-z0-9_\-]+)*(/[A-Za-z0-9_\-]+(\.[A-Za-z0-9_\-]+)*)*" />
-    </xs:restriction>
-  </xs:simpleType>
-  <xs:complexType name="launch_profile_type">
-    <xs:all>
-      <xs:element name="cli_template" type="nonEmptyString" minOccurs="0" />
-      <xs:element name="pre_start" type="nonEmptyString" minOccurs="0" />
-      <xs:element name="environment_variables" type="nonEmptyString" minOccurs="0" />
-    </xs:all>
-    <xs:attribute name="key" type="launch_key_type" use="required" />
-    <xs:attribute name="name" type="nonEmptyString" use="required" />
-    <xs:attribute name="mode" type="launch_mode_type" use="optional" default="normal" />
-    <xs:attribute name="file" type="launch_file_type" use="optional" />
-    <xs:attribute name="requires" type="xs:string" use="optional" />
-    <xs:attribute name="args" type="xs:string" use="optional" />
-  </xs:complexType>
-  <xs:complexType name="launch_profiles_type">
-    <xs:sequence>
-      <xs:element name="profile" type="launch_profile_type" maxOccurs="unbounded" />
-    </xs:sequence>
-  </xs:complexType>
-
   <!-- The main of the template -->
   <!-- The game: its key and name, then the settings every OS shares, then <os> with one section per OS
   the game supports. An OS section holds exe and only the settings that differ for that OS; a setting
@@ -422,7 +382,6 @@
       <xs:element name="environment_variables" type="nonEmptyString" minOccurs="0" />
       <xs:element name="lock_files" type="nonEmptyString" minOccurs="0" />
       <xs:element name="configuration_files" type="configuration_files_type" minOccurs="0" />
-      <xs:element name="launch_profiles" type="launch_profiles_type" minOccurs="0" />
       <xs:element name="locked_params" type="nonEmptyString" minOccurs="0" />
       <xs:element name="os" type="os_type" />
     </xs:sequence>
@@ -472,7 +431,6 @@
       <xs:element name="environment_variables" type="nonEmptyString" minOccurs="0" />
       <xs:element name="lock_files" type="nonEmptyString" minOccurs="0" />
       <xs:element name="configuration_files" type="configuration_files_type" minOccurs="0" />
-      <xs:element name="launch_profiles" type="launch_profiles_type" minOccurs="0" />
       <xs:element name="locked_params" type="nonEmptyString" minOccurs="0" />
     </xs:all>
     <xs:attribute name="arch" type="os_arch_type" use="optional" default="x64" />

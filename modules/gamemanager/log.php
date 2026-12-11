@@ -1,6 +1,7 @@
 <?php
 
 require_once('home_handling_functions.php');
+require_once('includes/path_privacy.php');
 require_once("modules/config_games/server_config_parser.php");
 
 // Turns the agent get_log answer into what the page and the live box show.
@@ -103,6 +104,7 @@ if (!function_exists('log_file_caption')) {
 			$home_log);
 	}
 
+    $home_log = path_privacy_for_user($home_log, $home_info['home_path'], $isAdmin);
     $has_wildcard = isset($log_path) && preg_match('/[*?\[]/', $log_path);
     $log_view = log_view_state($log_retval, $home_log, $has_wildcard, isset($log_path) ? $log_path : '');
 

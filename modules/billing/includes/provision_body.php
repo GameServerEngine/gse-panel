@@ -358,7 +358,7 @@ function billing_run_provision_body()
 				//Reenable the FTP account
 				if ($ftp == "enabled")
 				{
-					$remote->ftp_mgr("useradd", $home_info['home_id'], $home_info['ftp_password'], $home_info['home_path']);
+					$remote->ftp_add_game_login($home_info['home_id'], $home_info['ftp_password'], $home_info['home_path']);
 					$db->changeFtpStatus('enabled',$home_info['home_id']);
 				}
 				echo "<h4>Server Installed, Check your Email for Details</h4><br>";
@@ -522,7 +522,7 @@ function billing_run_provision_body()
 				//Enable FTP account in remote server
 				if (!$order_failed && $ftp == "enabled")
 				{
-					$remote->ftp_mgr("useradd", $home_info['home_id'], $home_info['ftp_password'], $home_info['home_path']);
+					$remote->ftp_add_game_login($home_info['home_id'], $home_info['ftp_password'], $home_info['home_path']);
 					$db->changeFtpStatus('enabled',$home_info['home_id']);
 					billing_provision_trace('Enabled FTP account for provisioned home.', array(
 						'home_id_after_creation_or_lookup' => intval($home_info['home_id']),

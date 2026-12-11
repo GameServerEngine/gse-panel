@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.55.0 (2026-12-10)
+- Change: start options belong to each server. Every server has a file `gse_launch_options.xml` in its management folder with its extra start options (the same `<profile>` format: mode, file, requires, args, pre_start, environment_variables, cli_template). The start page lists the normal game executable first, then the entries of that file, each shown as the real command. "Automatic" is gone: a saved "auto", empty or unknown choice starts the normal executable.
+- Change: installing a Server Content mod that declares a `<profile>` adds its entry to the server's file, uninstalling removes it. A mod may also declare `<standard args="..."/>` to change the normal option while it is installed (BepInEx on Windows: `--doorstop-enabled false`). Servers without the file get it from the mods already installed (content record).
+- Change: every start path uses the saved choice and checks the saved extra parameters against the locked ones: start page, restart, scheduler, billing, API start and restart, restart after a Server Content update. The lifecycle payload carries the choice (`launch`, and `executable` for a replaced executable). Only entries of the file can start; a key, mode or file that breaks the rules is ignored.
+- Removed `<launch_profiles>` from 7 Days to Die (the BepInEx wrap and its pre_start now live in the mod library definition; hand-uploaded packs such as Undead Legacy are described in mod_library/README.md).
+- DayZ (Windows): the game XML starts the stock DayZServer_x64.exe and no longer downloads DZSALModServer.exe; DZSALModServer is a mod library item that adds the start option. A DayZ server that has DZSALModServer.exe and no saved choice keeps starting it (its file is made on first use). See docs/features/launch-options-per-server.md for files that must be applied by Leroy.
+
+## 2.54.4 (2026-12-10)
+- Fix: a game server's FTP login was created in the server's management folder (start scripts, status files). It is now created in the "gamefiles" folder under it, like the File Manager. Existing logins move when they are created again (change the FTP login, or switch FTP off and on).
+- Fix: users no longer see the server's real path. The "other game server path" start option shows server names and sends an id that the panel turns into the path (only for servers the user may access); the log and restart pages remove the path from the log text; the start page and add-on installer show the game folder to admins only. The file editor is unchanged.
+
 ## 2.54.3 (2026-12-10)
 - Fix: a game setting written with "tagValueByName" (for example the 7 Days to Die world in serverconfig.xml) swallowed a quoted XML comment after the value, which corrupted the file. Only the attribute value is replaced now.
 - Fix: a server with no saved custom fields no longer has every XML default value written into its config files on each start, which overwrote the owner's own edits. Custom fields are applied only when the server has saved some (behaviour with saved fields is unchanged).

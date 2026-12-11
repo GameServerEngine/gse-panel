@@ -15,7 +15,7 @@
   </mods>
   <os>
     <windows arch="x64">
-      <exe>DZSALModServer.exe</exe>
+      <exe>DayZServer_x64.exe</exe>
       <query_port type="add">1</query_port>
       <cli_template>%MODLIST% %IGNOREMOD% %IP% %PORT% %ADMINLOG% %DOLOGS% %CONFIG% -profiles=profile %FC% %NFP% %SERVERMODLIST%</cli_template>
       <cli_params>
@@ -90,13 +90,9 @@
 			</desc>
         </param>
       </server_params>
-      <post_install>
-		curl -fL -o DZSALModServer.exe https://github.com/GameServerEngine/game-configs/raw/4fc1cde458cb0bec2dec7aa06bec53feb52b2844/dayz/DZSALModServer.exe
-	</post_install>
       <pre_start>
-	</pre_start>
+</pre_start>
       <lock_files>
-		DZSALModServer.exe
 		DayZServer_x64.exe
 	</lock_files>
       <configuration_files>

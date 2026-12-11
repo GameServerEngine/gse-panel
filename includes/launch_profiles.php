@@ -1,11 +1,14 @@
 <?php
 /*
- * Launch profiles: the named ways a game server can start.
+ * Launch options: the named ways one game server can start.
  *
- * A profile comes from the game XML (<launch_profiles> inside the OS block) or from Server Content
- * installed on the server. The customer picks one on the start page, or "Automatic": the first
- * profile whose files are in the game folder. The panel builds the command line as before; the
- * profile only changes how it is run:
+ * Each server has a file in its management folder (gse_launch_options.xml) with the extra start
+ * options, as <profile> elements. The file is the only source: Server Content mods add their entry
+ * when installed and remove it when uninstalled, and an admin may add one by hand. The start page
+ * lists the normal game executable ("standard") first, then the entries of the file. The saved
+ * choice is the key of one of them; "auto", empty or an unknown key means the normal executable.
+ * A profile with key "standard" in the file replaces the normal option (its args, pre_start...).
+ * The panel builds the command line as before; the profile only changes how it is run:
  *   normal       the game executable with the command line
  *   wrap         the profile's script, then the executable and the command line (run_bepinex.sh)
  *   environment  the normal start after loading the profile's file of environment lines
@@ -15,99 +18,201 @@
  * parameters; the agent refuses a command that sets one of them twice.
  */
 
+define('LAUNCH_OPTIONS_FILE', 'gse_launch_options.xml');
+
 // Parameters a customer may never set in the extra parameters, on every game.
 function launch_default_locked_params()
 {
 	return array('-ip', '+ip', '-port', '+port', '-queryport', '+queryport', '-query_port', '+query_port');
 }
 
-/** One profile as a plain array, from a <profile> element. */
-function launch_profile_row(SimpleXMLElement $profile, $source)
+/** A file inside the game folder: letters, digits, dot, dash, underscore and slashes, never "..". */
+function launch_file_is_safe($file)
 {
+	return (bool)preg_match('#^[A-Za-z0-9_\-]+(\.[A-Za-z0-9_\-]+)*(/[A-Za-z0-9_\-]+(\.[A-Za-z0-9_\-]+)*)*$#', (string)$file);
+}
+
+/**
+ * One profile as a plain array, from a <profile> element. Returns null when the element is not
+ * valid: the file is read at every start, so nothing in it is trusted.
+ */
+function launch_profile_row(SimpleXMLElement $profile)
+{
+	$key = trim((string)$profile['key']);
+	$name = trim((string)$profile['name']);
+	$mode = trim((string)$profile['mode']);
+	$mode = $mode === '' ? 'normal' : $mode;
 	$file = trim((string)$profile['file']);
+	if (!preg_match('/^[a-z0-9_]{1,32}$/', $key) || $name === '' || !in_array($mode, array('normal', 'wrap', 'environment', 'replace'), true)) {
+		return null;
+	}
+	if (($file !== '' && !launch_file_is_safe($file)) || ($mode !== 'normal' && $file === '')) {
+		return null;
+	}
 	$requires = array();
 	if ($file !== '') {
 		$requires[] = $file;
 	}
 	foreach (preg_split('/[\s,]+/', trim((string)$profile['requires'])) as $required) {
-		if ($required !== '' && !in_array($required, $requires, true)) {
-			$requires[] = $required;
+		if ($required === '' || in_array($required, $requires, true)) {
+			continue;
 		}
+		if (!launch_file_is_safe($required)) {
+			return null;
+		}
+		$requires[] = $required;
 	}
-	$mode = trim((string)$profile['mode']);
 	return array(
-		'key' => trim((string)$profile['key']),
-		'name' => trim((string)$profile['name']),
-		'mode' => $mode === '' ? 'normal' : $mode,
+		'key' => $key,
+		'name' => $name,
+		'mode' => $mode,
 		'file' => $file,
 		'requires' => $requires,
 		'args' => trim((string)$profile['args']),
 		'cli_template' => trim((string)$profile->cli_template),
 		'pre_start' => trim((string)$profile->pre_start),
 		'environment_variables' => trim((string)$profile->environment_variables),
-		'source' => $source,
 	);
 }
 
-/** The game's own start with nothing added. Offered last when the XML has no "standard" profile. */
+/** The normal game executable with nothing added. Offered first; a "standard" profile in the file replaces it. */
 function launch_standard_profile()
 {
 	return array('key' => 'standard', 'name' => 'Standard game', 'mode' => 'normal', 'file' => '',
 		'requires' => array(), 'args' => '', 'cli_template' => '', 'pre_start' => '',
-		'environment_variables' => '', 'source' => 'game');
+		'environment_variables' => '');
 }
 
-/** Profiles from the game XML (already reduced to one OS by read_server_config), in XML order. */
-function launch_profiles_from_xml($server_xml)
+/** The path of a server's launch options file: in the management folder, from the saved home path. */
+function launch_options_path(array $home_info)
 {
-	$profiles = array();
-	if (isset($server_xml->launch_profiles->profile)) {
-		foreach ($server_xml->launch_profiles->profile as $profile) {
-			$profiles[] = launch_profile_row($profile, 'game');
+	return rtrim((string)$home_info['home_path'], "/\\") . '/' . LAUNCH_OPTIONS_FILE;
+}
+
+/** The <profile> elements of a launch options file's text. Text that is not a launch options file gives none. */
+function launch_options_elements($text)
+{
+	$root = @simplexml_load_string((string)$text, 'SimpleXMLElement', LIBXML_NONET);
+	$elements = array();
+	if ($root !== false && $root->getName() === 'launch_options') {
+		foreach ($root->profile as $profile) {
+			$elements[] = $profile;
 		}
 	}
-	return $profiles;
+	return $elements;
+}
+
+/** The file's text for these <profile> elements. */
+function launch_options_document(array $elements)
+{
+	$doc = new DOMDocument('1.0', 'UTF-8');
+	$doc->formatOutput = true;
+	$root = $doc->appendChild($doc->createElement('launch_options'));
+	foreach ($elements as $element) {
+		$root->appendChild($doc->importNode(dom_import_simplexml($element), true));
+	}
+	return $doc->saveXML();
+}
+
+/** The saved choice is a real start option (not empty, "auto" or "standard"). */
+function launch_choice_is_set(array $home_info)
+{
+	return !in_array(launch_saved_choice($home_info), array('', 'auto', 'standard'), true);
 }
 
 /**
- * Profiles that Server Content installed on this server added (mod items with a launch profile).
- * Each is stored as the <profile> XML of the item's OS part, in the install record.
+ * The entries a server gets when it has no options file yet: the mods installed before the file
+ * existed (their profile is in the content record), and for DayZ, DZSALModServer.exe when the game
+ * folder has it, because those servers always started it. A DayZ server with saved start settings
+ * and no choice keeps starting it, so nothing changes for them.
  */
-function launch_profiles_from_content($db, $home_id)
+function launch_options_seed($db, $remote, $server_xml, array &$home_info)
 {
+	$elements = array();
 	if (!function_exists('scm_installed_launch_profiles')) {
-		$helper = __DIR__ . '/../modules/addonsmanager/server_content_mods.php';
-		if (!is_readable($helper)) {
-			return array();
-		}
-		require_once $helper;
+		require_once __DIR__ . '/../modules/addonsmanager/server_content_mods.php';
 	}
-	$profiles = array();
-	foreach (scm_installed_launch_profiles($db, (int)$home_id) as $item) {
-		$xml = @simplexml_load_string($item['profile_xml']);
+	foreach (scm_installed_launch_profiles($db, (int)$home_info['home_id']) as $item) {
+		$xml = @simplexml_load_string((string)$item['profile_xml']);
 		if ($xml !== false && $xml->getName() === 'profile') {
-			$profiles[] = launch_profile_row($xml, $item['name']);
+			$elements[] = $xml;
 		}
 	}
-	return $profiles;
+	$dzsal = clean_path(launch_game_dir($server_xml, $home_info) . '/DZSALModServer.exe');
+	if ((string)$server_xml->game_key === 'dayz' && $remote->rfile_exists($dzsal) === 1) {
+		$elements[] = simplexml_load_string('<profile key="dzsal" name="DZSALModServer" mode="replace" file="DZSALModServer.exe"/>');
+		$last_param = json_decode((string)($home_info['last_param'] ?? ''), true);
+		if (is_array($last_param) && $last_param && !launch_choice_is_set($home_info)) {
+			$last_param['launch_profile'] = 'dzsal';
+			$home_info['last_param'] = json_encode($last_param);
+			$db->changeLastParam($home_info['home_id'], $home_info['last_param']);
+		}
+	}
+	return $elements;
 }
 
-/** Every profile for a server: game XML first, then installed content, then the standard start. */
-function launch_profiles_for_home($db, $server_xml, $home_id)
+/**
+ * Every <profile> element of the server's options file. A server without the file gets it made
+ * from launch_options_seed() (when that finds something). Returns null when the file exists but
+ * cannot be read, so nobody writes over it.
+ */
+function launch_options_load($db, $remote, $server_xml, array &$home_info)
 {
-	$profiles = array();
-	$keys = array();
-	foreach (array_merge(launch_profiles_from_xml($server_xml), launch_profiles_from_content($db, $home_id)) as $profile) {
-		if ($profile['key'] === '' || isset($keys[$profile['key']])) {
-			continue;   // the first profile with a key wins: the game XML before content
+	$path = launch_options_path($home_info);
+	$exists = $remote->rfile_exists($path);
+	if ($exists === 0) {
+		$elements = launch_options_seed($db, $remote, $server_xml, $home_info);
+		if ($elements) {
+			$remote->remote_writefile($path, launch_options_document($elements));
 		}
-		$keys[$profile['key']] = true;
-		$profiles[] = $profile;
+		return $elements;
 	}
-	if (!isset($keys['standard'])) {
-		$profiles[] = launch_standard_profile();
+	$text = '';
+	if ($exists !== 1 || $remote->remote_readfile($path, $text) !== 1) {
+		return null;
 	}
-	return $profiles;
+	return launch_options_elements($text);
+}
+
+/**
+ * Takes the entries with these keys out of the file and adds these <profile> elements. Used when a
+ * mod is installed or uninstalled. Returns true when the file was written.
+ */
+function launch_options_edit($db, $remote, $server_xml, array &$home_info, array $remove_keys, array $add_elements)
+{
+	$elements = launch_options_load($db, $remote, $server_xml, $home_info);
+	if ($elements === null) {
+		return false;
+	}
+	$kept = array();
+	foreach ($elements as $element) {
+		if (!in_array((string)$element['key'], $remove_keys, true)) {
+			$kept[] = $element;
+		}
+	}
+	return $remote->remote_writefile(launch_options_path($home_info), launch_options_document(array_merge($kept, $add_elements))) === 1;
+}
+
+/** Every start option for a server: the normal executable first, then the file's entries (the first one per key wins). */
+function launch_profiles_for_home($db, $remote, $server_xml, array &$home_info)
+{
+	$standard = launch_standard_profile();
+	$others = array();
+	$keys = array();
+	foreach ((array)launch_options_load($db, $remote, $server_xml, $home_info) as $element) {
+		$row = launch_profile_row($element);
+		if ($row === null || isset($keys[$row['key']])) {
+			continue;
+		}
+		$keys[$row['key']] = true;
+		if ($row['key'] === 'standard') {
+			$standard = $row;
+		} else {
+			$others[] = $row;
+		}
+	}
+	array_unshift($others, $standard);
+	return $others;
 }
 
 /** The folder the game runs in, where profile files are looked up: the game folder plus exe_location. */
@@ -141,30 +246,23 @@ function launch_profiles_check_files($remote, $game_root, array $profiles)
 }
 
 /**
- * The profile to start with. $choice is "auto" (the first available profile) or a profile key.
- * Returns array($profile, '') or array(null, the reason it cannot start).
+ * The profile to start with. $choice is a profile key; "auto", empty or an unknown key means the
+ * normal executable (the first profile). Returns array($profile, '') or array(null, the reason it cannot start).
  */
 function launch_profile_choose(array $profiles, $choice)
 {
 	$choice = trim((string)$choice);
-	if ($choice === '' || $choice === 'auto') {
-		foreach ($profiles as $profile) {
-			if ($profile['available']) {
-				return array($profile, '');
-			}
-		}
-		return array(null, 'No launch profile can start: its files are missing from the game folder.');
-	}
+	$chosen = $profiles[0];
 	foreach ($profiles as $profile) {
-		if ($profile['key'] !== $choice) {
-			continue;
+		if ($profile['key'] === $choice) {
+			$chosen = $profile;
+			break;
 		}
-		if (!$profile['available']) {
-			return array(null, 'The launch profile "' . $profile['name'] . '" cannot start: ' . $profile['missing'] . ' was not found in the game folder.');
-		}
-		return array($profile, '');
 	}
-	return array(null, 'The chosen launch profile does not exist for this game.');
+	if (!$chosen['available']) {
+		return array(null, 'The start option "' . $chosen['name'] . '" cannot start: ' . $chosen['missing'] . ' was not found in the game folder.');
+	}
+	return array($chosen, '');
 }
 
 /**
@@ -246,28 +344,54 @@ function launch_agent_value(array $profile)
 }
 
 /**
- * Everything a start needs from the chosen profile. Called by both start paths (the start page and
- * restarts). Returns array('profile' => ..., 'profiles' => ..., 'error' => '').
+ * Everything a start needs from the chosen profile. Called by every start path. $choice is the key
+ * picked on the start page, or null to use the saved one. Returns array('profile' => ..., 'profiles' => ..., 'error' => '').
  */
-function launch_prepare($db, $remote, $server_xml, array $home_info, $choice)
+function launch_prepare($db, $remote, $server_xml, array &$home_info, $choice = null)
 {
-	$profiles = launch_profiles_for_home($db, $server_xml, $home_info['home_id']);
+	$profiles = launch_profiles_for_home($db, $remote, $server_xml, $home_info);
 	$profiles = launch_profiles_check_files($remote, launch_game_dir($server_xml, $home_info), $profiles);
-	list($profile, $error) = launch_profile_choose($profiles, $choice);
+	list($profile, $error) = launch_profile_choose($profiles, $choice === null ? launch_saved_choice($home_info) : $choice);
 	if ($profile !== null) {
 		launch_apply_template($server_xml, $profile);
 	}
 	return array('profile' => $profile, 'profiles' => $profiles, 'error' => $error);
 }
 
-/** The launch profile the customer last picked on the start page ("auto" when none). */
+/**
+ * The start for every path except the start page (restart, scheduler, API, billing): the saved
+ * choice and the saved extra parameters, checked. Adds 'locked' (the parameters only GSE sets, as
+ * the agent reads them) to what launch_prepare() returns; 'error' is set when it must not start.
+ */
+function launch_prepare_saved($db, $remote, $server_xml, array &$home_info, $mod_id)
+{
+	$launch = launch_prepare($db, $remote, $server_xml, $home_info);
+	$locked = launch_locked_params($server_xml);
+	$launch['locked'] = implode(' ', $locked);
+	$locked_used = launch_extra_params_problem(launch_saved_extra($home_info, $mod_id), $locked);
+	if ($launch['profile'] !== null && $locked_used !== '') {
+		$launch['profile'] = null;
+		$launch['error'] = 'The extra parameters set ' . $locked_used . ', which only GSE may set. Remove it on the start page.';
+	}
+	return $launch;
+}
+
+/** Adds the profile's own arguments, pre-start lines and environment lines to a start. */
+function launch_apply_to_start(array $profile, &$start_cmd, &$preStart, &$envVars)
+{
+	$start_cmd = launch_merge_args($start_cmd, $profile);
+	$preStart = launch_merge_lines($preStart, $profile['pre_start']);
+	$envVars = launch_merge_lines($envVars, $profile['environment_variables']);
+}
+
+/** The start option the customer last picked on the start page ("standard", the normal executable, when none). */
 function launch_saved_choice(array $home_info)
 {
 	$last_param = json_decode((string)($home_info['last_param'] ?? ''), true);
 	if (is_array($last_param) && isset($last_param['launch_profile'])) {
 		return (string)$last_param['launch_profile'];
 	}
-	return 'auto';
+	return 'standard';
 }
 
 /** The extra parameters a restart or scheduled start uses: the saved ones, or the admin default. */
@@ -313,8 +437,8 @@ function launch_profile_command(array $profile, $exe)
 }
 
 /**
- * The text of each "Start with" option, as array(option value => text), "auto" first. Profiles that
- * would read the same get " (<profile name>)" added; a profile that cannot start gets " (<file> not found)".
+ * The text of each "Start with" option, as array(option value => text). Profiles that would read
+ * the same get " (<profile name>)" added; a profile that cannot start gets " (<file> not found)".
  */
 function launch_option_labels(array $profiles, $exe)
 {
@@ -323,8 +447,7 @@ function launch_option_labels(array $profiles, $exe)
 		$commands[$profile['key']] = launch_profile_command($profile, $exe);
 	}
 	$counts = array_count_values($commands);
-	list($automatic) = launch_profile_choose($profiles, 'auto');
-	$labels = array('auto' => $automatic === null ? 'Automatic' : 'Automatic: ' . $commands[$automatic['key']]);
+	$labels = array();
 	foreach ($profiles as $profile) {
 		$label = $commands[$profile['key']];
 		if ($counts[$label] > 1) {
