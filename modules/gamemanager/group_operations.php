@@ -9,7 +9,7 @@
 // Actions an admin may run on a group of servers.
 function group_allowed_actions()
 {
-	return array('start', 'stop', 'restart');
+	return array('start', 'stop', 'force_stop', 'restart');
 }
 
 // Returns the action name if it is allowed, or '' if it is not.

@@ -26,6 +26,7 @@ require_once(dirname(__DIR__, 2) . '/includes/game_param_options.php');
 
 require_once('modules/gamemanager/home_handling_functions.php');
 require_once('modules/gamemanager/group_operations.php');
+require_once('modules/gamemanager/stop_controls.php');
 require_once("modules/config_games/server_config_parser.php");
 
 require_once("includes/refreshed.php");
@@ -565,19 +566,8 @@ echo "<table id='servermonitor' class='tablesorter' data-sortlist='[[0,0],[3,1]]
 					}
 
 					$startup_file_exists = $remote->rfile_exists( "startups/".$server_home['ip']."-".$server_home['port'] ) === 1;
-					if( !$single_server_monitor and isset($server_home['ip']) and isset($server_home['mod_id']) and ($server_xml->protocol != "teamspeak3" or ($startup_file_exists and $server_xml->protocol == "teamspeak3")) )
-					{
-						//$ctrlChkBoxes .= '';
-						$ctrlChkBoxes .= '<div id="server_icon" class="action-stop'.$server_home['home_id'].'" ><div>'.
-										 '<input id="action-stop" class="action-stop'.$server_home['home_id'].'" name="action-'.$server_home['home_id'].'" value="stop-'.
-										 $server_home['home_id'].'-'.$server_home['mod_id'].'-'.$server_home['ip'].'-'.$server_home['port'].
-										 '" type="radio"><img style="border:0;height:15px;" src="'  . check_theme_image("images/stop.png") . '"/></div><div>&nbsp;'.
-										  get_lang("stop_server") .'</div></div><div id="server_icon" class="action-restart'.$server_home['home_id'].'" ><div>'.
-										 '<input id="action-restart" class="action-restart'.$server_home['home_id'].'" name="action-'.$server_home['home_id'].'" value="restart-'.
-										 $server_home['home_id'].'-'.$server_home['mod_id'].'-'.$server_home['ip'].'-'.$server_home['port'].
-										 '" type="radio"><img style="border:0;height:15px;" src="' . check_theme_image("images/restart.png") . '"/></div><div>&nbsp;'.
-										  get_lang("restart_server") .'</div></div>';
-					}
+					if( !$single_server_monitor and isset($server_home['ip']) and isset($server_home['mod_id']) )
+						$ctrlChkBoxes .= monitor_control_boxes($server_home, $agent_kind, $agent_status, false);
 					$stats_servers_online++;
 				}
 				elseif($agent_kind === 'starting')
@@ -586,29 +576,16 @@ echo "<table id='servermonitor' class='tablesorter' data-sortlist='[[0,0],[3,1]]
 					$status = "starting";
 					$order = 2 + $j;
 					$address = "<span class='note'>".htmlentities($agent_state === "STOPPING" ? "STOPPING" : "STARTING")."</span>";
+					if( !$single_server_monitor and isset($server_home['ip']) and isset($server_home['mod_id']) )
+						$ctrlChkBoxes .= monitor_control_boxes($server_home, $agent_kind, $agent_status, false);
 				}
 				else
 				{
 					$status = $agent_state === "UNKNOWN" ? "unknown" : "offline";
-					$address .= "<span class='".($agent_state === "UNKNOWN" ? "log-warn" : "log-bad")."'>".($agent_state === "UNKNOWN" ? "UNKNOWN" : "STOPPED")."</span>";
+					$address .= "<span class='".($agent_state === "UNKNOWN" ? "log-warn" : "log-bad")."'>".htmlentities(monitor_offline_label($agent_status))."</span>";
 					if ($reason !== '' && in_array($agent_state, array('CRASHED', 'FAILED'), true)) $address .= "<br><span class='failure' style='display:inline-block;position:static;float:none;clear:both;white-space:normal;max-width:100%;'>".htmlentities($reason)."</span>";
-					if (isset($server_home['ip']) and isset($server_home['mod_id']))
-					{
-						if(!$single_server_monitor)
-						{
-							if($update_in_progress)
-								$ctrlChkBoxes .= '<div id="server_icon" class="action-start'.$server_home['home_id'].'" >&nbsp;'. get_lang("update_in_progress") .'</div>';
-							else
-								//$ctrlChkBoxes .= '';
-							$ctrlChkBoxes .= '<div id="server_icon" class="action-start'.$server_home['home_id'].'" >
-												 <div>
-												 <input id="action-start" class="action-start'.$server_home['home_id'].'" name="action-'.$server_home['home_id'].'" value="start-'.
-												 $server_home['home_id'].'-'.$server_home['mod_id'].'-'.$server_home['ip'].'-'.$server_home['port'].
-												 '" type="radio"><img style="border:0;height:15px;" src="' . check_theme_image("images/start.png") . '"/></div><div>&nbsp;'.
-												  get_lang("start_server") .'</div></div>';
-						}
-
-					}
+					if (!$single_server_monitor and isset($server_home['ip']) and isset($server_home['mod_id']))
+						$ctrlChkBoxes .= monitor_control_boxes($server_home, $agent_kind, $agent_status, $update_in_progress);
 					$order = 3;
 					if(isset($server_home['mod_id']))
 					{
@@ -629,6 +606,9 @@ echo "<table id='servermonitor' class='tablesorter' data-sortlist='[[0,0],[3,1]]
 				$address = "<span style='color:darkred;font-weight:bold;'>Agent Offline</span>";
 				$offlineT = "<span class='note'>Agent is offline. Server state is unknown.</span>";
 				$db->logger('Game monitor skipped live status for home '.$server_home['home_id'].': agent host check failed');
+				// Stop is offered even when the agent does not answer: the request is still sent.
+				if( !$single_server_monitor and isset($server_home['ip']) and isset($server_home['mod_id']) )
+					$ctrlChkBoxes .= monitor_stop_box($server_home, true) . monitor_force_stop_box($server_home);
 			}
 				$user = $db->getUserById($server_home['user_id_main']);
 

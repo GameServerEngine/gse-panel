@@ -1,3 +1,5 @@
+Done (2026-12-21, Claude, branch `working`): [stop always available](features/stop-always-available.md). Committed locally, not pushed or deployed. Next action: deploy files listed in docs/STOP_ALWAYS_AVAILABLE.md, check a FAILED server in a browser. docs/TODO.md could not be updated (owned by leroy, read-only to dev): add rows for this work and for the pre-existing failing tests.
+
 Done, not committed or deployed (2026-12-10, Claude, branch `working`): [launch options per server](features/launch-options-per-server.md) (2.55.0) with the DayZ DZSALModServer mod. Not tested on a real agent or in a browser.
 
 Done (2026-12-10, Claude, branch `working`): [FTP login in gamefiles and no real paths for non-admins](features/ftp-gamefiles-and-path-privacy.md) (2.54.4). Not committed, pushed or deployed. Next action: deploy, re-create existing game server FTP logins, check on a real agent.

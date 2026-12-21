@@ -993,7 +993,8 @@ function api_gamemanager()
 
 	$remote = new RemoteLibrary($home_info['agent_ip'],$home_info['agent_port'],$home_info['encryption_key'],$home_info['timeout']);
 	$host_stat = $remote->status_chk();
-	if($host_stat !== 1)
+	// Stop is always sent to the agent, so a failed status check does not block it.
+	if($host_stat !== 1 && $request[0] != "stop")
 		return array("status" => '310', "message" => "The remote server is offline.");
 
 	$os = $remote->what_os();
@@ -1113,7 +1114,7 @@ function api_gamemanager()
 		$remote_retval = !empty($stop_result['success']) ? 1 : 0;
 
 		if(empty($stop_result['success']))
-			return array("status" => '332', "message" => lifecycle_result_message($stop_result, "The server could not be stopped."));
+			return array("status" => '332', "message" => lifecycle_stop_failure_text($stop_result) . " The stop did not verify; use Force Stop in the panel.");
 		else
 		{
 			$status = "200";

@@ -24,6 +24,7 @@ require_once(__DIR__ . '/../../includes/game_query_port.php');
  */
 
 require_once('home_handling_functions.php');
+require_once(__DIR__ . '/stop_controls.php');
 require_once("modules/config_games/server_config_parser.php");
 
 function exec_module() {
@@ -106,7 +107,9 @@ function exec_module() {
 			$query_port = "10011";
 		}
 
-		$stop_result = lifecycle_remote_stop_verified($remote, $server_xml, $home_info, $ip, $port, $home_info['control_password'], $control_type);
+		// Force Stop only comes from the confirmed POST form. The rights check above is the same as for Stop.
+		$force = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && !empty($_POST['force']);
+		$stop_result = lifecycle_remote_stop_verified($remote, $server_xml, $home_info, $ip, $port, $home_info['control_password'], $control_type, $force);
 		$remote_retval = !empty($stop_result['success']) ? 1 : 0;
 		$agent_status = isset($stop_result['status_evidence']) ? $stop_result['status_evidence'] : array();
 		if ( $remote_retval === 1 )
@@ -115,7 +118,17 @@ function exec_module() {
 			print_success(get_lang_f("server_stopped",htmlentities($home_info['home_name'])));
 		}
 		if ( $remote_retval === 0 )
-			lifecycle_print_failure($stop_result, get_lang("agent_offline"));
+		{
+			// Show the agent's reason and offer Force Stop right here.
+			print_failure(htmlentities(lifecycle_stop_failure_text($stop_result)));
+			if (!$force)
+			{
+				echo "<p class='note'>" . htmlentities(get_lang('stop_not_verified_force')) . "</p>";
+				echo monitor_force_stop_form($home_info['home_id'], $mod_id, $ip, $port);
+				// Stay on this page so the owner can read the reason and press Force Stop.
+				return;
+			}
+		}
 			elseif ( $remote_retval !== 1 )
 			{
 				$status_name = isset($agent_status['status']) ? strtoupper($agent_status['status']) : "UNKNOWN";

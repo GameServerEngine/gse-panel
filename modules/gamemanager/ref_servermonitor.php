@@ -25,6 +25,7 @@
 require_once('modules/gamemanager/home_handling_functions.php');
 require_once("modules/config_games/server_config_parser.php");
 require_once('includes/lib_remote.php');
+require_once('modules/gamemanager/stop_controls.php');
 function exec_module()
 {
 	global $db;
@@ -71,6 +72,8 @@ function exec_module()
 	$agent_status = get_agent_server_status_cached($remote, $server_xml, $home_id, $ip, $port, '', 5);
 	$agent_kind = agent_state_kind($agent_status);
 	$state_text = htmlentities(agent_state_text($agent_status));
+	if ($agent_kind !== 'online' && monitor_processes_alive($agent_status))
+		$state_text .= ' ' . htmlentities('(processes still running)');
 
 	// Optional extras: hostname, map and players from a game query. Off by default. When it
 	// does not answer, nothing is added and the state above is not changed.
@@ -121,23 +124,11 @@ function exec_module()
 	}
 	$onlineT .= "</div>";
 
-	// Restart and Stop only make sense while the server is running or starting.
-	$startup_file_exists = false;
-	if ($agent_kind === 'online' || $agent_kind === 'starting')
-	{
-		$startup_file_exists = $remote->rfile_exists( "startups/".$ip."-".$port ) === 1;
-		$SrvCtrl = "<table class='srvctrl'><tr><td style='border:0;text-align:center;background:transparent'><a href='?m=gamemanager&amp;p=restart&amp;home_id=".
-					 $home_id."&amp;mod_id=".$mod_id."&amp;ip=".$ip."&amp;port=".$port.
-					 "'><img src='" . check_theme_image("images/restart.png") . "' width='64' border='0' alt='". get_lang("restart_server") ."' /><br><b>". get_lang("restart_server") .
-					 "</b></a></td><td style='border:0;text-align:center;background:transparent'><a href='?m=gamemanager&amp;p=stop&amp;home_id=".
-					$home_id."&amp;mod_id=".$mod_id."&amp;ip=".$ip."&amp;port=".$port."'><img src='" . check_theme_image("images/stop.png") . "' width='64' border='0' alt='".
-					get_lang("stop_server") ."' /><br><b>". get_lang("stop_server") .
-					"</b></a></td></tr></table>";
-	}
+	// Stop and Force Stop are offered in every state (docs/STOP_ALWAYS_AVAILABLE.md).
+	$SrvCtrl = monitor_single_controls($home_id, $mod_id, $ip, $port, $agent_kind, $agent_status);
 	//Echo them all
 	echo "<div class='monitor-1'>".$onlineT."</div>";
-	if( $server_xml->protocol != "teamspeak3" OR ($startup_file_exists and $server_xml->protocol == "teamspeak3") )
-		echo "<div class='monitor-2 bloc'>".@$SrvCtrl."</div>";
+	echo "<div class='monitor-2 bloc'>".$SrvCtrl."</div>";
 	if(isset($player_list))
 		echo "<div class='monitor-3'>".@$player_list."</div>";
 	if($notifications !== '')

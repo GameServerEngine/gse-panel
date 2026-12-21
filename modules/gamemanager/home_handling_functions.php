@@ -293,6 +293,20 @@ function lifecycle_remote_stop_verified($remote, $server_xml, array $home_info, 
 	return $result;
 }
 
+// The agent's reason for a stop that did not verify (stop_not_verified, port in use, kill failure).
+// Never empty, so a failed stop is never shown as a silent success.
+function lifecycle_stop_failure_text($result)
+{
+	$text = lifecycle_result_message($result, 'The server could not be stopped.');
+	if (is_array($result) && !empty($result['status']) && strpos($text, (string)$result['status']) === false) {
+		$text .= ' (' . $result['status'] . ')';
+	}
+	if (is_array($result) && isset($result['status_evidence']['last_error']) && $result['status_evidence']['last_error'] !== '') {
+		$text .= ' ' . $result['status_evidence']['last_error'];
+	}
+	return $text;
+}
+
 function lifecycle_print_failure($result, $fallback)
 {
 	$message = lifecycle_result_message($result, $fallback);
@@ -545,7 +559,7 @@ function exec_operation( $action, $home_id, $mod_id, $ip, $port, $override = fal
 	$remote = new RemoteLibrary($home_info['agent_ip'],$home_info['agent_port'],$home_info['encryption_key'],$home_info['timeout']);
 	$os = $remote->what_os();
 
-	if ( $action != "stop" )
+	if ( $action != "stop" && $action != "force_stop" )
 	{
 		if( $server_xml->replace_texts )
 		{
@@ -567,11 +581,12 @@ function exec_operation( $action, $home_id, $mod_id, $ip, $port, $override = fal
 	$agent_status = get_agent_server_status($remote, $server_xml, $home_info['home_id'], $ip, $port);
 	$screen_running = is_agent_status_active($agent_status);
 
-	if ( $action == "stop" )
+	if ( $action == "stop" || $action == "force_stop" )
 	{
-		$stop_result = lifecycle_remote_stop_verified($remote, $server_xml, $home_info, $ip, $port, $home_info['control_password'], $server_xml->control_protocol_type);
+		// Stop is always sent to the agent, whatever state the status file shows.
+		$stop_result = lifecycle_remote_stop_verified($remote, $server_xml, $home_info, $ip, $port, $home_info['control_password'], $server_xml->control_protocol_type, $action == "force_stop");
 		if ( empty($stop_result['success']) )
-			return FALSE;
+			return exec_operation_fail(lifecycle_stop_failure_text($stop_result));
 		else
 		{
 				$db->logger(get_lang_f('server_stopped', $home_info['home_name'] ) . "($ip:$port)");
