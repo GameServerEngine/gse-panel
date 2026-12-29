@@ -35,6 +35,7 @@ function render($home, $status, $update = false)
 // The incident: FAILED, pid 0, desired RUNNING, process still alive, port closed.
 $failed = array('status' => 'FAILED', 'pid' => 0, 'desired' => 'RUNNING', 'process_running' => 1, 'port_listening' => 0);
 $html = render($home, $failed);
+$first_html = $html;
 check('FAILED with live process: Stop radio', strpos($html, $stop_value) !== false);
 check('FAILED with live process: Force Stop radio', strpos($html, $force_value) !== false);
 check('FAILED with live process: Start radio', strpos($html, $start_value) !== false);
@@ -83,6 +84,17 @@ foreach (array('failed' => $failed, 'stopped' => $stopped, 'unknown' => array('s
 	check("single view $name: Stop link", strpos($html, 'p=stop&amp;home_id=52') !== false);
 	check("single view $name: Force Stop form", strpos($html, "name='force' value='1'") !== false);
 }
+
+// The controls are text buttons (no control images), in the list and in the single view.
+$list_html = render($home, $failed);
+check('list: Stop is a text button', strpos($list_html, '>stop_server</button>') !== false);
+check('list: Force Stop is a text button', strpos($list_html, '>force_stop_server</button>') !== false);
+check('list: Start and Restart are text buttons', strpos($list_html, '>start_server</button>') !== false && strpos($list_html, '>restart_server</button>') !== false);
+check('list: no images and no old boxes', strpos($list_html, '<img') === false && strpos($list_html, 'server_icon') === false);
+$single_html = monitor_single_controls(52, 7, '10.0.0.5', 2302, 'online', $online);
+check('single view: buttons carry text, no images', strpos($single_html, '<img') === false && strpos($single_html, '>restart_server</a>') !== false && strpos($single_html, '>stop_server</a>') !== false && strpos($single_html, '>force_stop_server</button>') !== false);
+check('single view: Force Stop keeps POST form and confirm', strpos($single_html, "method='post'") !== false && strpos($single_html, 'confirm(') !== false);
+check('control stylesheet is sent once, with the first control', substr_count($first_html, 'control_buttons.css?v=') === 1 && substr_count($list_html . $single_html, 'control_buttons.css') === 0);
 
 // Group operations and the stop failure text.
 check('group runner accepts force_stop', group_parse_row_value('force_stop-52-7-10.0.0.5-2302') !== NULL);

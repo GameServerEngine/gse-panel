@@ -730,17 +730,6 @@ pre {
 	margin-bottom:5px;
 }
 
-.srvctrl{
-	border: none; 
-	border-collapse: collapse; 
-	border-spacing: 0;
-}
-
-.srvctrl td, .srvctrl th{
-	padding: 0;
-	border:none;
-}
-
 .mapicon{
 	width:135px;
 	height:100px;

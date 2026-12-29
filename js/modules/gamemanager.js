@@ -80,16 +80,12 @@ $(document).ready(function(){
 		.tablesorter({sortList: [[0,0], [1,0]] , widgets: ['zebra']});
 
 
-	$("div#server_icon").click(function(){
-		var id = $(this).attr('class');
-		if($("input[type=radio]."+id).attr('checked'))
-		{
-			$("input[type=radio]."+id).attr('checked', false).prop('checked', false);
-		}
-		else
-		{
-			$("input[type=radio]."+id).attr('checked', true).prop('checked', true);
-		}
+	// Control buttons of the list (Start, Stop, Restart, Force Stop): a click switches the hidden radio
+	// of the button. A second click clears it. The pressed look follows the radio.
+	$(document).on('click', 'button.gse-ctl-toggle', function(){
+		var radio = $(this).siblings('input[type=radio]');
+		radio.prop('checked', !radio.prop('checked'));
+		showPressedControls();
 	});
 
 	// Select all checkbox in the header. Do not sort the table when it is clicked.
@@ -133,49 +129,19 @@ $(document).ready(function(){
 		form.submit();
 	});
 
-	$('img#action-stop').click(function(){
-		$('input[type=radio]#action-stop').each(function( ){
-			if( this.checked )
-			{
-				$(this).attr('checked', false).prop('checked', false);
-			}
-			else
-			{
-				$(this).attr('checked', true).prop('checked', true);
-			}
-		});
-	});
-
-	$('img#action-restart').click(function(){
-		$('input[type=radio]#action-restart').each(function( ){
-			if( this.checked )
-			{
-				$(this).attr('checked', false).prop('checked', false);
-			}
-			else
-			{
-				$(this).attr('checked', true).prop('checked', true);
-			}
-		});
-	});
-
-	$('img#action-start').click(function(){
-		$('input[type=radio]#action-start').each(function( ){
-			if( this.checked )
-			{
-				$(this).attr('checked', false).prop('checked', false);
-			}
-			else
-			{
-				$(this).attr('checked', true).prop('checked', true);
-			}
-		});
-	});
-
 	// Allow admin users to set game server order
 	handleOrderingGameServers();
 });
 
+
+// A radio box of one server is unchecked when the player picks another one of that server,
+// so every button looks at its own radio.
+function showPressedControls(){
+	$('button.gse-ctl-toggle').each(function(){
+		var on = $(this).siblings('input[type=radio]').prop('checked');
+		$(this).attr('aria-pressed', on ? 'true' : 'false');
+	});
+}
 
 function handleOrderingGameServers(){
 	var elemBeingDragged = null;

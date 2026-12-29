@@ -42,30 +42,41 @@ function monitor_offline_label($agent_status)
 	return $label;
 }
 
-// One radio box of the Game Monitor list. The value is "<action>-<home>-<mod>-<ip>-<port>".
-function monitor_action_box($action, $server_home, $image, $label)
+// The stylesheet with the control button rules, one file for every theme.
+// Sent once per page, from the first control that is built.
+function monitor_controls_stylesheet()
+{
+	// The panel version in the link makes browsers fetch the new file after an update.
+	static $sent = false;
+	if ($sent)
+		return '';
+	$sent = true;
+	require_once 'includes/panel_version.php';
+	return '<link rel="stylesheet" href="modules/gamemanager/control_buttons.css?v=' . PANEL_VERSION . '">';
+}
+
+// One button of the Game Monitor list. It switches a hidden radio, the value is "<action>-<home>-<mod>-<ip>-<port>".
+// js/modules/gamemanager.js does the switching. "Execute operations" then posts the checked radios.
+function monitor_action_box($action, $server_home, $label, $extra_class = '')
 {
 	$home_id = (int)$server_home['home_id'];
 	$value = $action . '-' . $home_id . '-' . $server_home['mod_id'] . '-' . $server_home['ip'] . '-' . $server_home['port'];
-	$class = 'action-' . $action . $home_id;
-	return '<div id="server_icon" class="' . $class . '" ><div>' .
-		'<input id="action-' . $action . '" class="' . $class . '" name="action-' . $home_id . '" value="' . htmlentities($value) . '" type="radio">' .
-		'<img style="border:0;height:15px;" src="' . check_theme_image($image) . '"/></div><div>&nbsp;' . $label . '</div></div>';
+	$class = 'gse-ctl-btn gse-ctl-toggle gse-ctl-' . str_replace('_', '-', $action) . $extra_class;
+	return '<span class="gse-ctl-item">' .
+		'<input name="action-' . $home_id . '" value="' . htmlentities($value) . '" type="radio" hidden>' .
+		'<button type="button" class="' . $class . '" aria-pressed="false">' . htmlentities($label) . '</button></span>';
 }
 
 // The Stop box. In a failed or stuck state it is marked so it stands out.
 function monitor_stop_box($server_home, $prominent)
 {
-	$box = monitor_action_box('stop', $server_home, 'images/stop.png', get_lang('stop_server'));
-	if ($prominent)
-		$box = '<div class="stop-prominent" style="font-weight:bold;border:1px solid #d1242f;padding:2px;margin:2px 0;">' . $box . '</div>';
-	return $box;
+	return monitor_action_box('stop', $server_home, get_lang('stop_server'), $prominent ? ' stop-prominent' : '');
 }
 
 // Force Stop is its own action ("force_stop"). The list sends it like Stop.
 function monitor_force_stop_box($server_home)
 {
-	return monitor_action_box('force_stop', $server_home, 'images/stop.png', get_lang('force_stop_server'));
+	return monitor_action_box('force_stop', $server_home, get_lang('force_stop_server'));
 }
 
 // All boxes for one server, for the state the agent reports.
@@ -77,19 +88,19 @@ function monitor_control_boxes($server_home, $agent_kind, $agent_status, $update
 	$state = strtoupper((string)(is_array($agent_status) ? ($agent_status['status'] ?? '') : ''));
 	$failed = in_array($state, array('FAILED', 'CRASHED'), true);
 	$not_online = $agent_kind !== 'online';
-	$html = '';
+	$html = monitor_controls_stylesheet();
 	if ($not_online)
 	{
 		if ($agent_kind === 'starting')
 			$html .= '';
 		elseif ($update_in_progress)
-			$html .= '<div id="server_icon" class="action-start' . (int)$server_home['home_id'] . '" >&nbsp;' . get_lang('update_in_progress') . '</div>';
+			$html .= '<span class="gse-ctl-note">' . htmlentities(get_lang('update_in_progress')) . '</span>';
 		else
-			$html .= monitor_action_box('start', $server_home, 'images/start.png', get_lang('start_server'));
+			$html .= monitor_action_box('start', $server_home, get_lang('start_server'));
 	}
 	$html .= monitor_stop_box($server_home, $not_online && ($failed || $alive));
 	if (!$not_online || $agent_kind === 'starting' || $failed || $alive)
-		$html .= monitor_action_box('restart', $server_home, 'images/restart.png', get_lang('restart_server'));
+		$html .= monitor_action_box('restart', $server_home, get_lang('restart_server'));
 	$html .= monitor_force_stop_box($server_home);
 	return $html;
 }
@@ -112,24 +123,23 @@ function monitor_force_stop_form($home_id, $mod_id, $ip, $port)
 		"<input type='hidden' name='ip' value='" . htmlentities($ip, ENT_QUOTES) . "' />" .
 		"<input type='hidden' name='port' value='" . (int)$port . "' />" .
 		"<input type='hidden' name='force' value='1' />" .
-		"<button type='submit'>" . htmlentities(get_lang('force_stop_server')) . "</button></form>";
+		"<button type='submit' class='gse-ctl-btn gse-ctl-force-stop'>" . htmlentities(get_lang('force_stop_server')) . "</button></form>" . monitor_controls_stylesheet();
 }
 
 // The single server view: Restart/Stop/Force Stop in every state. Start is on the start page.
 function monitor_single_controls($home_id, $mod_id, $ip, $port, $agent_kind, $agent_status)
 {
-	$cell = "<td style='border:0;text-align:center;background:transparent'>";
 	$alive = monitor_processes_alive($agent_status);
 	$state = strtoupper((string)(is_array($agent_status) ? ($agent_status['status'] ?? '') : ''));
 	$failed = in_array($state, array('FAILED', 'CRASHED'), true);
-	$html = "<table class='srvctrl'><tr>";
+	$html = monitor_controls_stylesheet() . "<div class='srvctrl'>";
 	if ($agent_kind === 'online' || $agent_kind === 'starting' || $failed || $alive)
 	{
-		$html .= $cell . "<a href='" . monitor_stop_url('restart', $home_id, $mod_id, $ip, $port) . "'><img src='" . check_theme_image('images/restart.png') .
-			"' width='64' border='0' alt='" . get_lang('restart_server') . "' /><br><b>" . get_lang('restart_server') . "</b></a></td>";
+		$html .= "<a class='gse-ctl-btn gse-ctl-restart' href='" . monitor_stop_url('restart', $home_id, $mod_id, $ip, $port) . "'>" .
+			htmlentities(get_lang('restart_server')) . "</a>";
 	}
-	$html .= $cell . "<a href='" . monitor_stop_url('stop', $home_id, $mod_id, $ip, $port) . "'><img src='" . check_theme_image('images/stop.png') .
-		"' width='64' border='0' alt='" . get_lang('stop_server') . "' /><br><b>" . get_lang('stop_server') . "</b></a></td>";
-	$html .= $cell . monitor_force_stop_form($home_id, $mod_id, $ip, $port) . "</td>";
-	return $html . "</tr></table>";
+	$html .= "<a class='gse-ctl-btn gse-ctl-stop' href='" . monitor_stop_url('stop', $home_id, $mod_id, $ip, $port) . "'>" .
+		htmlentities(get_lang('stop_server')) . "</a>";
+	$html .= monitor_force_stop_form($home_id, $mod_id, $ip, $port);
+	return $html . "</div>";
 }

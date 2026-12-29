@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.55.2 (2026-12-29)
+- Change: the server controls (Start, Restart Server, Stop Server, Force Stop) are square text buttons in the Game Monitor list and in the single server view, in every theme. Force Stop was white text on a light button (the theme made button text white; the button kept the browser's light background) and Stop Server was a plain link. One stylesheet, `modules/gamemanager/control_buttons.css`, sets colour, background and border. Same URLs, same Force Stop POST form and confirm.
+- Removed the control images (`images/start.png`, `stop.png`, `restart.png`, and the copies in Metro, Evolution and Obsidian) and the theme rules and scripts for the old image boxes (`#server_icon`, `.srvctrl` icons).
+- `includes/panel_version.php` was still 2.50.1; it now follows VERSION, so theme files get a new `?v=` after this update.
+
 ## 2.55.1 (2026-12-10)
 - Fix: installing a Server Content mod that copies files failed on Windows (`cp -p` rejects a `C:/` game path).
 

@@ -1,3 +1,5 @@
+Done (2026-12-29, Claude, branch `working`): [server control buttons](features/stop-always-available.md) (2.55.2): text buttons replace the control images in every theme. Committed locally, not pushed or deployed. Next action: look at the Game Monitor list and a single server in each theme in a browser (not done here).
+
 Done (2026-12-21, Claude, branch `working`): [stop always available](features/stop-always-available.md). Committed locally, not pushed or deployed. Next action: deploy files listed in docs/STOP_ALWAYS_AVAILABLE.md, check a FAILED server in a browser. docs/TODO.md could not be updated (owned by leroy, read-only to dev): add rows for this work and for the pre-existing failing tests.
 
 Done, not committed or deployed (2026-12-10, Claude, branch `working`): [launch options per server](features/launch-options-per-server.md) (2.55.0) with the DayZ DZSALModServer mod. Not tested on a real agent or in a browser.

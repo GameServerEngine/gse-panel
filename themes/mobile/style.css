@@ -32,7 +32,7 @@ font-size:0.7em;
 	font-size:0px;
 }
 
-#server_icon, #execute_operations{
+#execute_operations {
 	background: rgb(40,52,59) !important; /* Old browsers */
 	color:#DDD;
 	margin:1% !important;
@@ -40,25 +40,8 @@ font-size:0.7em;
 	background:linear-gradient(to bottom,  rgba(181,189,200,1) 0%,rgba(130,140,149,1) 36%,rgba(40,52,59,1) 100%) !important; /* W3C */
 }
 
-#server_icon:active, #execute_operations:active {
+#execute_operations:active {
 	background: linear-gradient(to bottom, rgba(40,52,59,1) 0%,rgba(130,140,149,1) 64%,rgba(181,189,200,1) 100%) !important; /* W3C */
-}
-
-#server_icon div:nth-child(2){
-	width: 80%;
-	overflow:hidden;
-	text-overflow:ellipsis;
-	-moz-user-select: -moz-none;
-	-webkit-user-select: none;
-	-ms-user-select: none;
-}
-
-#server_icon{
-	height: 16px;
-}
-
-#server_icon input[type=radio]{
-	width: 20%;
 }
 
 #execute_operations{

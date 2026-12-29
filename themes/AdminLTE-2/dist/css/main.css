@@ -334,8 +334,7 @@ table.tablesorter thead tr .tablesorter-headerDesc {
 
 /* Icons Defined */
 /* FA Set */
-.monitorButtonContainer a:before,
-.srvctrl a:before {
+.monitorButtonContainer a:before {
 	font-family: "Font Awesome 5 Free";
 	font-weight: 900;
 }

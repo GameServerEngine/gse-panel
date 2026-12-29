@@ -46,28 +46,6 @@ button:active, button[type="submit"]:active, input[type="submit"]:active, .monit
 	-webkit-transition: background-color 0.25s;
 }
 
-#server_icon{
-	display:block;
-	float:left;
-	overflow:hidden;
-	margin:2px;
-	margin-right:10px;
-	padding-top:1px;
-	padding-bottom:2px;
-	padding-right:5px;
-	border:1px solid gray;
-	background:transparent;
-	cursor:pointer;
-	background-color:white;
-	border-radius:3px;
-	font-weight:bold;
-}
-
-#server_icon div{
-	display:inline-block; 
-	vertical-align:middle;
-}
-
 .monitorButtonContainer{
 	text-align: left; /* fallback for older IE */
 	text-align: initial;
@@ -93,44 +71,3 @@ button:active, button[type="submit"]:active, input[type="submit"]:active, .monit
 }
 
 
-#servermonitor .monitor-2 .srvctrl {
-	width: auto;
-	border-radius: 5px;
-}
-
-#servermonitor .monitor-2 .srvctrl img,
-#servermonitor .monitor-2 .srvctrl br {
-	display: none;
-}
-
-#servermonitor .monitor-2 .srvctrl a {
-	display: inline-block;
-	color: #fff;
-}
-
-#servermonitor .monitor-2 .srvctrl td {
-	width: 100px;
-	text-align: center;
-}
-
-#servermonitor .monitor-2 .srvctrl td:first-of-type a:before {
-	content: "144";
-	font-family: FontAwesome, "Font Awesome 5 Free";
-	font-size: 54px;
-	font-weight: normal;
-}
-
-#servermonitor .monitor-2 .srvctrl td:last-of-type a:before {
-	content: "28d";
-	font-family: FontAwesome, "Font Awesome 5 Free";
-	font-size: 54px;
-	font-weight: normal;
-}
-
-#servermonitor .monitor-2 .srvctrl td:first-of-type a:hover:before {
-	color: #5cb85c;
-}
-
-#servermonitor .monitor-2 .srvctrl td:last-of-type a:hover:before {
-	color: #d9534f;
-}

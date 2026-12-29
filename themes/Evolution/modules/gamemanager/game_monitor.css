@@ -87,37 +87,10 @@ button:active, button[type="submit"]:active, input[type="submit"]:active, .monit
 	-webkit-transition:background-color 0.25s;
 }
 
-button, button[type="submit"], input[type="submit"], .monitorbutton tr td {
+button:not(.gse-ctl-btn), button[type="submit"]:not(.gse-ctl-btn), input[type="submit"], .monitorbutton tr td {
     background-color:#616161 !important;
     transition:background-color 0.25s;
     -webkit-transition:background-color 0.25s;
-}
-
-#server_icon{
-	display:block;
-	float:left;
-	overflow:hidden;
-	margin-top:5px;
-	margin-bottom:5px;
-	margin-left:2px;
-	margin-right:2px;
-	padding-top:5px;
-	padding-bottom:5px;
-	padding-left:5px;
-	padding-right:8px;
-	color:#fff;
-	border:none;
-	background:#616161;
-	cursor:pointer;
-	-moz-border-radius:3px;
-	border-radius:3px;
-	border:1px solid #484848;
-}
-
-#server_icon div{
-	display:inline-block; 
-/*	vertical-align:middle; */
-	text-transform:uppercase;
 }
 
 table.center {

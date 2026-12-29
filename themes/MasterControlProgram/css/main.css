@@ -334,9 +334,7 @@ select{
 
 /* *** Button Fix *** */
 button { -webkit-appearance: button; }
-#server_icon,
-input[name="empty_logger"]
-{
+input[name="empty_logger"] {
 	cursor: pointer;
 	background-image: -webkit-linear-gradient(top, #1997c6 0, #126e90 100%);
 	background-image: -o-linear-gradient(top, #1997c6 0, #126e90 100%);
@@ -1111,17 +1109,4 @@ color: #fff !important
     padding: 9px;
     color: #00D9FF !important;
     background-size: cover;
-}
-div#server_icon:hover, div#server_icon, div#server_icon:focus{
-	border: none;
-	padding: 6px;
-	background: 0 0 !important;
-	background-image: url(../images/bg/large_button.png) !important;
-	background-size: cover;
-}
-div#server_icon:first-child div {
-    color: #ff0000;
-}
-div#server_icon:last-child div {
-    color: #FFA500;
 }

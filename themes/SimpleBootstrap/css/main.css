@@ -406,9 +406,7 @@ select{
 
 /* *** Button Fix *** */
 button { -webkit-appearance: button; }
-#server_icon,
-input[name="empty_logger"]
-{
+input[name="empty_logger"] {
 	cursor: pointer;
 	background-image: -webkit-linear-gradient(top, var(--skin-primary, #1997c6) 0, var(--skin-primary-dark, #126e90) 100%);
 	background-image: -o-linear-gradient(top, var(--skin-primary, #1997c6) 0, var(--skin-primary-dark, #126e90) 100%);
@@ -440,9 +438,7 @@ input[name="empty_logger"]
 	user-select: none;
 	border: 1px solid transparent;
 }
-#server_icon:hover,
-input[name="empty_logger"]:hover
-{
+input[name="empty_logger"]:hover {
 	background-color: var(--skin-primary-dark, #126e90);
 	background-position: 0 -15px;
 }

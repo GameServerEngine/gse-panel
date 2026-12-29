@@ -595,7 +595,7 @@ echo "<table id='servermonitor' class='tablesorter' data-sortlist='[[0,0],[3,1]]
 						ob_end_clean();
 					}
 					if($update_in_progress)
-						$offlineT = '<div id="server_icon" class="action-start'.$server_home['home_id'].'" >&nbsp;'. get_lang("update_in_progress") .'</div>';
+						$offlineT = '<span class="gse-ctl-note">'. htmlentities(get_lang("update_in_progress")) .'</span>';
 					else
 						$offlineT = $ministart;
 				}

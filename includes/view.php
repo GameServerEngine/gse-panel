@@ -196,7 +196,9 @@ class View {
 
 			foreach ((array)$fc as $file_check){
 				if(is_readable($file_check)){
-					$stylesheet .= "<link rel=\"stylesheet\" href=\"{$file_check}\">\n";
+					// The version in the link makes browsers fetch the new file after an update.
+					$version = defined('PANEL_VERSION') ? '?v=' . PANEL_VERSION : '';
+					$stylesheet .= "<link rel=\"stylesheet\" href=\"{$file_check}{$version}\">\n";
 					break;
 				}
 			}

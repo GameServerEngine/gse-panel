@@ -16,20 +16,6 @@ $(document).ready(function()
 		});
 	});
 
-	// table header icons
-	$('img[id="action-stop"]').replaceWith('<i class="fas fa-stop-circle text-danger text-sm" id="action-stop"></i>');
-	$('img[id="action-restart"]').replaceWith('<i class="fas fa-arrow-alt-circle-left text-warning text-sm" id="action-restart"></i>');
-	$('img[id="action-start"]').replaceWith('<i class="fas fa-play-circle text-success text-sm" id="action-start"></i>');
-
-	// bulk update buttons
-	$('#server_icon[class^="action-start"]').addClass('btn btn-sm btn-success');
-	$('#server_icon[class^="action-stop"]').addClass('btn btn-sm btn-danger');
-	$('#server_icon[class^="action-restart"]').addClass('btn btn-sm btn-warning');
-	$('.main .tablesorter-header-inner > [id^="action-"]').click(function()
-	{
-		$('div[class^="' + $(this).attr('id') + '"]').trigger('click');
-	});
-
 	// style monitorbuttons
 	$('.main .monitorbutton').addClass('btn btn-primary d-flex flex-column justify-content-center align-items-center');
 
@@ -139,12 +125,6 @@ $(window).load(function()
 	$('.serverId').click(function()
 	{
 		$(this).parent('tr').find('.serverName').trigger('click');
-	});
-
-	// global buttons radio fix
-	$('#server_icon.btn').click(function()
-	{
-		$(this).find('[type="radio"]').prop("checked", true);
 	});
 
 	// remvoe foot style
